@@ -1,0 +1,370 @@
+// 固定流程：寫測試（辦公室「寫測試」頁籤開的單；11-24 使用者：Claude 已接進 Hermes，不用再貼回本機）
+//
+//   readJob → write（AI 照 write-flow-test skill 寫兩版）→ check（機械檢查；過了才拿鎖跑）→ 沒過 fix（AI 修一次）→ check
+//          → 兩版都綠 commit（QA_AUTO_PUSH=1 才 push main，12-01 起預設不推）→ close
+//   AI 說預期結果沒有來源 → askHuman 開問題卡、工單等人決定；人回答後按「重跑」，AI 會讀到答案接著寫
+//
+// 使用者定（11-24）：綠了自動推（12-01 改：先關掉、人推，見 host_role.autoPush）；一張單 AI 總共最多 30 分；需求太少開問題卡。
+// 契約：專案管理/契約_寫測試交AI.md
+import { flowDir, flowRel } from './flow_dir.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
+import { defaultDeps as base, ROOT } from './retest.mjs';
+import { askAI } from './ask_ai.mjs';
+import { logExtra } from './flow_log.mjs';
+import { MODULE_CODE } from '../module_pages.mjs';
+import { withLockSync } from '../file_lock.mjs';
+import { git as gitRun } from '../git_sync.mjs';
+import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../host_role.mjs';
+
+export const WRITE_RULES = ['寫測試', '補重現測試'];
+// 補重現測試（11-25 使用者：已發 issue 沒有重現測試的，按鈕補一支，之後能「再測一次」）：同一條流程，提示換成缺陷員第 8 步，綠了把路徑寫進 Notion「重測方式」
+export const isRepro = (s) => s.rule === '補重現測試';
+// 改既有測試＋帶圖（11-25 使用者：AI 寫錯的測試要能在辦公室改、能貼圖）：open_job 寫在背景裡
+// 11-25 使用者：選一條流程就好，API 版／畫面版要改哪支 AI 自己判斷 → 背景可能列兩支（、分隔），回陣列
+export const editOf = (j) => ((String(j?.背景 || '').match(/^要改的測試[：:]\s*(.+)$/m) || [])[1] || '').split('、').map((x) => x.trim()).filter((x) => /^tests\/\S+\.spec\.ts$/.test(x) && !x.includes('..'));
+export const imagesOf = (j) => ((String(j?.背景 || '').match(/^圖[：:]\s*(.+)$/m) || [])[1] || '').split('、').map((x) => x.trim()).filter((x) => /^state\/write_images\/[\w-]+\.(png|jpe?g)$/.test(x));
+export const bugOf = (j) => (String(j?.背景 || '').match(/缺陷[：:]\s*([0-9a-f]{32})/) || [])[1] || '';
+export const AI_BUDGET_MS = 30 * 60 * 1000;
+const MAX_FIX = 1;
+
+const keep = (d) => Annotation({ reducer: (_, b) => b, default: () => d });
+const State = Annotation.Root({
+  jobId: keep(''), job: keep(null), rule: keep(''), module: keep(''),
+  status: keep(''), result: keep(''),
+  aiCalls: keep(0), aiMs: keep(0), fixes: keep(0),
+  answer: keep(null), // AI 最後回的 JSON：{ 檔案: [...], 測試: [...], 說明 } 或 { 問題, 選項, 建議 }
+  why: keep(''), run: keep(null), checkNote: keep(''), card: keep(''), hash: keep(''),
+  baseline: keep([]), // 開工前 git status 已經有改動的檔（使用者本機正在改的），不算 AI 多改
+});
+
+// 11-25：AI 在流程外留下的檔（例：總管寫的 _probe_丙.flow.spec.ts 有語法錯誤，整批測試跑不起來）
+// 只看 AI 新增（untracked）的檔、只看 tests／pom：11-26 同一份 repo 有別的 session 在改 scripts/flow/write_test.mjs，
+// 被當成「AI 多改」擋掉兩版都綠的單。改到既有檔（tracked）不擋：commit 只推宣告過的檔，別的 session 改的不會被帶走。
+const WATCH = /^(tests|pom)\//;
+export function strayFiles(changed, baseline, declared) {
+  const skip = new Set([...baseline, ...declared].map((p) => p.replace(/\\/g, '/')));
+  return changed.map((p) => p.replace(/\\/g, '/')).filter((p) => WATCH.test(p) && !skip.has(p));
+}
+
+// AI 最後一段要回一個 JSON（前面可以有別的字）：取最後一個 {...}
+export function parseAnswer(text) {
+  const t = String(text || '');
+  const end = t.lastIndexOf('}');
+  for (let i = t.lastIndexOf('{', end); i >= 0 && end > 0; i = i ? t.lastIndexOf('{', i - 1) : -1) {
+    try {
+      const o = JSON.parse(t.slice(i, end + 1));
+      if (o.問題) return { 問題: String(o.問題), 選項: Array.isArray(o.選項) ? o.選項.map(String) : [], 建議: o.建議 ? String(o.建議) : '' };
+      const tests = (o.測試 || []).map(String).filter((p) => /^tests\/.+\.spec\.ts$/.test(p.replace(/\\/g, '/')));
+      if (tests.length) return { 測試: tests.map((p) => p.replace(/\\/g, '/')), 檔案: (o.檔案 || []).map((p) => String(p).replace(/\\/g, '/')), 說明: String(o.說明 || '') };
+    } catch { /* 試下一個 */ }
+  }
+  return null;
+}
+
+// 11-26 使用者：AI 自己跑過、流程又跑一次（光流程那次 11.7 分）→ AI 跑的時候也留報告，流程檢查報告可信就沿用、不重跑。
+// AI 用的是同一支 run-flow-card/run.mjs（自己拿鎖、--workers=1）。可信＝下面全部成立，回 ''；不成立回原因（流程照舊自己跑）
+export const aiRunPath = (jobId) => flowRel(`${jobId}_ai_run.json`);
+export function distrustAiRun(prev, tests, files, mtimeOf) {
+  if (!prev?.h || !prev?.report) return '沒有 AI 跑的報告';
+  const { h, report } = prev;
+  if (h.grep) return `AI 只跑了一部分（--grep=${h.grep}）`;
+  const miss = tests.filter((t) => !(h.tests || []).map((x) => String(x).replace(/\\/g, '/')).includes(t));
+  if (miss.length) return `AI 沒跑到：${miss.join('、')}`;
+  if ((h.failed || []).length || !(h.passed > 0) || h.skipped) return `AI 最後一次沒全綠（通過 ${h.passed}、失敗 ${(h.failed || []).length}、跳過 ${h.skipped || 0}）`;
+  const st = report.stats || {};
+  if (st.unexpected || st.skipped || !(st.expected > 0)) return 'Playwright 報告不是全綠';
+  const ran = new Set((report.suites || []).map((x) => `tests/${String(x.file).replace(/\\/g, '/')}`));
+  const notIn = tests.filter((t) => !ran.has(t));
+  if (notIn.length) return `Playwright 報告裡沒有：${notIn.join('、')}`;
+  const start = Date.parse(st.startTime);
+  if (!start) return '報告沒有開跑時間';
+  const later = files.filter((f) => /\.(ts|js|mjs|json)$/.test(f) && (mtimeOf(f) || 0) > start);
+  if (later.length) return `AI 跑完又改了：${later.slice(0, 3).join('、')}`;
+  return '';
+}
+
+// 只 commit 這些地方的檔（AI 可能順手動到別的，不推）
+export const COMMIT_OK = /^(tests\/_agents_trial\/|pom\/lib\/|系統知識\/業務流程\/)/;
+
+export function promptFor(s, { fix } = {}) {
+  const j = s.job || {};
+  const head = isRepro(s) ? [
+    '你在固定流程裡自動執行（沒有人在旁邊，不能當面問人）。',
+    `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
+    '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
+    `- 先讀缺陷內容：node scripts/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；讀 系統知識/AI產生測試規則.md。`,
+    '- 檔案：tests/_agents_trial/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
+    '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/check_generated_tests.mjs <檔> 要過。',
+    '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
+    '- 不要 commit、不要 push、不要改 Notion、不要開問題卡：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
+    '',
+    `工單：${j.工單 || ''}`,
+    `背景：\n${j.背景 || ''}`,
+  ] : [
+    '你在固定流程裡自動執行（沒有人在旁邊，不能當面問人）。',
+    `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
+    '照上面的 skill（write-flow-test）寫這張單的 API 版＋畫面版測試，並在 .89 實測、拿環境鎖、--workers=1 跑綠、跑機械檢查。',
+    '跟 skill 不同的地方（以這裡為準）：',
+    '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。規格或業務規則查得到就照著寫；「預期結果」查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
+    `- 這張單如果有已回答的問題卡（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；新流程的規格整理好後寫進 系統知識/業務流程/<模組>.md。`,
+    `- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`,
+    '- 不要 commit、不要 push、不要改工單（scripts/job.mjs）、不要開問題卡：流程會做。',
+    '- 不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
+    '',
+    ...(editOf(j).length ? [
+      `- 這張是「改既有測試」，這條流程的測試：${editOf(j).join('、')}。看使用者說哪裡錯，自己判斷要改哪一支（API 版、畫面版或兩支都改）；不要新增或改這幾支以外的測試（pom/lib/、規格可以）。回 JSON 的「測試」列這幾支（流程兩支都會跑）。`,
+      '- 先讀那支測試和背景裡使用者說哪裡錯；如果看完判斷錯的是規格（系統知識/業務流程、業務規則寫的跟使用者說的不一樣），不要自己改規格，回問題 JSON 問要不要一起改規格。',
+    ] : []),
+    ...(imagesOf(j).length ? [`- 使用者附了 ${imagesOf(j).length} 張圖（背景「圖：」那行的路徑，在工作目錄底下），先用 vision 工具看完再動手。`] : []),
+    '',
+    `工單：${j.工單 || ''}`,
+    `模組：${s.module}`,
+    `背景：\n${j.背景 || ''}`,
+  ];
+  const tail = [
+    '',
+    '最後只回一個 JSON（放在回覆最後）：',
+    '- 寫好了：{"測試":["tests/_agents_trial/_api/…spec.ts","tests/_agents_trial/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/、規格）"],"說明":"一句話：測什麼、預期結果的來源"}',
+    '- 預期結果沒有來源、要問人：{"問題":"白話、單獨看得懂的問題","選項":["選項1","選項2"],"建議":"你建議選哪個、為什麼"}',
+  ];
+  if (!fix) return [...head, ...tail].join('\n');
+  // 只有機械檢查沒過（測試還沒跑）：照訊息改就好，不用自己上 .89 再跑一輪（流程會跑），省 10 分
+  const onlyMech = s.run?.skipped;
+  return [...head, '', onlyMech
+    ? '你上一次寫好的測試，機械檢查沒過（測試還沒跑）。照下面的訊息修（多留的試驗檔刪掉、要留的寫進「檔案」）；只改了這些就不用自己再跑測試，流程會跑：'
+    : '你上一次寫好的測試，流程重跑後沒過，請修好（只修這幾支，修完再自己跑一次）：',
+    `測試：${(s.answer?.測試 || []).join('、')}`, `結果：${s.checkNote}`, ...(s.run?.failed || []).slice(0, 10).map((f) => `- ${f}`), ...tail].join('\n');
+}
+
+export const defaultDeps = {
+  showJob: base.showJob,
+  updateJob: base.updateJob,
+  matchJob: base.matchJob,
+  runTests: base.runTests,
+  // 11-27：原本寫 base.questionCard，但 retest.mjs 的 defaultDeps 沒有這個函式（單元測試都塞假的，所以沒抓到）
+  // → 正式跑時 AI 一說「預期結果沒有來源」就是「開問題卡失敗：d.questionCard is not a function」，人看不到卡也答不了。回卡號（QC-n）
+  questionCard(args) {
+    const r = spawnSync(process.execPath, ['scripts/question_card.mjs', 'open', ...args, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0].slice(0, 200));
+    return JSON.parse(r.stdout).card.id;
+  },
+  ask: (profile, prompt, o) => askAI(profile, prompt, { maxTurns: 400, toolsets: 'terminal,file,browser,skills,todo', cwd: ROOT, skill: 'write-flow-test', ...o }),
+  check(tests) {
+    const r = spawnSync(process.execPath, ['scripts/check_generated_tests.mjs', ...tests], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    // 過了就不帶訊息（11-26：「靜態檢查：0 個錯誤」被串進沒過的理由裡，看起來像它也沒過）
+    return { ok: r.status === 0, note: r.status === 0 ? '' : (r.stdout || r.stderr || '').trim().split('\n').filter((l) => /錯|error/i.test(l)).slice(0, 5).join('；') };
+  },
+  // 有改動的檔（含新檔）：git status，中文路徑不跳脫；{ untracked: true } 只回新檔
+  gitChanged({ untracked = false } = {}) {
+    const winGit = ['C:\\Program Files\\Git\\cmd\\git.exe', 'C:\\Program Files\\Git\\bin\\git.exe'].find((f) => fs.existsSync(f));
+    const r = spawnSync(process.env.GIT_EXE || winGit || 'git', ['-c', 'core.quotepath=off', 'status', '--porcelain', '-uall'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 60000 });
+    if (r.status) throw new Error(`git status 失敗：${(r.stderr || '').trim()}`);
+    return r.stdout.split('\n').filter((l) => l && (!untracked || l.startsWith('??'))).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop());
+  },
+  // AI 寫的／新增的 spec 都列得出來（任何一支語法錯，整輪測試都會跑不起來）
+  listAll(files = []) {
+    // 11-26：原本列整個專案（1605 支／341 檔，機器忙時 3～5 分）→ 逾時被當成「有檔案語法錯」擋掉兩版都綠的單。
+    // 改成只列這張單的測試＋AI 新增的 spec（別人的檔壞了不是這張單的事）；逾時＝不知道，不擋（語法錯會印 Error，那種才擋）
+    const r = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--list', ...files], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 600000 });
+    const out = `${r.stdout || ''}${r.stderr || ''}`;
+    if (r.status === null && !/Error/.test(out)) { console.log('[check] 列測試逾時（10 分），這項不擋'); return { ok: true, note: '' }; }
+    return { ok: r.status === 0, note: out.split('\n').filter((l) => /Error|錯誤|\.spec\.ts:\d+/.test(l) && !/›.*›/.test(l)).slice(0, 3).join('；').slice(0, 300) };
+  },
+  // 拿 git 鎖才 commit＋push（D3）：同時有輪次結果在 commit、或另一邊在拉 main，--autostash 會把對方的改動收起來又放回
+  autoPush: () => autoPush(),
+  gitOff: () => gitOff(),
+  commit(files, msg) { return withLockSync('git', () => defaultDeps._commit(files, msg), { waitMs: 10 * 60e3, purpose: '寫測試 commit＋push' }); },
+  _commit(files, msg) {
+    const git = (...a) => gitRun(a);
+    const add = git('add', '--', ...files);
+    if (add.status) throw new Error(`git add 失敗：${(add.stderr || '').trim()}`);
+    const c = git('commit', '-m', msg, '--', ...files);
+    if (c.status) throw new Error(`git commit 失敗：${(c.stderr || c.stdout || '').trim().split('\n').pop()}`);
+    // 12-01 使用者：AI 自動 push 先關掉（QA_AUTO_PUSH=1 才推），只 commit 在本機、由人推
+    if (!defaultDeps.autoPush()) return git('rev-parse', '--short', 'HEAD').stdout.trim();
+    let p = git('push', 'origin', 'main');
+    // --autostash：本機常有別人沒 commit 的改動（pom/models…），沒有它 pull --rebase 直接拒絕、重推永遠失敗
+    if (p.status) { git('pull', '--rebase', '--autostash', 'origin', 'main'); p = git('push', 'origin', 'main'); }
+    if (p.status) throw new Error(`push 被拒：${(p.stderr || '').trim().split('\n').pop()}（已 commit 在本機）`);
+    return git('rev-parse', '--short', 'HEAD').stdout.trim();
+  },
+  // AI 最後一次跑的報告（handoff＋它指到的 Playwright results.json）；沒有就 null
+  aiRun(jobId) {
+    try {
+      const h = JSON.parse(fs.readFileSync(path.resolve(ROOT, aiRunPath(jobId)), 'utf8'));
+      return { h, report: JSON.parse(fs.readFileSync(path.join(ROOT, h.report), 'utf8')) };
+    } catch { return null; }
+  },
+  clearAiRun(jobId) { fs.rmSync(path.resolve(ROOT, aiRunPath(jobId)), { force: true }); },
+  mtime(f) { try { return fs.statSync(path.join(ROOT, f)).mtimeMs; } catch { return 0; } },
+  // 重現測試綠＝缺陷還在：最後驗證寫「還在」、重測方式加這支測試（bug_verify --retest）
+  setRetest(id, test) {
+    const r = spawnSync(process.execPath, ['scripts/bug_verify.mjs', `--id=${id}`, '--result=還在', `--retest=${test}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    if (r.status) throw new Error((r.stdout + r.stderr).trim().split('\n').pop());
+  },
+};
+
+// 11-26 使用者：辦公室看 log 一片空白（AI 寫 9 分鐘沒半個字、畫面還說在「開問題卡」）→ 每步開始印一行到 <id>.log，
+// 格式「[步驟] 名稱 開始 HH:MM」＝plugin_api.py 的 _STEP_RE，辦公室靠這行知道現在真的在哪一步（askHuman 是分支，不能往下一格推）；
+// AI 步驟每分鐘印一次「進行中」，看得出它還活著
+export const STEP_WHAT = { readJob: '讀工單', write: 'AI 寫兩版測試', askHuman: '開問題卡', check: '機械檢查＋跑測試', fix: 'AI 修紅的', commit: 'commit 進 repo', close: '回寫工單' };
+const hhmm = () => new Date().toTimeString().slice(0, 5);
+
+function logged(name, fn, logDir) {
+  return async (s) => {
+    const t0 = Date.now();
+    const what = STEP_WHAT[name] || name;
+    const say = logDir && s.jobId;
+    if (say) console.log(`[${name}] ${what} 開始 ${hhmm()}`);
+    const beat = say && (name === 'write' || name === 'fix')
+      ? setInterval(() => console.log(`[${name}] ${what} 進行中，已 ${Math.round((Date.now() - t0) / 60e3)} 分（${hhmm()}）`), 60e3)
+      : null;
+    let out;
+    try { out = await fn(s); } finally { if (beat) clearInterval(beat); }
+    if (say) console.log(`[${name}] ${what} 做完（${Math.round((Date.now() - t0) / 1000)} 秒）${name === 'write' || name === 'fix' ? `：${out?.answer?.問題 ? `要問人：${out.answer.問題}` : out?.answer ? `寫了 ${out.answer.測試.length} 支` : `沒寫成：${out?.why || '—'}`}` : ''}`);
+    if (logDir && s.jobId) {
+      fs.mkdirSync(logDir, { recursive: true });
+      fs.appendFileSync(path.join(logDir, `${s.jobId}.jsonl`), JSON.stringify({ step: name, ms: Date.now() - t0, at: new Date().toISOString(), flow: s.rule || '寫測試', ...(out?.status ? { status: out.status } : {}), ...logExtra(name, out), ...(name === 'write' || name === 'fix' ? { ai: out?.answer?.問題 ? `要問人：${out.answer.問題}` : out?.answer ? `寫了 ${out.answer.測試.length} 支` : `沒寫成：${out?.why || '—'}` } : {}) }) + '\n', 'utf8');
+    }
+    return out;
+  };
+}
+
+export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfter, logDir = flowDir() } = {}) {
+  const d = { ...defaultDeps, ...deps };
+
+  async function readJob(s) {
+    const j = d.showJob(s.jobId);
+    const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
+    if (!WRITE_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是寫測試` : m.why };
+    const module = (j.工單.match(/^(?:寫測試|補重現測試)[：:]\s*([^\s›]+)/) || [])[1] || '';
+    d.updateJob(s.jobId, { status: '處理中', owner: m.rule === '補重現測試' ? '缺陷員' : '業務流程員', progress: `派工方式：固定流程（${m.rule}）；AI 寫測試中` });
+    let baseline = [];
+    try { baseline = d.gitChanged(); } catch { /* 拿不到基準：check 時一樣會報 git status 失敗 */ }
+    return { job: j, rule: m.rule, module, baseline };
+  }
+
+  async function callAI(s, fix) {
+    const left = AI_BUDGET_MS - s.aiMs;
+    if (left < 60_000) return { why: `AI 時間用完（上限 ${AI_BUDGET_MS / 60000} 分）` };
+    const t0 = Date.now();
+    try {
+      const { text } = await d.ask('qaflow', promptFor(s, { fix }), { timeoutMs: left, ...(imagesOf(s.job).length ? { toolsets: 'terminal,file,browser,skills,todo,vision' } : {}) });
+      const answer = parseAnswer(text);
+      // 改既有：AI 沒把要改的那支列進「測試」，補上（流程要跑它）
+      for (const ed of editOf(s.job).reverse()) if (answer?.測試 && !answer.測試.includes(ed)) answer.測試.unshift(ed);
+      return { aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0), answer: answer || (fix ? s.answer : null), why: answer ? '' : `AI 最後沒回約定的 JSON：${String(text).slice(-200)}` };
+    } catch (e) {
+      return { aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0), why: `AI 沒做完：${e.message.slice(0, 200)}` };
+    }
+  }
+  // 開寫前清掉上一次（同一張單問完問題重跑）留下的 AI 報告；修的時候不清（只刪試驗檔時，原本那份還算數）
+  const write = (s) => { try { d.clearAiRun(s.jobId); } catch { /* 沒有就算了 */ } return callAI(s, false); };
+  const fix = async (s) => ({ ...(await callAI(s, true)), fixes: s.fixes + 1 });
+
+  // 問題卡的頁面：工單「頁面」欄，沒有就從標題「經過的頁面：A、B」取（11-24：QC-31 頁面顯示「—」）
+  const pageOf = (j) => String(j?.頁面 || (String(j?.工單 || '').match(/經過的頁面[：:]\s*([^｜|]+)/) || [])[1] || '').trim();
+
+  async function askHuman(s) {
+    const a = s.answer;
+    // 問題卡規定至少 2 個選項、一定要有「不回答先怎麼做」（question_card.mjs 欄位檢查）：AI 沒給齊就補預設，不然卡一樣開不出來（11-27）
+    const opts = [...new Set([...a.選項, '我在備註寫答案', '這張先不寫'])].slice(0, Math.max(2, a.選項.length));
+    let card = '';
+    try {
+      card = d.questionCard([`--type=規則`, `--question=${a.問題}`, `--why=寫測試工單 ${s.job?.工單 || s.jobId}：預期結果沒有來源`, `--blocks=這張寫測試工單`,
+        `--options=${opts.join('|')}`, `--fallback=${a.建議 || '先不寫這張測試，等你回答'}`, '--who=使用者', `--module=${s.module}`, ...(pageOf(s.job) ? [`--page=${pageOf(s.job)}`] : []), `--key=寫測試:${s.jobId}`, '--role=業務流程員']);
+    } catch (e) { card = `開問題卡失敗：${e.message}`; }
+    return { status: '等人決定', card, result: `要先問你：${a.問題}｜問題卡：${card || '—'}｜辦公室會跳出對話框跟 AI 談（最近結果這列「跟 AI 談」），送出結論後自動重跑` };
+  }
+
+  async function check(s) {
+    const tests = s.answer.測試;
+    const miss = tests.filter((t) => !fs.existsSync(path.join(ROOT, t)));
+    if (miss.length) return { checkNote: `檔案不在：${miss.join('、')}`, run: { failed: miss.map((m) => `找不到 ${m}`) } };
+    const c = d.check(tests);
+    // 兩道把關（11-25）：AI 多改／多留的檔、整個專案還列不列得出測試
+    const bad = [];
+    let stray = [];
+    try {
+      const changed = d.gitChanged();
+      stray = strayFiles(d.gitChanged({ untracked: true }), s.baseline || [], [...tests, ...(s.answer.檔案 || [])]);
+      if (stray.length) bad.push(`多改了沒列在「檔案」的檔：${stray.slice(0, 5).join('、')}（試驗檔請刪掉，要留的寫進 檔案）`);
+      // 改既有：除了指定那支，tests/ 底下別的測試都不能動（列在「測試」「檔案」的也算）
+      const ed = editOf(s.job);
+      if (ed.length) {
+        const other = [...new Set([...strayFiles(changed, s.baseline || [], []), ...tests, ...(s.answer.檔案 || [])])].filter((p) => /^tests\/.+\.spec\.ts$/.test(p) && !ed.includes(p));
+        if (other.length) bad.push(`改既有測試只能改 ${ed.join('、')}，動到別支：${other.slice(0, 5).join('、')}`);
+      }
+    } catch (e) { bad.push(e.message); }
+    const toList = [...new Set([...tests, ...stray.filter((p) => /\.spec\.ts$/.test(p))])];
+    const l = d.listAll(toList);
+    if (!l.ok) bad.push(`測試列不出來（有檔案語法錯）：${l.note || `看 npx playwright test --list ${toList.join(' ')}`}`);
+    if (bad.length) { c.ok = false; c.note = [c.note, ...bad].filter(Boolean).join('；'); }
+    // 11-26：機械檢查沒過還照跑測試（拿鎖＋10 多分）→ 跑完一樣不能推。先擋，直接交 AI 修，修完再跑
+    if (!c.ok) return { run: { passed: 0, failed: [], skipped: true }, checkNote: `機械檢查沒過（還沒跑測試）：${c.note}` };
+    const why = distrustAiRun(d.aiRun(s.jobId), tests, [...new Set([...tests, ...(s.answer.檔案 || [])])], d.mtime);
+    if (!why) {
+      const h = d.aiRun(s.jobId).h;
+      console.log('[check] AI 最後一版跑綠的報告可信，沿用、不重跑');
+      return { run: { passed: h.passed, failed: [], reused: true }, checkNote: `通過 ${h.passed}／失敗 0（沿用 AI 最後一次的結果，沒重跑），機械檢查過` };
+    }
+    console.log(`[check] 不沿用 AI 的結果（${why}），流程自己跑`);
+    let run;
+    try { run = d.runTests(tests, flowRel(`${s.jobId}_run.json`), { scope: MODULE_CODE[s.module] || '' }); } catch (e) { return { checkNote: `測試沒跑起來：${e.message}`, run: { failed: [e.message] } }; }
+    return { run, checkNote: [`通過 ${run.passed}／失敗 ${run.failed.length}`, c.ok ? '機械檢查過' : `機械檢查沒過：${c.note}`].join('，') };
+  }
+  const green = (s) => s.run && !s.run.failed.length && s.run.passed > 0 && /機械檢查過/.test(s.checkNote);
+
+  async function commit(s) {
+    const files = [...new Set([...s.answer.測試, ...s.answer.檔案])].filter((f) => COMMIT_OK.test(f) && fs.existsSync(path.join(ROOT, f)));
+    // QA_GIT=off（伺服器）：不 commit，檔案留著等人 review；Notion 重測方式照樣寫
+    if (d.gitOff ? d.gitOff() : false) {
+      if (isRepro(s) && bugOf(s.job)) {
+        try { d.setRetest(bugOf(s.job), s.answer.測試[0]); } catch (e) { return { status: '等人決定', result: `兩版都綠（${GIT_OFF}），但寫 Notion 重測方式失敗：${e.message}` }; }
+      }
+      return { status: '完成', result: `${s.answer.說明}｜${s.answer.測試.join('、')}｜${s.checkNote}｜${GIT_OFF}：${files.join('、')}` };
+    }
+    try {
+      const h = d.commit(files, `test(flow): ${s.job?.工單?.replace(/^寫測試[：:]\s*/, '') || s.module}（Hermes 寫測試工單）\n\nCo-Authored-By: Claude <noreply@anthropic.com>`);
+      if (isRepro(s) && bugOf(s.job)) {
+        try { d.setRetest(bugOf(s.job), s.answer.測試[0]); } catch (e) { return { hash: h, status: '等人決定', result: `測試已 commit（${h}），但寫 Notion 重測方式失敗：${e.message}` }; }
+      }
+      const pushed = d.autoPush ? d.autoPush() : true;
+      return { hash: h, status: '完成', result: `${s.answer.說明}｜${s.answer.測試.join('、')}｜${s.checkNote}｜commit ${h}${pushed ? '' : `｜${NOT_PUSHED}`}` };
+    } catch (e) {
+      return { status: '等人決定', result: `兩版都綠，但推不上去：${e.message}｜${s.answer.測試.join('、')}` };
+    }
+  }
+
+  async function close(s) {
+    let status = s.status;
+    let result = s.result;
+    if (!status) {
+      status = '等人決定';
+      result = s.why ? `沒寫成：${s.why}` : `修了 ${s.fixes} 次還是沒過，沒推：${s.checkNote}｜${(s.answer?.測試 || []).join('、')}`;
+    }
+    if (status !== '不收') d.updateJob(s.jobId, { status, result: `${result}｜AI ${s.aiCalls} 次、${Math.round(s.aiMs / 60000)} 分` });
+    return { status, result };
+  }
+
+  return new StateGraph(State)
+    .addNode('readJob', logged('readJob', readJob, logDir))
+    .addNode('write', logged('write', write, logDir))
+    .addNode('askHuman', logged('askHuman', askHuman, logDir))
+    .addNode('check', logged('check', check, logDir))
+    .addNode('fix', logged('fix', fix, logDir))
+    .addNode('commit', logged('commit', commit, logDir))
+    .addNode('close', logged('close', close, logDir))
+    .addEdge(START, 'readJob')
+    .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'write'))
+    .addConditionalEdges('write', (s) => (s.answer?.問題 ? 'askHuman' : s.answer?.測試 ? 'check' : 'close'))
+    .addEdge('askHuman', 'close')
+    .addConditionalEdges('check', (s) => (green(s) ? 'commit' : s.fixes < MAX_FIX && s.aiMs < AI_BUDGET_MS - 60_000 ? 'fix' : 'close'))
+    .addConditionalEdges('fix', (s) => (s.answer?.測試 && !s.why ? 'check' : 'close'))
+    .addEdge('commit', 'close')
+    .addEdge('close', END)
+    .compile({ checkpointer, interruptAfter });
+}

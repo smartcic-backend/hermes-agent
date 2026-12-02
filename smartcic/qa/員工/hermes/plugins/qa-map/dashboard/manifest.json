@@ -1,0 +1,10 @@
+{
+  "name": "qa-map",
+  "label": "自動化測試",
+  "description": "儀表板＋辦公室（網頁版；畫面跟桌面版共用 ui.js）",
+  "icon": "Puzzle",
+  "version": "0.2.0",
+  "tab": { "path": "/qa-map", "position": "end" },
+  "entry": "dist/index.js",
+  "api": "plugin_api.py"
+}

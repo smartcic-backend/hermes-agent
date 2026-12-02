@@ -1,0 +1,15 @@
+{
+  "name": "部門作業系統分析",
+  "page": "/assetsmanager/#/assetsdashboard/osType",
+  "generatedAt": "2026-10-06T02:48:40.540Z",
+  "dataApi": "/assetsmanagerapi/dep-stats/dep-os/",
+  "selects": [
+    "選擇部門"
+  ],
+  "needSelect": true,
+  "charts": 1,
+  "contextMenu": true,
+  "bar": true,
+  "drill": false,
+  "downloads": []
+}

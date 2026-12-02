@@ -1,0 +1,16 @@
+{
+  "_說明": "頁面物件沒錄到 API 參數的篩選欄位，從 /<模組>api/schema/ 的參數說明人工對應（2026-11-24）。pom/lib/models.ts 讀頁面物件時只補 param 是 null 的欄位；錄到的永遠優先。對錯由篩選測試驗：參數無效會在「後端沒套用」檢查變紅。",
+  "IPAM固定網路配發": { "業務類型": "service_type" },
+  "IPAM行動網路配發": { "配發類型": "mapping_type" },
+  "IPAM行網PGW管理": { "配發方式": "mapping_type", "啟用狀態": "is_active" },
+  "IP回收申請": { "是否預回收": "pre_revoke_mode", "查詢申請IP，請輸入完整IP": "revoke_ip" },
+  "IP回收許可": { "是否預回收": "pre_revoke_mode", "查詢申請IP，請輸入完整IP": "revoke_ip" },
+  "RAS Token管理": { "保管人": "userid", "代理人": "agent_userid" },
+  "協辨單管理": { "目前負責人": "userid", "申請者類型": "apply_user_identity_type", "符合防火牆規則": "rule_match" },
+  "滲透測試報告管理": { "掃描類型": "scan_type", "服務檢出": "has_service", "弱點檢出": "has_vulnerabilities" },
+  "資產盤點確認": { "確認狀態": "check_confirm" },
+  "資產組態範本管理": { "啟用狀態": "is_active" },
+  "資產負責人變更": { "查詢申請IP，請輸入完整IP": "swap_target" },
+  "資產負責人核可": { "查詢申請IP，請輸入完整IP": "swap_target" },
+  "_回應欄位": { "_說明": "參數名跟回應欄位不同名的（11-26 畫面實測：填 IP 按確認，前端送 revoke_ip／swap_target）", "revoke_ip": "RevokeIPs", "swap_target": "SwapDetail__SwapTarget" }
+}

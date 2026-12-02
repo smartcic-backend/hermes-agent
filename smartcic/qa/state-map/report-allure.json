@@ -1,0 +1,156 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://127.0.0.1:5178/report-allure/#/ea9c284a5c3f8ab51eefc614aa946d59/attachments",
+      "type": "page",
+      "url": "http://127.0.0.1:5178/report-allure/#/ea9c284a5c3f8ab51eefc614aa946d59/attachments"
+    },
+    {
+      "id": "http://127.0.0.1:5178/report-allure/#/8c858830c9e2235204ff9f15a2c91ac5/attachments",
+      "type": "page",
+      "url": "http://127.0.0.1:5178/report-allure/#/8c858830c9e2235204ff9f15a2c91ac5/attachments"
+    },
+    {
+      "id": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "type": "page",
+      "url": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#/8c858830c9e2235204ff9f15a2c91ac5/attachments",
+      "target": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "action": "click",
+      "element_name": "Overview",
+      "selector": "button:has-text(\"Overview\")",
+      "covered_by": [
+        "seed.spec.ts"
+      ]
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Report",
+      "selector": "button:has-text(\"Report\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Overview",
+      "selector": "button:has-text(\"Overview\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "History 20",
+      "selector": "button:has-text(\"History 20\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Retries 4",
+      "selector": "button:has-text(\"Retries 4\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Attachments 4",
+      "selector": "button:has-text(\"Attachments 4\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Environments",
+      "selector": "button:has-text(\"Environments\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Playwright Trace 1",
+      "selector": "button:has-text(\"Playwright Trace 1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Parameters 1",
+      "selector": "button:has-text(\"Parameters 1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Labels 8",
+      "selector": "button:has-text(\"Labels 8\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "36 screenshot",
+      "selector": "button:has-text(\"36 screenshot\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "37 video",
+      "selector": "button:has-text(\"37 video\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "38 error-context",
+      "selector": "button:has-text(\"38 error-context\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Powered byAllure Report",
+      "selector": "a:has-text(\"Powered byAllure Report\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Eng",
+      "selector": "button:has-text(\"Eng\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/report-allure/#8c858830c9e2235204ff9f15a2c91ac5",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "?",
+      "selector": "button:has-text(\"?\")",
+      "covered_by": []
+    }
+  ]
+}

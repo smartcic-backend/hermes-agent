@@ -1,0 +1,196 @@
+// 已知失敗對照表（state/known_failures.json）：「測試失敗」→ Notion Bug Tracker 那筆。
+// 缺陷員判第 4 類時用 bug_verify --test 記進來；job_closer 看到失敗全在表上，就直接回寫「還在」、不開缺陷員卡。
+// key：測試標題（去掉「（檔案:行）」）｜檔名，例「P16 停用的 PGW＋APN：用它建行網配發要被擋｜02_行網.api.spec.ts」
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function failureKey(line) {
+  const s = String(line).replace(/^\s*-\s*/, '').trim();
+  const m = s.match(/^(.*)（([^（）]*?):\d+）\s*$/);
+  return m ? `${m[1].trim()}｜${path.basename(m[2])}` : s;
+}
+
+export function loadKnown(root) {
+  try { return JSON.parse(fs.readFileSync(path.join(root, 'state', 'known_failures.json'), 'utf8')); } catch { return {}; }
+}
+
+// 失敗特徵：錯誤訊息前 3 行＋Expected／Received 行；每行各自切掉後面帶的 JSON／陣列、拿掉時間與長數字（id 每次不同）。
+// 同一支測試、不同原因失敗（500、逾時、等不到鎖）特徵會不同 → 不當成已知缺陷（11-11 監督提醒）
+// 每行各自切 JSON（11-12 Critic）：以前整段接起來才切，第一行帶 JSON 時後面的 Expected／Received 整段被丟掉，500 跟 400 算成同一個特徵
+export function errorSig(msg) {
+  const lines = String(msg || '')
+    .replace(/\x1b\[[0-9;]*m/g, '')
+    .split('\n').map((l) => l.split(/[[{]/)[0].trim()).filter(Boolean);
+  const keep = [...new Set([...lines.slice(0, 3), ...lines.filter((l) => /^(Expected|Received)\b/.test(l))])];
+  return keep.join(' ')
+    .replace(/\d{4}-\d{2}-\d{2}T[\d:.+-]+/g, '<時間>')
+    .replace(/\d{4,}/g, '<數>')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300);
+}
+
+// Notion 狀態（多選）含這些＝已經修過或結案；又失敗是回歸，不能默默寫「還在」
+// 卡片背景「重測方式：tests/…spec.ts。跑完回寫…」或「tests/…｜手動：原文」→ 只取測試路徑（11-12 S4：句號被當成路徑一部分）
+export function retestPath(body) {
+  return String(body || '').match(/重測方式[：:]\s*(tests\/[^\s；;（(｜。，、]+?\.(?:spec\.)?[cm]?[jt]s)(?![\w.])/)?.[1];
+}
+
+export const REGRESSION_STATUS = /已修|關閉|結案/;
+
+// 缺陷重測（retest_card）判結果：一支檔驗很多頁時只看標題含「頁面名稱」的項目。
+// 有寫頁面名稱卻一項都對不到（改名、全半形不同）→ 不拿整支檔的結果算（會把別頁的結果回寫到這筆，11-12 Critic），結果＝這輪沒測到、unmatched
+// tests：[{ title, status }]（Playwright json 的 status：expected／unexpected／flaky／skipped）
+// 標了 test.fail() 的「已知缺陷」測試（expectedStatus＝failed）要反過來判（11-13：以前只看 status，整個判反）：
+//   最後一次實際 passed（Playwright 報 Expected to fail, but passed）→ 已修好
+//   實際 failed 且錯誤是斷言（expect）不符 → 缺陷照原樣重現＝還在（reproduced，可直接回寫）
+//   其他（逾時、定位器找不到、例外）→ 測試沒走到斷言，可能壞成別的樣子，算 failed 交缺陷員
+//     （11-11 帳號匯入：檢查視窗整個空白、等按鈕逾時，被當成「填部門就失敗還在」，漏掉新缺陷）
+// tests 每筆可帶 expectedStatus、last（最後一次 result.status）、err（錯誤訊息全文）；沒帶就照舊只看 status
+export function knownDefectOutcome(t) {
+  if (t.expectedStatus !== 'failed' || t.status === 'skipped') return null;
+  if (t.last === 'passed') return 'fixed';
+  if (t.last === 'failed' && /expect\(|toBe|toEqual|toContain|toMatch|toHave/.test(String(t.err || ''))) return 'reproduced';
+  return 'abnormal';
+}
+
+export function judgeRetest(tests, pageName) {
+  const norm = (s) => String(s || '').replace(/[()（）]/g, '');
+  const key = norm(pageName).trim();
+  const mine = key ? tests.filter((t) => norm(t.title).includes(key)) : [];
+  // 只有「一檔驗多頁」（標題帶 2 個以上不同的「模組 › 頁面」）才用頁名篩；單一用途的檔（S4：標題「P12 固網配發…」不含頁名）整支就是這筆缺陷的驗證（11-12 自測S4）
+  const pages = new Set(tests.map((t) => (String(t.title).match(/^(.+?›\s*[^（(：:]+)/) || [])[1]).filter(Boolean));
+  const multi = pages.size >= 2;
+  const filter = key && (mine.length || multi);
+  const judged = filter ? mine : tests;
+  const isFailed = (t) => { const k = knownDefectOutcome(t); return k ? k === 'abnormal' : t.status === 'unexpected'; };
+  const failed = judged.filter(isFailed);
+  const reproduced = judged.filter((t) => knownDefectOutcome(t) === 'reproduced');
+  const ran = judged.filter((t) => t.status !== 'skipped');
+  const result = !ran.length ? '這輪沒測到' : failed.length || reproduced.length ? '還在' : '已修好';
+  return { mine: filter ? mine : [], unmatched: Boolean(key) && multi && !mine.length, failed, reproduced, ran, result,
+    all: { ran: tests.filter((t) => t.status !== 'skipped').length, failed: tests.filter(isFailed).length } };
+}
+
+// ---- 11-27 契約乙：已知缺陷比對放寬、回寫補特徵、test.fail 已知缺陷還在 ----
+
+// 標題開頭的流程代碼（F02、P16、N1、F31b、F02-F12）＋空白
+const FLOW_CODE = /^([A-Z]\d+[a-z]?(?:[-－][A-Z]?\d+[a-z]?)*)\s+/;
+const splitKey = (k) => { const i = String(k).lastIndexOf('｜'); return i < 0 ? [String(k), ''] : [k.slice(0, i), k.slice(i + 1)]; };
+
+/**
+ * 這行失敗在對照表的哪一筆：key 完全一樣優先；
+ * 否則同檔名、標題去掉開頭流程代碼後一樣（11-27 甲替標題補流程代碼，舊 key 沒有代碼）。
+ * 兩邊都有代碼但不同（F02 vs F12）不配。回 { key, entry } 或 null
+ */
+export function findKnown(known, line) {
+  const key = failureKey(line);
+  if (known?.[key]) return { key, entry: known[key] };
+  const [t, f] = splitKey(key);
+  if (!f) return null;
+  const c = t.match(FLOW_CODE)?.[1];
+  const rest = t.replace(FLOW_CODE, '');
+  for (const [k, e] of Object.entries(known || {})) {
+    const [t2, f2] = splitKey(k);
+    if (f2 !== f) continue;
+    const c2 = t2.match(FLOW_CODE)?.[1];
+    if (c && c2 && c !== c2) continue;
+    if (t2.replace(FLOW_CODE, '') === rest) return { key: k, entry: e };
+  }
+  return null;
+}
+
+// 失敗是「斷言不符」（走到 expect、拿到不對的值）；逾時、找不到元素、連不上不算（可能壞成別的樣子）
+export const isAssertSig = (sig) => /expect\(|\.to[A-Z]\w*\(|Expected|Received/.test(String(sig || ''))
+  && !/Timeout|TimeoutError|net::ERR|ECONN|has been closed/.test(String(sig || ''));
+
+/**
+ * 對照表的這筆算不算「這次又是同一個缺陷」：特徵有記→要一樣；
+ * 特徵空（11-27：bug_verify 沒拿到特徵就記成空）→ 測試名對上（findKnown）＋這次是斷言不符才算，回寫後會補上特徵。
+ */
+export function sameKnown(entry, sig) {
+  if (!entry?.id) return false;
+  return entry.sig ? entry.sig === sig : isAssertSig(sig);
+}
+
+/** 錯誤特徵：state/defect_handoff（看板卡）和 state/flows/*_run.json（固定流程）裡最新那份同一行失敗的特徵；沒有回 '' */
+export function findSig(stateRoot, line) {
+  const key = failureKey(line);
+  const files = [];
+  for (const [sub, re] of [['defect_handoff', /\.json(\.done)?$/], ['flows', /_run\.json$/]]) {
+    const dir = path.join(stateRoot, 'state', sub);
+    try { for (const x of fs.readdirSync(dir)) if (re.test(x)) files.push(path.join(dir, x)); } catch { /* 沒有這個資料夾 */ }
+  }
+  const mt = (p) => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
+  files.sort((p, q) => mt(q) - mt(p));
+  for (const p of files) {
+    try {
+      const h = JSON.parse(fs.readFileSync(p, 'utf8'));
+      const i = (h.failed || []).findIndex((x) => failureKey(x) === key);
+      if (i >= 0 && h.failedSig?.[i]) return h.failedSig[i];
+    } catch { /* 壞檔略過 */ }
+  }
+  return '';
+}
+
+/**
+ * 回寫還在後記進對照表（純函式，回 { known, key, sig, changed }）。
+ * backfillOnly：固定流程（--failed）只補已經在表上那筆的特徵、不新增；
+ * 這次沒特徵時保留舊的（以前會被洗成空字串）。
+ */
+export function recordKnown(known, { line, sig = '', id, title = '', url = '', backfillOnly = false }) {
+  const hit = findKnown(known, line);
+  if (backfillOnly) {
+    if (!hit || hit.entry.id !== id || hit.entry.sig || !sig) return { known, key: hit?.key || '', sig: hit?.entry.sig || '', changed: false };
+    known[hit.key] = { ...hit.entry, sig, at: new Date().toISOString() };
+    return { known, key: hit.key, sig, changed: true };
+  }
+  const key = failureKey(line);
+  const old = known[key] || (hit?.entry.id === id ? hit.entry : null);
+  const keepSig = sig || (old?.id === id ? old.sig || '' : '');
+  known[key] = { id, title, url, sig: keepSig, at: new Date().toISOString() };
+  return { known, key, sig: keepSig, changed: true };
+}
+
+// test.fail 說明裡的 Notion 標題：「已知缺陷（Notion「資產管理_寫入API_…」）：…」；B19 那種沒寫 Notion 的取開頭「模組_頁面_問題」
+export function notionTitleOf(desc) {
+  const s = String(desc || '');
+  return s.match(/Notion「([^」]+)」/)?.[1] || s.match(/^([^。（(：:\s_]+_[^。（(：:\s_]+_[^。（(：:\s]+)/)?.[1] || '';
+}
+
+/**
+ * Playwright json 報告 → 失敗、已知缺陷還在、待人判斷、略過原因、通過數（run-flow-card 用；登入 setup 不算通過）
+ *   test.fail 的測試「如預期失敗」（status expected、expectedStatus failed）：
+ *     斷言不符＝缺陷照原樣重現 → knownStill（不算通過、照樣回寫還在）
+ *     其他（逾時、例外）＝沒走到斷言 → 當失敗（knownDefectOutcome 的 abnormal）
+ */
+export function summarizeReport(rep) {
+  const failed = [], failedSig = [], knownStill = [], observations = [];
+  let setupPassed = 0, expected = 0, abnormal = 0;
+  const skipBy = new Map();
+  const errOf = (t) => t.results?.at(-1)?.error?.message || t.results?.at(-1)?.errors?.[0]?.message || '';
+  const walk = (s) => {
+    for (const spec of s.specs || []) for (const t of spec.tests || []) {
+      const line = `${spec.title}（${spec.file}:${spec.line}）`;
+      const anns = [...(t.annotations || []), ...(t.results?.at(-1)?.annotations || [])];
+      if (t.status === 'expected') expected++;
+      if (/登入並保存登入狀態/.test(spec.title) && t.status === 'expected') setupPassed++;
+      if (t.status === 'skipped') {
+        const why = anns.find((a) => a.type === 'skip')?.description || '沒寫原因';
+        skipBy.set(why, (skipBy.get(why) || 0) + 1);
+        continue;
+      }
+      for (const a of anns) if (a.type === '待人判斷' && a.description && !observations.some((o) => o.line === line && o.note === a.description)) observations.push({ line, note: a.description });
+      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); continue; }
+      const allErr = [errOf(t), ...(t.results?.at(-1)?.errors || []).map((e) => e.message)].filter(Boolean).join('\n');
+      const k = t.status === 'expected' ? knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr }) : null;
+      if (k === 'reproduced') knownStill.push({ line, sig: errorSig(errOf(t)), note: notionTitleOf(anns.find((a) => a.type === 'fail')?.description) });
+      else if (k === 'abnormal') { abnormal++; failed.push(line); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
+    }
+    (s.suites || []).forEach(walk);
+  };
+  (rep?.suites || []).forEach(walk);
+  const passed = Math.max(0, expected - setupPassed - knownStill.length - abnormal);
+  const skipReasons = [...skipBy].sort((a, b) => b[1] - a[1]).map(([reason, n]) => ({ reason, n }));
+  return { failed, failedSig, knownStill, observations, passed, setupPassed, skipReasons };
+}

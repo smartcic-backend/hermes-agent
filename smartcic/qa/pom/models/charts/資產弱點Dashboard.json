@@ -1,0 +1,14 @@
+{
+  "name": "資產弱點Dashboard",
+  "page": "/vms/#/weaknessDashboard",
+  "generatedAt": "2026-10-13T03:09:18.862Z",
+  "dataApi": "/vmsapi/assetsmanager/assets-inspect-data/agg-query/",
+  "selects": [],
+  "needSelect": false,
+  "period": "第1季(1Q)",
+  "charts": 4,
+  "contextMenu": false,
+  "bar": true,
+  "drill": false,
+  "downloads": []
+}

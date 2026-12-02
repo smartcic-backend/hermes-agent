@@ -1,0 +1,73 @@
+{
+ "v": 1,
+ "id": "2026-11-26/round-vpnaudit",
+ "date": "2026-11-26",
+ "name": "round-vpnaudit",
+ "scope": "vpnaudit",
+ "startTime": "2026-11-26T07:01:32.369Z",
+ "duration": 23693.55,
+ "passed": 1,
+ "failed": 0,
+ "flaky": 0,
+ "skipped": 0,
+ "total": 1,
+ "complete": false,
+ "steps": [
+  {
+   "name": "0.5_種子_系統設定",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "0.5_種子_RAS連線查閱",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_準備",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "3b_業務流程",
+   "done": true,
+   "startTime": "2026-11-26T07:01:32.369Z",
+   "duration": 23693.55,
+   "passed": 1,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "5_整頁快照",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  }
+ ],
+ "failures": [],
+ "passedTests": {
+  "_agents_trial/auth.setup.ts": [
+   "登入並保存登入狀態"
+  ]
+ }
+}

@@ -25,16 +25,22 @@ services:
     image: hermes-agent
     container_name: hermes
     restart: unless-stopped
+    shm_size: "1gb"
     volumes:
       - ./.hermes-data:/opt/data
       # smartcic skills / MCP server; config.yaml reaches them as ${HERMES_HOME}/../smartcic
       - ./smartcic:/opt/smartcic:ro
+      - ./smartcic/qa:/opt/data/qa
+      - ${QA_BACKUP_HOST_DIR:-./qa-backup}:/backup
     environment:
       - HERMES_UID=${HERMES_UID:-10000}
       - HERMES_GID=${HERMES_GID:-10000}
       - HERMES_DASHBOARD=1
       - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:?set it in .env}
       - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD:?set it in .env}
+      - QA_PROJECT_ROOT=/opt/data/qa
+      - PLAYWRIGHT_BROWSERS_PATH=/opt/data/pw-browsers
+      - QA_BACKUP_DIR=/backup
     ports:
       - "127.0.0.1:8642:8642"
       - "127.0.0.1:8119:9119"

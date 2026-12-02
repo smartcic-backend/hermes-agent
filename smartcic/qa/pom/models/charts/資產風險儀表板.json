@@ -1,0 +1,13 @@
+{
+  "name": "資產風險儀表板",
+  "page": "/gcb/#/riskStatisticDashboard",
+  "generatedAt": "2026-10-07T09:23:18.445Z",
+  "dataApi": "/assetsmanagerapi/dep-stats/software-count-cvss/",
+  "selects": [],
+  "needSelect": false,
+  "charts": 1,
+  "contextMenu": false,
+  "bar": true,
+  "drill": true,
+  "downloads": []
+}

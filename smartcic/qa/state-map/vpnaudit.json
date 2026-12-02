@@ -1,0 +1,649 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/splunkParams"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/splunkpersearch"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/tokenmanager"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/vpnlog"
+    },
+    {
+      "id": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "type": "page",
+      "url": "http://10.11.233.86/vpnaudit/#/apiaudit"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "a:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "a:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "a:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "a:has-text(\"RAS Token 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "a:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "a:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "span:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "顯示進階設定",
+      "selector": "button:has-text(\"顯示進階設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkParams",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "提交",
+      "selector": "button:has-text(\"提交\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "a:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "a:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "a:has-text(\"RAS Token 同步排程\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "a:has-text(\"RAS Token 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "a:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "a:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "span:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "a:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "a:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "a:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "a:has-text(\"RAS Token 管理\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "a:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "a:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "span:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~1列 / 共1列",
+      "selector": "button:has-text(\"1~1列 / 共1列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "a:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "a:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "a:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "a:has-text(\"RAS Token 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "a:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "a:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "span:has-text(\"RAS Token 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "全域指定",
+      "selector": "button:has-text(\"全域指定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/vpnaudit/#/",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "a:has-text(\"RAS連線查閱\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/splunkpersearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "span:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnTokenSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/tokenmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共510列",
+      "selector": "button:has-text(\"1~30列 / 共510列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "a:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "a:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "a:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "a:has-text(\"RAS Token 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "a:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "a:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": [
+        "RAS連線查閱.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/vpnlog",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "span:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 參數設定",
+      "selector": "a:has-text(\"Splunk 參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Splunk 關鍵字設定",
+      "selector": "a:has-text(\"Splunk 關鍵字設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 同步排程",
+      "selector": "a:has-text(\"RAS Token 同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS Token 管理",
+      "selector": "a:has-text(\"RAS Token 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查詢RAS連線紀錄",
+      "selector": "a:has-text(\"查詢RAS連線紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "a:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "span:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "下載",
+      "selector": "button:has-text(\"下載\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共40列",
+      "selector": "button:has-text(\"1~30列 / 共40列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "關閉",
+      "selector": "button:has-text(\"關閉\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vpnaudit/#/apiaudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    }
+  ]
+}

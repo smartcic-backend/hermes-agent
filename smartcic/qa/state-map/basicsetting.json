@@ -1,0 +1,1077 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/tagmanager"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/system/roleManage"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/membermanager",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/membermanager"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/logrecord",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/logrecord"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/actionAudit"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/depManage",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/depManage"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/audit",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/audit"
+    },
+    {
+      "id": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "type": "page",
+      "url": "http://10.11.233.86/basicsetting/#/SysParamsManage"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/basicsetting/#/",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "a:has-text(\"系統設定\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "span:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/tagmanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增標籤",
+      "selector": "button:has-text(\"新增標籤\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "http://10.11.233.86/basicsetting/#/membermanager",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "span:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~12列 / 共12列",
+      "selector": "button:has-text(\"1~12列 / 共12列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "http://10.11.233.86/basicsetting/#/logrecord",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "span:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯入",
+      "selector": "div:has-text(\"帳號匯入\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯入",
+      "selector": "button:has-text(\"帳號匯入\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯出",
+      "selector": "button:has-text(\"帳號匯出\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "大頭照上傳 點擊上傳",
+      "selector": "div:has-text(\"大頭照上傳 點擊上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/membermanager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "span:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "下載 CSV",
+      "selector": "button:has-text(\"下載 CSV\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "http://10.11.233.86/basicsetting/#/depManage",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "span:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "http://10.11.233.86/basicsetting/#/audit",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "span:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/depManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共101列",
+      "selector": "button:has-text(\"1~30列 / 共101列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "全部選擇",
+      "selector": "button:has-text(\"全部選擇\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/system/roleManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共103列",
+      "selector": "button:has-text(\"1~30列 / 共103列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "清除",
+      "selector": "button:has-text(\"清除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "確認",
+      "selector": "button:has-text(\"確認\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共107列",
+      "selector": "button:has-text(\"1~30列 / 共107列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共4099列",
+      "selector": "button:has-text(\"1~30列 / 共4099列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "清除",
+      "selector": "button:has-text(\"清除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/actionAudit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "確認",
+      "selector": "button:has-text(\"確認\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共109列",
+      "selector": "button:has-text(\"1~30列 / 共109列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/logrecord",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共111列",
+      "selector": "button:has-text(\"1~30列 / 共111列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "span:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共4099列",
+      "selector": "button:has-text(\"1~30列 / 共4099列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "清除",
+      "selector": "button:has-text(\"清除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/audit",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "確認",
+      "selector": "button:has-text(\"確認\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "標籤管理",
+      "selector": "a:has-text(\"標籤管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "角色權限管理",
+      "selector": "a:has-text(\"角色權限管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統參數設定",
+      "selector": "a:has-text(\"系統參數設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "http://10.11.233.86/basicsetting/#/membermanager",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "a:has-text(\"帳號管理\")",
+      "covered_by": [
+        "系統設定.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "登入(出)紀錄",
+      "selector": "a:has-text(\"登入(出)紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "操作紀錄",
+      "selector": "a:has-text(\"操作紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "a:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核記錄",
+      "selector": "a:has-text(\"稽核記錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號管理",
+      "selector": "span:has-text(\"帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯入",
+      "selector": "div:has-text(\"帳號匯入\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯入",
+      "selector": "button:has-text(\"帳號匯入\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯出",
+      "selector": "button:has-text(\"帳號匯出\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/basicsetting/#/SysParamsManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+ "v": 1,
+ "id": "2026-11-26/round-basicsetting",
+ "date": "2026-11-26",
+ "name": "round-basicsetting",
+ "scope": "basicsetting",
+ "startTime": "2026-11-26T06:38:08.323Z",
+ "duration": 20191.716,
+ "passed": 1,
+ "failed": 0,
+ "flaky": 0,
+ "skipped": 0,
+ "total": 1,
+ "complete": false,
+ "steps": [
+  {
+   "name": "0.5_種子_系統設定",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_探索即測試",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_準備",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1F_頁面物件",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "3b_業務流程",
+   "done": true,
+   "startTime": "2026-11-26T06:38:08.323Z",
+   "duration": 20191.716,
+   "passed": 1,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "5_整頁快照",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  }
+ ],
+ "failures": [],
+ "passedTests": {
+  "_agents_trial/auth.setup.ts": [
+   "登入並保存登入狀態"
+  ]
+ }
+}

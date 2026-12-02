@@ -1,0 +1,971 @@
+{
+ "v": 1,
+ "id": "2026-10-20/round",
+ "date": "2026-10-20",
+ "name": "round",
+ "scope": "全部模組",
+ "startTime": "2026-10-20T02:33:13.592Z",
+ "duration": 2470283.8570000003,
+ "passed": 118,
+ "failed": 22,
+ "flaky": 0,
+ "skipped": 18,
+ "total": 158,
+ "complete": false,
+ "steps": [
+  {
+   "name": "0.5_種子_資產管理",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "0.5_種子_IPAM",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1_冒煙",
+   "done": true,
+   "startTime": "2026-10-20T02:33:13.592Z",
+   "duration": 2470283.8570000003,
+   "passed": 118,
+   "failed": 22,
+   "flaky": 0,
+   "skipped": 18
+  },
+  {
+   "name": "2_篩選檢查",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  }
+ ],
+ "failures": [
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/作業系統部門分析.smoke.spec.ts",
+   "title": "作業系統部門分析頁 冒煙測試 › 圖表操作",
+   "status": "逾時",
+   "error": "Test timeout of 240000ms exceeded.",
+   "errorFull": "Test timeout of 240000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-作業系統部門分析.smoke-作業系統部門分析頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-作業系統部門分析.smoke-作業系統部門分析頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-作業系統部門分析.smoke-作業系統部門分析頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-作業系統部門分析.smoke-作業系統部門分析頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/防火牆盤點統計.smoke.spec.ts",
+   "title": "防火牆盤點統計頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: locator.waitFor: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('.highcharts-container').filter({ visible: true }).first() to be visible\n",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-防火牆盤點統計.smoke-防火牆盤點統計頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-防火牆盤點統計.smoke-防火牆盤點統計頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-防火牆盤點統計.smoke-防火牆盤點統計頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-防火牆盤點統計.smoke-防火牆盤點統計頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/查詢RAS連線紀錄.smoke.spec.ts",
+   "title": "查詢RAS連線紀錄頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "status": "失敗",
+   "error": "TimeoutError: page.waitForResponse: Timeout 120000ms exceeded while waiting for event \"response\"",
+   "errorFull": "TimeoutError: page.waitForResponse: Timeout 120000ms exceeded while waiting for event \"response\"",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-查-03dca-連線紀錄頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-查-03dca-連線紀錄頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-查-03dca-連線紀錄頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-查-03dca-連線紀錄頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/部門作業系統分析.smoke.spec.ts",
+   "title": "部門作業系統分析頁 冒煙測試 › 圖表操作",
+   "status": "逾時",
+   "error": "Test timeout of 240000ms exceeded.",
+   "errorFull": "Test timeout of 240000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門作業系統分析.smoke-部門作業系統分析頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門作業系統分析.smoke-部門作業系統分析頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門作業系統分析.smoke-部門作業系統分析頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門作業系統分析.smoke-部門作業系統分析頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/部門資產統計.smoke.spec.ts",
+   "title": "部門資產統計頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門資產統計.smoke-部門資產統計頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門資產統計.smoke-部門資產統計頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門資產統計.smoke-部門資產統計頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-部門資產統計.smoke-部門資產統計頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資安檢查統計.smoke.spec.ts",
+   "title": "資安檢查統計頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資安檢查統計.smoke-資安檢查統計頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資安檢查統計.smoke-資安檢查統計頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資安檢查統計.smoke-資安檢查統計頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資安檢查統計.smoke-資安檢查統計頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產使用率.smoke.spec.ts",
+   "title": "資產使用率頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產使用率.smoke-資產使用率頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產使用率.smoke-資產使用率頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產使用率.smoke-資產使用率頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產使用率.smoke-資產使用率頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產負責人核可.smoke.spec.ts",
+   "title": "資產負責人核可頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: expect(received).toContainEqual(expected) // deep equality",
+   "errorFull": "Error: expect(received).toContainEqual(expected) // deep equality\n\nExpected value: StringContaining \"QA-SEED \"\nReceived array: [\"申請說明：QA-SEED\"]",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-9946d-人核可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-9946d-人核可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-9946d-人核可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-9946d-人核可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產負責人變更.smoke.spec.ts",
+   "title": "資產負責人變更頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: expect(received).toContainEqual(expected) // deep equality",
+   "errorFull": "Error: expect(received).toContainEqual(expected) // deep equality\n\nExpected value: StringContaining \"QA-SEED \"\nReceived array: [\"申請說明：QA-SEED\"]",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-dd0ad-人變更頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-dd0ad-人變更頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-dd0ad-人變更頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-dd0ad-人變更頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產風險儀表板.smoke.spec.ts",
+   "title": "資產風險儀表板頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產風險儀表板.smoke-資產風險儀表板頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產風險儀表板.smoke-資產風險儀表板頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產風險儀表板.smoke-資產風險儀表板頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產風險儀表板.smoke-資產風險儀表板頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產弱點查詢.smoke.spec.ts",
+   "title": "資產弱點查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "status": "失敗",
+   "error": "Error: 列表 API 回 500：POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
+   "errorFull": "Error: 列表 API 回 500：POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-69928-弱點查詢頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-69928-弱點查詢頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-69928-弱點查詢頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-69928-弱點查詢頁-冒煙測試-分頁、表頭、資料列、總筆數讀得到-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產弱點Dashboard.smoke.spec.ts",
+   "title": "資產弱點Dashboard頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: locator.waitFor: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('.highcharts-container').filter({ visible: true }).first() to be visible\n",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-941e8-ke-資產弱點Dashboard頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-941e8-ke-資產弱點Dashboard頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-941e8-ke-資產弱點Dashboard頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-941e8-ke-資產弱點Dashboard頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產盤點統計.smoke.spec.ts",
+   "title": "資產盤點統計頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: locator.waitFor: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('.highcharts-container').filter({ visible: true }).first() to be visible\n",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產盤點統計.smoke-資產盤點統計頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產盤點統計.smoke-資產盤點統計頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產盤點統計.smoke-資產盤點統計頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資產盤點統計.smoke-資產盤點統計頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/資產CVE弱點查詢.smoke.spec.ts",
+   "title": "資產CVE弱點查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: 列表 API 回 500：POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
+   "errorFull": "Error: 列表 API 回 500：POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-12675-點查詢頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-12675-點查詢頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-12675-點查詢頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-資-12675-點查詢頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/滲透測試報告管理.smoke.spec.ts",
+   "title": "滲透測試報告管理頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: expect(received).toContainEqual(expected) // deep equality",
+   "errorFull": "Error: expect(received).toContainEqual(expected) // deep equality\n\nExpected value: StringContaining \"zz_smoke_not_exist\"\nReceived array: []",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-滲-d286b-告管理頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-滲-d286b-告管理頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-滲-d286b-告管理頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-滲-d286b-告管理頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/Agent部署率.smoke.spec.ts",
+   "title": "Agent部署率頁 冒煙測試 › 圖表操作",
+   "status": "失敗",
+   "error": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "errorFull": "TimeoutError: page.waitForFunction: Timeout 120000ms exceeded.",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-Agent部署率.smoke-Agent部署率頁-冒煙測試-圖表操作-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-Agent部署率.smoke-Agent部署率頁-冒煙測試-圖表操作-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-Agent部署率.smoke-Agent部署率頁-冒煙測試-圖表操作-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-Agent部署率.smoke-Agent部署率頁-冒煙測試-圖表操作-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/IP回收申請.smoke.spec.ts",
+   "title": "IP回收申請頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: expect(received).toContainEqual(expected) // deep equality",
+   "errorFull": "Error: expect(received).toContainEqual(expected) // deep equality\n\nExpected value: StringContaining \"QA-SEED \"\nReceived array: [\"申請說明：QA-SEED\"]",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-baa9d-收申請頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-baa9d-收申請頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-baa9d-收申請頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-baa9d-收申請頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/IP回收許可.smoke.spec.ts",
+   "title": "IP回收許可頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: expect(received).toContainEqual(expected) // deep equality",
+   "errorFull": "Error: expect(received).toContainEqual(expected) // deep equality\n\nExpected value: StringContaining \"QA-SEED \"\nReceived array: [\"申請說明：QA-SEED\"]",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-093b6-收許可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-093b6-收許可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-093b6-收許可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-093b6-收許可頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/IPAM行網變更歷程.smoke.spec.ts",
+   "title": "IPAM行網變更歷程頁 冒煙測試 › 前端關鍵字搜尋：用第一列「操作類型」的值搜、清掉回到原筆數",
+   "status": "失敗",
+   "error": "Error: expect(received).toBeGreaterThanOrEqual(expected)",
+   "errorFull": "Error: expect(received).toBeGreaterThanOrEqual(expected)\n\nExpected: >= 1\nReceived:    0",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-13a4b-關鍵字搜尋：用第一列「操作類型」的值搜、清掉回到原筆數-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-13a4b-關鍵字搜尋：用第一列「操作類型」的值搜、清掉回到原筆數-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-13a4b-關鍵字搜尋：用第一列「操作類型」的值搜、清掉回到原筆數-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-13a4b-關鍵字搜尋：用第一列「操作類型」的值搜、清掉回到原筆數-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/IPAM儀表板.smoke.spec.ts",
+   "title": "IPAM固網管理 › 儀表板：區塊讀得到、種子 Pool 在 Top 表格",
+   "status": "失敗",
+   "error": "Error: 種子 Pool 203.0.113.0/24 應出現在 Top 表格",
+   "errorFull": "Error: 種子 Pool 203.0.113.0/24 應出現在 Top 表格\n\nexpect(received).toContain(expected) // indexOf\n\nExpected value: \"203.0.113.0/24\"\nReceived array: [\"/21\", \"/22\", \"/23\", \"/24\", \"198.18.116.0/22\", \"198.18.64.0/20\", \"198.18.96.0/21\", \"198.18.124.0/22\", \"198.18.120.0/23\", \"198.18.112.0/22\"]",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-511ec--儀表板：區塊讀得到、種子-Pool-在-Top-表格-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-511ec--儀表板：區塊讀得到、種子-Pool-在-Top-表格-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-511ec--儀表板：區塊讀得到、種子-Pool-在-Top-表格-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-511ec--儀表板：區塊讀得到、種子-Pool-在-Top-表格-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/IPAM儀表板.smoke.spec.ts",
+   "title": "IPAM行動網路管理 › 儀表板：區塊讀得到、行網 Pool 在 Top 表格",
+   "status": "失敗",
+   "error": "Error: 行網 Pool 應出現在 Top 表格（讀到：/17、/18、/19、/20、/21、/22、/23、/24、192.0.10.0/23、182.0.0.0/16、192.0.3.0/24、192.0.5.0/24、192.0.6.0/24、192.0.7.0/24）",
+   "errorFull": "Error: 行網 Pool 應出現在 Top 表格（讀到：/17、/18、/19、/20、/21、/22、/23、/24、192.0.10.0/23、182.0.0.0/16、192.0.3.0/24、192.0.5.0/24、192.0.6.0/24、192.0.7.0/24）\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-98cdd--儀表板：區塊讀得到、行網-Pool-在-Top-表格-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-98cdd--儀表板：區塊讀得到、行網-Pool-在-Top-表格-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-98cdd--儀表板：區塊讀得到、行網-Pool-在-Top-表格-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-I-98cdd--儀表板：區塊讀得到、行網-Pool-在-Top-表格-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "1_冒煙",
+   "file": "_agents_trial/_pom_smoke/Splunk關鍵字設定.smoke.spec.ts",
+   "title": "Splunk關鍵字設定頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "status": "失敗",
+   "error": "Error: expect(received).toContainEqual(expected) // deep equality",
+   "errorFull": "Error: expect(received).toContainEqual(expected) // deep equality\n\nExpected value: StringContaining \"zz_smoke_not_exist\"\nReceived array: []",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-S-82a0e-字設定頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-S-82a0e-字設定頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-S-82a0e-字設定頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-10-20/round/1_冒煙/test-results/_agents_trial-_pom_smoke-S-82a0e-字設定頁-冒煙測試-文字篩選：用第一列的值篩、移除標籤-agents-trial/trace.zip"
+    }
+   ]
+  }
+ ],
+ "passedTests": {
+  "_agents_trial/auth.setup.ts": [
+   "登入並保存登入狀態"
+  ],
+  "_agents_trial/_pom_smoke/各項表單分析.smoke.spec.ts": [
+   "各項表單分析頁 冒煙測試 › 圖表操作",
+   "各項表單分析頁 冒煙測試 › 下載"
+  ],
+  "_agents_trial/_pom_smoke/作業系統管理.smoke.spec.ts": [
+   "作業系統管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "作業系統管理頁 冒煙測試 › 前端關鍵字搜尋：用第一列「名稱」的值搜、清掉回到原筆數"
+  ],
+  "_agents_trial/_pom_smoke/使用者查詢RAS紀錄.smoke.spec.ts": [
+   "使用者查詢RAS紀錄頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "使用者查詢RAS紀錄頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "使用者查詢RAS紀錄頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/協辨單管理.smoke.spec.ts": [
+   "協辨單管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "協辨單管理頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/個人IP配發狀態查詢.smoke.spec.ts": [
+   "個人IP配發狀態查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/個人IP資產查詢.smoke.spec.ts": [
+   "個人IP資產查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "個人IP資產查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "個人IP資產查詢頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/弱點查詢.smoke.spec.ts": [
+   "弱點查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/弱點描述管理.smoke.spec.ts": [
+   "弱點描述管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/納管網段配發狀態.smoke.spec.ts": [
+   "納管網段配發狀態頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/設備序號查詢.smoke.spec.ts": [
+   "設備序號查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "設備序號查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "設備序號查詢頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/軟體查詢.smoke.spec.ts": [
+   "軟體查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "軟體查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/軟體查詢(管理者).smoke.spec.ts": [
+   "軟體查詢_管理者_頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "軟體查詢_管理者_頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/報表排程管理.smoke.spec.ts": [
+   "報表排程管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/資安查詢.smoke.spec.ts": [
+   "資安查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資安查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "資安查詢頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產負責人核可.smoke.spec.ts": [
+   "資產負責人核可頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/資產負責人變更.smoke.spec.ts": [
+   "資產負責人變更頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/資產弱點修補.smoke.spec.ts": [
+   "資產弱點修補頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產弱點修補頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "資產弱點修補頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產組態比對查詢.smoke.spec.ts": [
+   "資產組態比對查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產組態比對查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "資產組態比對查詢頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產組態範本管理.smoke.spec.ts": [
+   "資產組態範本管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產組態範本管理頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產盤點建立.smoke.spec.ts": [
+   "資產盤點建立頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/資產盤點確認.smoke.spec.ts": [
+   "資產盤點確認頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產盤點確認頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "資產盤點確認頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產CPE查詢.smoke.spec.ts": [
+   "資產CPE查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產CPE查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產CPE檢視.smoke.spec.ts": [
+   "資產CPE檢視頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產CPE檢視頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產CVE弱點查詢.smoke.spec.ts": [
+   "資產CVE弱點查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/資產IP檢視.smoke.spec.ts": [
+   "資產IP檢視頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產IP檢視頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "資產IP檢視頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/資產KBID查詢.smoke.spec.ts": [
+   "資產KBID查詢頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "資產KBID查詢頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/滲透測試報告管理.smoke.spec.ts": [
+   "滲透測試報告管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/網段管理.smoke.spec.ts": [
+   "網段管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/機房地點管理.smoke.spec.ts": [
+   "機房地點管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "機房地點管理頁 冒煙測試 › 前端關鍵字搜尋：用第一列「代號」的值搜、清掉回到原筆數"
+  ],
+  "_agents_trial/_pom_smoke/機關總覽管理.smoke.spec.ts": [
+   "機關總覽管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "機關總覽管理頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "機關總覽管理頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/CVE弱點檢視.smoke.spec.ts": [
+   "CVE弱點檢視頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "CVE弱點檢視頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IP回收申請.smoke.spec.ts": [
+   "IP回收申請頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/IP回收許可.smoke.spec.ts": [
+   "IP回收許可頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/IP配發申請.smoke.spec.ts": [
+   "IP配發申請頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP配發申請頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IP配發申請頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤",
+   "IP配發申請頁 冒煙測試 › 唯讀列操作：打開彈窗、讀標題、關閉"
+  ],
+  "_agents_trial/_pom_smoke/IP配發許可.smoke.spec.ts": [
+   "IP配發許可頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP配發許可頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IP配發許可頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤",
+   "IP配發許可頁 冒煙測試 › 唯讀列操作：打開彈窗、讀標題、關閉"
+  ],
+  "_agents_trial/_pom_smoke/IP清除使用.smoke.spec.ts": [
+   "IP清除使用頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP清除使用頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IP資產批次變更.smoke.spec.ts": [
+   "IP資產批次變更頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP資產批次變更頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IP資產批次變更頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IP資產明細編輯(Excel).smoke.spec.ts": [
+   "IP資產明細編輯_Excel_頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP資產明細編輯_Excel_頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IP資產明細編輯_Excel_頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IP資產明細變更.smoke.spec.ts": [
+   "IP資產明細變更頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP資產明細變更頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IP資產明細變更頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IP資產指派_回收.smoke.spec.ts": [
+   "IP資產指派_回收頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IP資產指派_回收頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IP資產指派_回收頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IPAM卡片頁.smoke.spec.ts": [
+   "IPAM固網管理 › TWNIC Pool 管理（卡片）冒煙測試 › 固定網路 IPv4：種子 Pool 都在、狀態與使用率讀得到",
+   "IPAM固網管理 › TWNIC Pool 管理（卡片）冒煙測試 › 搜尋網段：結果都包含搜尋字、清除後恢復",
+   "IPAM固網管理 › TWNIC Pool 管理（卡片）冒煙測試 › IPv6：種子 IPv6 Pool 在",
+   "IPAM固網管理 › TWNIC Pool 管理（卡片）冒煙測試 › 行動網路頁籤：種子行動網路 Pool 在",
+   "IPAM行動網路管理 › IP Pool管理 › Public Pool（卡片）冒煙測試 › 來自固網配發（業務類型＝行動網路）與行動網路 TWNIC Pool 的池子都在",
+   "IPAM行動網路管理 › IP Pool管理 › Public Pool（卡片）冒煙測試 › 搜尋網段：結果都包含搜尋字"
+  ],
+  "_agents_trial/_pom_smoke/IPAM行動網路配發.smoke.spec.ts": [
+   "IPAM行動網路配發頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM行動網路配發頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IPAM行動網路配發頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IPAM行網系統設定.smoke.spec.ts": [
+   "IPAM行網系統設定頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/IPAM行網變更歷程.smoke.spec.ts": [
+   "IPAM行網變更歷程頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM行網變更歷程頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IPAM行網變更歷程頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IPAM行網PGW管理.smoke.spec.ts": [
+   "IPAM行網PGW管理頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM行網PGW管理頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IPAM行網PGW管理頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IPAM行網SD私有網路配發.smoke.spec.ts": [
+   "IPAM行網SD私有網路配發頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM行網SD私有網路配發頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IPAM固定網路配發.smoke.spec.ts": [
+   "IPAM固定網路配發頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM固定網路配發頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IPAM固定網路配發頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/IPAM固網系統設定.smoke.spec.ts": [
+   "IPAM固網系統設定頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/IPAM固網變更歷程.smoke.spec.ts": [
+   "IPAM固網變更歷程頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM固網變更歷程頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤",
+   "IPAM固網變更歷程頁 冒煙測試 › 下拉篩選：選第一個選項、移除標籤",
+   "IPAM固網變更歷程頁 冒煙測試 › 前端關鍵字搜尋：用第一列「操作對象」的值搜、清掉回到原筆數"
+  ],
+  "_agents_trial/_pom_smoke/IPAM固網LoopbackWAN服務.smoke.spec.ts": [
+   "IPAM固網LoopbackWAN服務頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "IPAM固網LoopbackWAN服務頁 冒煙測試 › 文字篩選：用第一列的值篩、移除標籤"
+  ],
+  "_agents_trial/_pom_smoke/Nmap Scan 排程.smoke.spec.ts": [
+   "Nmap_Scan_排程頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/Scan 參數.smoke.spec.ts": [
+   "Scan_參數頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到",
+   "Scan_參數頁 冒煙測試 › 前端關鍵字搜尋：用第一列「名稱」的值搜、清掉回到原筆數"
+  ],
+  "_agents_trial/_pom_smoke/SNMP Scan 排程.smoke.spec.ts": [
+   "SNMP_Scan_排程頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ],
+  "_agents_trial/_pom_smoke/Splunk關鍵字設定.smoke.spec.ts": [
+   "Splunk關鍵字設定頁 冒煙測試 › 分頁、表頭、資料列、總筆數讀得到"
+  ]
+ }
+}

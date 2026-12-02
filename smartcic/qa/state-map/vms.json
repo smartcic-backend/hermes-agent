@@ -1,0 +1,132 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/vms/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/vms/#/"
+    },
+    {
+      "id": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/vms/#/weaknessDashboard"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/vms/#/",
+      "action": "click",
+      "element_name": "弱點管理",
+      "selector": "a:has-text(\"弱點管理\")",
+      "covered_by": [
+        "弱點管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產弱點Dashboard",
+      "selector": "a:has-text(\"資產弱點Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "滲透測試報告管理",
+      "selector": "a:has-text(\"滲透測試報告管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產弱點查詢",
+      "selector": "a:has-text(\"資產弱點查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Rapid7同步排程",
+      "selector": "a:has-text(\"Rapid7同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "風險等級分類",
+      "selector": "a:has-text(\"風險等級分類\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Rapid7檔案上傳",
+      "selector": "a:has-text(\"Rapid7檔案上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "弱點描述管理",
+      "selector": "a:has-text(\"弱點描述管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "弱點查詢",
+      "selector": "a:has-text(\"弱點查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "弱點管理",
+      "selector": "span:has-text(\"弱點管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產弱點Dashboard",
+      "selector": "span:has-text(\"資產弱點Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/vms/#/weaknessDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "搜尋條件",
+      "selector": "button:has-text(\"搜尋條件\")",
+      "covered_by": []
+    }
+  ]
+}

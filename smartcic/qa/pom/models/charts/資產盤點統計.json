@@ -1,0 +1,17 @@
+{
+  "name": "資產盤點統計",
+  "page": "/assetsmanager/#/confirmChart",
+  "generatedAt": "2026-10-06T02:49:17.072Z",
+  "dataApi": "/assetsmanagerapi/dep-stats/confirm/",
+  "selects": [
+    "資產盤點"
+  ],
+  "needSelect": false,
+  "charts": 1,
+  "contextMenu": true,
+  "bar": true,
+  "drill": true,
+  "downloads": [
+    "下載 CSV"
+  ]
+}

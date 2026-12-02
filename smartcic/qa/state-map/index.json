@@ -1,0 +1,31 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "type": "page",
+      "url": "http://10.11.233.86/tgipwebui/#/AdminIndex"
+    },
+    {
+      "id": "http://10.11.233.86/index",
+      "type": "page",
+      "url": "http://10.11.233.86/index"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "http://10.11.233.86/index",
+      "action": "click",
+      "element_name": "關閉",
+      "selector": "button:has-text(\"關閉\")",
+      "covered_by": [
+        "資產管理.spec.ts"
+      ]
+    }
+  ]
+}

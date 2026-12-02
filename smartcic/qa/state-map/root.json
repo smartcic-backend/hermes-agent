@@ -1,0 +1,151 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "null/",
+      "type": "page",
+      "url": "null/"
+    },
+    {
+      "id": "http://10.11.233.86/",
+      "type": "page",
+      "url": "http://10.11.233.86/"
+    },
+    {
+      "id": "http://10.11.233.86/#/login/",
+      "type": "page",
+      "url": "http://10.11.233.86/#/login/"
+    },
+    {
+      "id": "http://127.0.0.1:5178/",
+      "type": "page",
+      "url": "http://127.0.0.1:5178/"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Welcome Login",
+      "selector": "button:has-text(\"Welcome Login\")",
+      "covered_by": []
+    },
+    {
+      "source": "null/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "檢查 Proxy 和防火牆",
+      "selector": "a:has-text(\"檢查 Proxy 和防火牆\")",
+      "covered_by": []
+    },
+    {
+      "source": "null/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "執行 Windows 網路診斷",
+      "selector": "a:has-text(\"執行 Windows 網路診斷\")",
+      "covered_by": []
+    },
+    {
+      "source": "null/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "重新載入",
+      "selector": "button:has-text(\"重新載入\")",
+      "covered_by": []
+    },
+    {
+      "source": "null/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "詳細資料",
+      "selector": "button:has-text(\"詳細資料\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/#/login/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Welcome Login",
+      "selector": "button:has-text(\"Welcome Login\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "All",
+      "selector": "button:has-text(\"All\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Clear",
+      "selector": "button:has-text(\"Clear\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "背景執行",
+      "selector": "button:has-text(\"背景執行\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "中斷",
+      "selector": "button:has-text(\"中斷\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "找 mapping 建議",
+      "selector": "button:has-text(\"找 mapping 建議\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "熱力圖",
+      "selector": "button:has-text(\"熱力圖\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "卡片列表",
+      "selector": "button:has-text(\"卡片列表\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://127.0.0.1:5178/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    }
+  ]
+}

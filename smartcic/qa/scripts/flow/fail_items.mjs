@@ -1,0 +1,205 @@
+// 工單失敗清單（11-26 使用者：主線不叫 AI；每條失敗一行、看得懂；AI 分析按了才做、一次一條）。
+// 主線收尾（retest.mjs、batch2.mjs 的 close）、AI 分析（analyze_fail.mjs）、辦公室每條失敗的按鈕（plugin_api /flow-items）都用這一份：
+//   classify(run, known)       → 每條失敗分成 new／known／seed／login／notrun（純函式，不回寫 Notion）
+//   shortName(line)、reasonOf(sig) → 「F06 IP回收」「等 API 回應逾時」
+//   render(s, ai)              → { status, result }：工單結果文字（第一行就是結論）＋狀態
+//   loadFlowState(jobId)       → 流程自己的紀錄（LangGraph checkpoint：run、job、extra…），AI 分析吃這份，不另存檔
+//   node scripts/flow/fail_items.mjs --job=<id>   → 一行 JSON：每條失敗＋AI 分析結果＋有沒有 trace（辦公室用）
+// AI 分析的結果記在 state/flows/<工單>_ai.json（key＝測試｜特徵）。
+import { flowDir } from './flow_dir.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { failureKey, findKnown, loadKnown, sameKnown } from '../known_failures.mjs';
+import { findTrace, parseLine } from '../trace_digest.mjs';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const flowsDir = () => flowDir();
+
+export const NOT_RUN = /^整支沒跑起來|auth\.setup\.ts/; // run-flow-card 的「整支沒跑起來：…」、登入步驟「登入並保存登入狀態（_agents_trial/auth.setup.ts:16）」
+export const NO_SEED = /找不到種子(資料)?，也沒寫在/; // 篩選.api「找不到種子資料，也沒寫在…」／篩選.ui「後端找不到種子，也沒寫在…」
+
+export const aiKey = (line, sig) => `${failureKey(line)}｜${sig || ''}`;
+
+// 報告.html 裡每支測試的錨點（round_report.mjs buildFlow 寫 id、辦公室「看報告」跳到那條）：檔名＋行號
+export function anchorOf(file, line) {
+  let h = 5381;
+  for (const c of `${path.basename(String(file || '').replace(/\\/g, '/'))}:${line}`) h = ((h << 5) + h + c.codePointAt(0)) >>> 0;
+  return `t${h.toString(36)}`;
+}
+
+/**
+ * run.failed／failedSig → [{ n, line, sig, kind, bug?, near? }]。n 從 1 起算、對 run.failed 的位置；
+ * run.knownStill（test.fail 如預期失敗＝已知缺陷還在，run-flow-card 寫的）接在後面：n 從 failed.length+1 起，
+ *   對到缺陷 id → kind known（expected:true，checkKnown 照樣回寫還在）；對不到 → kind still（只列出來、不回寫）
+ * 已知比對（known_failures.mjs findKnown／sameKnown）：key 去掉流程代碼也配；特徵空時測試名對上＋斷言不符就算（11-27 F23）
+ */
+export function classify(run, known = {}) {
+  const fails = (run?.failed || []).map((line, i) => {
+    const sig = run.failedSig?.[i] || '';
+    const n = i + 1;
+    if (NO_SEED.test(`${line} ${sig}`)) return { n, line, sig, kind: 'seed' };
+    if (NOT_RUN.test(line)) return { n, line, sig, kind: /auth\.setup/.test(line) ? 'login' : 'notrun' };
+    const k = findKnown(known, line)?.entry;
+    if (sameKnown(k, sig)) return { n, line, sig, kind: 'known', bug: { id: k.id, title: k.title } };
+    return { n, line, sig, kind: 'new', ...(k ? { near: { id: k.id, title: k.title, sig: k.sig || '' } } : {}) };
+  });
+  const base = fails.length;
+  const titles = Object.values(known || {});
+  const still = (run?.knownStill || []).map((x, j) => {
+    const n = base + j + 1;
+    const k = x.bug?.id ? x.bug : findKnown(known, x.line)?.entry || (x.note ? titles.find((e) => e.title === x.note) : null);
+    return k?.id ? { n, line: x.line, sig: x.sig || '', kind: 'known', expected: true, bug: { id: k.id, title: k.title || x.note } }
+      : { n, line: x.line, sig: x.sig || '', kind: 'still', note: x.note || '' };
+  });
+  return [...fails, ...still];
+}
+
+// 「F06 IP回收：畫面申請 → …（_agents_trial/…spec.ts:11）」→「F06 IP回收」
+export function shortName(line) {
+  const s = String(line).replace(/（[^（）]*:\d+）\s*$/, '').replace(/^【[^】]*】\s*/, '').trim();
+  const head = s.split(/[：:]/)[0].trim();
+  return (head || s).slice(0, 60);
+}
+
+// 失敗特徵 → 一句白話；測試自己寫的說明（Error: 刪除後要有成功訊息 expect(…)）優先
+export function reasonOf(sig) {
+  const s = String(sig || '').replace(/<數>/g, '…').trim(); // 特徵把流水號換成 <數>，給人看用「…」
+  if (!s) return '（沒抓到失敗訊息）';
+  const own = s.match(/^(?:Error|AssertionError):\s*(.+?)\s+expect\(/)?.[1];
+  if (own && !/^expect/.test(own)) return own.slice(0, 80);
+  if (/waitForResponse/.test(s) && /Timeout/.test(s)) return '等 API 回應逾時';
+  if (/Test timeout of/.test(s)) return '整支測試超過時間上限';
+  if (/net::ERR|ECONNREFUSED|ECONNRESET/.test(s)) return '連不到受測系統';
+  const act = s.match(/TimeoutError: (?:locator|page)\.(\w+): Timeout/)?.[1];
+  if (act) return `等畫面元素逾時（${act}）`;
+  if (/toBeVisible\(\) failed/.test(s)) return '畫面上找不到該出現的東西';
+  return s.replace(/^Error:\s*/, '').slice(0, 80);
+}
+
+// applyAnswer 的一句話開頭帶「失敗 1：」：每條各自列時拿掉（也避免辦公室把「失敗 1」算進失敗數）
+export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
+
+const KIND_NOTE = { seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來' };
+
+/**
+ * 工單結果文字＋狀態（純函式）。s：流程 state（run、tests、rule、knownNotes 以外另看 verified、freshNote、seedNote、status、extra）。
+ * opts.head：variant 自己的「跑了什麼」幾行；opts.tail：variant 的其他行；opts.counts：沒有 passed 時（跑一輪）用 summary 的字
+ */
+export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
+  const r = s.run || { failed: [] };
+  const items = s.items || classify(r, {});
+  const news = items.filter((x) => x.kind === 'new');
+  const known = items.filter((x) => x.kind === 'known' && !x.expected);
+  const stills = items.filter((x) => x.expected || x.kind === 'still'); // test.fail 如預期失敗＝已知缺陷還在（不算在失敗數裡）
+  const env = items.filter((x) => KIND_NOTE[x.kind]);
+  const open = news.filter((x) => !ai[aiKey(x.line, x.sig)]);
+  const total = r.failed.length;
+  const cnt = counts ?? (r.passed || total || stills.length ? `通過 ${r.passed || 0}、失敗 ${total}${stills.length ? `、已知缺陷還在 ${stills.length}` : ''}${r.skipped ? `、略過 ${r.skipped}` : ''}` : '');
+  const allSkipped = !r.passed && !total && !stills.length && r.skipped > 0;
+  const extra = [known.length ? `已知缺陷 ${known.length}` : '', env.length ? `環境／沒跑起來 ${env.length}` : ''].filter(Boolean).join('、');
+  const paren = cnt ? `（${cnt}${extra ? `，其中${extra}` : ''}）` : '';
+  let first;
+  if (allSkipped) first = `⚠ 全部略過，這次沒有真的測到東西${paren}`;
+  else if (env.length && !news.length && !known.length) first = `✗ 沒跑完：${env.map((x) => KIND_NOTE[x.kind].replace(/^.*：/, '')).filter((v, i, a) => a.indexOf(v) === i).join('、')}${paren}`;
+  else if (open.length) first = `⚠ ${open.length} 條新失敗要看${paren}`;
+  else if (news.length) first = `✓ 新失敗都分析過了${paren}`;
+  else if (known.length || stills.length) first = `✓ 沒有新失敗${paren}`;
+  else if (env.length) first = `✗ 沒跑完${paren}`;
+  else first = `✓ 全部通過${paren}`;
+
+  const lines = [first, ...head];
+  if (news.length) {
+    lines.push('', '新失敗');
+    news.forEach((x, i) => {
+      lines.push(`${i + 1}. ${shortName(x.line)}：${reasonOf(x.sig)}`);
+      const a = ai[aiKey(x.line, x.sig)];
+      if (a) lines.push(`   → AI：${stripLabel(a.note)}`);
+      if (x.near) lines.push(`   （同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同）`);
+    });
+  }
+  if (known.length) {
+    lines.push('', '已知缺陷（這次也失敗）');
+    for (const x of known) lines.push(`・${shortName(x.line)}：${s.verified?.[x.bug.id] || `「${x.bug.title}」`}`);
+  }
+  if (stills.length) {
+    lines.push('', '已知缺陷還在（test.fail 標記，如預期失敗）');
+    for (const x of stills) lines.push(`・${shortName(x.line)}：${x.bug ? s.verified?.[x.bug.id] || `「${x.bug.title}」` : x.note ? `「${x.note}」（沒對到 Notion 那筆，沒回寫）` : '（test.fail 沒寫 Notion 標題，沒回寫）'}`);
+  }
+  if (r.observations?.length) {
+    lines.push('', '待人判斷（測試記下、沒寫成斷言）');
+    for (const o of r.observations.slice(0, 10)) lines.push(`・${shortName(o.line)}：${String(o.note).slice(0, 160)}`);
+    if (r.observations.length > 10) lines.push(`・還有 ${r.observations.length - 10} 條，看報告`);
+  }
+  if (env.length) {
+    lines.push('', '環境／沒跑起來（不是受測系統缺陷，要人看）');
+    for (const x of env) lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}`);
+  }
+  const other = [
+    ...(r.skipReasons?.length ? [`略過原因：${r.skipReasons.slice(0, 3).map((x) => `${x.reason}（${x.n} 項）`).join('；')}${r.skipReasons.length > 3 ? `；還有 ${r.skipReasons.length - 3} 種` : ''}`] : []),
+    ...(s.freshNote ? [`畫面：${s.freshNote}`] : []),
+    ...(s.seedNote ? [`種子：${s.seedNote}`] : []),
+    ...tail.filter(Boolean),
+  ];
+  if (other.length) lines.push('', ...other);
+  if (r.report) lines.push(`報告：${r.report}`);
+
+  // 狀態：流程已經定了（人工停止、No tests found、沒跑起來）照舊；有新失敗還沒分析＝等人決定（11-26 使用者選 B）
+  // 全部略過（通過 0、失敗 0、略過>0）＝這次沒真的測到，不能是綠色完成（11-27 篩選 19 條全略過）→ 等人決定
+  const status = s.status || (allSkipped || env.some((x) => x.kind !== 'seed') || open.length ? '等人決定' : '完成');
+  return { status, result: lines.join('\n') };
+}
+
+// ---- 流程紀錄（LangGraph checkpoint）＋ AI 分析紀錄 ----
+export async function loadFlowState(jobId, dir = flowsDir()) {
+  const tf = path.join(dir, `${jobId}.thread`);
+  const thread = fs.existsSync(tf) ? fs.readFileSync(tf, 'utf8').trim() : jobId;
+  const { SqliteSaver } = await import('@langchain/langgraph-checkpoint-sqlite');
+  const cp = SqliteSaver.fromConnString(path.join(dir, 'checkpoints.sqlite'));
+  const t = await cp.getTuple({ configurable: { thread_id: thread } });
+  return t?.checkpoint?.channel_values || null;
+}
+export function loadAI(jobId, dir = flowsDir()) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, `${jobId}_ai.json`), 'utf8')); } catch { return {}; }
+}
+export function saveAI(jobId, key, rec, dir = flowsDir()) {
+  const all = loadAI(jobId, dir);
+  all[key] = { ...rec, at: new Date().toISOString() };
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${jobId}_ai.json`), JSON.stringify(all, null, 1), 'utf8');
+  return all;
+}
+
+// 這一條失敗自己的 trace.zip（同名測試照出現順序配）；沒有回 ''
+export function traceOf(run, n) {
+  // n 超過 failed 的是 knownStill（test.fail 已知缺陷還在，classify 接在後面）
+  const all = [...(run.failed || []), ...(run.knownStill || []).map((x) => x.line)];
+  const line = all[n - 1];
+  if (!line) return '';
+  const nth = all.slice(0, n - 1).filter((x) => x === line).length;
+  const dir = path.resolve(ROOT, run.trace || '');
+  try { return findTrace(dir, line, undefined, undefined, nth) || ''; } catch { return ''; }
+}
+
+/** 辦公室用：每條失敗＋分類＋AI 結果＋trace */
+export function itemsFor(s, ai, known) {
+  return classify(s.run, known).map((x) => {
+    const tr = s.run.trace ? traceOf(s.run, x.n) : '';
+    const pl = parseLine(x.line);
+    return { ...x, name: shortName(x.line), reason: reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const jobId = (process.argv.find((a) => a.startsWith('--job=')) || '').slice(6).replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
+  if (!jobId) { console.log(JSON.stringify({ error: '要帶 --job=<工單 id>' })); process.exit(2); }
+  try {
+    const s = await loadFlowState(jobId);
+    if (!s?.run) { console.log(JSON.stringify({ items: [], why: '這張工單沒有測試結果' })); process.exit(0); }
+    // analyzable：11-26 以後的主線（有 items）才能按 AI 分析；以前的單主線已經叫過 AI，再分析會重複建單
+    console.log(JSON.stringify({ rule: s.rule, analyzable: !!s.items, items: itemsFor(s, loadAI(jobId), loadKnown(ROOT)) }));
+  } catch (e) {
+    console.log(JSON.stringify({ error: String(e.message).split('\n')[0] }));
+    process.exit(1);
+  }
+}

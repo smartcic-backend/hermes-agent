@@ -1,0 +1,1155 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7"
+    },
+    {
+      "id": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "type": "page",
+      "url": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/markdown/#/",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "a:has-text(\"文件中心\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "button:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "span:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/0346257cdbdbc069a5e8edf7a288aec764f737ffd7aba303762751c897ad5a6d",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "button:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "span:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "a:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "同步狀態",
+      "selector": "a:has-text(\"同步狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "同步資料",
+      "selector": "a:has-text(\"同步資料\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門統計",
+      "selector": "a:has-text(\"部門統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者統計",
+      "selector": "a:has-text(\"使用者統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "複製",
+      "selector": "a:has-text(\"複製\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "編輯",
+      "selector": "a:has-text(\"編輯\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "刪除",
+      "selector": "a:has-text(\"刪除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "批量刪除",
+      "selector": "a:has-text(\"批量刪除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/d534966b8c0848a3eee28df3959b0da04f85679a6ceb7ca6edfcb83f6acb8ea2",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "button:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "span:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "稽核事件",
+      "selector": "a:has-text(\"稽核事件\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Source / Destination / Service 明細",
+      "selector": "a:has-text(\"Source / Destination / Service 明細\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Group 明細",
+      "selector": "a:has-text(\"Group 明細\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "按鈕功能",
+      "selector": "a:has-text(\"按鈕功能\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "進階搜尋",
+      "selector": "a:has-text(\"進階搜尋\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/250c418161f52fb02de1927b76875beb10902b56102ca171c4ef292d3185bc51",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "button:has-text(\"FW規則檢視\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "span:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "a:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "測試連線",
+      "selector": "a:has-text(\"測試連線\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "複製",
+      "selector": "a:has-text(\"複製\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "編輯",
+      "selector": "a:has-text(\"編輯\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "刪除",
+      "selector": "a:has-text(\"刪除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "批量刪除",
+      "selector": "a:has-text(\"批量刪除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "button:has-text(\"RAS連線查閱\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "RAS連線查閱",
+      "selector": "span:has-text(\"RAS連線查閱\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者查詢RAS紀錄",
+      "selector": "span:has-text(\"使用者查詢RAS紀錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "查看明細",
+      "selector": "a:has-text(\"查看明細\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "按鈕功能",
+      "selector": "a:has-text(\"按鈕功能\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "進階搜尋",
+      "selector": "a:has-text(\"進階搜尋\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/RAS%E9%80%A3%E7%B7%9A%E6%9F%A5%E9%96%B1/0beb0de5f3b7be2fdcbf5a24eaddc165eed296f3dc98409c60b993681e978107",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9",
+      "action": "click",
+      "element_name": "TGIPWEB管理者",
+      "selector": "button:has-text(\"TGIPWEB管理者\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "TGIPWEB管理者",
+      "selector": "span:has-text(\"TGIPWEB管理者\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "根目錄",
+      "selector": "span:has-text(\"根目錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁",
+      "selector": "span:has-text(\"主頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "狀態總覽",
+      "selector": "a:has-text(\"狀態總覽\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "服務覆蓋率與安裝狀態",
+      "selector": "a:has-text(\"服務覆蓋率與安裝狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Agent",
+      "selector": "a:has-text(\"Agent\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Top 10 作業系統",
+      "selector": "a:has-text(\"Top 10 作業系統\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "作業系統圖表設定",
+      "selector": "a:has-text(\"作業系統圖表設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Allotment（配發使用狀態）",
+      "selector": "a:has-text(\"Allotment（配發使用狀態）\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/TGIPWEB%E7%AE%A1%E7%90%86%E8%80%85/c201d15ec151f0b68ca4e4116bb4ee051cb8c9506e10c01a659c740da7caf77a",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9",
+      "target": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "action": "click",
+      "element_name": "基本功能介紹",
+      "selector": "button:has-text(\"基本功能介紹\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本功能介紹",
+      "selector": "span:has-text(\"基本功能介紹\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E4%BB%8B%E7%B4%B9/4eadad7c251cfd9f8cd3fb4fcc97089b8949bbad6173863715256658206c3ab9",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "action": "click",
+      "element_name": "弱點管理",
+      "selector": "button:has-text(\"弱點管理\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "弱點管理",
+      "selector": "span:has-text(\"弱點管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "風險等級分類",
+      "selector": "span:has-text(\"風險等級分類\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "自訂風險等級",
+      "selector": "a:has-text(\"自訂風險等級\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "回復預設",
+      "selector": "a:has-text(\"回復預設\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "a:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E5%BC%B1%E9%BB%9E%E7%AE%A1%E7%90%86/db75ba40cbc1810bf9edf903ea796dae54b1129ab337c8e03dea81132f13e0da",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "button:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "弱點管理",
+      "selector": "span:has-text(\"弱點管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "風險等級分類",
+      "selector": "span:has-text(\"風險等級分類\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "自訂風險等級",
+      "selector": "a:has-text(\"自訂風險等級\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "回復預設",
+      "selector": "a:has-text(\"回復預設\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "a:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E6%95%B8%E6%93%9A%E5%B9%B3%E5%8F%B0",
+      "target": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "action": "click",
+      "element_name": "數據平台",
+      "selector": "button:has-text(\"數據平台\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "button:has-text(\"系統設定\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統設定",
+      "selector": "span:has-text(\"系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "根目錄",
+      "selector": "span:has-text(\"根目錄\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門管理",
+      "selector": "span:has-text(\"部門管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "a:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "狀態",
+      "selector": "a:has-text(\"狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "複製",
+      "selector": "a:has-text(\"複製\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "編輯",
+      "selector": "a:has-text(\"編輯\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "刪除",
+      "selector": "a:has-text(\"刪除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "批次刪除",
+      "selector": "a:has-text(\"批次刪除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "按鈕功能",
+      "selector": "a:has-text(\"按鈕功能\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "進階搜尋",
+      "selector": "a:has-text(\"進階搜尋\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/829e71a3e07e6b9dfb5cb4880bf724ed15510a5c10a09652ee9a8dd98f302fae",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "button:has-text(\"資產管理\")",
+      "covered_by": [
+        "文件中心.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理系統設定",
+      "selector": "span:has-text(\"資產管理系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "申請逾期通知設定",
+      "selector": "span:has-text(\"申請逾期通知設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "申請逾期通知設定",
+      "selector": "a:has-text(\"申請逾期通知設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "a:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%AE%A1%E7%90%86/a7923531e63f2352fcdd55f9efb0f393be4ac9bb8412cc2d6e23e6d066625df7",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產組態與風險",
+      "selector": "button:has-text(\"資產組態與風險\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "文件中心",
+      "selector": "span:has-text(\"文件中心\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理系統設定",
+      "selector": "span:has-text(\"資產管理系統設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "申請逾期通知設定",
+      "selector": "span:has-text(\"申請逾期通知設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主要功能說明",
+      "selector": "a:has-text(\"主要功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "申請逾期通知設定",
+      "selector": "a:has-text(\"申請逾期通知設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "a:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/%E8%B3%87%E7%94%A2%E7%B5%84%E6%85%8B%E8%88%87%E9%A2%A8%E9%9A%AA",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "基本表單功能說明",
+      "selector": "a:has-text(\"基本表單功能說明\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/markdown/#/FW%E8%A6%8F%E5%89%87%E6%AA%A2%E8%A6%96/dcb0b7df6430387050c498eb4892cca70674f210ad3091953138549ce1f47879",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    }
+  ]
+}

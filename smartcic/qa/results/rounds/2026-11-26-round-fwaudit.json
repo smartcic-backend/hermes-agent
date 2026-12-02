@@ -1,0 +1,73 @@
+{
+ "v": 1,
+ "id": "2026-11-26/round-fwaudit",
+ "date": "2026-11-26",
+ "name": "round-fwaudit",
+ "scope": "fwaudit",
+ "startTime": "2026-11-26T06:58:13.585Z",
+ "duration": 26145.150999999998,
+ "passed": 1,
+ "failed": 0,
+ "flaky": 0,
+ "skipped": 0,
+ "total": 1,
+ "complete": false,
+ "steps": [
+  {
+   "name": "0.5_種子_系統設定",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "0.5_種子_FW規則檢視",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_準備",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "3b_業務流程",
+   "done": true,
+   "startTime": "2026-11-26T06:58:13.585Z",
+   "duration": 26145.150999999998,
+   "passed": 1,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "5_整頁快照",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  }
+ ],
+ "failures": [],
+ "passedTests": {
+  "_agents_trial/auth.setup.ts": [
+   "登入並保存登入狀態"
+  ]
+ }
+}

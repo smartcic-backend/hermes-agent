@@ -1,0 +1,15 @@
+{
+  "name": "Agent部署率",
+  "page": "/assetsmanager/#/assetsdashboard/deployRate",
+  "generatedAt": "2026-10-06T02:48:59.034Z",
+  "dataApi": "/assetsmanagerapi/dep-stats/agent/",
+  "selects": [],
+  "needSelect": false,
+  "charts": 1,
+  "contextMenu": true,
+  "bar": true,
+  "drill": true,
+  "downloads": [
+    "下載 EXCEL"
+  ]
+}

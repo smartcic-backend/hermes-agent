@@ -1,0 +1,305 @@
+{
+ "v": 1,
+ "id": "2026-11-04/round",
+ "date": "2026-11-04",
+ "name": "round",
+ "scope": "全部模組",
+ "startTime": "2026-11-04T07:04:08.937Z",
+ "duration": 1392260.7529999998,
+ "passed": 112,
+ "failed": 2,
+ "flaky": 0,
+ "skipped": 2,
+ "total": 116,
+ "complete": false,
+ "steps": [
+  {
+   "name": "0.5_種子_系統設定",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "0.5_種子_資產管理",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_探索即測試",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_準備",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1F_頁面物件",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "3_專門測試",
+   "done": true,
+   "startTime": "2026-11-04T07:04:08.937Z",
+   "duration": 119483.187,
+   "passed": 6,
+   "failed": 1,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "3b_業務流程",
+   "done": true,
+   "startTime": "2026-11-04T07:06:12.457Z",
+   "duration": 1272777.5659999999,
+   "passed": 106,
+   "failed": 1,
+   "flaky": 0,
+   "skipped": 2
+  }
+ ],
+ "failures": [
+  {
+   "step": "3_專門測試",
+   "file": "_agents_trial/_匯入/資產指派匯入.spec.ts",
+   "title": "資產指派：未配發的 IP 匯入指派，結果正確；回收後還原成未配發",
+   "status": "失敗",
+   "error": "Error: 匯入檔的 Hostname 應該寫進去",
+   "errorFull": "Error: 匯入檔的 Hostname 應該寫進去\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: \"QA-assign-882587\"\nReceived: \"\"",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-11-04/round/3_專門測試/test-results/_agents_trial-_匯入-資產指派匯入-資產指派：未配發的-IP-匯入指派，結果正確；回收後還原成未配發-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-11-04/round/3_專門測試/test-results/_agents_trial-_匯入-資產指派匯入-資產指派：未配發的-IP-匯入指派，結果正確；回收後還原成未配發-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-11-04/round/3_專門測試/test-results/_agents_trial-_匯入-資產指派匯入-資產指派：未配發的-IP-匯入指派，結果正確；回收後還原成未配發-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-11-04/round/3_專門測試/test-results/_agents_trial-_匯入-資產指派匯入-資產指派：未配發的-IP-匯入指派，結果正確；回收後還原成未配發-agents-trial/trace.zip"
+    }
+   ]
+  },
+  {
+   "step": "3b_業務流程",
+   "file": "_agents_trial/_flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts",
+   "title": "IP回收 › F07／F08 IP回收：畫面退回 → 已退回、退回原因＝填的、IP 不動；已退回 › 重新申請 → 新單在申請中、原單留在已退回",
+   "status": "失敗",
+   "error": "Error: locator.click: Error: strict mode violation: locator('.AdvanceFilter button.el-button.is-text') resolved to 2 elements:",
+   "errorFull": "Error: locator.click: Error: strict mode violation: locator('.AdvanceFilter button.el-button.is-text') resolved to 2 elements:\n    1) <button type=\"button\" aria-disabled=\"false\" class=\"el-button is-plain is-text\">…</button> aka getByRole('button').nth(5)\n    2) <button type=\"button\" aria-disabled=\"false\" class=\"el-button is-text el-tooltip__trigger\">…</button> aka getByRole('button').filter({ hasText: /^$/ }).nth(5)\n\nCall log:\n  - waiting for locator('.AdvanceFilter button.el-button.is-text')\n",
+   "retries": 0,
+   "attachments": [
+    {
+     "name": "screenshot",
+     "type": "image/png",
+     "p": "2026-11-04/round/3b_業務流程/test-results/_agents_trial-_flow-資產管理-F-44b3a-已退回-›-重新申請-→-新單在申請中、原單留在已退回-agents-trial/test-failed-1.png"
+    },
+    {
+     "name": "video",
+     "type": "video/webm",
+     "p": "2026-11-04/round/3b_業務流程/test-results/_agents_trial-_flow-資產管理-F-44b3a-已退回-›-重新申請-→-新單在申請中、原單留在已退回-agents-trial/video.webm"
+    },
+    {
+     "name": "error-context",
+     "type": "text/markdown",
+     "p": "2026-11-04/round/3b_業務流程/test-results/_agents_trial-_flow-資產管理-F-44b3a-已退回-›-重新申請-→-新單在申請中、原單留在已退回-agents-trial/error-context.md"
+    },
+    {
+     "name": "trace",
+     "type": "application/zip",
+     "p": "2026-11-04/round/3b_業務流程/test-results/_agents_trial-_flow-資產管理-F-44b3a-已退回-›-重新申請-→-新單在申請中、原單留在已退回-agents-trial/trace.zip"
+    }
+   ]
+  }
+ ],
+ "passedTests": {
+  "_agents_trial/auth.setup.ts": [
+   "登入並保存登入狀態",
+   "登入並保存登入狀態"
+  ],
+  "_agents_trial/_匯入/資產指派匯入.spec.ts": [
+   "資產變更：已配發的 IP 匯入變更維運人員，結果正確；用原始值匯入改回來"
+  ],
+  "_agents_trial/查詢與報表/Hostname篩選.spec.ts": [
+   "Hostname 包含 DCN：送出的條件、API 筆數、畫面筆數一致，且有資料",
+   "Hostname 包含 不存在的值：0 筆，畫面也是 0"
+  ],
+  "_agents_trial/資產盤點/盤點數字.spec.ts": [
+   "綠＋紅＝藍，確認和無法確認都算已盤點",
+   "統計頁的數字＝確認頁（移除一級維運篩選後）"
+  ],
+  "_agents_trial/_api/資產管理/01_配發.api.spec.ts": [
+   "申請 → 配發核可：單子到已配發、IP 變已配發且一級維運＝申請人、列表／明細／統計一致",
+   "申請 → 退回：單子到已退回、退回原因有存、沒有 IP 被配發",
+   "申請 → 抽單：單子到已抽單，不在申請中",
+   "申請 → 修改（PATCH 與 PUT）：改的欄位有存",
+   "N1 申請中的單不能用 API 刪除（畫面沒有刪除鈕，使用者 10-22）",
+   "F04 抽單後重新申請：新單號在申請中、原單留在已抽單（使用者 11-03：屬正常）",
+   "管理者直接指派（easy-allocate）→ 直接回收（easy-revoke）：IP 狀態來回、系統自動填單"
+  ],
+  "_agents_trial/_api/資產管理/02_回收.api.spec.ts": [
+   "回收申請 → 核可：申請中 IP 仍已配發，核可後變未配發、單子到回收完成",
+   "回收申請 → 退回：單子到已退回、IP 維持已配發",
+   "回收申請 → 抽單：到已抽單、IP 維持已配發、可以再送一次回收",
+   "回收申請 → 修改（PATCH／PUT）",
+   "N1 申請中的回收單不能用 API 刪除",
+   "F08 已抽單重新申請：新單號在申請中、原單留在已抽單（使用者 11-03：屬正常）",
+   "F08 已退回重新申請：新單號在申請中、原單留在已退回（使用者 11-03：屬正常）",
+   "同一顆 IP 已有待審回收單，不能再送第二張（10/16 實測訊息）"
+  ],
+  "_agents_trial/_api/資產管理/03_變更.api.spec.ts": [
+   "一級維運變更 → 核可：申請中不變，核可後換人、單子到變更完成",
+   "二級維運變更 → 核可：只換二級、一級不動",
+   "變更 → 退回：到已退回、一級維運不變",
+   "變更 → 抽單：到已抽單、一級維運不變",
+   "變更 → 修改（PATCH／PUT）",
+   "F12 已抽單重新申請：新單號在申請中、原單留在已抽單（使用者 11-03：屬正常）",
+   "F12 已退回重新申請：新單號在申請中、原單留在已退回（使用者 11-03：屬正常）",
+   "N1 申請中的變更單不能用 API 刪除",
+   "管理者直接變更（easy-admin-swap）：一級維運立刻換人",
+   "變更的「原負責人」跟系統不符要擋（10/16 實測訊息）"
+  ],
+  "_agents_trial/_api/資產管理/04_網段.api.spec.ts": [
+   "網段 建立 → IP 自動產生 → 修改 → 刪除 → IP 消失",
+   "網段裡有已配發 IP 時刪除網段：記錄行為"
+  ],
+  "_agents_trial/_api/資產管理/05_共用.api.spec.ts": [
+   "明細變更（PATCH apply-detail）：Hostname 改了，IP 狀態查得到新值",
+   "批次變更（bulk-update）：多顆一起改 Hostname",
+   "依申請改狀態（PUT by-application）：記錄行為",
+   "清除使用（clear-used）：使用中→未使用；未使用的 IP 清除也不該出錯",
+   "配發申請 Excel 匯入（ip-apply-uploadexcel）：官方範例檔解析得出明細",
+   "IP 報表查詢（stats/ip-stats）：用 Hostname 篩得到剛指派的 IP"
+  ],
+  "_agents_trial/_api/資產管理/06_盤點.api.spec.ts": [
+   "盤點全流程：建立 → 背景產生資產 → 確認／批次確認／無法確認 → 統計 → 修改 → 刪除",
+   "F27 未啟用的盤點：確認、無法確認都要被擋",
+   "F27 已過期的盤點：確認、無法確認都要被擋",
+   "F29 盤點複製：新盤點重新產生清單、全部未確認；原盤點的確認紀錄還在",
+   "建盤點只送必填欄位：要 4xx、不能 500（10/16 實測會 500）"
+  ],
+  "_agents_trial/_api/資產管理/07_異常輸入.api.spec.ts": [
+   "每支寫入 API 送空內容：要 4xx、不能 500",
+   "每支寫入 API 送錯型別（陣列／字串亂放）：要 4xx、不能 500",
+   "統計／匯出 API 少帶參數：要 4xx、不能 500",
+   "不存在的單號：核可、退回、抽單、查詢都要 4xx",
+   "不存在／格式錯的 IP：指派、回收、變更都要 4xx 且不建資料",
+   "狀態不對的操作：已核可的單再退回／再核可、已退回的單再核可，都要擋且不改資料",
+   "已配發的 IP 再配發一次：要擋",
+   "回收「未配發」的 IP：記錄行為（10/16 發現：後端收單，且之後這顆 IP 被鎖住不能指派）",
+   "負責人變更換給不存在的帳號：要擋",
+   "配發核可不帶遮罩／閘道：不能「單子已配發、IP 卻沒配出去」（10/16 發現）"
+  ],
+  "_agents_trial/_api/資產管理/08_權限.api.spec.ts": [
+   "權限設定本身：NOPERM 對流程頁沒有任何動作權限、EMP 有（測試前提）",
+   "沒有權限的帳號打每支流程寫入 API：都要被擋、資料不變",
+   "沒有權限的帳號讀流程資料：列表／單筆都讀不到資料",
+   "有權限的員工（EMP）：用自己名義申請、動別人的單（記錄行為）",
+   "沒帶 token：讀寫都要被擋（401 或 403）"
+  ],
+  "_agents_trial/_api/資產管理/09_篩選精確.api.spec.ts": [
+   "IP資產指派/回收：配發狀態篩選",
+   "IP資產指派/回收：一級維運、二級維運、Hostname 篩選",
+   "列表總數 ＝ 統計數字（同一條件兩支 API 交叉比對）",
+   "個人IP資產查詢：qa_no_ipam 登入只看得到自己是一級維運的",
+   "配發單 頁籤（狀態）篩選：每個頁籤剛好有自己那張種子單、沒有別張",
+   "回收單 頁籤（狀態）篩選：每個頁籤剛好有自己那張種子單、沒有別張",
+   "變更單 頁籤（狀態）篩選：每個頁籤剛好有自己那張種子單、沒有別張"
+  ],
+  "_agents_trial/_api/資產管理/10_鎖情境.api.spec.ts": [
+   "負責人變更申請中（IP 被鎖） › 再送變更、回收、預回收：都擋，訊息帶單號",
+   "負責人變更申請中（IP 被鎖） › 管理者直接變更負責人：擋，訊息帶單號，一級維運不變",
+   "負責人變更申請中（IP 被鎖） › 管理者直接回收：擋，訊息帶單號，IP 仍已配發",
+   "負責人變更申請中（IP 被鎖） › 改明細（PATCH apply-detail）：擋，Hostname 不變",
+   "負責人變更申請中（IP 被鎖） › 批次變更（bulk-update）：擋，Hostname 不變",
+   "負責人變更申請中（IP 被鎖） › 清除使用（clear-used）：擋",
+   "立即回收申請中（IP 被鎖） › 再送變更、回收、預回收：都擋，訊息帶單號",
+   "立即回收申請中（IP 被鎖） › 管理者直接變更負責人：擋，訊息帶單號，一級維運不變",
+   "立即回收申請中（IP 被鎖） › 管理者直接回收：擋，訊息帶單號，IP 仍已配發",
+   "立即回收申請中（IP 被鎖） › 改明細（PATCH apply-detail）：擋，Hostname 不變",
+   "立即回收申請中（IP 被鎖） › 批次變更（bulk-update）：擋，Hostname 不變",
+   "立即回收申請中（IP 被鎖） › 清除使用（clear-used）：擋",
+   "預回收申請中（IP 被鎖） › 再送變更、回收、預回收：都擋，訊息帶單號",
+   "預回收申請中（IP 被鎖） › 管理者直接變更負責人：擋，訊息帶單號，一級維運不變",
+   "預回收申請中（IP 被鎖） › 管理者直接回收：擋，訊息帶單號，IP 仍已配發",
+   "預回收申請中（IP 被鎖） › 改明細（PATCH apply-detail）：擋，Hostname 不變",
+   "預回收申請中（IP 被鎖） › 批次變更（bulk-update）：擋，Hostname 不變",
+   "預回收申請中（IP 被鎖） › 清除使用（clear-used）：擋",
+   "一張單多顆、其中一顆被鎖：整張擋，另一顆也不送",
+   "鎖什麼時候解開：退回、抽單後解鎖；申請中的單不能刪",
+   "申請中改單把 IP 換掉：記錄舊、新 IP 的鎖（規則還沒定）",
+   "未配發的 IP：負責人變更、回收申請都要擋",
+   "N6 配發申請中的 IP，管理者又直接指派：要擋",
+   "網段裡有被鎖的 IP：刪網段要擋，IP 和申請單都還在"
+  ],
+  "_agents_trial/_api/資產管理/11_補齊.api.spec.ts": [
+   "F05 整批配發：一張單 3 筆明細一次核可，3 顆都已配發、一級維運＝申請人",
+   "F13 資產負責人變更 批次修改：一張單 3 顆一起換人，核可後 3 顆都換",
+   "F22 機房、作業系統新增後，申請明細的下拉選得到；刪掉後選不到",
+   "F28 無法確認原因新增後，盤點確認的原因下拉選得到；刪掉後選不到",
+   "F31 Scan 參數：新增 → 查得到 → 改 → 刪除",
+   "F33 部門資產統計 郵件通知設定：存了再讀是新值，最後改回原值",
+   "F34 申請逾期通知設定：存了再讀是新值，最後改回原值",
+   "F35 外部資料清除設定：存了再讀是新值，最後改回原值",
+   "F33 部門資產統計 寄送郵件：觸發成功（信件內容 .89 驗不了）"
+  ],
+  "_agents_trial/_flow/資產管理/鎖_畫面.flow.spec.ts": [
+   "IP資產指派/回收 › 變更：鎖住的 IP 要擋，畫面說是哪張單，一級維運不變",
+   "IP資產指派/回收 › 回收：鎖住的 IP 要擋，畫面說是哪張單，IP 仍已配發",
+   "IP資產明細變更 › 編輯：鎖住的 IP 要擋，Hostname 不變，畫面說是哪張單",
+   "資產負責人變更 › 新增：鎖住的 IP 不能再申請，畫面說是哪張單"
+  ],
+  "_agents_trial/_flow/資產管理/F01_IP配發.flow.spec.ts": [
+   "F01 IP配發：畫面申請 → 畫面核可，IP 已配發、一級維運＝申請人、單子在已配發"
+  ],
+  "_agents_trial/_flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts": [
+   "IP配發 › F03／F04 IP配發：畫面抽單 → 已抽單、IP 不動；已抽單 › 重新申請 → 新單在申請中、原單留在已抽單",
+   "IP配發 › F02／F04 IP配發：畫面退回 → 已退回、退回原因＝填的、IP 不動；已退回 › 重新申請 → 新單在申請中、原單留在已退回",
+   "IP回收 › F07／F08 IP回收：畫面抽單 → 已抽單、IP 不動；已抽單 › 重新申請 → 新單在申請中、原單留在已抽單",
+   "資產負責人變更 › F11／F12 資產負責人變更：畫面抽單 → 已抽單、IP 不動；已抽單 › 重新申請 → 新單在申請中、原單留在已抽單",
+   "資產負責人變更 › F11／F12 資產負責人變更：畫面退回 → 已退回、退回原因＝填的、IP 不動；已退回 › 重新申請 → 新單在申請中、原單留在已退回"
+  ],
+  "_agents_trial/_flow/資產管理/F06_IP回收.flow.spec.ts": [
+   "F06 IP回收：畫面申請 → 畫面核可，申請中 IP 仍已配發，核可後未配發、一級維運清空、單子在回收完成"
+  ],
+  "_agents_trial/_flow/資產管理/F10_資產負責人變更.flow.spec.ts": [
+   "F10 資產負責人變更：畫面申請 → 畫面核可，申請中一級維運不變，核可後換成新負責人、單子在變更完成"
+  ]
+ }
+}

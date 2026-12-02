@@ -1,0 +1,38 @@
+{
+  "_說明": "固定流程每種工單的步驟（唯一一份，11-27 使用者：只留一份）。key＝LangGraph 節點名（state/flows/<工單>.jsonl 的 step），who＝這步是腳本還是 AI（12-02：沒有員工；AI 步驟的規則在各自的 skill），what＝中文名。JS（retest／doc_compare／update_doc／issue_retest）和辦公室 plugin_api.py 都讀這份；加減步驟只改這裡，不用重開 gateway。",
+  "重測／業務流程": [
+    ["readJob", "腳本", "讀工單"], ["fresh", "腳本", "確認畫面"], ["seed", "腳本", "補種子"],
+    ["runTests", "腳本", "跑測試"], ["checkKnown", "腳本", "比對已知缺陷"], ["close", "腳本", "回寫工單"]
+  ],
+  "比對文件": [
+    ["readJob", "腳本", "讀工單"], ["findDoc", "腳本", "找操作說明"], ["shots", "腳本", "拍現在的畫面"], ["docImages", "腳本", "整理文件圖"],
+    ["aiJudge", "AI", "AI 判斷"], ["writeReport", "腳本", "寫報告"], ["writeDraft", "AI", "寫草稿"], ["close", "腳本", "回寫工單"]
+  ],
+  "探索幾頁": [
+    ["readJob", "腳本", "讀工單"], ["fresh", "腳本", "確認畫面"], ["seed", "腳本", "補種子"],
+    ["runTests", "腳本", "探索即測試"], ["checkKnown", "腳本", "比對已知缺陷"], ["close", "腳本", "回寫工單"]
+  ],
+  "跑一輪": [
+    ["readJob", "腳本", "讀工單"], ["fresh", "腳本", "確認畫面"], ["seed", "腳本", "補種子"],
+    ["runTests", "腳本", "跑一輪（run_round）"], ["checkKnown", "腳本", "比對已知缺陷"], ["close", "腳本", "回寫工單"]
+  ],
+  "缺陷已修重測": [
+    ["readJob", "腳本", "讀工單"], ["fresh", "腳本", "確認畫面"], ["seed", "腳本", "補種子"],
+    ["runTests", "腳本", "跑重現測試"], ["checkKnown", "腳本", "比對已知缺陷"], ["close", "腳本", "回寫工單"]
+  ],
+  "已更版": [
+    ["readJob", "腳本", "讀工單"], ["pageCheck", "腳本", "重拍＋跟更版前比"], ["promote", "腳本", "換上頁面物件"], ["docCheck", "腳本", "文件 vs 畫面"],
+    ["selection", "腳本", "勾選框"], ["verifyLive", "腳本", "上 .89 確認"], ["impact", "腳本", "列受影響的測試"], ["writeReport", "腳本", "寫報告"], ["close", "腳本", "回寫工單"]
+  ],
+  "測試整個模組": [
+    ["readJob", "腳本", "開問題卡"], ["close", "腳本", "回寫工單"]
+  ],
+  "Issue 重測": [
+    ["readJob", "腳本", "讀工單"], ["refresh", "腳本", "讀看板"], ["runTests", "腳本", "跑重現測試"], ["judge", "AI", "AI 判斷還在／環境"],
+    ["save", "腳本", "存結果"], ["close", "腳本", "回寫工單"]
+  ],
+  "寫測試": [
+    ["readJob", "腳本", "讀工單"], ["write", "AI", "AI 寫兩版測試"], ["askHuman", "腳本", "開問題卡"], ["check", "腳本", "機械檢查＋跑測試"],
+    ["fix", "AI", "AI 修紅的"], ["commit", "腳本", "commit 進 repo"], ["close", "腳本", "回寫工單"]
+  ]
+}

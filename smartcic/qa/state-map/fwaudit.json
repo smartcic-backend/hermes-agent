@@ -1,0 +1,2286 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/applicationUpload"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/applicationManager"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/cpfwManager"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/auditevent",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/auditevent"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/cpfwSchedule"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/cpfwconfirm"
+    },
+    {
+      "id": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/fwaudit/#/cpfwDashboard"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/fwaudit/#/",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "a:has-text(\"FW規則檢視\")",
+      "covered_by": [
+        "01_協辦單上傳.spec.ts",
+        "02_協辦單管理.spec.ts",
+        "03_防火牆管理.spec.ts",
+        "04_防火牆Rule同步.spec.ts",
+        "05_防火牆稽核啟動.spec.ts",
+        "06_防火牆Rule盤點.spec.ts",
+        "07_防火牆盤點統計.spec.ts",
+        "FW規則檢視.spec.ts",
+        "01協辦單上傳.spec.ts",
+        "02協辦單管理.spec.ts",
+        "03防火牆管理.spec.ts",
+        "04防火牆Rule同步.spec.ts",
+        "05防火牆稽核啟動.spec.ts",
+        "06防火牆Rule盤點.spec.ts",
+        "07防火牆盤點統計.spec.ts",
+        "mismatch-check.spec.ts",
+        "seed.spec.ts",
+        "協辦單編號查詢.spec.ts",
+        "申請者查詢.spec.ts",
+        "_scratch_check_total_text.spec.ts",
+        "協辦單管理_api回應筆數.spec.ts",
+        "防火牆Rule盤點_api回應筆數.spec.ts",
+        "協辦單管理_test.spec.ts",
+        "協辦單管理_expect.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": [
+        "02_協辦單管理.spec.ts",
+        "FW規則檢視.spec.ts",
+        "02協辦單管理.spec.ts",
+        "mismatch-check.spec.ts",
+        "seed.spec.ts",
+        "協辦單編號查詢.spec.ts",
+        "申請者查詢.spec.ts",
+        "_scratch_check_total_text.spec.ts",
+        "協辦單管理_api回應筆數.spec.ts",
+        "協辦單管理_test.spec.ts",
+        "協辦單管理_expect.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": [
+        "03_防火牆管理.spec.ts",
+        "03防火牆管理.spec.ts",
+        "02_協辦單管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/auditevent",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": [
+        "04_防火牆Rule同步.spec.ts",
+        "04防火牆Rule同步.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": [
+        "05_防火牆稽核啟動.spec.ts",
+        "05防火牆稽核啟動.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": [
+        "06_防火牆Rule盤點.spec.ts",
+        "06防火牆Rule盤點.spec.ts",
+        "防火牆Rule盤點_api回應筆數.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": [
+        "07_防火牆盤點統計.spec.ts",
+        "07防火牆盤點統計.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "span:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationUpload",
+      "target": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "action": "click",
+      "element_name": "將檔案拖到此處，或點擊上傳",
+      "selector": "div:has-text(\"將檔案拖到此處，或點擊上傳\")",
+      "covered_by": [
+        "FW規則檢視.spec.ts",
+        "06_防火牆Rule盤點.spec.ts",
+        "申請者查詢.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": [
+        "FW規則檢視.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "span:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯入",
+      "selector": "div:has-text(\"匯入\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯入",
+      "selector": "button:has-text(\"匯入\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯出",
+      "selector": "button:has-text(\"匯出\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "不符合",
+      "selector": "button:has-text(\"不符合\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共905列",
+      "selector": "button:has-text(\"1~30列 / 共905列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "http://10.11.233.86/fwaudit/#/auditevent",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": [
+        "FW規則檢視.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "span:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~2列 / 共2列",
+      "selector": "button:has-text(\"1~2列 / 共2列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": [
+        "FW規則檢視.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "span:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~3列 / 共3列",
+      "selector": "button:has-text(\"1~3列 / 共3列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": [
+        "FW規則檢視.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "span:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "確認原因編輯",
+      "selector": "button:has-text(\"確認原因編輯\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwSchedule",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "關閉",
+      "selector": "button:has-text(\"關閉\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": [
+        "FW規則檢視.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "span:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯出資料",
+      "selector": "button:has-text(\"匯出資料\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "清除",
+      "selector": "button:has-text(\"清除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "確認",
+      "selector": "button:has-text(\"確認\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "span:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點部門資料統計",
+      "selector": "button:has-text(\"防火牆盤點部門資料統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwDashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點詳細資料下載",
+      "selector": "button:has-text(\"防火牆盤點詳細資料下載\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共904列",
+      "selector": "button:has-text(\"1~30列 / 共904列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "測試連線",
+      "selector": "button:has-text(\"測試連線\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/auditevent",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共999列",
+      "selector": "button:has-text(\"1~30列 / 共999列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "清除",
+      "selector": "button:has-text(\"清除\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "確認",
+      "selector": "button:has-text(\"確認\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505260016",
+      "selector": "button:has-text(\"WOD202505260016\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.58.117_BT_JudyShih_nxjvm013",
+      "selector": "button:has-text(\"Host_172.17.58.117_BT_JudyShih_nxjvm013\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.27.21.29_RPA_brianhsiao_TCCWEB4",
+      "selector": "button:has-text(\"H_172.27.21.29_RPA_brianhsiao_TCCWEB4\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "ssh",
+      "selector": "button:has-text(\"ssh\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Any",
+      "selector": "button:has-text(\"Any\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.57.117_ETD_TitanWang_nxavm076",
+      "selector": "button:has-text(\"Host_172.17.57.117_ETD_TitanWang_nxavm07\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.27.21.156_RPA_brianhsiao_TTCWEB6",
+      "selector": "button:has-text(\"H_172.27.21.156_RPA_brianhsiao_TTCWEB6\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505280004",
+      "selector": "button:has-text(\"WOD202505280004\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.16.9.60_BT_TFN Billing(ColinChiu)",
+      "selector": "button:has-text(\"H_172.16.9.60_BT_TFN Billing(ColinChiu)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.16.9.61_BT_TFN Billing(ColinChiu)",
+      "selector": "button:has-text(\"H_172.16.9.61_BT_TFN Billing(ColinChiu)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.27.21.176_nmsap03_dennishuang_OSS",
+      "selector": "button:has-text(\"Host_172.27.21.176_nmsap03_dennishuang_O\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202509170006",
+      "selector": "button:has-text(\"WOD202509170006\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.56.2__DAT_yuhan_ibnn02",
+      "selector": "button:has-text(\"Host_172.17.56.2__DAT_yuhan_ibnn02\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.56.18_DAT_yuhan_ibap01",
+      "selector": "button:has-text(\"Host_172.17.56.18_DAT_yuhan_ibap01\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.27.21.68_OSS_Melvin_STIP_AP",
+      "selector": "button:has-text(\"Host_172.27.21.68_OSS_Melvin_STIP_AP\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.27.21.191_OSS_MelvinKung_sTIPAP1",
+      "selector": "button:has-text(\"H_172.27.21.191_OSS_MelvinKung_sTIPAP1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.27.21.192_OSS_MelvinKung_sTIPAP2",
+      "selector": "button:has-text(\"H_172.27.21.192_OSS_MelvinKung_sTIPAP2\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202509240006",
+      "selector": "button:has-text(\"WOD202509240006\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.23.108_BT_Edward Chao_nxgvm03",
+      "selector": "button:has-text(\"Host_172.16.23.108_BT_Edward Chao_nxgvm0\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505280003",
+      "selector": "button:has-text(\"WOD202505280003\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_10.75.0.10_IST_EltonChiu_Citrix-VAP02",
+      "selector": "button:has-text(\"Host_10.75.0.10_IST_EltonChiu_Citrix-VAP\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_10.75.0.11_IST_EltonChiu_Citrix-VAP01",
+      "selector": "button:has-text(\"Host_10.75.0.11_IST_EltonChiu_Citrix-VAP\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.27.21.84_NOC_RPA02",
+      "selector": "button:has-text(\"Host_172.27.21.84_NOC_RPA02\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Remote_Desktop_Protocol",
+      "selector": "button:has-text(\"Remote_Desktop_Protocol\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Remote_Desktop_Protocol_UDP",
+      "selector": "button:has-text(\"Remote_Desktop_Protocol_UDP\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202508050003",
+      "selector": "button:has-text(\"WOD202508050003\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.138_VDI_SVDI-IST-115138",
+      "selector": "button:has-text(\"H_172.17.115.138_VDI_SVDI-IST-115138\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.139_VDI_SVDI-IST-115139",
+      "selector": "button:has-text(\"H_172.17.115.139_VDI_SVDI-IST-115139\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.130_VDI_SVDI-IST-115130",
+      "selector": "button:has-text(\"H_172.17.115.130_VDI_SVDI-IST-115130\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.60_VDI_SVDI-IST-115060",
+      "selector": "button:has-text(\"H_172.17.115.60_VDI_SVDI-IST-115060\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.151_VDI_SVDI-IST-115151",
+      "selector": "button:has-text(\"H_172.17.115.151_VDI_SVDI-IST-115151\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.133_VDI_SVDI-IST-115133",
+      "selector": "button:has-text(\"H_172.17.115.133_VDI_SVDI-IST-115133\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.150_VDI_SVDI-IST-115150",
+      "selector": "button:has-text(\"H_172.17.115.150_VDI_SVDI-IST-115150\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.135_VDI_SVDI-IST-115130",
+      "selector": "button:has-text(\"H_172.17.115.135_VDI_SVDI-IST-115130\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.115.137_VDI_SVDI-IST-115137",
+      "selector": "button:has-text(\"H_172.17.115.137_VDI_SVDI-IST-115137\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.14_IST_JasonHsu_Lbsstorm9",
+      "selector": "button:has-text(\"Host_172.18.12.14_IST_JasonHsu_Lbsstorm9\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.15_IST_JasonHsu_Lbsstorm10",
+      "selector": "button:has-text(\"Host_172.18.12.15_IST_JasonHsu_Lbsstorm1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.181_IST_JasonHsu_Lbs4gstaging1",
+      "selector": "button:has-text(\"Host_172.18.12.181_IST_JasonHsu_Lbs4gsta\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.12.207-210_IST_JasonHsu_Lbsstorm1/2,Lbsftp5/6",
+      "selector": "button:has-text(\"Range_172.18.12.207-210_IST_JasonHsu_Lbs\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.4__IST_JasonHsu_Lbsstorm7",
+      "selector": "button:has-text(\"Host_172.18.12.4__IST_JasonHsu_Lbsstorm7\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.5_IST_JasonHsu_Lbsstorm8",
+      "selector": "button:has-text(\"Host_172.18.12.5_IST_JasonHsu_Lbsstorm8\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.95_IST_JasonHsu_Lbsstorm5",
+      "selector": "button:has-text(\"Host_172.18.12.95_IST_JasonHsu_Lbsstorm5\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.191.91_IST_JasonHsu_Lbsftp5",
+      "selector": "button:has-text(\"Host_172.18.191.91_IST_JasonHsu_Lbsftp5\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.191.92_IST_JasonHsu_Lbsftp6",
+      "selector": "button:has-text(\"Host_172.18.191.92_IST_JasonHsu_Lbsftp6\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.36.103-104_IST_JasonHsu_Lbsftp7/8",
+      "selector": "button:has-text(\"Range_172.18.36.103-104_IST_JasonHsu_Lbs\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.55.119_IST_JasonHsu_Lbsstorm6",
+      "selector": "button:has-text(\"Host_172.18.55.119_IST_JasonHsu_Lbsstorm\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.55.121_IST_JasonHsu_Lbs4gstaging3",
+      "selector": "button:has-text(\"Host_172.18.55.121_IST_JasonHsu_Lbs4gsta\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.55.173-176_IST_JasonHsu_Lbsstorm11-14",
+      "selector": "button:has-text(\"Range_172.18.55.173-176_IST_JasonHsu_Lbs\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.55.95-99_IST_JasonHsu_Lbsstorm3/4,Lbsftp3/4,Lbs",
+      "selector": "button:has-text(\"Range_172.18.55.95-99_IST_JasonHsu_Lbsst\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.182_IST_JasonHsu_Lbs4gstaging1",
+      "selector": "button:has-text(\"Host_172.18.12.182_IST_JasonHsu_Lbs4gsta\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.188_IST_JasonHsu_Lbsstorm9",
+      "selector": "button:has-text(\"Host_172.18.12.188_IST_JasonHsu_Lbsstorm\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.12.21-22_IST_JasonHsu_Lbsstorm1-2",
+      "selector": "button:has-text(\"Range_172.18.12.21-22_IST_JasonHsu_Lbsst\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.231_IST_JasonHsu_Lbsstorm10",
+      "selector": "button:has-text(\"Host_172.18.12.231_IST_JasonHsu_Lbsstorm\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.31_IST_JasonHsu_Lbsstorm7",
+      "selector": "button:has-text(\"Host_172.18.12.31_IST_JasonHsu_Lbsstorm7\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.48_IST_JasonHsu_Lbsstorm8",
+      "selector": "button:has-text(\"Host_172.18.12.48_IST_JasonHsu_Lbsstorm8\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.12.96_IST_JasonHsu_Lbsstorm5",
+      "selector": "button:has-text(\"Host_172.18.12.96_IST_JasonHsu_Lbsstorm5\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.191.93_IST_JasonHsu_Lbsftp5",
+      "selector": "button:has-text(\"Host_172.18.191.93_IST_JasonHsu_Lbsftp5\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.191.94_IST_JasonHsu_Lbsftp6",
+      "selector": "button:has-text(\"Host_172.18.191.94_IST_JasonHsu_Lbsftp6\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.36.105-106_IST_JasonHsu_Lbsftp7-8",
+      "selector": "button:has-text(\"Range_172.18.36.105-106_IST_JasonHsu_Lbs\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.55.100-104_IST_JasonHsu_Lbsftp3",
+      "selector": "button:has-text(\"Range_172.18.55.100-104_IST_JasonHsu_Lbs\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.55.120_IST_JasonHsu_Lbsstorm6",
+      "selector": "button:has-text(\"Host_172.18.55.120_IST_JasonHsu_Lbsstorm\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.55.122_IST_JasonHsu_Lbs4gstaging3",
+      "selector": "button:has-text(\"Host_172.18.55.122_IST_JasonHsu_Lbs4gsta\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.55.177-180_IST_jasonhsu_Lbsstorm11-14",
+      "selector": "button:has-text(\"Range_172.18.55.177-180_IST_jasonhsu_Lbs\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202508060002",
+      "selector": "button:has-text(\"WOD202508060002\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.16.5.166_IST_Alberttsai_VMF031",
+      "selector": "button:has-text(\"H_172.16.5.166_IST_Alberttsai_VMF031\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.35.194_IST_Alberttsai_kvmb116",
+      "selector": "button:has-text(\"H_172.17.35.194_IST_Alberttsai_kvmb116\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.144.32-33_TAC_ericshih_CHOTCMVMD01/02",
+      "selector": "button:has-text(\"Range_172.18.144.32-33_TAC_ericshih_CHOT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.144.96-97_TAC_ericshih_MQNTCMVMD01/02",
+      "selector": "button:has-text(\"Range_172.18.144.96-97_TAC_ericshih_MQNT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.144.160-161_TAC_ericshih_TCHTCMVMD01/02",
+      "selector": "button:has-text(\"Range_172.18.144.160-161_TAC_ericshih_TC\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.144.224-225_TAC_ericshih_CJNTCMVMD01/02",
+      "selector": "button:has-text(\"Range_172.18.144.224-225_TAC_ericshih_CJ\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "sftp",
+      "selector": "button:has-text(\"sftp\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202507300006",
+      "selector": "button:has-text(\"WOD202507300006\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.58.108_vmo010_scchen_BT",
+      "selector": "button:has-text(\"Host_172.17.58.108_vmo010_scchen_BT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.30.31_TAC_jumpchang_SMSFPS LGP",
+      "selector": "button:has-text(\"H_172.18.30.31_TAC_jumpchang_SMSFPS LGP\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.32.186_DAT_VivianChiou_HVJ061",
+      "selector": "button:has-text(\"Host_172.17.32.186_DAT_VivianChiou_HVJ06\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.64.185_DAT_VivianChiou_VMK034",
+      "selector": "button:has-text(\"Host_172.17.64.185_DAT_VivianChiou_VMK03\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.32.22_VMF072_timhuang_ITI",
+      "selector": "button:has-text(\"Host_172.17.32.22_VMF072_timhuang_ITI\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.32.92_NXIVM012_timhuang_ITI",
+      "selector": "button:has-text(\"Host_172.17.32.92_NXIVM012_timhuang_ITI\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.19.128_DAT_VivianChiou_HVJ056",
+      "selector": "button:has-text(\"Host_172.16.19.128_DAT_VivianChiou_HVJ05\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.34.121_hsuanliteng_nxavm017",
+      "selector": "button:has-text(\"Host_172.17.34.121_hsuanliteng_nxavm017\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.24.31_hsuanliteng_kvmb024",
+      "selector": "button:has-text(\"Host_172.16.24.31_hsuanliteng_kvmb024\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.24.32_hsuanliteng_kvmb025",
+      "selector": "button:has-text(\"Host_172.16.24.32_hsuanliteng_kvmb025\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.16.24.223_hsuanliteng_kvmb153",
+      "selector": "button:has-text(\"H_172.16.24.223_hsuanliteng_kvmb153\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.57.128_hsuanliteng_nxavm089",
+      "selector": "button:has-text(\"H_172.17.57.128_hsuanliteng_nxavm089\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.107.135_TTCWEB6_brianhsiao_RF",
+      "selector": "button:has-text(\"Host_172.18.107.135_TTCWEB6_brianhsiao_R\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506060002",
+      "selector": "button:has-text(\"WOD202506060002\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.22.102_r930c1_JudyShih_IT",
+      "selector": "button:has-text(\"Host_172.16.22.102_r930c1_JudyShih_IT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.22.103_r930d1_JudyShih_BT",
+      "selector": "button:has-text(\"Host_172.16.22.103_r930d1_JudyShih_BT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.58.116_nxjvm012_JudyShih_BT",
+      "selector": "button:has-text(\"Host_172.17.58.116_nxjvm012_JudyShih_BT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.108.244_C4RPTCDR01_Melvin_OSS",
+      "selector": "button:has-text(\"Host_172.18.108.244_C4RPTCDR01_Melvin_OS\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505260006",
+      "selector": "button:has-text(\"WOD202505260006\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.234.193_CMGA01_kevinliang_NTS",
+      "selector": "button:has-text(\"Host_172.18.234.193_CMGA01_kevinliang_NT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.238.129_CMGA02_kevinliang_NTS",
+      "selector": "button:has-text(\"Host_172.18.238.129_CMGA02_kevinliang_NT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.231.65_CMGY01_kevinliang_NTS",
+      "selector": "button:has-text(\"Host_172.18.231.65_CMGY01_kevinliang_NTS\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.231.97_CMGY02_kevinliang_NTS",
+      "selector": "button:has-text(\"Host_172.18.231.97_CMGY02_kevinliang_NTS\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.235.177_vMGW01_KevinLiang_NTS",
+      "selector": "button:has-text(\"Host_172.18.235.177_vMGW01_KevinLiang_NT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505260007",
+      "selector": "button:has-text(\"WOD202505260007\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.60.65_flowWeb",
+      "selector": "button:has-text(\"Host_172.18.60.65_flowWeb\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505290004",
+      "selector": "button:has-text(\"WOD202505290004\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.24.198_BT_WenYang_BS",
+      "selector": "button:has-text(\"Host_172.16.24.198_BT_WenYang_BS\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.108.96_OSS_SamsonYao_mlap-orch",
+      "selector": "button:has-text(\"Host_172.18.108.96_OSS_SamsonYao_mlap-or\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.58.42_DAT_TinaChao_EFORM",
+      "selector": "button:has-text(\"Host_172.17.58.42_DAT_TinaChao_EFORM\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.3.38_OSS_SamsonYao_tcc_inad3",
+      "selector": "button:has-text(\"Host_172.18.3.38_OSS_SamsonYao_tcc_inad3\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505290012",
+      "selector": "button:has-text(\"WOD202505290012\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.117.10_OSS_AbelPan_NCDR-Service2",
+      "selector": "button:has-text(\"Host_172.18.117.10_OSS_AbelPan_NCDR-Serv\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.58.122_nxjvm014_Judy Shih_BT",
+      "selector": "button:has-text(\"Host_172.17.58.122_nxjvm014_Judy Shih_BT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.117.24_OSS_AbelPan_NCDR-Service3 VIP",
+      "selector": "button:has-text(\"Host_172.18.117.24_OSS_AbelPan_NCDR-Serv\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.117.3_NCDR-Service4_Abel_OSS",
+      "selector": "button:has-text(\"Host_172.18.117.3_NCDR-Service4_Abel_OSS\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.58.123_nxjvm015_Judy Shih_BT",
+      "selector": "button:has-text(\"Host_172.17.58.123_nxjvm015_Judy Shih_BT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.117.8_OSS_AbelPan_NCDR-Service1",
+      "selector": "button:has-text(\"Host_172.18.117.8_OSS_AbelPan_NCDR-Servi\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506020018",
+      "selector": "button:has-text(\"WOD202506020018\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.104.10_SRMGVM1_Kevin Liang_NTS",
+      "selector": "button:has-text(\"Host_172.18.104.10_SRMGVM1_Kevin Liang_N\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506020023",
+      "selector": "button:has-text(\"WOD202506020023\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.23.85_BT_Edward Chao_nxhvm01",
+      "selector": "button:has-text(\"Host_172.16.23.85_BT_Edward Chao_nxhvm01\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.23.107_nxgvm02_Ginger Lin_IT",
+      "selector": "button:has-text(\"Host_172.16.23.107_nxgvm02_Ginger Lin_IT\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.129_CHORSC01A_joeyhung_NTS",
+      "selector": "button:has-text(\"Host_172.18.177.129_CHORSC01A_joeyhung_N\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.18.177.133-134_CHORSC01-VIP_joeyhung_NTS",
+      "selector": "button:has-text(\"Range_172.18.177.133-134_CHORSC01-VIP_jo\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.136_CHORSC02B_joeyhung_NTS",
+      "selector": "button:has-text(\"Host_172.18.177.136_CHORSC02B_joeyhung_N\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.138_CHORSC02-VIP_joeyhung_NTS",
+      "selector": "button:has-text(\"Host_172.18.177.138_CHORSC02-VIP_joeyhun\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.131__CHORSC01B_joeyhung_NTS",
+      "selector": "button:has-text(\"Host_172.18.177.131__CHORSC01B_joeyhung_\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.16.12.11-12_BT_KarlTsai_DL581L1/DL581K1",
+      "selector": "button:has-text(\"Range_172.16.12.11-12_BT_KarlTsai_DL581L\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.17.34.220_BT_KarlTsai_KVMC014",
+      "selector": "button:has-text(\"Host_172.17.34.220_BT_KarlTsai_KVMC014\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.236_TAC_JoeyHung_CHOCIBADM02",
+      "selector": "button:has-text(\"Host_172.18.177.236_TAC_JoeyHung_CHOCIBA\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.239_TAC_JoeyHung_CHOCIBADM02/03 (VIP)",
+      "selector": "button:has-text(\"Host_172.18.177.239_TAC_JoeyHung_CHOCIBA\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.177.246_TAC_JoeyHung_CHOCIBADM03",
+      "selector": "button:has-text(\"Host_172.18.177.246_TAC_JoeyHung_CHOCIBA\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506020027",
+      "selector": "button:has-text(\"WOD202506020027\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.24.200_ETD_Titan_rv5vm045",
+      "selector": "button:has-text(\"Host_172.16.24.200_ETD_Titan_rv5vm045\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.52.140_TAC_joeyhung_MQN-NBA01",
+      "selector": "button:has-text(\"Host_172.18.52.140_TAC_joeyhung_MQN-NBA0\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506060003",
+      "selector": "button:has-text(\"WOD202506060003\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Range_172.16.20.191-192_BT_ScChen_DL581j1",
+      "selector": "button:has-text(\"Range_172.16.20.191-192_BT_ScChen_DL581j\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506100006",
+      "selector": "button:has-text(\"WOD202506100006\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506090003",
+      "selector": "button:has-text(\"WOD202506090003\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.16.23.58_ETD_Titan_rv6vm044",
+      "selector": "button:has-text(\"Host_172.16.23.58_ETD_Titan_rv6vm044\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.108.237_OSS_Ruby_IOPSAPi00",
+      "selector": "button:has-text(\"Host_172.18.108.237_OSS_Ruby_IOPSAPi00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202505270015",
+      "selector": "button:has-text(\"WOD202505270015\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.30.200.193_IST_JasonHsu_lbs-gw1",
+      "selector": "button:has-text(\"Host_172.30.200.193_IST_JasonHsu_lbs-gw1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.30.200.194_IST_JasonHsu_lbs-gw2",
+      "selector": "button:has-text(\"Host_172.30.200.194_IST_JasonHsu_lbs-gw2\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.30.200.196 _IST_JasonHsu_lbs-stag-gw1",
+      "selector": "button:has-text(\"Host_172.30.200.196 _IST_JasonHsu_lbs-st\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.12.209_IST_JasonHsu_Lbsftp1",
+      "selector": "button:has-text(\"H_172.18.12.209_IST_JasonHsu_Lbsftp1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.12.210_IST_JasonHsu_Lbsftp2",
+      "selector": "button:has-text(\"H_172.18.12.210_IST_JasonHsu_Lbsftp2\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.12.207_IST_JasonHsu_Lbsstorm1",
+      "selector": "button:has-text(\"H_172.18.12.207_IST_JasonHsu_Lbsstorm1\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.12.208_IST_JasonHsu_Lbsstorm2",
+      "selector": "button:has-text(\"H_172.18.12.208_IST_JasonHsu_Lbsstorm2\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.55.97_IST_JasonHsu_Lbsftp3",
+      "selector": "button:has-text(\"Host_172.18.55.97_IST_JasonHsu_Lbsftp3\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.55.98_IST_JasonHsu_Lbsftp4",
+      "selector": "button:has-text(\"Host_172.18.55.98_IST_JasonHsu_Lbsftp4\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.55.95_IST_JasonHsu_Lbsstorm3",
+      "selector": "button:has-text(\"H_172.18.55.95_IST_JasonHsu_Lbsstorm3\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.55.96_IST_JasonHsu_Lbsstorm4",
+      "selector": "button:has-text(\"H_172.18.55.96_IST_JasonHsu_Lbsstorm4\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.36.103_IST_JasonHsu_Lbsftp7",
+      "selector": "button:has-text(\"H_172.18.36.103_IST_JasonHsu_Lbsftp7\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.18.36.104_IST_JasonHsu_Lbsftp8",
+      "selector": "button:has-text(\"H_172.18.36.104_IST_JasonHsu_Lbsftp8\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202507160001",
+      "selector": "button:has-text(\"WOD202507160001\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.114.45_PT_SwenWong_Nutanix",
+      "selector": "button:has-text(\"H_172.17.114.45_PT_SwenWong_Nutanix\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.114.49_PT_FredyWang_Nutanix",
+      "selector": "button:has-text(\"H_172.17.114.49_PT_FredyWang_Nutanix\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "H_172.17.114.22_PT_TengChingYin_Nutanix",
+      "selector": "button:has-text(\"H_172.17.114.22_PT_TengChingYin_Nutanix\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "WOD202506270001",
+      "selector": "button:has-text(\"WOD202506270001\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Host_172.18.8.27_inadap23_OSS_samsonyao",
+      "selector": "button:has-text(\"Host_172.18.8.27_inadap23_OSS_samsonyao\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwconfirm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共260列",
+      "selector": "button:has-text(\"1~30列 / 共260列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/cpfwManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "a:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "action": "click",
+      "element_name": "協辨單管理",
+      "selector": "a:has-text(\"協辨單管理\")",
+      "covered_by": [
+        "seed.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆管理",
+      "selector": "a:has-text(\"防火牆管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule同步",
+      "selector": "a:has-text(\"防火牆Rule同步\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆稽核啟動",
+      "selector": "a:has-text(\"防火牆稽核啟動\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆Rule盤點",
+      "selector": "a:has-text(\"防火牆Rule盤點\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "防火牆盤點統計",
+      "selector": "a:has-text(\"防火牆盤點統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "FW規則檢視",
+      "selector": "span:has-text(\"FW規則檢視\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "協辨單上傳",
+      "selector": "span:has-text(\"協辨單上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "將檔案拖到此處，或點擊上傳",
+      "selector": "div:has-text(\"將檔案拖到此處，或點擊上傳\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/fwaudit/#/applicationManager",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~30列 / 共903列",
+      "selector": "button:has-text(\"1~30列 / 共903列\")",
+      "covered_by": []
+    }
+  ]
+}

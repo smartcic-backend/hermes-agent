@@ -1,0 +1,133 @@
+{
+  "module": "基本功能介紹",
+  "generatedAt": "2026-10-05T02:41:05.933Z",
+  "reviewed": false,
+  "pages": [
+    {
+      "page": "基本功能介紹",
+      "file": "文件中心_Markdown文件/基本功能介紹/基本功能介紹.md",
+      "summary": "",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "功能按鈕"
+          ],
+          "title": "功能按鈕",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "勾選欄"
+          ],
+          "title": "勾選欄",
+          "kind": "feature",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "展開明細"
+          ],
+          "title": "展開明細",
+          "kind": "feature",
+          "gist": "點選左側箭頭可展開該筆 IP 的細節資訊。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "分類過濾"
+          ],
+          "title": "分類過濾",
+          "kind": "feature",
+          "gist": "勾選 nmap、Agent、snmp、rapid7、wsus、siem 任一欄位後，清單會過濾掉「該欄位沒有資料」的 IP，只保留有資料的項目。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "feature",
+          "gist": "當清單資料較多時，可使用「進階搜尋」依條件快速篩選。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "下載 Excel 範例"
+          ],
+          "title": "下載 Excel 範例",
+          "kind": "feature",
+          "gist": "下載匯入用的 Excel 範例檔（參考格式）。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "匯入"
+          ],
+          "title": "匯入",
+          "kind": "feature",
+          "gist": "依範例格式上傳 Excel，進行批次新增/更新作業。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "功能按鈕",
+            "重整"
+          ],
+          "title": "重整",
+          "kind": "feature",
+          "gist": "重新載入頁面資料，更新最新清單狀態。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        }
+      ]
+    }
+  ]
+}

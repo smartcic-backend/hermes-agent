@@ -1,0 +1,348 @@
+{
+ "source": "新版前端程式碼（assetsmanager build 1791782440682，2026-10-12）逆推；4 條業務流程頁面會呼叫的 API",
+ "generated": "2026-10-16",
+ "endpoints": [
+  {
+   "method": "DELETE",
+   "path": "/assetsmanagerapi/assetsmanager/ip-admin-swap/:id/",
+   "flow": "變更",
+   "write": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply/:id/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/assetsmanagerapi/assetsmanager/ip-revoke/:id/",
+   "flow": "回收",
+   "write": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/assetsmanagerapi/assetsmanager/network-segment/:id/",
+   "flow": "網段",
+   "write": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/assetsmanagerapi/celery/asset-confirm-request/:id/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/check-confirm-notify/get_setting/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record-check-value-count/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record/:id/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/ip-admin-swap/",
+   "flow": "變更",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/ip-admin-swap/:id/",
+   "flow": "變更",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply/",
+   "flow": "配發",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply/:id/",
+   "flow": "配發",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/ip-revoke/",
+   "flow": "回收",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/ip-revoke/:id/",
+   "flow": "回收",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status/",
+   "flow": "共用",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status/:id/",
+   "flow": "共用",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/network-segment/",
+   "flow": "網段",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/assetsmanager/network-segment/:id/",
+   "flow": "網段",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/celery/asset-confirm-request/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/celery/asset-confirm-request/:id/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/dep-stats/confirm-export/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "GET",
+   "path": "/assetsmanagerapi/dep-stats/confirm/",
+   "flow": "盤點",
+   "write": false
+  },
+  {
+   "method": "PATCH",
+   "path": "/assetsmanagerapi/assetsmanager/apply-detail/:id/",
+   "flow": "共用",
+   "write": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/assetsmanagerapi/assetsmanager/ip-admin-swap/:id/",
+   "flow": "變更",
+   "write": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply/:id/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/assetsmanagerapi/assetsmanager/ip-revoke/:id/",
+   "flow": "回收",
+   "write": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/assetsmanagerapi/assetsmanager/network-segment/:id/",
+   "flow": "網段",
+   "write": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/assetsmanagerapi/celery/asset-confirm-request/:id/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/admin-swap/easy-admin-swap/",
+   "flow": "變更",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/allocate/easy-allocate/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/apply-details/bulk-update/",
+   "flow": "共用",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/apply-update/cancel-apply/",
+   "flow": "共用",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/apply-update/draw-apply/",
+   "flow": "共用",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/check-confirm-notify/send-mail/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/check-confirm-notify/set_setting/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record/batch-check/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record/can-not-check-reason/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record/check/:id/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/confirm-check-record/export/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/ip-admin-swap/",
+   "flow": "變更",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply-uploadexcel/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/ip-revoke/",
+   "flow": "回收",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status-update/admin-swap-ips/",
+   "flow": "變更",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status-update/allocate-ips/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status-update/clear-used/",
+   "flow": "共用",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status-update/revoke-ips/",
+   "flow": "回收",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/network-segment-build/run/",
+   "flow": "網段",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/assetsmanager/revoke/easy-revoke/",
+   "flow": "回收",
+   "write": true
+  },
+  {
+   "method": "POST",
+   "path": "/assetsmanagerapi/celery/asset-confirm-request/",
+   "flow": "盤點",
+   "write": true
+  },
+  {
+   "method": "PUT",
+   "path": "/assetsmanagerapi/assetsmanager/ip-admin-swap/:id/",
+   "flow": "變更",
+   "write": true
+  },
+  {
+   "method": "PUT",
+   "path": "/assetsmanagerapi/assetsmanager/ip-apply/:id/",
+   "flow": "配發",
+   "write": true
+  },
+  {
+   "method": "PUT",
+   "path": "/assetsmanagerapi/assetsmanager/ip-revoke/:id/",
+   "flow": "回收",
+   "write": true
+  },
+  {
+   "method": "PUT",
+   "path": "/assetsmanagerapi/assetsmanager/network-ip-status-update/by-application/",
+   "flow": "共用",
+   "write": true
+  },
+  {
+   "method": "PUT",
+   "path": "/assetsmanagerapi/assetsmanager/network-segment/:id/",
+   "flow": "網段",
+   "write": true
+  },
+  {
+   "method": "PUT",
+   "path": "/assetsmanagerapi/celery/asset-confirm-request/:id/",
+   "flow": "盤點",
+   "write": true
+  }
+ ]
+}

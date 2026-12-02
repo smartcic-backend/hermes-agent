@@ -1,0 +1,443 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/dataplatform/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/dataplatform/#/"
+    },
+    {
+      "id": "http://10.11.233.86/dataplatform/#/overviews",
+      "type": "page",
+      "url": "http://10.11.233.86/dataplatform/#/overviews"
+    },
+    {
+      "id": "http://10.11.233.86/dataplatform/#/devtools",
+      "type": "page",
+      "url": "http://10.11.233.86/dataplatform/#/devtools"
+    },
+    {
+      "id": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "type": "page",
+      "url": "http://10.11.233.86/dataplatform/#/elasticCluster"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統狀態",
+      "selector": "a:has-text(\"系統狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "http://10.11.233.86/dataplatform/#/devtools",
+      "action": "click",
+      "element_name": "開發者API工具",
+      "selector": "a:has-text(\"開發者API工具\")",
+      "covered_by": [
+        "數據平台.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "叢集管理",
+      "selector": "a:has-text(\"叢集管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "索引管理工具",
+      "selector": "a:has-text(\"索引管理工具\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "索引管理",
+      "selector": "a:has-text(\"索引管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Discovery",
+      "selector": "a:has-text(\"Discovery\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "節點管理",
+      "selector": "a:has-text(\"節點管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "模板管理",
+      "selector": "a:has-text(\"模板管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "detectionRule",
+      "selector": "a:has-text(\"detectionRule\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Store Cmd",
+      "selector": "a:has-text(\"Store Cmd\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "數據平台",
+      "selector": "span:has-text(\"數據平台\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Opensearch 管理",
+      "selector": "span:has-text(\"Opensearch 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/overviews",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統狀態",
+      "selector": "span:has-text(\"系統狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統狀態",
+      "selector": "a:has-text(\"系統狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "開發者API工具",
+      "selector": "a:has-text(\"開發者API工具\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "action": "click",
+      "element_name": "叢集管理",
+      "selector": "a:has-text(\"叢集管理\")",
+      "covered_by": [
+        "數據平台.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "索引管理工具",
+      "selector": "a:has-text(\"索引管理工具\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "索引管理",
+      "selector": "a:has-text(\"索引管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Discovery",
+      "selector": "a:has-text(\"Discovery\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "節點管理",
+      "selector": "a:has-text(\"節點管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "模板管理",
+      "selector": "a:has-text(\"模板管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "detectionRule",
+      "selector": "a:has-text(\"detectionRule\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Store Cmd",
+      "selector": "a:has-text(\"Store Cmd\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "數據平台",
+      "selector": "span:has-text(\"數據平台\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Opensearch 管理",
+      "selector": "span:has-text(\"Opensearch 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "開發者API工具",
+      "selector": "span:has-text(\"開發者API工具\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "TEST",
+      "selector": "button:has-text(\"TEST\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "b85b-cluster",
+      "selector": "button:has-text(\"b85b-cluster\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "+ 新增",
+      "selector": "button:has-text(\"+ 新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/devtools",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "系統狀態",
+      "selector": "a:has-text(\"系統狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "開發者API工具",
+      "selector": "a:has-text(\"開發者API工具\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "叢集管理",
+      "selector": "a:has-text(\"叢集管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "索引管理工具",
+      "selector": "a:has-text(\"索引管理工具\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "索引管理",
+      "selector": "a:has-text(\"索引管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Discovery",
+      "selector": "a:has-text(\"Discovery\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "節點管理",
+      "selector": "a:has-text(\"節點管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "模板管理",
+      "selector": "a:has-text(\"模板管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "detectionRule",
+      "selector": "a:has-text(\"detectionRule\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Store Cmd",
+      "selector": "a:has-text(\"Store Cmd\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "數據平台",
+      "selector": "span:has-text(\"數據平台\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Opensearch 管理",
+      "selector": "span:has-text(\"Opensearch 管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "叢集管理",
+      "selector": "span:has-text(\"叢集管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "TEST",
+      "selector": "button:has-text(\"TEST\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "b85b-cluster",
+      "selector": "button:has-text(\"b85b-cluster\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "請選擇",
+      "selector": "button:has-text(\"請選擇\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "停用",
+      "selector": "button:has-text(\"停用\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/dataplatform/#/elasticCluster",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "OFF",
+      "selector": "button:has-text(\"OFF\")",
+      "covered_by": []
+    }
+  ]
+}

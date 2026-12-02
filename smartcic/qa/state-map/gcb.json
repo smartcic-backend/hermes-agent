@@ -1,0 +1,148 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/gcb/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/gcb/#/"
+    },
+    {
+      "id": "http://10.11.233.86/gcb/#/templateManage",
+      "type": "page",
+      "url": "http://10.11.233.86/gcb/#/templateManage"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/gcb/#/",
+      "action": "click",
+      "element_name": "資產組態與風險",
+      "selector": "a:has-text(\"資產組態與風險\")",
+      "covered_by": [
+        "資產組態與風險.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產組態範本管理",
+      "selector": "a:has-text(\"資產組態範本管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產組態比對查詢",
+      "selector": "a:has-text(\"資產組態比對查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產CPE查詢",
+      "selector": "a:has-text(\"資產CPE查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "CVE弱點資產查詢",
+      "selector": "a:has-text(\"CVE弱點資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "機關總覽管理",
+      "selector": "a:has-text(\"機關總覽管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產KBID查詢",
+      "selector": "a:has-text(\"資產KBID查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "組態模組排程管理",
+      "selector": "a:has-text(\"組態模組排程管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產風險儀表板",
+      "selector": "a:has-text(\"資產風險儀表板\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "組態暨弱點離線更新",
+      "selector": "a:has-text(\"組態暨弱點離線更新\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產組態與風險",
+      "selector": "span:has-text(\"資產組態與風險\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產組態範本管理",
+      "selector": "span:has-text(\"資產組態範本管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增範本",
+      "selector": "button:has-text(\"新增範本\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/gcb/#/templateManage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    }
+  ]
+}

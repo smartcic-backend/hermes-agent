@@ -1,0 +1,192 @@
+// 固定流程：Issue 重測（11-24 使用者，辦公室「Issue 追蹤」的「更版重新比對」／每列「再測一次」）。
+// 看板（前端專案進度管理）變 Done 的缺陷，逐筆跑重現測試，結果只存本機 state/issue_retest.json、顯示在辦公室。
+// 跟「缺陷已修重測」（batch2.mjs bugRetest）不同：**不寫 Notion 任何欄位**（狀態、最後驗證都由人改）、不關 issue、不在 GitHub 留言。
+//
+//   讀工單 → 讀看板（issue_watch，只讀自己開的 issue）→ 挑清單 → 逐筆跑重現測試 → 新失敗 AI 判一次（還在／環境問題）→ 存結果 → 回寫工單
+//
+// 工單：標題「Issue 重測：…」（派工對照表規則「Issue 重測」）；背景「只測缺陷：<32 碼>」＝再測一次那一筆（不管看板、測過沒），沒寫＝看板 Done 且還沒重測過的全部。
+// 沒有重現測試（「重測方式」不是存在的 tests/… 檔）→ 結果「要手動看」，不假裝測過。
+// 跑測試用 retest_card.mjs --no-notion（寫入測試它會自己拿模組鎖）。已知失敗（known_failures 對到這筆、特徵一樣）＝還在，不叫 AI。
+//
+//   import { buildIssueRetest, ISSUE_RULES, ISSUE_STEPS } from './issue_retest.mjs'
+import { flowDir } from './flow_dir.mjs';
+import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
+import fs from 'node:fs';
+import path from 'node:path';
+import { defaultDeps as base, ROOT } from './retest.mjs';
+import { askAI } from './ask_ai.mjs';
+import { runScript } from './batch2.mjs';
+import { pending, readJson, retestFile, testOf, watch, watchFile } from '../issue_watch.mjs';
+import { stepNames } from './flow_steps.mjs';
+export { testOf };
+
+export const ISSUE_RULES = ['Issue 重測'];
+export const ISSUE_STEPS = stepNames('Issue 重測');  // 步驟表只有一份：flow_steps.json
+export const VERDICTS = ['已修好', '還在', '環境問題', '這輪沒測到', '對不到頁名', '要手動看', '看不出來'];
+
+const keep = (d) => Annotation({ reducer: (_, b) => b, default: () => d });
+const State = Annotation.Root({
+  jobId: keep(''), job: keep(null), rule: keep(''), only: keep(''),
+  items: keep([]), // [{ number, url, board, bug: { id, 標題, 頁面, 重測方式 } }]
+  results: keep({}), // bugId → { verdict, detail, test, report, failed }
+  aiCalls: keep(0), tries: keep(0), why: keep(''), note: keep(''),
+  status: keep(''), result: keep(''),
+});
+
+// AI 回一個 JSON 陣列：[{ 序號, 判斷: 還在|環境問題, 原因 }]；每筆都要有、判斷只能兩種
+export function parseJudge(text, n) {
+  const t = String(text || '');
+  const end = t.lastIndexOf(']');
+  for (let i = t.lastIndexOf('[', end); i >= 0 && end > 0; i = i ? t.lastIndexOf('[', i - 1) : -1) {
+    try {
+      const a = JSON.parse(t.slice(i, end + 1));
+      if (!Array.isArray(a)) continue;
+      const by = {};
+      for (const x of a) if (['還在', '環境問題'].includes(x?.判斷) && Number(x.序號) >= 1 && Number(x.序號) <= n) by[Number(x.序號)] = { 判斷: x.判斷, 原因: String(x.原因 || '') };
+      if (Object.keys(by).length === n) return { ok: true, by };
+      return { ok: false, why: `只判了 ${Object.keys(by).length}／${n} 筆，或判斷不是「還在／環境問題」` };
+    } catch { /* 試前一個 [ */ }
+  }
+  return { ok: false, why: '沒有 JSON 陣列' };
+}
+
+export function promptFor(list) {
+  return ['下面的資料腳本都查好了，不要查檔、不要下指令、不要用任何工具，直接回答。',
+    '每一筆都是：開發在 GitHub 看板把 issue 拉到 Done 之後，我們跑那筆缺陷的重現測試，結果還是失敗。請判斷每筆是「還在」還是「環境問題」：',
+    '', ...list.map((x, i) => [`${i + 1}. 缺陷：${x.bug.標題}（issue #${x.number}）`, `   測試：${x.test}`,
+      ...x.failed.slice(0, 3).map((f) => `   失敗：${f.line}｜特徵：${f.sig || '（沒抓到）'}`)].join('\n')),
+    '', '只回一行 JSON 陣列，每筆一個，不要加別的字：[{"序號":1,"判斷":"還在","原因":"一句話"}]'].join('\n');
+}
+
+export const defaultDeps = {
+  showJob: base.showJob,
+  updateJob: base.updateJob,
+  matchJob: base.matchJob,
+  watch: () => watch(),
+  readWatch: () => readJson(watchFile(), { items: [] }),
+  readRetest: () => readJson(retestFile(), {}),
+  writeRetest(data) { const f = retestFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(data, null, 1), 'utf8'); },
+  // 一筆跑一次 retest_card --no-notion；回 RESULT_JSON 那行的物件（沒有＝沒跑起來）
+  retestOne(body, log) {
+    const r = runScript(process.execPath, ['scripts/retest_card.mjs', `--body=${body}`, '--no-notion'], log);
+    const line = r.text.split('\n').find((l) => l.startsWith('RESULT_JSON:'));
+    const summary = (r.text.split('===== 卡片 summary（照抄）=====')[1] || r.text).trim().split('\n')[0] || '';
+    return line ? JSON.parse(line.slice('RESULT_JSON:'.length)) : { verdict: '這輪沒測到', failed: [], report: '', error: summary.slice(0, 200) };
+  },
+  ask: (prompt) => askAI('qadefect', prompt, { skill: 'retest-issue' }),
+  now: () => new Date().toISOString(),
+};
+
+function logged(name, fn, logDir) {
+  return async (s) => {
+    const t0 = Date.now();
+    const out = await fn(s);
+    if (logDir && s.jobId) {
+      fs.mkdirSync(logDir, { recursive: true });
+      const x = { step: name, ms: Date.now() - t0, at: new Date().toISOString(), flow: 'Issue 重測', ...(out?.status ? { status: out.status } : {}) };
+      if (name === 'readJob' && out?.job?.工單) x.title = out.job.工單;
+      if (name === 'judge') x.ai = out?.why ? `格式不對：${out.why}` : '判完';
+      if (out?.aiCalls) x.aiCalls = out.aiCalls;
+      fs.appendFileSync(path.join(logDir, `${s.jobId}.jsonl`), JSON.stringify(x) + '\n', 'utf8');
+    }
+    return out;
+  };
+}
+
+export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAfter, logDir = flowDir(), root = ROOT } = {}) {
+  const d = { ...defaultDeps, ...deps };
+
+  async function readJob(s) {
+    const j = d.showJob(s.jobId);
+    const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
+    if (!ISSUE_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是 Issue 重測` : m.why };
+    const only = String(j.背景 || '').match(/只測缺陷[：:]\s*([0-9a-f]{32})/)?.[1] || '';
+    d.updateJob(s.jobId, { status: '處理中', owner: '缺陷員', progress: `派工方式：固定流程（Issue 重測）；${only ? '再測一次這一筆' : '讀看板、挑 Done 還沒重測的'}` });
+    return { job: j, rule: m.rule, only };
+  }
+
+  // 先重查一次看板（按鈕按下去時要最新的）；查不到就用上次存的，並記一句
+  async function refresh(s) {
+    let w;
+    let note = '';
+    try { w = await d.watch(); if (w?.skipped) { note = w.skipped; w = d.readWatch(); } } catch (e) { note = `看板這次讀不到，用上次的（${e.message}）`; w = d.readWatch(); }
+    const items = s.only ? (w.items || []).filter((x) => x.bug?.id === s.only) : pending(w, d.readRetest());
+    if (!items.length) return { note, status: s.only ? '失敗' : '完成', result: s.only ? `看板追蹤裡沒有這筆缺陷（${s.only}）：Notion「下一步」要有自己開的 issue 連結` : `沒有要重測的：看板 Done 的都重測過了${note ? `（${note}）` : ''}` };
+    return { items, note };
+  }
+
+  async function runTests(s) {
+    const results = {};
+    const work = path.join(logDir, `${s.jobId}_work`);
+    const runnable = s.items.filter((x) => testOf(x.bug, root)).length;
+    let n = 0;
+    for (const x of s.items) {
+      const test = testOf(x.bug, root);
+      if (!test) { results[x.bug.id] = { verdict: '要手動看', detail: x.bug.重測方式 ? `重測方式：${x.bug.重測方式}` : '沒有重現測試', test: '', report: '', failed: [] }; continue; }
+      n += 1;
+      d.updateJob(s.jobId, { progress: `派工方式：固定流程（Issue 重測）；跑重現測試 ${n}／${runnable}（#${x.number}）` });
+      const body = [`工單：${s.jobId}`, `重測方式：${test}`, `缺陷頁：bug_verify.mjs --id=${x.bug.id}`, x.bug.頁面 ? `頁面名稱：${x.bug.頁面.split(/[、,，]/)[0].trim()}` : ''].filter(Boolean).join('\n');
+      const r = d.retestOne(body, path.join(work, `issue_${x.bug.id}.log`));
+      results[x.bug.id] = { verdict: r.verdict, detail: r.error || (r.failed?.length ? `失敗 ${r.failed.length} 項：${r.failed[0].title || r.failed[0].line}` : r.verdict === '已修好' ? `通過 ${r.ran} 項` : ''), test, report: r.report || '', failed: r.failed || [] };
+    }
+    return { results };
+  }
+  const toJudge = (s) => s.items.filter((x) => s.results[x.bug.id]?.verdict === '待判斷');
+
+  async function judge(s) {
+    const list = toJudge(s).map((x) => ({ ...x, test: s.results[x.bug.id].test, failed: s.results[x.bug.id].failed }));
+    const retry = s.tries ? `\n\n⚠ 上一次回的格式不對：${s.why}。這次只回 JSON 陣列。` : '';
+    let p;
+    try { const { text } = await d.ask(promptFor(list) + retry); p = parseJudge(text, list.length); } catch (e) { p = { ok: false, why: e.message.slice(0, 200) }; }
+    if (!p.ok) return { aiCalls: s.aiCalls + 1, tries: s.tries + 1, why: p.why };
+    const results = { ...s.results };
+    list.forEach((x, i) => { const a = p.by[i + 1]; results[x.bug.id] = { ...results[x.bug.id], verdict: a.判斷, detail: `${a.原因}（AI 判斷）` }; });
+    return { aiCalls: s.aiCalls + 1, tries: s.tries + 1, why: '', results };
+  }
+
+  // AI 兩次都沒照格式：那幾筆標「看不出來」，不開問題卡（結果只顯示在辦公室，人看了自己判斷）
+  async function save(s) {
+    const results = { ...s.results };
+    for (const x of toJudge({ ...s, results })) results[x.bug.id] = { ...results[x.bug.id], verdict: '看不出來', detail: `AI 沒照格式回（${s.why}）；${results[x.bug.id].detail}` };
+    const at = d.now();
+    const all = d.readRetest();
+    for (const x of s.items) {
+      const r = results[x.bug.id];
+      all[x.bug.id] = { at, number: x.number, board: x.board, verdict: r.verdict, detail: r.detail, test: r.test, report: r.report, job: s.jobId };
+    }
+    d.writeRetest(all);
+    return { results };
+  }
+
+  async function close(s) {
+    if (s.status === '不收') return {};
+    let status = s.status;
+    let result = s.result;
+    if (!status) {
+      status = '完成';
+      const by = {};
+      for (const x of s.items) (by[s.results[x.bug.id].verdict] ||= []).push(x);
+      result = [`重測 ${s.items.length} 筆（看板 Done${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
+        ...VERDICTS.filter((v) => by[v]).map((v) => `${v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`),
+        '結果只顯示在辦公室「Issue 追蹤」，Notion 沒改（狀態請自己改）', s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
+    }
+    d.updateJob(s.jobId, { status, result, progress: `固定流程（Issue 重測）做完：${status}` });
+    return { status, result };
+  }
+
+  return new StateGraph(State)
+    .addNode('readJob', logged('readJob', readJob, logDir))
+    .addNode('refresh', logged('refresh', refresh, logDir))
+    .addNode('runTests', logged('runTests', runTests, logDir))
+    .addNode('judge', logged('judge', judge, logDir))
+    .addNode('save', logged('save', save, logDir))
+    .addNode('close', logged('close', close, logDir))
+    .addEdge(START, 'readJob')
+    .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'refresh'))
+    .addConditionalEdges('refresh', (s) => (s.status ? 'close' : 'runTests'))
+    .addConditionalEdges('runTests', (s) => (toJudge(s).length ? 'judge' : 'save'))
+    .addConditionalEdges('judge', (s) => (!s.why || s.tries >= 2 ? 'save' : 'judge'))
+    .addEdge('save', 'close')
+    .addEdge('close', END)
+    .compile({ checkpointer, ...(interruptAfter ? { interruptAfter } : {}) });
+}

@@ -1,0 +1,300 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "type": "page",
+      "url": "http://10.11.233.86/tgipwebui/#/UserIndex"
+    },
+    {
+      "id": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "type": "page",
+      "url": "http://10.11.233.86/tgipwebui/#/AdminIndex"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/tgipwebui/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/tgipwebui/#/"
+    },
+    {
+      "id": "http://10.11.233.86/tgipwebui/#/imuser",
+      "type": "page",
+      "url": "http://10.11.233.86/tgipwebui/#/imuser"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "action": "click",
+      "element_name": "關閉",
+      "selector": "button:has-text(\"關閉\")",
+      "covered_by": [
+        "資產管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "關閉",
+      "selector": "button:has-text(\"關閉\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/tgipwebui/#/",
+      "action": "click",
+      "element_name": "TGIPWEB管理者",
+      "selector": "a:has-text(\"TGIPWEB管理者\")",
+      "covered_by": [
+        "TGIPWEB管理者.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(使用者)",
+      "selector": "a:has-text(\"主頁(使用者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "action": "click",
+      "element_name": "主頁(管理者)",
+      "selector": "a:has-text(\"主頁(管理者)\")",
+      "covered_by": [
+        "TGIPWEB管理者.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Agent未配發查詢",
+      "selector": "a:has-text(\"Agent未配發查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "sso測試頁",
+      "selector": "a:has-text(\"sso測試頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "TGIPWEB管理者",
+      "selector": "span:has-text(\"TGIPWEB管理者\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/UserIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(使用者)",
+      "selector": "span:has-text(\"主頁(使用者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(使用者)",
+      "selector": "a:has-text(\"主頁(使用者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(管理者)",
+      "selector": "a:has-text(\"主頁(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Agent未配發查詢",
+      "selector": "a:has-text(\"Agent未配發查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "sso測試頁",
+      "selector": "a:has-text(\"sso測試頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "TGIPWEB管理者",
+      "selector": "span:has-text(\"TGIPWEB管理者\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(管理者)",
+      "selector": "span:has-text(\"主頁(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/AdminIndex",
+      "target": "http://10.11.233.86/tgipwebui/#/imuser",
+      "action": "click",
+      "element_name": "IDM使用者管理",
+      "selector": "a:has-text(\"IDM使用者管理\")",
+      "covered_by": [
+        "TGIPWEB管理者.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(使用者)",
+      "selector": "a:has-text(\"主頁(使用者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "主頁(管理者)",
+      "selector": "a:has-text(\"主頁(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IDM使用者管理",
+      "selector": "a:has-text(\"IDM使用者管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IDM同步排程",
+      "selector": "a:has-text(\"IDM同步排程\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Agent未配發查詢",
+      "selector": "a:has-text(\"Agent未配發查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "sso測試頁",
+      "selector": "a:has-text(\"sso測試頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號：v26.03.00",
+      "selector": "button:has-text(\"版本號：v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "TGIPWEB管理者",
+      "selector": "span:has-text(\"TGIPWEB管理者\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IDM帳號管理",
+      "selector": "span:has-text(\"IDM帳號管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IDM使用者管理",
+      "selector": "span:has-text(\"IDM使用者管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "設定 IDM 系統參數",
+      "selector": "button:has-text(\"設定 IDM 系統參數\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "帳號匯出",
+      "selector": "button:has-text(\"帳號匯出\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "新增",
+      "selector": "button:has-text(\"新增\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/tgipwebui/#/imuser",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    }
+  ]
+}

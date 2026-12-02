@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/login",
+      "type": "page",
+      "url": "http://10.11.233.86/login"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/login",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Welcome Login",
+      "selector": "button:has-text(\"Welcome Login\")",
+      "covered_by": []
+    }
+  ]
+}

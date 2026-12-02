@@ -1,0 +1,766 @@
+{
+  "module": "弱點管理",
+  "generatedAt": "2026-10-05T02:41:05.935Z",
+  "reviewed": false,
+  "pages": [
+    {
+      "page": "Rapid7同步排程",
+      "file": "文件中心_Markdown文件/弱點管理/Rapid7同步排程.md",
+      "summary": "此模組提供 Rapid7 弱點資料的同步與管理功能，協助管理者透過排程自動同步弱點資料，並集中維護同步設定與執行狀態。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以清單方式呈現 Rapid7 同步排程，管理者可新增與維護同步設定（例如主機與 API 連線資訊、同步條件、排程時間、通知與保留期限等），並可查看排程的執行紀錄。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "新增"
+          ],
+          "title": "新增",
+          "kind": "feature",
+          "gist": "新增一筆Rapid7同步排程。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "紀錄"
+          ],
+          "title": "紀錄",
+          "kind": "feature",
+          "gist": "查看該排程的執行紀錄。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "暫停 / 啟動"
+          ],
+          "title": "暫停 / 啟動",
+          "kind": "feature",
+          "gist": "用於控制該筆排程是否要依設定時間自動執行同步。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "複製"
+          ],
+          "title": "複製",
+          "kind": "feature",
+          "gist": "以此筆排程資料快速建立新資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "編輯"
+          ],
+          "title": "編輯",
+          "kind": "feature",
+          "gist": "修改此筆排程資料內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "用於移除該筆同步排程，刪除後將不再依排程執行同步。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    },
+    {
+      "page": "Rapid7檔案上傳",
+      "file": "文件中心_Markdown文件/弱點管理/Rapid7檔案上傳.md",
+      "summary": "此模組提供弱點資料的匯入與管理功能，協助管理者將 Rapid7 的弱點掃描結果上傳至系統，供後續查詢與分析使用。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "檔案上傳"
+          ],
+          "title": "檔案上傳",
+          "kind": "feature",
+          "gist": "此頁用來上傳 Rapid7 匯出的弱點資料檔案。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    },
+    {
+      "page": "弱點描述管理",
+      "file": "文件中心_Markdown文件/弱點管理/弱點描述管理.md",
+      "summary": "此模組提供弱點資料的管理功能，協助管理者維護弱點的中文資訊，讓使用者在查看弱點時能更容易理解內容與處置建議。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以清單方式來管理弱點資料，管理者可在清單中查詢特定弱點 ID，並維護每筆弱點的中文弱點名稱 / 中文解決方案 / 中文弱點說明等內容，方便後續弱點處理。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "編輯"
+          ],
+          "title": "編輯",
+          "kind": "feature",
+          "gist": "用於編輯該筆弱點描述資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "用於移除該筆弱點描述資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "批量刪除"
+          ],
+          "title": "批量刪除",
+          "kind": "feature",
+          "gist": "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。",
+          "preconditions": [
+            "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。"
+          ],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "用於以條件篩選弱點清單（例如弱點 ID、中文弱點名稱等），協助你快速縮小查詢範圍、找到要維護的弱點資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "弱點查詢",
+      "file": "文件中心_Markdown文件/弱點管理/弱點查詢.md",
+      "summary": "此模組提供弱點資料的查詢與分析功能，協助使用者掌握各資產的弱點風險分布，並快速定位需優先處理的項目。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以清單方式呈現各 IP 的弱點概況，並彙整顯示 CVSS v2 與 CVSS v3 的風險等級統計會以不同顏色區分弱點風險等級，並顯示各等級和其數量，方便使用者可透過顏色與數量快速判斷弱點嚴重度與數量分布，優先處理高風險項目。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "當資料筆數較多時，可使用「進階搜尋」依條件快速篩選。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "匯出資料"
+          ],
+          "title": "匯出資料",
+          "kind": "toolbar",
+          "gist": "用於將目前清單結果匯出成檔案，方便離線保存或後續彙整分析，內容為「目前搜尋條件下」查到的資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "滲透測試報告管理",
+      "file": "文件中心_Markdown文件/弱點管理/滲透測試報告管理.md",
+      "summary": "此模組提供滲透測試報告的管理功能，協助管理者上傳與維護報告資料，並控管可查看/處理報告的人員權限。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁用來管理滲透測試報告的資料與檔案。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "批次新增"
+          ],
+          "title": "批次新增",
+          "kind": "feature",
+          "gist": "用於以檔案方式一次新增多筆報告資料，適合大量建檔。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "新增報告"
+          ],
+          "title": "新增報告",
+          "kind": "feature",
+          "gist": "用於新增一筆滲透測試報告資料，並上傳報告檔案。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "權限編輯"
+          ],
+          "title": "權限編輯",
+          "kind": "feature",
+          "gist": "用來編輯人員權限和設定。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "權限編輯",
+            "新增/編輯人員"
+          ],
+          "title": "新增/編輯人員",
+          "kind": "action",
+          "gist": "可選擇員工與專案人員類型，新增人員到清單；若從右側清單功能欄位點選「編輯」，左側欄位會帶入該筆資料供修改，按下 取消 則會回到新增狀態。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "權限編輯",
+            "刪除人員"
+          ],
+          "title": "刪除人員",
+          "kind": "action",
+          "gist": "用於移除該人員資料與關聯內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "上傳報告"
+          ],
+          "title": "上傳報告",
+          "kind": "feature",
+          "gist": "用於上傳或更新該筆報告的檔案內容（依系統限制上傳檔案格式）。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "用於移除該筆報告資料與關聯內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "此頁提供進階搜尋，可依多個欄位組合查詢（例如掃描日期區間、單號、Hostname、作業系統、掃描類型、服務/弱點檢出、申請單位窗口等），用來更精準地篩選清單結果。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "資產弱點儀表板",
+      "file": "文件中心_Markdown文件/弱點管理/資產弱點儀表板.md",
+      "summary": "此模組提供弱點資料的查詢與分析功能，協助使用者以圖表方式掌握弱點分布與趨勢，並可深入查看各分類的明細資料。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以儀表板方式呈現弱點統計，包含 弱點等級 與 弱點 IP 數量 等圖表，讓使用者可快速掌握弱點風險分布，並透過點擊圖表項目進一步查看明細。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "圖表詳情"
+          ],
+          "title": "圖表詳情",
+          "kind": "feature",
+          "gist": "頁面中的兩個圖表 弱點等級 與 弱點 IP 數量 皆支援點擊操作。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "圖表詳情",
+            "弱點等級"
+          ],
+          "title": "弱點等級",
+          "kind": "action",
+          "gist": "從「弱點等級」圖表點進來後，會進入弱點明細分析頁，用來把該等級的弱點再往下拆分查看。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "圖表詳情",
+            "弱點 IP 數量"
+          ],
+          "title": "弱點 IP 數量",
+          "kind": "action",
+          "gist": "用於查看存在弱點的 IP 數量統計；點選圖表後可查看該分類的 IP 明細清單與相關資訊。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "時間範圍"
+          ],
+          "title": "時間範圍",
+          "kind": "toolbar",
+          "gist": "左上提供時間範圍切換（例如日 / 月 / 季），用來決定圖表以哪種時間尺度呈現資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "用於設定篩選條件（例如風險評估標準、負責人、Site Name、標籤與日期區間等），協助你快速縮小圖表統計範圍並更新儀表板顯示。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "資產弱點查詢",
+      "file": "文件中心_Markdown文件/弱點管理/資產弱點查詢.md",
+      "summary": "此模組提供弱點資料的查詢與分析功能，協助使用者掌握資產弱點分布與掃描趨勢，並可深入查看弱點明細以利後續處理。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以清單方式呈現資產弱點資料，並提供弱掃趨勢分析，讓使用者可依時間區間與風險評估標準查看弱點數量變化，並進一步查看各分類的弱點明細。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "弱掃趨勢分析"
+          ],
+          "title": "弱掃趨勢分析",
+          "kind": "feature",
+          "gist": "用於查看弱點在不同掃描時間點的數量變化與風險分布，並可透過頁籤切換不同資料來源/評分標準。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "弱掃趨勢分析",
+            "查看明細"
+          ],
+          "title": "查看明細",
+          "kind": "action",
+          "gist": "點選趨勢圖表中的資料後，可進一步開啟明細頁，查看該時間點/分類下的弱點清單與詳細資訊。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 4,
+          "path": [
+            "主要功能說明",
+            "弱掃趨勢分析",
+            "查看明細",
+            "危險程度"
+          ],
+          "title": "危險程度",
+          "kind": "action",
+          "gist": "明細頁提供不同危險程度（例如嚴重、高風險、中風險、低風險）的分類，方便快速切換查看各等級弱點。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 4,
+          "path": [
+            "主要功能說明",
+            "弱掃趨勢分析",
+            "查看明細",
+            "搜尋列"
+          ],
+          "title": "搜尋列",
+          "kind": "action",
+          "gist": "可輸入關鍵字快速篩選明細清單，協助你在大量資料中快速找到目標弱點或資產。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "此頁提供進階搜尋，可依多個欄位組合查詢（例如 IP、Hostname、作業系統、標籤、弱點 CVE-ID、弱點名稱、配發狀態、負責人、CVSS 等級，以及 CVSS v2 / v3 切換），用來更精準地篩選清單結果。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "風險等級分類",
+      "file": "文件中心_Markdown文件/弱點管理/風險等級分類.md",
+      "summary": "此模組提供弱點風險評估與設定功能，協助管理者依組織需求調整風險等級的分數區間，讓後續弱點查詢與統計呈現更符合判斷標準。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁用來自訂各種風險評分標準的「風險等級範圍」。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "自訂風險等級"
+          ],
+          "title": "自訂風險等級",
+          "kind": "feature",
+          "gist": "此頁提供四種風險等級分類版本：CVSSv2、CVSSv3、CVSSv4、Rapid7。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "回復預設"
+          ],
+          "title": "回復預設",
+          "kind": "feature",
+          "gist": "每個版本右上皆有 回復預設，可將該風險版本的分級範圍恢復為系統預設值。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": true,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "儲存"
+          ],
+          "title": "儲存",
+          "kind": "feature",
+          "gist": "每個版本下方的 儲存 可保存此風險版本的自訂分級設定，讓系統後續依新的分級範圍進行顯示與統計。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    }
+  ]
+}

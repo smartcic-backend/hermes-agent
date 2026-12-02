@@ -1,0 +1,7 @@
+/assetsmanager/#/assetsManager/DeviceOs	作業系統管理	/assetsmanagerapi/assetsmanager/device-os/
+/assetsmanager/#/confirmRequest	資產盤點建立	/assetsmanagerapi/assetsmanager/confirm-request/
+/assetsmanager/#/assetsManager/DataCenter	機房地點管理	/assetsmanagerapi/assetsmanager/data-center/
+/assetsmanager/#/scan/ScanTask	Nmap Scan 排程	/esmanageapi/celery/nmap-result-stored/
+/assetsmanager/#/scan/parameter	Scan 參數	/assetsmanagerapi/assetsmanager/scan-parameter/
+/assetsmanager/#/scan/snmpscan	SNMP Scan 排程	/esmanageapi/celery/snmp-result-stored/
+/assetsmanager/#/assetsManager/IpStatusFilterTask	報表排程管理	/esmanageapi/celery/send-mail/

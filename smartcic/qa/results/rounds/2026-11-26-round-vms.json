@@ -1,0 +1,73 @@
+{
+ "v": 1,
+ "id": "2026-11-26/round-vms",
+ "date": "2026-11-26",
+ "name": "round-vms",
+ "scope": "vms",
+ "startTime": "2026-11-26T06:38:03.473Z",
+ "duration": 24229.528,
+ "passed": 1,
+ "failed": 0,
+ "flaky": 0,
+ "skipped": 0,
+ "total": 1,
+ "complete": false,
+ "steps": [
+  {
+   "name": "0.5_種子_系統設定",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "0.5_種子_弱點管理",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "1E_準備",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "3b_業務流程",
+   "done": true,
+   "startTime": "2026-11-26T06:38:03.473Z",
+   "duration": 24229.528,
+   "passed": 1,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  },
+  {
+   "name": "5_整頁快照",
+   "done": false,
+   "startTime": null,
+   "duration": 0,
+   "passed": 0,
+   "failed": 0,
+   "flaky": 0,
+   "skipped": 0
+  }
+ ],
+ "failures": [],
+ "passedTests": {
+  "_agents_trial/auth.setup.ts": [
+   "登入並保存登入狀態"
+  ]
+ }
+}

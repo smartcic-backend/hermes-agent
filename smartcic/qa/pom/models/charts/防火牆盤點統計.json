@@ -1,0 +1,13 @@
+{
+  "name": "防火牆盤點統計",
+  "page": "/fwaudit/#/cpfwDashboard",
+  "generatedAt": "2026-10-07T09:23:48.832Z",
+  "dataApi": null,
+  "selects": [],
+  "needSelect": false,
+  "charts": 3,
+  "contextMenu": false,
+  "bar": true,
+  "drill": false,
+  "downloads": []
+}

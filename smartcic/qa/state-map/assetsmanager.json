@@ -1,0 +1,1354 @@
+{
+  "nodes": [
+    {
+      "id": "UNKNOWN_ZONE",
+      "type": "virtual",
+      "label": "未開拓區域"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/userdashboard"
+    },
+    {
+      "id": "http://10.11.233.86/login",
+      "type": "page",
+      "url": "http://10.11.233.86/login"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/admindashboard"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/dashboards/assets"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/software/twm"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/securitySearch"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp"
+    },
+    {
+      "id": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "type": "page",
+      "url": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery"
+    }
+  ],
+  "links": [
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": [
+        "資產管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": [
+        "軟體查詢_管理者.spec.ts",
+        "軟體查詢_管理者0.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": [
+        "資安查詢.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "span:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/login",
+      "target": "http://10.11.233.86/assetsmanager/#/",
+      "action": "click",
+      "element_name": "Welcome Login",
+      "selector": "button:has-text(\"Welcome Login\")",
+      "covered_by": [
+        "資產管理.spec.ts",
+        "弱點管理.spec.ts",
+        "數據平台.spec.ts",
+        "01協辦單上傳.spec.ts",
+        "02協辦單管理.spec.ts",
+        "04防火牆Rule同步.spec.ts",
+        "05防火牆稽核啟動.spec.ts",
+        "06防火牆Rule盤點.spec.ts",
+        "07防火牆盤點統計.spec.ts",
+        "02_協辦單管理.spec.ts",
+        "seed.spec.ts",
+        "協辦單編號查詢.spec.ts",
+        "申請者查詢.spec.ts",
+        "_scratch_check_total_text.spec.ts",
+        "防火牆Rule盤點_api回應筆數.spec.ts",
+        "協辦單管理_test.spec.ts",
+        "IP資產查詢_個人IP資產查詢.spec.ts",
+        "軟體查詢_管理者.spec.ts",
+        "資安查詢.spec.ts",
+        "IP資產查詢_個人IP配發狀態查詢.spec.ts",
+        "IP資產查詢_納管網段配發狀態.spec.ts",
+        "軟體查詢_管理者0.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": [
+        "資產管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/admindashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "span:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "span:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dashboards/assets",
+      "target": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "action": "click",
+      "element_name": "資產使用率",
+      "selector": "a:has-text(\"資產使用率\")",
+      "covered_by": [
+        "資產管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產使用率",
+      "selector": "a:has-text(\"資產使用率\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "action": "click",
+      "element_name": "部門資產統計",
+      "selector": "a:has-text(\"部門資產統計\")",
+      "covered_by": [
+        "資產管理.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門作業系統分析",
+      "selector": "a:has-text(\"部門作業系統分析\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "作業系統部門分析",
+      "selector": "a:has-text(\"作業系統部門分析\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Agent部署率",
+      "selector": "a:has-text(\"Agent部署率\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安檢查統計",
+      "selector": "a:has-text(\"資安檢查統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產分析",
+      "selector": "span:has-text(\"資產分析\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產使用率",
+      "selector": "span:has-text(\"資產使用率\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "下載 EXCEL",
+      "selector": "button:has-text(\"下載 EXCEL\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/usage",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "集團",
+      "selector": "button:has-text(\"集團\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產使用率",
+      "selector": "a:has-text(\"資產使用率\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門資產統計",
+      "selector": "a:has-text(\"部門資產統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門作業系統分析",
+      "selector": "a:has-text(\"部門作業系統分析\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "作業系統部門分析",
+      "selector": "a:has-text(\"作業系統部門分析\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Agent部署率",
+      "selector": "a:has-text(\"Agent部署率\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安檢查統計",
+      "selector": "a:has-text(\"資安檢查統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產分析",
+      "selector": "span:has-text(\"資產分析\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "部門資產統計",
+      "selector": "span:has-text(\"部門資產統計\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "寄送郵件",
+      "selector": "button:has-text(\"寄送郵件\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "郵件通知設定",
+      "selector": "button:has-text(\"郵件通知設定\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "下載 EXCEL",
+      "selector": "button:has-text(\"下載 EXCEL\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/assetsdashboard/dep",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "集團",
+      "selector": "button:has-text(\"集團\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "All",
+      "selector": "button:has-text(\"All\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "Clear",
+      "selector": "button:has-text(\"Clear\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "背景執行",
+      "selector": "button:has-text(\"背景執行\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "中斷",
+      "selector": "button:has-text(\"中斷\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "取消",
+      "selector": "button:has-text(\"取消\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "儲存",
+      "selector": "button:has-text(\"儲存\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "action": "click",
+      "element_name": "個人IP資產查詢",
+      "selector": "a:has-text(\"個人IP資產查詢\")",
+      "covered_by": [
+        "IP資產查詢_個人IP資產查詢.spec.ts",
+        "seed.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP資產查詢",
+      "selector": "a:has-text(\"個人IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "納管網段配發狀態",
+      "selector": "a:has-text(\"納管網段配發狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP配發狀態查詢",
+      "selector": "a:has-text(\"個人IP配發狀態查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IP資產查詢",
+      "selector": "span:has-text(\"IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP資產查詢",
+      "selector": "span:has-text(\"個人IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "搜尋條件",
+      "selector": "button:has-text(\"搜尋條件\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipstatusquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "span:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯出資料",
+      "selector": "button:has-text(\"匯出資料\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/software/twm",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "span:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "搜尋條件",
+      "selector": "button:has-text(\"搜尋條件\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯出資料",
+      "selector": "button:has-text(\"匯出資料\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "NTP",
+      "selector": "button:has-text(\"NTP\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "關閉網路分享",
+      "selector": "button:has-text(\"關閉網路分享\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "密碼原則",
+      "selector": "button:has-text(\"密碼原則\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "密碼複雜度",
+      "selector": "button:has-text(\"密碼複雜度\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "密碼最長天數",
+      "selector": "button:has-text(\"密碼最長天數\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "密碼最小長度",
+      "selector": "button:has-text(\"密碼最小長度\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "密碼不重複",
+      "selector": "button:has-text(\"密碼不重複\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/securitySearch",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "1~0列 / 共0列",
+      "selector": "button:has-text(\"1~0列 / 共0列\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "action": "click",
+      "element_name": "個人IP配發狀態查詢",
+      "selector": "a:has-text(\"個人IP配發狀態查詢\")",
+      "covered_by": [
+        "IP資產查詢_個人IP配發狀態查詢.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP資產查詢",
+      "selector": "a:has-text(\"個人IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "納管網段配發狀態",
+      "selector": "a:has-text(\"納管網段配發狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP配發狀態查詢",
+      "selector": "a:has-text(\"個人IP配發狀態查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IP資產查詢",
+      "selector": "span:has-text(\"IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP配發狀態查詢",
+      "selector": "span:has-text(\"個人IP配發狀態查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯出",
+      "selector": "button:has-text(\"匯出\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "上一頁",
+      "selector": "button:has-text(\"上一頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "下一頁",
+      "selector": "button:has-text(\"下一頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/personalIp",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "回上層",
+      "selector": "button:has-text(\"回上層\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/userdashboard",
+      "target": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "action": "click",
+      "element_name": "納管網段配發狀態",
+      "selector": "a:has-text(\"納管網段配發狀態\")",
+      "covered_by": [
+        "IP資產查詢_納管網段配發狀態.spec.ts"
+      ]
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "使用者(主頁)",
+      "selector": "a:has-text(\"使用者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "管理者(主頁)",
+      "selector": "a:has-text(\"管理者(主頁)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產Dashboard",
+      "selector": "a:has-text(\"資產Dashboard\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP資產查詢",
+      "selector": "a:has-text(\"個人IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "納管網段配發狀態",
+      "selector": "a:has-text(\"納管網段配發狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "個人IP配發狀態查詢",
+      "selector": "a:has-text(\"個人IP配發狀態查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢",
+      "selector": "a:has-text(\"軟體查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "軟體查詢(管理者)",
+      "selector": "a:has-text(\"軟體查詢(管理者)\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資安查詢",
+      "selector": "a:has-text(\"資安查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "版本號: v26.03.00",
+      "selector": "button:has-text(\"版本號: v26.03.00\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "資產管理",
+      "selector": "span:has-text(\"資產管理\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "IP資產查詢",
+      "selector": "span:has-text(\"IP資產查詢\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "納管網段配發狀態",
+      "selector": "span:has-text(\"納管網段配發狀態\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "匯出",
+      "selector": "button:has-text(\"匯出\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "上一頁",
+      "selector": "button:has-text(\"上一頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "下一頁",
+      "selector": "button:has-text(\"下一頁\")",
+      "covered_by": []
+    },
+    {
+      "source": "http://10.11.233.86/assetsmanager/#/dcnquery/ipquery",
+      "target": "UNKNOWN_ZONE",
+      "action": "click",
+      "element_name": "回上層",
+      "selector": "button:has-text(\"回上層\")",
+      "covered_by": []
+    }
+  ]
+}

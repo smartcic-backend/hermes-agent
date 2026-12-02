@@ -1,0 +1,748 @@
+{
+  "module": "FW規則檢視",
+  "generatedAt": "2026-10-05T02:41:05.926Z",
+  "reviewed": false,
+  "pages": [
+    {
+      "page": "協辨單上傳",
+      "file": "文件中心_Markdown文件/FW規則檢視/協辨單上傳.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與管理功能，協助使用者匯入必要的協辦單資料以支援後續查詢與作業。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "協辨單上傳"
+          ],
+          "title": "協辨單上傳",
+          "kind": "feature",
+          "gist": "此頁用於上傳「協辦單資料」，將協辦單相關資訊匯入系統，供後續 FW 規則檢視與相關作業使用。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    },
+    {
+      "page": "協辨單管理",
+      "file": "文件中心_Markdown文件/FW規則檢視/協辨單管理.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與管理功能，協助管理者維護協辦單資料，方便後續查詢與作業使用。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁用來管理協辨單資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "新增"
+          ],
+          "title": "新增",
+          "kind": "feature",
+          "gist": "用於新增一筆協辦單資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "複製"
+          ],
+          "title": "複製",
+          "kind": "feature",
+          "gist": "以此筆資料快速建立新協辨單資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "編輯"
+          ],
+          "title": "編輯",
+          "kind": "feature",
+          "gist": "修改此筆協辨單資料內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "刪除此筆協辨單資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "批量刪除"
+          ],
+          "title": "批量刪除",
+          "kind": "feature",
+          "gist": "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。",
+          "preconditions": [
+            "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。"
+          ],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "當資料筆數較多時，可使用「進階搜尋」依條件快速篩選。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "防火牆Rule同步",
+      "file": "文件中心_Markdown文件/FW規則檢視/防火牆Rule同步.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與管理功能，協助管理者設定並同步防火牆 Rule 資料，並可查看同步結果與統計資訊。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁用來管理防火牆 Rule 的同步作業與同步紀錄。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "新增"
+          ],
+          "title": "新增",
+          "kind": "feature",
+          "gist": "用於新增一筆防火牆 Rule 同步事件。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "同步狀態"
+          ],
+          "title": "同步狀態",
+          "kind": "feature",
+          "gist": "用於查看該筆同步事件的執行結果與詳細資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "同步狀態",
+            "同步資料"
+          ],
+          "title": "同步資料",
+          "kind": "action",
+          "gist": "顯示本次同步的結果摘要，包含同步訊息、Policy 名稱、同步時間、Rule 統計（例如協辦單號數量、Rule 總數量）與防火牆物件統計（例如 host、network、service-tcp、service-udp、address-range 等）。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "同步狀態",
+            "部門統計"
+          ],
+          "title": "部門統計",
+          "kind": "action",
+          "gist": "以部門為單位彙整本次同步的 Rule 數量，方便快速查看各部門所涉及的規則規模。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "同步狀態",
+            "使用者統計"
+          ],
+          "title": "使用者統計",
+          "kind": "action",
+          "gist": "以使用者為單位彙整本次同步的 Rule 數量，並顯示帳號、部門與顯示名稱，方便追蹤各使用者相關的規則數量分布。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "複製"
+          ],
+          "title": "複製",
+          "kind": "feature",
+          "gist": "用於快速建立一筆與既有同步事件設定相同的新同步事件，減少重複設定時間。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "編輯"
+          ],
+          "title": "編輯",
+          "kind": "feature",
+          "gist": "用於修改既有同步事件的設定內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "用於移除該筆同步事件。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "批量刪除"
+          ],
+          "title": "批量刪除",
+          "kind": "feature",
+          "gist": "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。",
+          "preconditions": [
+            "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。"
+          ],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    },
+    {
+      "page": "防火牆Rule盤點",
+      "file": "文件中心_Markdown文件/FW規則檢視/防火牆Rule盤點.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與盤點功能，協助使用者依稽核事件查看規則內容，並可針對 Source / Destination / Service 等物件進行明細查閱。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁用來進行防火牆 Rule 的盤點與確認作業。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "稽核事件"
+          ],
+          "title": "稽核事件",
+          "kind": "feature",
+          "gist": "用於切換要盤點的稽核事件，選擇後清單會顯示該事件所包含的 Rule 資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "Source / Destination / Service 明細"
+          ],
+          "title": "Source / Destination / Service 明細",
+          "kind": "feature",
+          "gist": "在 Rule 清單中，點選 Source、Destination、Service 的物件可開啟明細視窗，查看該物件的詳細設定（例如 host、network、service-tcp、address-range 等資訊）。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "Group 明細"
+          ],
+          "title": "Group 明細",
+          "kind": "feature",
+          "gist": "當 Rule 物件為 group 類型時，會以表單方式呈現群組內容，並可透過上方的關鍵字搜尋快速查找群組內的資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "進階搜尋"
+          ],
+          "title": "進階搜尋",
+          "kind": "toolbar",
+          "gist": "當資料筆數較多時，可使用「進階搜尋」依條件快速篩選。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        }
+      ]
+    },
+    {
+      "page": "防火牆盤點統計",
+      "file": "文件中心_Markdown文件/FW規則檢視/防火牆盤點統計.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與盤點統計功能，協助管理者依稽核事件掌握盤點進度，並查看協辦單回覆狀態與原因分析結果。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以圖表方式呈現防火牆 Rule 盤點統計，包含盤點總數與協辦單相關統計，方便快速掌握目前盤點進度與回覆狀態分布。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "稽核事件"
+          ],
+          "title": "稽核事件",
+          "kind": "feature",
+          "gist": "用於切換要查看的盤點稽核事件，選擇後圖表與統計會依該事件更新顯示。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 1,
+          "path": [
+            "圖表操作"
+          ],
+          "title": "圖表操作",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": false
+        },
+        {
+          "level": 2,
+          "path": [
+            "圖表操作",
+            "防火牆盤點詳細資料下載"
+          ],
+          "title": "防火牆盤點詳細資料下載",
+          "kind": "feature",
+          "gist": "用於下載本次稽核事件的盤點明細資料，方便離線保存或後續彙整。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "圖表操作",
+            "不保留原因分析"
+          ],
+          "title": "不保留原因分析",
+          "kind": "feature",
+          "gist": "用於查看「已確認且不保留」的原因分布分析。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        }
+      ]
+    },
+    {
+      "page": "防火牆稽核啟動",
+      "file": "文件中心_Markdown文件/FW規則檢視/防火牆稽核啟動.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與管理功能，協助管理者建立防火牆稽核排程，於指定期間內自動發送盤點通知信給相關人員，並追蹤各排程的通知進度。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁用來管理防火牆稽核排程。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "新增"
+          ],
+          "title": "新增",
+          "kind": "feature",
+          "gist": "用於新增一筆防火牆稽核排程。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "複製"
+          ],
+          "title": "複製",
+          "kind": "feature",
+          "gist": "用於快速建立一筆與既有排程設定相同的新排程，減少重複設定時間。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "編輯"
+          ],
+          "title": "編輯",
+          "kind": "feature",
+          "gist": "用於修改既有排程的設定內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "用於移除該筆稽核排程，按下該列功能欄最右側的垃圾桶圖示即可，並會跳出確認視窗再次向使用者確認是否刪除。",
+          "preconditions": [],
+          "confirmDialog": true,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "批量刪除"
+          ],
+          "title": "批量刪除",
+          "kind": "feature",
+          "gist": "可勾選多筆排程後一次刪除。",
+          "preconditions": [
+            "可勾選多筆排程後一次刪除。",
+            "工具列的 刪除已選 按鈕預設不會出現，必須先勾選至少一筆排程才會顯示。"
+          ],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 1,
+          "path": [
+            "按鈕功能"
+          ],
+          "title": "按鈕功能",
+          "kind": "category",
+          "gist": "",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "按鈕功能",
+            "確認原因編輯"
+          ],
+          "title": "確認原因編輯",
+          "kind": "toolbar",
+          "gist": "用於維護盤點人員在確認防火牆 Rule 時可以選用的原因選項，屬於全域設定，不隸屬於任何一筆排程。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    },
+    {
+      "page": "防火牆管理",
+      "file": "文件中心_Markdown文件/FW規則檢視/防火牆管理.md",
+      "summary": "此模組提供 FW 規則相關資料的檢視與管理功能，協助管理者維護防火牆連線資訊，供後續規則查詢與作業使用。 - 基本表單功能說明 ---",
+      "sections": [
+        {
+          "level": 1,
+          "path": [
+            "主要功能說明"
+          ],
+          "title": "主要功能說明",
+          "kind": "category",
+          "gist": "此頁以清單方式呈現防火牆設定資料，管理者可以在清單中查看各防火牆的標題、描述、Host、Port，以及建立者/時間等資訊，並可新增、複製、編輯或刪除設定。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "新增"
+          ],
+          "title": "新增",
+          "kind": "feature",
+          "gist": "用於新增一筆防火牆設定，填寫名稱、描述、Host、Port、帳號與密碼等連線資訊後儲存，即可建立資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 3,
+          "path": [
+            "主要功能說明",
+            "新增",
+            "測試連線"
+          ],
+          "title": "測試連線",
+          "kind": "action",
+          "gist": "在新增畫面中提供 測試連線 功能，可用來確認目前填寫的防火牆連線資訊是否可正常連線，測試成功才供儲存該資料。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": null
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "複製"
+          ],
+          "title": "複製",
+          "kind": "feature",
+          "gist": "用於快速建立一筆與既有設定相同的新防火牆設定，減少重複設定時間。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "編輯"
+          ],
+          "title": "編輯",
+          "kind": "feature",
+          "gist": "用於修改既有防火牆設定的設定內容。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "刪除"
+          ],
+          "title": "刪除",
+          "kind": "feature",
+          "gist": "用於移除該筆防火牆設定。",
+          "preconditions": [],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        },
+        {
+          "level": 2,
+          "path": [
+            "主要功能說明",
+            "批量刪除"
+          ],
+          "title": "批量刪除",
+          "kind": "feature",
+          "gist": "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。",
+          "preconditions": [
+            "可勾選多筆資料後，一次對勾選的項目進行「刪除已選」操作。"
+          ],
+          "confirmDialog": false,
+          "sendsMail": false,
+          "hover": false,
+          "writesData": true
+        }
+      ]
+    }
+  ]
+}

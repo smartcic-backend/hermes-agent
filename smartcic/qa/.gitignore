@@ -1,0 +1,66 @@
+.env
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/playwright-report-external/
+/blob-report/
+/allure-results/
+/allure-report/
+/playwright/.cache/
+/playwright/.auth/
+/tests/_docs-capture/.auth/
+/封存/test-runner/logs/
+/封存/_deprecated_backup/
+/封存/test-runner/frontend/dist/
+/封存/test-runner/frontend/node_modules/
+
+# 暫存/雜項
+allure-report.tmp-*/
+allure-history/
+nul
+
+# 工具 session/除錯紀錄，不是專案內容
+/.claude-terminal/
+/.playwright-mcp/
+
+# 亂測（monkey testing）每次執行的報告、逐步紀錄與錄影。
+# 每天排程跑會持續累積、而且錄影檔很大，不進版本庫；要留存的請自行複製出去。
+待刪除/亂測/state_fuzz/
+
+# npx playwright trace open 解壓出來的 trace（含登入 token、客戶資料），不能進版控
+/.playwright-cli/
+# 每輪測試的報告、trace、HAR（含登入 token、測試帳密、客戶資料），不能進版控
+/reports/
+# 畫面快照、文件中心備份、探索與執行紀錄（含客戶資料、人名，1GB 以上），不能進版控（2026-10-21 使用者決定）
+/state/
+# 舊版錄製腳本，留在本機參考，不進版控（2026-10-21 使用者決定）
+/tests/舊版/
+# 暫存實驗、trace 解壓（含登入 token），不進版控
+/scratch/
+/.vscode/
+/文件中心_Markdown文件/.obsidian/
+/文件中心_Markdown文件/未命名.*
+# 一次性的探查／清理腳本（底線開頭，部分寫死測試帳密），留本機
+/scripts/_*.mjs
+!/scripts/_publish_doc.mjs
+/tests/_tmp_*.spec.ts
+# 文件截圖與 ARIA 快照含人名、客戶資料，只留文字草稿進版控
+/員工/文件員/docs-capture/**/*.png
+/員工/文件員/docs-capture/**/*.jpg
+/員工/文件員/docs-capture/**/*.yaml
+/員工/文件員/docs-capture/**/*.json
+
+# 本機備份、暫存、圖譜輸出、待刪（2026-11-10 移出版控，本機檔案留著）
+/backup/
+/graphify-out/
+/待刪除/
+
+# 可重產的頁面物件中間檔（11-12 同意不 commit）
+pom/候選/
+pom/舊版/
+
+# Hermes 外掛的 Python 快取
+員工/hermes/plugins/**/__pycache__/
+__pycache__/
+*.pyc

@@ -1,0 +1,52 @@
+# 材料包（scripts/explore.mjs）不碰的頁。一行一條：<種類> <網址片段> <原因>
+#   exclude    整頁不碰（唯讀的幾層也不做）
+#   deep-skip  唯讀的幾層照做（看頁面、hover、開視窗按取消、看篩選面板），但不點進去送出
+# 網址片段：寫模組名（例 tgipwebui）＝整個模組；寫 /模組/#/路由 ＝那一頁（前綴比對）。
+# 來源：scripts/explore_pages.txt 檔頭（2026-10-07）＋契約_材料包.md Q1（2026-10-22 照建議）。
+
+# 範圍外模組
+exclude tgipwebui 範圍外：TGIPWEB管理者
+exclude dataplatform 範圍外：數據平台
+exclude markdown 範圍外：文件中心（操作說明，另由 docs-capture 處理）
+
+# 不是業務頁
+exclude report-allure Allure 報表頁
+exclude login 登入頁
+exclude index 入口頁
+exclude root 入口頁
+
+# 系統設定：刪錯可能鎖住 admin
+exclude /basicsetting/#/membermanager 帳號管理，刪錯可能鎖住 admin
+exclude /basicsetting/#/system/roleManage 角色管理，刪錯可能鎖住 admin
+exclude /basicsetting/#/depManage 部門管理，刪錯可能讓帳號失去部門
+exclude /basicsetting/#/tagmanager 標籤管理，刪錯會影響全系統標籤
+exclude /basicsetting/#/SysParamsManage 系統參數，改錯可能整站異常
+
+# 上傳類
+exclude /fwaudit/#/applicationUpload 上傳類，會送出檔案
+exclude /vms/#/uploadFile 上傳類，會送出檔案
+exclude /gcb/#/offlineUpload 上傳類：CPE暨CVE離線更新，會送出檔案
+
+# 會按「回復預設」
+exclude /vms/#/levelSplit 風險等級分類：會按回復預設
+
+# 要連外部才有資料／才能執行（.89 不能連外，決策 D16；11-05 業務流程員確認）
+# 只是本機設定的頁不算：Splunk 關鍵字設定（業務流程 R03）、未授權軟體政策、通知設定照常探索。
+# 資料來自 AssetAgent、列表空的頁（資產帳號查詢、偵測事件、Windows 修補事件）也不算，照常探索畫面。
+exclude /vpnaudit/#/idmSplunkAuditScheduler 連外：跳板機連線稽核排程，資料來自 Splunk（缺 celery_twmaudit_idmsplunkauditschedulertask，10-29 使用者確認）
+exclude /vpnaudit/#/idmSplunkAudit 連外：跳板機連線稽核，查 Splunk
+
+# 不在左側選單、11-04 打不開（404）：使用者 11-05「今天先跳過，後面再請開發補」——開發補上、選單出現後拿掉這段
+# IPAM Loopback&WAN服務、SD 私有網路配發、行網 TWNIC Pool：11-18 上 .89 確認都打得開（有選單、有表格），已拿掉
+exclude /gcb/#/windowsPatchEvent 不在選單／404，等開發補（11-05 使用者）
+exclude /gcb/#/windowsPatchNotification 不在選單／404，等開發補（11-05 使用者）
+exclude /gcb/#/accountSearch 不在選單／404，等開發補（11-05 使用者；含 /account、/group）
+exclude /gcb/#/unauthorizedSoftwareEvent 不在選單／404，等開發補（11-05 使用者）
+exclude /gcb/#/unauthorizedSoftwarePolicy 不在選單／404，等開發補（11-05 使用者）
+exclude /gcb/#/alermSet 不在選單／404，等開發補（11-05 使用者）
+
+# 唯讀可以，點進去會刪資料
+deep-skip /gcb/#/assetsCpe 資產弱點修補有「全部修補」「建立修補紀錄（快照會刪來源資料）」（2026-10-07 暫停）
+deep-skip /gcb/#/assetsCve 同上
+deep-skip /gcb/#/assetsIp 同上
+deep-skip /gcb/#/assetWeaknessList 同上

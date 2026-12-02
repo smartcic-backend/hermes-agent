@@ -1,0 +1,11 @@
+﻿/assetsmanager/#/assetsdashboard/usage	資產使用率
+/assetsmanager/#/assetsdashboard/dep	部門資產統計
+/assetsmanager/#/assetsdashboard/osType	部門作業系統分析
+/assetsmanager/#/assetsdashboard/ostypeDep	作業系統部門分析
+/assetsmanager/#/assetsdashboard/deployRate	Agent部署率
+/assetsmanager/#/assetsdashboard/securityPolicy	資安檢查統計
+/assetsmanager/#/assetsManager/applyDashboard	各項表單分析
+/assetsmanager/#/confirmChart	資產盤點統計
+/gcb/#/riskStatisticDashboard	資產風險儀表板
+/vms/#/weaknessDashboard	資產弱點Dashboard	第1季(1Q)
+/fwaudit/#/cpfwDashboard	防火牆盤點統計

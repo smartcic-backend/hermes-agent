@@ -1,0 +1,3 @@
+name: qa-map
+version: "0.1"
+description: 自動化測試問題地圖（試作）：在 Hermes 桌面版側欄顯示每輪測試哪裡有問題，資料來自平台 API（PlaywrightAgent-platform/platform/server.mjs）。

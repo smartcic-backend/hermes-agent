@@ -1,0 +1,51 @@
+// 固定流程的「補種子」步驟（11-24 使用者：篩選測試開跑前，種子自動補齊）。照 run_round.ps1 第 0.5 步的對應：
+//   共用（basicsetting 模組鎖，11-27 跟 run_round 11-26 同改）：seed_basicsetting（QA 帳號，所有種子都要用）；有 IPAM 時再 seed_syscode --apply（代碼表）
+//     兩支都只補缺的、不改不刪（QA 帳號只動 qa_ 開頭；代碼表只新增），不會干擾別的模組。以前拿整台鎖：要等所有模組的寫入都放鎖、
+//     排隊時新的模組鎖也被擋（跑篩選＝整台停下來等它）
+//   各模組（模組鎖）：assetsmanager → seed_asset ＋ seed_asset --restore；vms／fwaudit／vpnaudit → seed_<代碼>；
+//                    ipamFixed／ipamMobile → seed_ipam（共用一把 ipamFixed 鎖）；gcb → seed_gcb（跑一輪由探索準備步驟補，篩選這裡要自己補）
+// 種子腳本都是「已存在跳過、缺的補」，可以重複跑。每支用 run_locked.mjs 拿鎖（等別人寫完才跑）。
+// 種子失敗不擋測試：照跑，結果寫進工單；缺種子的頁篩選測試會失敗，retest.mjs 的已知比對把「找不到種子資料」當環境問題、不交 AI。
+//
+//   import { seedPlan, ensureSeeds } from './seed_step.mjs'
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const IPAM = ['ipamFixed', 'ipamMobile'];
+const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/${script}`, ...args], scope });
+
+/** codes：模組代碼（catalog 的 code）。回要跑的種子清單（照順序） */
+export function seedPlan(codes) {
+  const want = new Set(codes.filter(Boolean));
+  const plan = [s('系統設定（QA 帳號）', 'seed_basicsetting.mjs', [], 'basicsetting')];
+  if (IPAM.some((c) => want.has(c))) plan.push(s('代碼表', 'seed_syscode.mjs', ['--apply'], 'basicsetting'));
+  if (want.has('assetsmanager')) plan.push(s('資產管理', 'seed_asset.mjs', [], 'assetsmanager'), s('資產管理補種子', 'seed_asset.mjs', ['--restore'], 'assetsmanager'));
+  for (const [c, n] of [['vms', '弱點管理'], ['fwaudit', 'FW規則檢視'], ['vpnaudit', 'RAS連線查閱'], ['gcb', '資產組態與風險']]) if (want.has(c)) plan.push(s(n, `seed_${c}.mjs`, [], c));
+  if (IPAM.some((c) => want.has(c))) plan.push(s('IPAM', 'seed_ipam.mjs', [], 'ipamFixed'));
+  return plan;
+}
+
+/** 跑種子；run(item, logFile) 回結束碼（單元測試換掉）。回 { note, failed: [名稱] } */
+export function ensureSeeds(codes, { root, logDir, run = defaultRun(root) } = {}) {
+  const plan = seedPlan(codes);
+  const failed = [];
+  for (const item of plan) {
+    const log = path.join(logDir, `seed_${item.name.replace(/[（）\s]/g, '')}.log`);
+    if (run(item, log) !== 0) failed.push(item.name);
+  }
+  const ok = plan.length - failed.length;
+  return { failed, note: `種子補齊 ${ok}／${plan.length}（${plan.map((x) => x.name).join('、')}）${failed.length ? `；失敗：${failed.join('、')}，看 ${path.relative(root || process.cwd(), logDir)}/seed_*.log` : ''}` };
+}
+
+function defaultRun(root) {
+  return (item, log) => {
+    fs.mkdirSync(path.dirname(log), { recursive: true });
+    const fd = fs.openSync(log, 'w');
+    try {
+      const args = ['scripts/run_locked.mjs', `--purpose=種子（${item.name}，篩選前補齊）`, ...(item.scope ? [`--scope=${item.scope}`] : []), '--', process.execPath, ...item.cmd];
+      const r = spawnSync(process.execPath, args, { cwd: root, windowsHide: true, stdio: ['ignore', fd, fd], timeout: 30 * 60 * 1000 });
+      return r.status ?? 1;
+    } finally { fs.closeSync(fd); }
+  };
+}

@@ -1,0 +1,146 @@
+// 固定流程（LangGraph）裡的 AI 節點（D38）：叫一次 Hermes profile（oneshot，不經 gateway、不開看板卡），回 AI 的文字。
+// 輸入由腳本整理好，AI 不用查任何東西；換模型或換呼叫方式只改這支。
+//
+//   import { askAI } from './ask_ai.mjs'
+//   const { text, ms } = await askAI('qadefect', '……只回一行 JSON', { skill: 'analyze-failure' })
+//
+// skill（12-02）：每個 AI 節點對應一份 .claude/skills/<skill>/SKILL.md，這裡直接把內容放在問題最前面，
+// AI 不用自己去找、去讀；規則只寫在 skill 一個地方（profile 的 SOUL.md 不放規則）。
+//
+// HERMES_BIN 指到 .mjs＝單元測試的假 hermes（用 node 跑）。
+// 11-13 實測：qadefect oneshot 回一行 JSON 約 23 秒；`-t none` 會被 Hermes 拒絕，工具範圍靠 profile 本身（D37 已只留 kanban／skills／clarify／todo）。
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { hermesUpdateState, BLOCKED_BY_UPDATE, HOW_TO_FIX } from './hermes_update.mjs';
+import { hermesBin } from '../hermes_paths.mjs';
+import { kanban, queueMode } from '../runner/kanban.mjs';
+
+const HERMES = () => hermesBin();
+
+// 叫 AI 前先看 Hermes 是不是在更新（11-26）：更新中 Hermes 會擋掉所有 AI 呼叫。
+// 正在更新＝每 pollMs 看一次、最多等 waitMs；更新卡在一半＝不會自己好，直接停、講怎麼修。
+export async function waitHermesReady({ waitMs = 10 * 60e3, pollMs = 10e3, state = hermesUpdateState, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const t0 = Date.now();
+  for (;;) {
+    const s = state();
+    if (s.state === 'ok') return;
+    if (s.state === 'unfinished') throw new Error(s.detail);
+    if (Date.now() - t0 >= waitMs) throw new Error(`Hermes 更新等了 ${Math.round(waitMs / 60e3)} 分鐘還沒好，AI 先不叫。${HOW_TO_FIX}`);
+    await sleep(pollMs);
+  }
+}
+
+const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '.claude', 'skills');
+
+/** skill 的內文（去掉開頭 --- 那段 frontmatter）；找不到檔直接丟錯：節點寫錯 skill 名要馬上看到，不能默默不帶規則 */
+export function skillText(name, dir = SKILLS_DIR) {
+  const f = path.join(dir, name, 'SKILL.md');
+  if (!fs.existsSync(f)) throw new Error(`找不到 skill「${name}」（${f}）`);
+  return fs.readFileSync(f, 'utf8').replace(/^\s*---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
+}
+
+/** 把 skill 放在問題前面；沒給 skill 原樣回 */
+export function withSkill(prompt, skill, dir) {
+  if (!skill) return prompt;
+  return `===== 這一步的做法（skill：${skill}，照這份做）=====\n${skillText(skill, dir)}\n\n===== 這次的資料與要回的格式 =====\n${prompt}`;
+}
+
+// toolsets／cwd：寫測試那種要動手的 AI（11-24）才給；判斷點照舊不給工具
+// QA_AI_VIA=kanban（契約_統一用Hermes看板.md 階段 2）：改開一張看板子卡指派給 profile，Hermes 叫醒它、做完 kanban_complete 交回一行答案；
+// 看板上看得到 AI 在做什麼。沒設時跟著 QA_QUEUE（kanban 就走看板），其他照舊 oneshot。
+// 帶 toolsets 的（看圖 vision）先照舊 oneshot：看板派出去的 AI 只有 profile 本身的工具。
+export const aiVia = () => (process.env.QA_AI_VIA || (queueMode() === 'kanban' ? 'kanban' : 'oneshot')).toLowerCase();
+export async function askAI(profile, prompt, o = {}) {
+  // 看板子卡標題用原本問題的第一行（套了 skill 之後第一行是 skill 標題，每張都一樣）
+  if (!o.title) o = { ...o, title: String(prompt).split('\n').find((l) => l.trim())?.slice(0, 60) || '' };
+  prompt = withSkill(prompt, o.skill, o.skillsDir);
+  await waitHermesReady(o.ready);
+  if (aiVia() === 'kanban' && !o.toolsets) return askViaKanban(profile, prompt, o);
+  return askOnce(profile, prompt, o);
+}
+
+// 開子卡 → 每 pollMs 看一次 → done 回 result；blocked（AI 舉手要人決定）或逾時 → reject（呼叫端照原本「AI 沒回答」處理）
+// unclaimedMs（預設 1 分，QA_AI_UNCLAIMED_MS）內子卡一直沒被接走（gateway 沒開，沒人派工）→ 停掉子卡、改走 oneshot。
+export async function askViaKanban(profile, prompt, o = {}) {
+  const { timeoutMs = 300000, cwd, title = '', pollMs = 3000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+    unclaimedMs = Number(process.env.QA_AI_UNCLAIMED_MS || 60000) } = o;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-ask-'));
+  const q = path.join(dir, 'q.txt');
+  fs.writeFileSync(q, prompt, 'utf8');
+  const t0 = Date.now();
+  const made = kanban('ask', { profile, title: title || prompt.split('\n')[0].slice(0, 60), 'body-file': q, 'from-card': process.env.QA_CARD, timeout: Math.ceil(timeoutMs / 1000), workdir: cwd });
+  fs.rmSync(dir, { recursive: true, force: true });
+  if (!made.card) throw new Error(`${profile} 沒回答：開看板子卡失敗：${made.why || JSON.stringify(made)}`);
+  for (;;) {
+    const s = kanban('show', { card: made.card });
+    const ms = Date.now() - t0;
+    if (s.status === 'done') {
+      const text = String(s.result || '').trim();
+      if (!text) throw new Error(`${profile} 交回空白（看板卡 ${made.card}）`);
+      return { text, ms, card: made.card };
+    }
+    if (s.status === 'blocked') throw new Error(`${profile} 舉手要人決定（看板卡 ${made.card}）：${s.reason || s.error || '沒寫原因'}`);
+    if (s.status === 'ready' && ms > unclaimedMs
+      && kanban('cancel', { card: made.card, if: 'ready', reason: `${Math.round(unclaimedMs / 1000)} 秒沒人接（Hermes gateway 沒開？），改直接叫 AI` }).ok) {
+      process.stderr.write(`[ask_ai] 看板子卡 ${made.card} ${Math.round(unclaimedMs / 1000)} 秒沒被 ${profile} 接走（gateway 沒開？）→ 停掉子卡、改 oneshot\n`);
+      const r = await askOnce(profile, prompt, o);
+      return { ...r, ms: Date.now() - t0, fallback: 'oneshot' };
+    }
+    if (ms > timeoutMs) {
+      kanban('cancel', { card: made.card, reason: `呼叫端等了 ${Math.round(timeoutMs / 60e3)} 分沒結果` });
+      throw new Error(`${profile} 做到時間上限（${Math.round(timeoutMs / 60e3)} 分）還沒做完，被停掉（看板卡 ${made.card}，狀態 ${s.status}）`);
+    }
+    await sleep(pollMs);
+  }
+}
+
+function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', cwd } = {}) {
+  // 用 --query-file：中文長文字放命令列參數在 Windows 會被截斷或跳脫錯
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-ask-'));
+  const q = path.join(dir, 'q.txt');
+  fs.writeFileSync(q, prompt, 'utf8');
+  const bin = HERMES();
+  const args = ['-p', profile, 'chat', '-Q', '--oneshot', '--max-turns', String(maxTurns), ...(toolsets ? ['-t', toolsets] : []), '--query-file', q];
+  const [cmd, argv] = bin.endsWith('.mjs') ? [process.execPath, [bin, ...args]] : [bin, args];
+  const t0 = Date.now();
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, argv, { windowsHide: true, ...(cwd ? { cwd } : {}) });
+    let out = '';
+    let err = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    // 11-26：逾時被砍時 stderr 照樣有每次都印的「source-update completion failed」警告 → 被誤判成「更新擋掉」，
+    // 使用者照著去按工作排程器。逾時要先判、直接講是做到時間上限
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; p.kill(); }, timeoutMs);
+    p.on('close', (code) => {
+      clearTimeout(timer);
+      fs.rmSync(dir, { recursive: true, force: true });
+      const ms = Date.now() - t0;
+      // 結尾的 session_id 行不是答案
+      const text = out.split('\n').filter((l) => !/^session_id:/.test(l.trim())).join('\n').trim();
+      // stderr 常常只有更新警告、真正原因在 stdout（11-26：Gateway draining: update_paused 印在 stdout）→ 兩邊都給
+      const all = `${err}\n${out}`.replace(/\x1b\[[0-9;]*m/g, '').trim();
+      if (code !== 0 || !text) {
+        reject(new Error(timedOut
+          ? `${profile} 做到時間上限（${Math.round(timeoutMs / 60e3)} 分）還沒做完，被停掉`
+          : BLOCKED_BY_UPDATE.test(all)
+          ? `${profile} 沒回答：Hermes 更新沒做完，擋掉了 AI 呼叫。${HOW_TO_FIX}`
+          : `${profile} 沒回答（結束碼 ${code}，${Math.round(ms / 1000)} 秒）：${all.slice(-300)}`));
+      }
+      else resolve({ text, ms });
+    });
+  });
+}
+
+// 帶圖問（比對文件全 AI 判斷，11-24）：hermes --image 只收一張（11-24 實測帶兩個只認最後一張），
+// 改給 vision 工具＋圖檔路徑。圖會嵌進對話、之後每一輪重送 → 要 AI 第一輪就平行看完全部，第二輪直接回答，輪數壓在 3。
+export function askAIImages(profile, prompt, images, o = {}) {
+  const list = images.map((f, i) => `${i + 1}. ${f}`).join('\n');
+  return askAI(profile, `${prompt}\n\n=== 圖檔（依上面標籤順序）===\n${list}\n\n做法：第一步就用 vision 工具「同時」看完上面全部 ${images.length} 張（一次發出全部呼叫，不要一張一張來），看完直接回 JSON，不要再看第二次。`,
+    { timeoutMs: 15 * 60e3, ...o, toolsets: 'vision', maxTurns: 3 });
+}

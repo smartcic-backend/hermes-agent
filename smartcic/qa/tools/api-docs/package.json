@@ -1,0 +1,8 @@
+{
+  "name": "api-docs",
+  "private": true,
+  "description": "本機看 .89 的 swagger（畫面程式放本機，規格檔由 server.mjs 代抓）",
+  "dependencies": {
+    "swagger-ui-dist": "^5.34.1"
+  }
+}

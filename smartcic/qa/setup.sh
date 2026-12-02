@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# QA 自動化測試平台裝進共用 Hermes（可重複執行）。這個資料夾在 fork 裡是 smartcic/qa/，容器裡掛在 /opt/data/qa（可寫）。
+#   1. npm ci：QA 自己的 node_modules（裝在這個資料夾，不碰 Hermes 的）
+#   2. Playwright 的 Chromium：裝到 $HERMES_HOME/pw-browsers（跟 @playwright/test 版本對得上；映像檔內建那顆是 Hermes 自己用的）
+#   3. 中文字型：Noto Sans CJK TC 放到 $HOME/.local/share/fonts（截圖、文件比對要看得到中文）
+#   4. node 員工/hermes/setup.mjs：建 qaflow／qadefect／qadocs 三個 profile、寫 SOUL.md、設定、裝辦公室外掛
+#   5. 檢查 .env 該有的欄位（只看有沒有，不印值）
+#   6. Hermes cron（no-agent，不叫 AI）：qa-runner 每 1 分、qa-notion 每 1 分、qa-chores 每 5 分、qa-backup 每天 3:30
+#      腳本是 scripts/cron/qa-cron.sh，複製到 $HERMES_HOME/scripts/（Hermes 規定 cron 腳本放那裡）；排程已經有就跳過
+#
+# 用法（在 fork 根目錄）：
+#   docker compose -f docker-compose.local.yml up -d --build
+#   docker exec -it hermes bash /opt/data/qa/setup.sh
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+cd "$here"
+: "${HERMES_HOME:?請先設定 HERMES_HOME（容器裡是 /opt/data）}"
+export HOME="${HOME:-$HERMES_HOME}"
+export PLAYWRIGHT_BROWSERS_PATH="${QA_PW_BROWSERS:-$HERMES_HOME/pw-browsers}"
+
+echo "── 1. npm ci"
+npm ci --no-audit --no-fund
+
+echo "── 2. Playwright Chromium → $PLAYWRIGHT_BROWSERS_PATH"
+npx playwright install chromium
+
+echo "── 3. 中文字型"
+fonts="$HOME/.local/share/fonts"
+mkdir -p "$fonts"
+base="https://github.com/notofonts/noto-cjk/raw/main/Sans/OTF/TraditionalChinese"
+for f in NotoSansCJKtc-Regular.otf NotoSansCJKtc-Bold.otf; do
+  if [ -s "$fonts/$f" ]; then echo "  $f 已有，略過"; continue; fi
+  curl -fsSL --retry 3 --connect-timeout 20 -o "$fonts/$f.part" "$base/$f" && mv "$fonts/$f.part" "$fonts/$f" && echo "  已下載 $f"
+done
+if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$fonts" >/dev/null; else echo "  （沒有 fc-cache：Chromium 開的時候會自己掃 ~/.local/share/fonts）"; fi
+
+echo "── 4. Hermes profile、SOUL.md、外掛"
+node 員工/hermes/setup.mjs --no-health
+
+echo "── 5. 檢查 .env"
+if [ ! -f .env ]; then
+  echo "  ✗ 沒有 .env：照 env.example 建一份（cp env.example .env 再填值），再跑一次這支"
+  exit 1
+fi
+missing=0
+for k in TEST_BASE_URL TEST_USERNAME TEST_PASSWORD NOTION_TOKEN QA_QUEUE QA_GIT QA_OPEN_MODE QA_HOST_ID; do
+  if ! grep -qE "^\s*$k\s*=\s*\S" .env; then echo "  ✗ .env 缺 $k"; missing=1; fi
+done
+[ "$missing" = 0 ] && echo "  .env 欄位齊全"
+mkdir -p state reports
+
+echo "── 6. Hermes cron（不叫 AI）"
+hermes_cmd="${HERMES_CMD:-hermes}"
+mkdir -p "$HERMES_HOME/scripts"
+cp scripts/cron/qa-cron.sh "$HERMES_HOME/scripts/qa-cron.sh"
+for t in runner notion chores backup; do
+  printf '#!/usr/bin/env bash
+exec bash "$(dirname "$0")/qa-cron.sh" %s
+' "$t" > "$HERMES_HOME/scripts/qa-$t.sh"
+done
+echo "  已複製 qa-cron.sh 和 qa-runner／notion／chores／backup.sh → $HERMES_HOME/scripts/"
+existing="$("$hermes_cmd" cron list 2>/dev/null || true)"
+while IFS='|' read -r name sched; do
+  if grep -q -- "$name" <<<"$existing"; then echo "  排程 $name 已存在，略過（要改用 hermes cron edit）"; continue; fi
+  "$hermes_cmd" cron create "$sched" --no-agent --script "$name.sh" --deliver local --name "$name" >/dev/null     && echo "  已建排程 $name（$sched）" || { echo "  ✗ 建不起來：$name"; missing=1; }
+done <<'JOBS'
+qa-runner|every 1m
+qa-notion|every 1m
+qa-chores|every 5m
+qa-backup|30 3 * * *
+JOBS
+
+echo
+echo "完成。確認：$hermes_cmd cron list 看得到 qa-runner／qa-notion／qa-chores／qa-backup；$hermes_cmd cron run <id> 可以手動跑一次。"
+exit "$missing"

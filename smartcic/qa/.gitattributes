@@ -1,0 +1,3 @@
+# 12-02 搬 fork：伺服器是 Linux，shell／python 腳本一律 LF（CRLF 的 .sh 在 Linux 會報 bad interpreter）
+*.sh text eol=lf
+*.py text eol=lf
