@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyAnswer, parseAnswer, prepare } from '../defect_card.mjs';
 import { loadKnown } from '../known_failures.mjs';
-import { askAI } from './ask_ai.mjs';
+import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { aiKey, classify, loadAI, loadFlowState, saveAI, stripLabel, ROOT } from './fail_items.mjs';
 import { defaultDeps as retestDeps, renderMain } from './retest.mjs';
 import { VARIANTS } from './batch2.mjs';
@@ -26,7 +26,7 @@ export const defaultDeps = {
   loadAI: (id) => loadAI(id),
   saveAI: (id, k, rec) => saveAI(id, k, rec),
   prepare: (h) => prepare(h),
-  ask: (prompt) => askAI('qadefect', prompt, { skill: 'analyze-failure' }),
+  ask: (prompt) => askAI(QA_PROFILE, prompt, { skill: 'analyze-failure' }),
   apply: (answers, meta) => applyAnswer(answers, meta),
   bugVerify: (args) => retestDeps.bugVerify(args),
   updateJob: (id, f) => retestDeps.updateJob(id, f),

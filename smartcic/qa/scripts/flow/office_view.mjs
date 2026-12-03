@@ -35,7 +35,7 @@ const AI_STEPS = new Set(['judge', 'aiJudge', 'write', 'fix']);
 // 看板狀態 → 中文（11-12：只顯示「· triage」看不出誰在做什麼）
 export const STATUS_TEXT = { todo: '等前面', ready: '排隊中', running: '正在做', blocked: '卡住', done: '做完', triage: '等人分派', archived: '已收起', skipped: '不用做' };
 // 12-02：沒有員工，看板卡只分「AI」（指派給 QA 的 AI profile）和「腳本」
-const AI_PROFILES = new Set(['qaflow', 'qadefect', 'qadocs']);
+const AI_PROFILES = new Set([process.env.QA_PROFILE || 'qa', 'qaflow', 'qadefect', 'qadocs']); // 後三個是 12-02 前的舊卡
 
 // run_round.ps1／各流程每步開頭印「[1F] 重產頁面物件 開始 17:56」
 const STEP_RE = /^\[([\p{L}\p{N}_.]+)\]\s+(.+?)\s+開始\s+(\d{1,2}:\d{2})/u;

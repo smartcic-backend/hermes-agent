@@ -3,13 +3,15 @@
 #   1. npm ci：QA 自己的 node_modules（裝在這個資料夾，不碰 Hermes 的）
 #   2. Playwright 的 Chromium：裝到 $HERMES_HOME/pw-browsers（跟 @playwright/test 版本對得上；映像檔內建那顆是 Hermes 自己用的）
 #   3. 中文字型：Noto Sans CJK TC 放到 $HOME/.local/share/fonts（截圖、文件比對要看得到中文）
-#   4. node 員工/hermes/setup.mjs：建 qaflow／qadefect／qadocs 三個 profile、寫 SOUL.md、設定、裝辦公室外掛
-#   5. 檢查 .env 該有的欄位（只看有沒有，不印值）
+#   4. node 員工/hermes/setup.mjs：建 QA 的 profile（qa）、寫 SOUL.md、設定、裝辦公室外掛
+#   5. 檢查機密 .env 該有的欄位（只看有沒有，不印值）；不機密的設定在 server.env（進 git）
 #   6. Hermes cron（no-agent，不叫 AI）：qa-runner 每 1 分、qa-notion 每 1 分、qa-chores 每 5 分、qa-backup 每天 3:30
 #      腳本是 scripts/cron/qa-cron.sh，複製到 $HERMES_HOME/scripts/（Hermes 規定 cron 腳本放那裡）；排程已經有就跳過
 #
+# 手動在容器裡跑 QA 指令時，先載入設定：cd /opt/data/qa && set -a && . ./server.env && . ./.env && set +a
+#
 # 用法（在 fork 根目錄）：
-#   docker compose -f docker-compose.local.yml up -d --build
+#   docker compose -f docker-compose.local.yml up -d        （套用 compose 的新掛載；不用 --build，映像檔沒改）
 #   docker exec -it hermes bash /opt/data/qa/setup.sh
 set -euo pipefail
 
@@ -40,14 +42,15 @@ node 員工/hermes/setup.mjs --no-health
 
 echo "── 5. 檢查 .env"
 if [ ! -f .env ]; then
-  echo "  ✗ 沒有 .env：照 env.example 建一份（cp env.example .env 再填值），再跑一次這支"
+  echo "  ✗ 沒有 .env（機密）：照 env.example 建一份（cp env.example .env 再填值），再跑一次這支"
   exit 1
 fi
 missing=0
-for k in TEST_BASE_URL TEST_USERNAME TEST_PASSWORD NOTION_TOKEN QA_QUEUE QA_GIT QA_OPEN_MODE QA_HOST_ID; do
+for k in TEST_USERNAME TEST_PASSWORD QA_PASSWORD NOTION_TOKEN; do
   if ! grep -qE "^\s*$k\s*=\s*\S" .env; then echo "  ✗ .env 缺 $k"; missing=1; fi
 done
 [ "$missing" = 0 ] && echo "  .env 欄位齊全"
+[ -f server.env ] || { echo "  ✗ 沒有 server.env（不機密的設定，應該在 git 裡）"; missing=1; }
 mkdir -p state reports
 
 echo "── 6. Hermes cron（不叫 AI）"

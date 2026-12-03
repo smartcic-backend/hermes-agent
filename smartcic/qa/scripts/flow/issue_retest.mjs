@@ -14,7 +14,7 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import fs from 'node:fs';
 import path from 'node:path';
 import { defaultDeps as base, ROOT } from './retest.mjs';
-import { askAI } from './ask_ai.mjs';
+import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { runScript } from './batch2.mjs';
 import { pending, readJson, retestFile, testOf, watch, watchFile } from '../issue_watch.mjs';
 import { stepNames } from './flow_steps.mjs';
@@ -73,7 +73,7 @@ export const defaultDeps = {
     const summary = (r.text.split('===== 卡片 summary（照抄）=====')[1] || r.text).trim().split('\n')[0] || '';
     return line ? JSON.parse(line.slice('RESULT_JSON:'.length)) : { verdict: '這輪沒測到', failed: [], report: '', error: summary.slice(0, 200) };
   },
-  ask: (prompt) => askAI('qadefect', prompt, { skill: 'retest-issue' }),
+  ask: (prompt) => askAI(QA_PROFILE, prompt, { skill: 'retest-issue' }),
   now: () => new Date().toISOString(),
 };
 

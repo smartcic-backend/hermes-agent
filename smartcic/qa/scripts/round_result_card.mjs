@@ -95,7 +95,7 @@ if (READ && fs.existsSync(docs)) note += '；（--read）有 5_要更新文件�
 else if (BODY != null && fresh(docs) && /^\| /m.test(fs.readFileSync(docs, 'utf8').split('\n').slice(2).join('\n'))) note += `；要更新文件的頁：${path.relative(ROOT, docs).split(path.sep).join('/')}`; // 固定流程自己開工單
 else if (fresh(docs) && /^\| /m.test(fs.readFileSync(docs, 'utf8').split('\n').slice(2).join('\n'))) {
   const jobId = body.match(/工單[：:]\s*([0-9a-f-]{32,36})/)?.[1] || '';
-  const mk = hermes(['kanban', 'create', '【完整一輪】文件員：更新文件草稿', '--assignee', 'qadocs', '--workspace', `dir:${ROOT}`, '--created-by', 'qachief', '--idempotency-key', `round-docs:${card}`, '--json',
+  const mk = hermes(['kanban', 'create', '【完整一輪】文件員：更新文件草稿', '--assignee', process.env.QA_PROFILE || 'qa', '--workspace', `dir:${ROOT}`, '--created-by', 'qachief', '--idempotency-key', `round-docs:${card}`, '--json',
     '--body', [`工單：${jobId}`, `來源：完整一輪腳本卡 ${card}`, `要做什麼：照 ${dir}/5_要更新文件的頁面.md 更新草稿（員工/文件員.md 第 3～8 步），只寫草稿、不發佈`].join('\n')]);
   note += `；要更新文件的頁 → 文件員卡 ${mk.stdout?.match(/t_[0-9a-f]+/)?.[0] || '開卡失敗'}`;
 }

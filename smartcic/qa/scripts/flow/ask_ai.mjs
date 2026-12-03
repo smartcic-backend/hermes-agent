@@ -2,7 +2,7 @@
 // 輸入由腳本整理好，AI 不用查任何東西；換模型或換呼叫方式只改這支。
 //
 //   import { askAI } from './ask_ai.mjs'
-//   const { text, ms } = await askAI('qadefect', '……只回一行 JSON', { skill: 'analyze-failure' })
+//   const { text, ms } = await askAI(QA_PROFILE, '……只回一行 JSON', { skill: 'analyze-failure' })
 //
 // skill（12-02）：每個 AI 節點對應一份 .claude/skills/<skill>/SKILL.md，這裡直接把內容放在問題最前面，
 // AI 不用自己去找、去讀；規則只寫在 skill 一個地方（profile 的 SOUL.md 不放規則）。
@@ -20,6 +20,10 @@ import { hermesBin } from '../hermes_paths.mjs';
 import { kanban, queueMode } from '../runner/kanban.mjs';
 
 const HERMES = () => hermesBin();
+
+// QA 的 AI 只用一個 Hermes profile（12-02：以前一個員工一個，qaflow／qadefect／qadocs）。模型、帳號、預設工具都在這個 profile；
+// 要動手的節點（寫測試、看圖）每次呼叫自己帶 toolsets，其他節點只判斷、不給工具。QA_PROFILE 可換名字
+export const QA_PROFILE = process.env.QA_PROFILE || 'qa';
 
 // 叫 AI 前先看 Hermes 是不是在更新（11-26）：更新中 Hermes 會擋掉所有 AI 呼叫。
 // 正在更新＝每 pollMs 看一次、最多等 waitMs；更新卡在一半＝不會自己好，直接停、講怎麼修。

@@ -1,24 +1,19 @@
 ---
 name: write-flow-test
-description: 寫業務流程測試（API 版＋畫面版）時用：本機 Claude Code，或 Hermes 固定流程「寫測試」（scripts/flow/write_test.mjs，業務流程員用 Claude；流程給的指示優先於這份）。使用者丟來一句需求（「幫我測 XX 申請送出後主管看得到」「補 F31 的測試」）、或規格裡有一條流程還沒有測試，就照這份做：先把需求對到規格、預期結果沒有來源就先問人，再上 .89 實測寫兩版、跑綠、機械檢查。即使使用者只說「寫個測試」「補一下這條流程」也要用。
+description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固定流程「寫測試」（scripts/flow/write_test.mjs 叫 AI；流程給的指示優先於這份），或人在 Claude Code 裡直接要求。使用者丟來一句需求（「幫我測 XX 申請送出後主管看得到」「補 F31 的測試」）、或規格裡有一條流程還沒有測試，就照這份做：先把需求對到規格、預期結果沒有來源就先問人，再上 .89 實測寫兩版、跑綠、機械檢查。即使使用者只說「寫個測試」「補一下這條流程」也要用。
 ---
 
 # write-flow-test：寫一條業務流程的測試
 
 一條流程＝**API 版＋畫面版**，兩版都在 .89 跑綠才算完成。「怎麼點」靠上 .89 實測；「什麼才算對」只能來自規格或業務規則，**不從畫面猜**。
 
-## 0. 從 Hermes 工單來的（`/write-flow-test <工單網址>`）
+## 0. 從 Hermes 工單來的
 
-Hermes 在共用伺服器、叫不到 Claude；使用者在辦公室「寫測試」頁籤開單（狀態「等人決定」，總管不會接），把這行貼到自己電腦的 Claude Code。
+辦公室「寫測試」頁籤開的單由 Hermes 固定流程 `scripts/flow/write_test.mjs` 叫 AI（Claude 訂閱）寫，不用再把指令貼到自己電腦的 Claude Code。
 
-1. 讀單：`node scripts/job.mjs show --id=<網址>`。背景寫「規格：… F08；缺：畫面版」＝照規格那條補缺的版本；寫「需求（使用者描述的業務流程…）」＝新流程：照第 1 步的表格整理成規格格式（模組 › 頁面、前置、步驟、預期、清理），**在對話裡給使用者看**；缺的、寫「不確定」的當面問（人就在這個 Claude Code 前面，不開問題卡）。使用者說 OK 才寫進 `系統知識/業務流程/<模組>.md`（新代碼接在最後一條後面），再往下寫測試。
-2. 開工：`node scripts/job.mjs update --id=<網址> --status=處理中 --owner=業務流程員 --progress="Claude Code 寫測試中"`。
-3. 規格已有的流程、第 1 步要開問題卡時：工單 `--status=等人決定 --progress="等問題卡：<卡片連結>"`，停下；使用者回答後再貼同一行指令接著做。
-4. 第 5 步做完 → 交件（直接 push main，11-20 使用者）：
-   - 只 commit 這張單的檔案（兩支測試、改到的 `pom/lib/`、規格／README 那幾行），訊息 `test(flow): <模組> <代碼> <流程名>`。
-   - 現在不在 main 或工作區有別的改動：在 `../PlaywrightAgent-main` 開／更新 main 的 worktree（`git worktree add ../PlaywrightAgent-main main`，有了就 `git -C ../PlaywrightAgent-main pull`），把這幾個檔複製過去在那邊 commit，**不要把目前分支整個推上 main**。
-   - `git push origin main`；被拒（別人先推）就 `pull --rebase` 再推一次，還不行停下回報。
-   - 回寫：`node scripts/job.mjs update --id=<網址> --status=完成 --result="<模組 › 頁面>｜<兩個檔名>｜通過 x／失敗 y｜commit <短 hash>"`；沒跑綠就 `--status=失敗` 寫原因，不 push。
+- 流程叫你時，問題前面附的指示優先於這份：讀單、回寫工單、拿鎖跑測試、commit 都由流程程式做，你只照它要的格式回。
+- 要問人：照流程給的格式回「要問人」，流程會在工單卡上留問題、停住等回答；不要自己開問題卡或看板卡。
+- 交件：兩版都綠由流程 commit 在本機，**AI 不 push**（12-01 使用者：自動 push 關掉，由人推；`.env` 設 `QA_AUTO_PUSH=1` 才會推）。
 
 ## 1. 收需求：先對到規格（擋模糊）
 
@@ -53,6 +48,7 @@ Hermes 在共用伺服器、叫不到 Claude；使用者在辦公室「寫測試
 
 ## 3. 上 .89 實測
 
+- 實點畫面用 Playwright MCP（`playwright-test` 的 `browser_*` 工具），不用其他瀏覽器工具：探路時的定位方式和等待就是測試裡會用的那一套。
 - 看前端實際送什麼（API 版的請求內容照前端，不自己發明欄位）。
 - 畫面動作頁面物件沒有的：自己實點，寫成 `pom/lib/` 小工具；不手改 `pom/pages/`。
 - 要看畫面實際長怎樣：寫暫用的 `tests/_agents_trial/_flow/<模組>/_probe_*.flow.spec.ts`，用完刪掉（獨立 node 腳本進資產管理會被導到 #/404）。

@@ -32,7 +32,7 @@ import { acceptsJobs, headless, NOT_ACCEPTING } from '../host_role.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** 回 { title, background, module, expect }；expect＝預期配到的規則（null＝交總管，例：探索） */
+/** 回 { title, background, module, expect }；expect＝預期配到的規則（null＝配不到、等人決定，例：探索） */
 const runOf = (job) => {
   const f = path.join(flowDir(), `${String(job || '').replace(/-/g, '')}_run.json`);
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
@@ -238,7 +238,7 @@ function addShots(id, files) {
 
 const check = (b, deps) => {
   const m = (deps.matchJob || matchJob)({ title: b.title, context: b.background, page: b.page || '' });
-  if ((m.rule || null) !== b.expect) throw new Error(`「${b.title}」配到「${m.rule || '交總管'}」，跟預期「${b.expect || '交總管'}」不同，沒開（${m.why || ''}）`);
+  if ((m.rule || null) !== b.expect) throw new Error(`「${b.title}」配到「${m.rule || '配不到（等人決定）'}」，跟預期「${b.expect || '配不到（等人決定）'}」不同，沒開（${m.why || ''}）`);
   return m;
 };
 
@@ -307,9 +307,9 @@ function openOne(b, m, deps) {
   if (m.engine === '固定流程') { if (!deps.openJob) writeMeta(id, { title: b.title, module: b.module || '', rule: m.rule }); (deps.startFlow || startFlow)(id); started = '固定流程已開始'; }
   else {
     (deps.wake || wakeWatch)();
-    started = m.rule ? `已交給員工（${m.rule}）` : '已交給總管';
+    started = m.rule ? `已交給員工（${m.rule}）` : '配不到固定流程，改成等人決定';
   }
-  return { ok: true, id, title: b.title, rule: m.rule || '交總管', started };
+  return { ok: true, id, title: b.title, rule: m.rule || '等人決定', started };
 }
 
 // 命令列參數 → open() 的參數，順便檢查（12-01 從 plugin_api.py 的 /job-open 搬來：外掛只原樣轉送，

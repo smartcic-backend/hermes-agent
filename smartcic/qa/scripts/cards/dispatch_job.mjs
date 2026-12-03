@@ -17,7 +17,9 @@ import { hermesBin } from '../hermes_paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HERMES = hermesBin();
-const PROFILE = { 總管: 'qachief', 探索員: 'qaexplorer', 業務流程員: 'qaflow', 缺陷員: 'qadefect', 文件員: 'qadocs' };
+// 12-02 起 QA 的 AI 只有一個 Hermes profile（跟 flow/ask_ai.mjs 的 QA_PROFILE 同一個），每個角色都指派給它
+const QA_PROFILE = process.env.QA_PROFILE || 'qa';
+const PROFILE = Object.fromEntries(['總管', '探索員', '業務流程員', '缺陷員', '文件員'].map((r) => [r, QA_PROFILE]));
 const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 
 const argv = process.argv.slice(2);

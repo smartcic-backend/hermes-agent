@@ -311,7 +311,7 @@ def adopt(c) -> list:
 # 找不到工單的問題（舊的探索、發 issue…）開一張 blocked 的【問題】卡掛著。
 Q_AUTHOR = "qa-question"
 Q_TITLE = "【問題】"
-PROFILES = ("qaflow", "qadefect", "qadocs", "qachief", "qaexplorer")
+PROFILES = ("qa", "qaflow", "qadefect", "qadocs", "qachief", "qaexplorer")  # qa＝12-02 起唯一的 QA profile；其他是舊的
 
 
 def _is_human(author: str) -> bool:

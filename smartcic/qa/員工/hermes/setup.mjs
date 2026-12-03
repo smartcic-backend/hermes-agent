@@ -45,7 +45,7 @@ function soul(s) {
 工作資料夾：${ROOT_FWD}
 
 - 流程叫你時，問題開頭會附「這一步的做法（skill：…）」：照那份做，只回問題要的格式。不用另外讀 CLAUDE.md 或其他規則檔。
-- 看板卡上寫了 skill（例如 classify-failure）：用 skills 工具載入那份照做。
+- 看板卡上寫了 skill（例如 analyze-failure）：用 skills 工具載入那份照做。
 - 問題沒給的資料不要猜；拿不定就照 skill 寫的保守做法回，或在看板卡上 block、寫清楚要人決定什麼。
 - 不要開新看板卡、不要改工單或缺陷狀態：下一步做什麼由流程程式決定。
 - 一律繁體中文。
@@ -62,20 +62,26 @@ const settings = (s) => [
   // 「工具」：看板員工能用的工具集（Hermes 看板員工吃 platform_toolsets.cli）。沒寫＝不動。
   // 11-12 D37：缺陷員只判斷、回一行 JSON，拿掉 terminal／file（M1b 讀原始碼、試錯建單 22 次）
   ...(s.工具 ? [['platform_toolsets.cli', JSON.stringify(s.工具)]] : []),
+  // 12-03：寫測試直接用 Playwright MCP 探路（跟測試同一套定位／等待），不用 Hermes 的 browser 工具。
+  // Hermes 只啟動 -t 點名的 MCP（看板派的 AI 照 profile 的「工具」），所以只有 write_test.mjs 帶 playwright-test 時才開，判斷類節點不會多等
   ...(s.playwrightMcp ? [['mcp_servers.playwright-test', JSON.stringify({
-    command: 'cmd',
-    args: ['/c', 'npx', 'playwright', 'run-test-mcp-server'],
+    // Windows 的 npx 是 .cmd，要經過 cmd；容器（Linux）直接跑 npx
+    ...(process.platform === 'win32'
+      ? { command: 'cmd', args: ['/c', 'npx', 'playwright', 'run-test-mcp-server'] }
+      : { command: 'npx', args: ['playwright', 'run-test-mcp-server'] }),
     cwd: ROOT_FWD,
     // 跟 playwright.config.ts 一樣先載入 fixtures 攔截邏輯（CLAUDE.md 已知的坑 3）
-    env: { NODE_OPTIONS: '--require ./scripts/alias-fixtures.cjs', PW_MCP_SESSION: '1' },
+    // PLAYWRIGHT_BROWSERS_PATH 要寫進來：Hermes 開 MCP 只傳 PATH／HOME 等白名單環境變數，不寫的話容器裡找不到 setup.sh 裝的 Chromium
+    env: {
+      NODE_OPTIONS: '--require ./scripts/alias-fixtures.cjs', PW_MCP_SESSION: '1',
+      ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH } : {}),
+    },
     timeout: 900,
     connect_timeout: 120,
   })]] : []),
 ];
 
 let failed = 0;
-console.log('\n── 外掛');
-syncPlugins();
 // 改完 Hermes 一律跑健康檢查（11-13 使用者：外掛卡住要等人用到才發現）；--no-health 給 hermes_health.mjs 自己比對外掛時用，免得繞回來
 const health = (args) => {
   if (DRY || process.argv.includes('--no-health')) return 0;
@@ -83,8 +89,10 @@ const health = (args) => {
   return spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hermes_health.mjs'), ...args], { stdio: 'inherit', windowsHide: true }).status || 0;
 };
 if (process.argv.includes('--plugins-only')) {
+  console.log('\n── 外掛');
+  syncPlugins();
   console.log(`\n完成${DRY ? '（--dry-run，沒改任何東西）' : ''}；桌面版要重開才會載入新外掛`);
-  process.exit(health(['--quick']));
+  process.exit(failed ? 1 : health(['--quick']));
 }
 for (const s of STAFF) {
   console.log(`\n── ${s.profile}`);
@@ -130,6 +138,10 @@ for (const s of STAFF) {
   }
 }
 
+// profile 都建好才裝外掛：外掛只裝進 QA 的 profile（12-03 做法 A）
+console.log('\n── 外掛');
+syncPlugins();
+
 // 外掛（辦公室畫面等）：原始檔在 員工/hermes/plugins/<名稱>/，複製到 Hermes 的外掛資料夾（11-13 使用者：外掛要進版控，以後只改 repo 這份）。
 // plugin_api.py 寫死的專案路徑換成這台的 ROOT。Hermes 那邊被人直接改過（跟上次同步的不一樣）→ 先存 .bak-<日期> 再覆蓋。桌面版要重開才載入。
 // .js 裡單獨一行「// @@include <相對路徑>」換成那支檔的全文（qa-map：桌面版、網頁版共用 ui.js；兩邊都不能 import 同資料夾的檔）；
@@ -159,15 +171,28 @@ function includedFiles(root) {
 function syncPlugins() {
   const src = path.join(HERE, 'plugins');
   if (!fs.existsSync(src)) return;
-  const hermes = hermesHome();
+  const hhome = hermesHome();
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  // 12-03 做法 A：只裝進 員工.json 的 QA profile，不放根目錄 <HERMES_HOME>/plugins/——
+  // 根目錄的外掛每個 profile 都看得到（儀表板找不到 profile 自己的就退回根目錄），共用 Hermes 時別的專案會多一個「自動化測試」分頁。
+  // 使用者外掛還要在該 profile 的 plugins.enabled 才會出現（Hermes：不在 enabled 的使用者外掛不載入）。
+  const homes = [];
+  for (const s of STAFF) {
+    const home = profileHome(s.profile);
+    if (home) homes.push({ profile: s.profile, root: path.join(home, 'plugins') });
+    else console.log(`  外掛 沒裝：profile ${s.profile} 還沒建（跑完整 setup.mjs 會先建）`);
+  }
   for (const name of fs.readdirSync(src)) {
     const skip = includedFiles(path.join(src, name));
-    // 全域那份＋每個 profile 底下已經有的副本（11-13：5 個 profile 各有一份 11-11 的舊 qa-map，員工的外掛程式跑的是它們，只同步全域等於沒改）
-    const profiles = path.join(hermes, 'profiles');
-    const roots = [path.join(hermes, 'plugins'), ...(fs.existsSync(profiles) ? fs.readdirSync(profiles).map((p) => path.join(profiles, p, 'plugins')).filter((d) => fs.existsSync(path.join(d, name))) : [])];
-    for (const dstRoot of roots) {
-    const where = dstRoot.includes(`${path.sep}profiles${path.sep}`) ? `（profile ${path.basename(path.dirname(dstRoot))}）` : '';
+    // 根目錄的舊副本移到 plugin-backups/（不能留在 plugins/ 底下改名：manifest 名稱還是 qa-map，照樣會被掃到）
+    const legacy = path.join(hhome, 'plugins', name);
+    if (fs.existsSync(legacy)) {
+      const bak = path.join(hhome, 'plugin-backups', `${name}-${stamp}`);
+      console.log(`  外掛 ${name}：根目錄的舊副本移到 ${path.relative(hhome, bak).split(path.sep).join('/')}（改成只裝在 QA 的 profile）`);
+      if (!DRY) { fs.mkdirSync(path.dirname(bak), { recursive: true }); fs.renameSync(legacy, fs.existsSync(bak) ? `${bak}-${Date.now()}` : bak); }
+    }
+    for (const { profile, root: dstRoot } of homes) {
+    const where = `（profile ${profile}）`;
     const walk = (rel) => {
       for (const e of fs.readdirSync(path.join(src, name, rel), { withFileTypes: true })) {
         const r = path.join(rel, e.name);
@@ -188,6 +213,14 @@ function syncPlugins() {
       }
     };
     walk('');
+    const enabled = hermes(['-p', profile, 'config', 'get', 'plugins.enabled']);
+    if (!(enabled.ok && new RegExp(`(^|[^\\w-])${name}([^\\w-]|$)`).test(enabled.out))) {
+      console.log(`  外掛 ${name} 啟用${where}`);
+      if (!DRY) {
+        const r = hermes(['-p', profile, 'plugins', 'enable', name]);
+        if (!r.ok) { console.log(`  ✗ 啟用 ${name}${where}：${r.out}`); failed++; }
+      }
+    }
     }
   }
   // 外掛程式只在 gateway 重啟時載入外掛；改了後端（plugin_api.py）不重啟就還是舊的（11-13：/pet 404）

@@ -87,7 +87,7 @@ else if (a[1] === 'create') console.log(JSON.stringify({ id: 't_a1b2' }));
   const r = spawnSync(process.execPath, ['scripts/flow_impact_card.mjs', '--card=t_fi'], { windowsHide: true, cwd: ROOT, env: { ...env, HERMES_BIN: fh, QA_REPORTS_ROOT: path.join(fk, 'reports') }, encoding: 'utf8' });
   const log = fs.readFileSync(path.join(fk, 'fi.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const created = log.find((x) => x[1] === 'create');
-  check('有變化 → 開 AI 卡（qaflow）', !!created && created.includes('qaflow'));
+  check('有變化 → 開 AI 卡（指派給 QA 的 profile qa）', !!created && created.includes('qa'));
   check('AI 卡內文寫明比候選檔、不要 git diff', !!created && /pom\/候選/.test(created[created.indexOf('--body') + 1]) && /不要用 git diff/.test(created[created.indexOf('--body') + 1]));
   check('下游 t_down 接到 AI 卡 t_a1b2 後面（link t_a1b2 t_down）', log.some((x) => x[1] === 'link' && x[2] === 't_a1b2' && x[3] === 't_down'));
   check(`summary 寫下游改成等 AI 卡、結束碼 0（${r.status}）`, r.status === 0 && /t_down 改成等 t_a1b2/.test(r.stdout));

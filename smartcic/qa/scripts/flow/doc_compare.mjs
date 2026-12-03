@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchJob } from '../dispatch_table.mjs';
 import { MODULE_CODE } from '../module_pages.mjs';
-import { askAI, askAIImages } from './ask_ai.mjs';
+import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
 import { docOfPage } from '../doc_pages.mjs';
 import { jobFromStdout } from '../job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
@@ -374,7 +374,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
       calls++;
       const p = last ? `${prompt}\n\n（上一次你判「要上.89看」但差異是空的：每一項要看的都要寫進「差異」，一項一筆。）` : prompt;
       try {
-        const v = parseVerdict((await d.askImages('qadocs', p, images)).text);
+        const v = parseVerdict((await d.askImages(QA_PROFILE, p, images)).text);
         const r = routeVerdict(v);
         if (r.route !== 'retry') verdict = v; else { note = r.why; if (v) last = v; }
       } catch (e) { note = e.message.slice(0, 200); }
@@ -400,7 +400,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     if (calls < AI_MAX) {
       calls++;
       try {
-        v2 = parseVerdict((await d.askImages('qadocs', rejudgePrompt(prompt, probes, pics), [...images, ...pics.map((p) => p.file)])).text);
+        v2 = parseVerdict((await d.askImages(QA_PROFILE, rejudgePrompt(prompt, probes, pics), [...images, ...pics.map((p) => p.file)])).text);
         if (!v2) again = '再判 AI 沒照格式回';
         else if (routeVerdict(v2).route === 'retry') { v2 = null; again = '再判 AI 判要上.89看但沒列項目'; }
       } catch (e) { again = `再判失敗：${e.message.slice(0, 120)}`; }
@@ -463,7 +463,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     for (let i = 0; i < 2 && !text; i++) {
       if (calls >= AI_MAX) { note = `AI 次數到上限（${AI_MAX} 次）`; break; }
       calls++;
-      try { text = extractDraft((await d.askText('qadocs', prompt)).text); if (!text) note = 'AI 沒照格式回草稿'; } catch (e) { note = e.message.slice(0, 200); }
+      try { text = extractDraft((await d.askText(QA_PROFILE, prompt)).text); if (!text) note = 'AI 沒照格式回草稿'; } catch (e) { note = e.message.slice(0, 200); }
     }
     if (!text) return { draftNote: `草稿沒寫出來（${note}），請人照報告寫`, aiCalls: calls };
     const used = new Set();
@@ -484,7 +484,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     if (answered && calls < AI_MAX) {
       calls++;
       try {
-        const t2 = extractDraft((await d.askText('qadocs', resolvePrompt(text, found, pics))).text);
+        const t2 = extractDraft((await d.askText(QA_PROFILE, resolvePrompt(text, found, pics))).text);
         if (t2) text = t2.replace(/\]\((查證圖\d{2})\)/g, (m, l) => {
           const p = pics.find((x) => x.label === l);
           if (!p) return m;

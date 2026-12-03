@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
 import { defaultDeps as base, ROOT } from './retest.mjs';
-import { askAI } from './ask_ai.mjs';
+import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { logExtra } from './flow_log.mjs';
 import { MODULE_CODE } from '../module_pages.mjs';
 import { withLockSync } from '../file_lock.mjs';
@@ -151,7 +151,7 @@ export const defaultDeps = {
     if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0].slice(0, 200));
     return JSON.parse(r.stdout).card.id;
   },
-  ask: (profile, prompt, o) => askAI(profile, prompt, { maxTurns: 400, toolsets: 'terminal,file,browser,skills,todo', cwd: ROOT, skill: 'write-flow-test', ...o }),
+  ask: (profile, prompt, o) => askAI(profile, prompt, { maxTurns: 400, toolsets: 'terminal,file,playwright-test,skills,todo', cwd: ROOT, skill: 'write-flow-test', ...o }),
   check(tests) {
     const r = spawnSync(process.execPath, ['scripts/check_generated_tests.mjs', ...tests], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
     // 過了就不帶訊息（11-26：「靜態檢查：0 個錯誤」被串進沒過的理由裡，看起來像它也沒過）
@@ -252,7 +252,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     if (left < 60_000) return { why: `AI 時間用完（上限 ${AI_BUDGET_MS / 60000} 分）` };
     const t0 = Date.now();
     try {
-      const { text } = await d.ask('qaflow', promptFor(s, { fix }), { timeoutMs: left, ...(imagesOf(s.job).length ? { toolsets: 'terminal,file,browser,skills,todo,vision' } : {}) });
+      const { text } = await d.ask(QA_PROFILE, promptFor(s, { fix }), { timeoutMs: left, ...(imagesOf(s.job).length ? { toolsets: 'terminal,file,playwright-test,skills,todo,vision' } : {}) });
       const answer = parseAnswer(text);
       // 改既有：AI 沒把要改的那支列進「測試」，補上（流程要跑它）
       for (const ed of editOf(s.job).reverse()) if (answer?.測試 && !answer.測試.includes(ed)) answer.測試.unshift(ed);

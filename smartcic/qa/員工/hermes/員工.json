@@ -1,5 +1,5 @@
 {
-  "說明": "Hermes 的 3 個 profile（12-02 起沒有員工：AI 只在固定流程的節點被叫，規則在 .claude/skills/<skill>/SKILL.md，由 scripts/flow/ask_ai.mjs 放在問題前面）。node 員工/hermes/setup.mjs 讀這份，把 SOUL.md、設定寫進 Hermes。用途＝哪些節點用這個 profile（節點：skill）。",
+  "說明": "QA 的 Hermes profile（12-02 起只有一個 qa；以前一個員工一個）。AI 只在固定流程（LangGraph）的節點被叫，規則在 .claude/skills/<skill>/SKILL.md，由 scripts/flow/ask_ai.mjs 放在問題前面。預設工具只留判斷用的（不給終端機、讀寫檔），寫測試、看圖的節點呼叫時自己帶 toolsets。node 員工/hermes/setup.mjs 讀這份。",
   "模型": {
     "說明": "11-24 改用 Claude 訂閱（外掛 claude-subscription-directsdk-experimental，每個 profile 要 hermes -p <p> plugins install claude-subscription-directsdk＋enable，並設 claude_config_dir=~/.claude）；改模型改這裡再跑 setup.mjs",
     "default": "sonnet",
@@ -11,25 +11,15 @@
   },
   "profiles": [
     {
-      "profile": "qaflow",
-      "用途": "寫測試（write_test：write-flow-test）、寫測試對話（write_chat：write-chat）",
-      "playwrightMcp": false
-    },
-    {
-      "profile": "qadefect",
-      "用途": "分析失敗（analyze_fail：analyze-failure）、Issue 重測判斷（issue_retest：retest-issue）",
-      "playwrightMcp": false,
+      "profile": "qa",
+      "用途": "固定流程的 AI 節點：寫測試（write-flow-test）、寫測試對話（write-chat）、分析失敗（analyze-failure）、Issue 重測判斷（retest-issue）、比對文件／草稿／上 .89 查證（compare-doc）",
+      "playwrightMcp": true,
       "工具": [
         "kanban",
         "skills",
         "clarify",
         "todo"
       ]
-    },
-    {
-      "profile": "qadocs",
-      "用途": "比對文件、寫草稿、上 .89 查證（doc_compare／doc_probe／update_doc：compare-doc）",
-      "playwrightMcp": false
     }
   ]
 }

@@ -140,7 +140,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
     if (whole) urls = all.map((p) => p.url);
     if (!urls.length) return { job: j, rule: m.rule, module, code, status: '失敗', result: `${module} 沒有可以比的頁（頁面物件、知識索引都沒有）` };
     const names = Object.fromEntries(urls.map((u) => [u, all.find((p) => p.url === u)?.name || u]));
-    d.updateJob(s.jobId, { status: '處理中', owner: '探索員', progress: `派工方式：固定流程（已更版）；${module}${whole ? ` 整個模組 ${urls.length} 頁` : ` ${urls.length} 頁`}` });
+    d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（已更版）；${module}${whole ? ` 整個模組 ${urls.length} 頁` : ` ${urls.length} 頁`}` });
     return { job: j, rule: m.rule, module, code, urls, names, whole };
   }
 

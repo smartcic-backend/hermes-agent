@@ -16,11 +16,25 @@ task="${1:-}"
 qa="${QA_PROJECT_ROOT:-/opt/data/qa}"
 export HOME="${HOME:-${HERMES_HOME:-/opt/data}}"
 export TZ="${TZ:-Asia/Taipei}"
-export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-${HERMES_HOME:-/opt/data}/pw-browsers}"
+# 不沿用容器的 PLAYWRIGHT_BROWSERS_PATH（那是 Hermes 自己的 Chromium）；server.env 也會再設一次
+export PLAYWRIGHT_BROWSERS_PATH="${HERMES_HOME:-/opt/data}/pw-browsers"
 export PYTHONIOENCODING=utf-8
 py="${HERMES_PYTHON:-/opt/hermes/.venv/bin/python}"
 
 cd "$qa" 2>/dev/null || { echo "QA 排程 $task：找不到 QA 資料夾 $qa"; exit 1; }
+# 先讀 server.env（進 git 的設定），再讀 .env（機密，不進 git）；同名的後面蓋前面，也蓋過繼承來的環境變數
+# （共用 Hermes 上，別人寫進 Hermes .env 的同名值，例如日報的 NOTION_TOKEN，不能被 QA 拿到）
+for f in server.env .env; do
+  [ -f "$f" ] || continue
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+    k="${BASH_REMATCH[1]}"; v="${BASH_REMATCH[2]}"
+    v="${v%"${v##*[![:space:]]}"}"
+    if [[ "$v" =~ ^\"(.*)\"$ || "$v" =~ ^\'(.*)\'$ ]]; then v="${BASH_REMATCH[1]}"; fi
+    [ -n "$v" ] && export "$k=$v"
+  done < "$f"
+done
 mkdir -p state
 log="state/cron-$task.log"
 # log 超過 5 MB 就換一份（留一份舊的）

@@ -50,7 +50,7 @@ test('一頁：判斷 AI 只問一次、圖是文件圖＋畫面圖；判文件�
   assert.equal(calls.shotPage, PAGE);
   assert.equal(calls.docSrc, 'C:/docs/IP配發申請.md');
   assert.equal(calls.ask.length, 1);
-  assert.equal(calls.ask[0].profile, 'qadocs');
+  assert.equal(calls.ask[0].profile, 'qa');
   assert.deepEqual(calls.ask[0].images, ['C:/d/文件圖01.png', 'C:/d/文件圖示表.png', 'C:/s/00_頁面.png', 'C:/s/01_新增.png']);
   assert.match(calls.ask[0].prompt, /畫面圖01：現在的新增/);
   assert.match(out.result, /AI 結論：文件要改（1 處）/);

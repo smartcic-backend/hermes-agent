@@ -7,14 +7,18 @@
 //   updating：<hermes>/.hermes-update-in-progress 存在，第 1 行的 pid 還活著（或檔案是空的、剛建 60 秒內）
 //   unfinished：沒在更新，但 <hermes>/installs/*/source-completion-pending 還在＝更新做到一半失敗。
 //     11-26 實例：HermesDashboard 排程佔住檔案 → 更新 WinError 5 存取被拒 → Hermes 擋掉所有 AI 呼叫（Gateway draining: update_paused），
-//     寫測試時才看到「qaflow 沒回答」。這種不會自己好：暫停 HermesDashboard → 跑一次 hermes → 再開排程。
+//     寫測試時才看到「AI 沒回答」。這種不會自己好：暫停 HermesDashboard → 跑一次 hermes → 再開排程。
 // Hermes 改了檔名或格式，這裡會一直回 ok（不擋）＝退回原本的行為，不會誤擋。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hermesHome } from '../hermes_paths.mjs';
 
-export const HOW_TO_FIX = '工作排程器「HermesDashboard」先按「結束」→ 執行一次任何 hermes 指令（例如 hermes --version）讓更新做完 → 再對 HermesDashboard 按「執行」';
+// 怎麼修看平台：Windows 本機（桌面版＋HermesDashboard 排程）vs Linux 伺服器容器（12-03：.112 的 hermes 容器沒有工作排程器）
+export const FIX_STEPS = process.platform === 'win32'
+  ? ['打開「工作排程器」，找到 HermesDashboard，按「結束」', '執行一次任何 hermes 指令（例如在終端機打 hermes --version），等它跑完更新', '回工作排程器對 HermesDashboard 按「執行」']
+  : ['連上伺服器，執行 docker exec -it hermes hermes --version，等它跑完更新', '還是一樣：docker restart hermes 重開容器（正在跑的工單會中斷，重開後會再被接起來）'];
+export const HOW_TO_FIX = FIX_STEPS.join(' → ');
 
 const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
@@ -30,7 +34,7 @@ export function hermesUpdateState({ home = process.env.FLOW_HERMES_HOME || herme
     if (pid && alive(pid)) {
       const since = started ? new Date(started * 1000) : st.mtime;
       // 正常更新幾分鐘就好；超過 30 分鐘＝卡住（或 pid 被別的程式重用了，Hermes 會比建立時間、這裡不比）
-      if (now - since.getTime() > 30 * 60e3) return { state: 'unfinished', detail: `Hermes 更新超過 30 分鐘還沒好，AI 暫時叫不到。${HOW_TO_FIX}`, since: since.toISOString() };
+      if (now - since.getTime() > 30 * 60e3) return { state: 'unfinished', detail: `Hermes 更新超過 30 分鐘還沒好，AI 暫時叫不到。${HOW_TO_FIX}`, fix: FIX_STEPS, since: since.toISOString() };
       return { state: 'updating', detail: `Hermes 正在更新（${since.toTimeString().slice(0, 5)} 開始）`, since: since.toISOString() };
     }
   } catch { /* 沒有標記檔＝沒在更新 */ }
@@ -39,7 +43,7 @@ export function hermesUpdateState({ home = process.env.FLOW_HERMES_HOME || herme
   for (const d of installs) {
     const f = path.join(home, 'installs', d, 'source-completion-pending');
     if (fs.existsSync(f)) {
-      return { state: 'unfinished', detail: `Hermes 更新做到一半沒完成，AI 暫時叫不到。${HOW_TO_FIX}`, since: fs.statSync(f).mtime.toISOString() };
+      return { state: 'unfinished', detail: `Hermes 更新做到一半沒完成，AI 暫時叫不到。${HOW_TO_FIX}`, fix: FIX_STEPS, since: fs.statSync(f).mtime.toISOString() };
     }
   }
   return { state: 'ok', detail: '' };

@@ -614,7 +614,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           waiting ? jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: '#F2C879', marginLeft: 6 } }) : null, waiting ? '待發' : null
         ] }),
         jsx('span', { style: { ...muted, fontSize: 11, flex: 1, minWidth: 120 }, children: `看板 ${watchAt ? hhmm(watchAt) : '還沒讀過'} 更新${me ? `・只列 ${me} 開的 issue` : ''}・結果只顯示在這裡，Notion 狀態請自己改` }),
-        noTest.length ? jsx(Act, { sm: true, busy: !!bulk, onClick: reproAll, title: '開著的 issue 裡還沒有重現測試的，每筆開一張「補重現測試」工單（AI 寫、綠了推 main、Notion 重測方式寫進去）', children: bulk || `補重現測試（${noTest.length} 筆）` }) : null,
+        noTest.length ? jsx(Act, { sm: true, busy: !!bulk, onClick: reproAll, title: '開著的 issue 裡還沒有重現測試的，每筆開一張「補重現測試」工單（AI 寫、綠了 commit 進 repo（由人推）、Notion 重測方式寫進去）', children: bulk || `補重現測試（${noTest.length} 筆）` }) : null,
         jsx(Act, { sm: true, kind: need ? '' : 'ghost', busy: a.busy === 'all', disabled: !need, onClick: go, title: '看板 Done、還沒重測過的逐筆跑重現測試（沒有重現測試的列成要手動看）', children: need ? `重新比對（${need} 筆 Done 待重測）` : 'Done 的都重測過了' })
       ] }),
       waiting && !enabled && !only ? jsx('div', { style: { ...muted, fontSize: 11 }, children: '自動發 issue 目前沒開（.env GITHUB_ISSUE_ENABLED），選了「待發 issue」會停在等腳本發' }) : null,
@@ -651,7 +651,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             t.狀態 !== '已發 issue' || t.noBug ? null
             : t.canRetest ? jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === t.id, onClick: () => again(t), title: '不管看板、測過沒，只重測這一筆', children: '再測一次' })
             // 11-25 使用者：沒有重現測試的也要能單筆重測 → 先開「補重現測試」工單（固定流程 write_test.mjs），寫好後這裡變「再測一次」
-            : jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === t.id, onClick: () => repro(t), title: '這筆還沒有重現測試：開一張工單讓 AI 寫（綠了自動推、Notion 重測方式寫進去），之後就能「再測一次」', children: '補重現測試' })
+            : jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === t.id, onClick: () => repro(t), title: '這筆還沒有重現測試：開一張工單讓 AI 寫（綠了 commit 進 repo（由人推）、Notion 重測方式寫進去），之後就能「再測一次」', children: '補重現測試' })
           ] }),
           jsx('div', { style: { width: 64, flex: '0 0 auto', display: 'flex', justifyContent: 'flex-end' }, children:
             t.issue ? jsx(Act, { sm: true, onClick: () => ctx.os.openExternal(t.issue), children: `#${t.issue.split('/').pop()} ↗` })
@@ -791,7 +791,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [done, setDone] = useState('')
     return jsx(DecideCard, {
       tag: '問你', where: `${c.模組} › ${c.頁面}`, question: c.問題, why: c.why ? `為什麼問：${c.why}` : '', options: c.選項, ownAnswer: true, note: true,
-      after: c.fallback ? `沒回的話：${c.fallback}` : '送出後：寫測試／文件草稿的卡自動接著做，其他的答案存進問題卡', extra: jsx(NotionFold, { ctx, url: c.url, children: jsx('div', { style: { color: LC.sub }, children: `問題卡 ${c.id}` }) }), done,
+      after: c.fallback ? `沒回的話：${c.fallback}` : '送出後：答案留言在工單卡上，寫測試／文件草稿的卡自動接著做', extra: jsx(NotionFold, { ctx, url: c.url, children: jsx('div', { style: { color: LC.sub }, children: `問題 ${c.id}` }) }), done,
       onSend: async (choice, note) => { await callOrThrow(ctx, `/todo-answer?${qs({ id: c.id, choice, note })}`); setDone(`已回答：${choice}`); onDone() }
     })
   }
@@ -844,7 +844,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const later = () => setTimeout(() => t.refetch(), 1500) // 做完的列先留著顯示結果，稍後整份重讀
     const tabs = [
       { key: 'b', label: '待核對缺陷', n: d?.bugs.length ?? '—', sub: 'Bug Tracker「待核對」', big: true },
-      { key: 'q', label: '問題卡', n: d?.questions.length ?? '—', sub: '點選項直接回答' },
+      { key: 'q', label: '問題', n: d?.questions.length ?? '—', sub: '點選項直接回答' },
       { key: 'j', label: '工單待決策', n: d?.jobs.length ?? '—', sub: '重跑／不做了' }
     ]
     const active = tab || tabs.find((x) => x.n)?.key || 'b'
@@ -1082,7 +1082,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           done ? jsxs('div', { key: 'n', style: { fontSize: 12, lineHeight: 1.7, padding: '8px 10px', borderRadius: 8, boxShadow: 'inset 3px 0 0 var(--ui-green)', background: 'rgba(120,190,140,.08)' }, children: [
             jsxs('div', { key: 't', style: { display: 'flex', alignItems: 'center', gap: 8 }, children: [
               jsx('span', { key: 's', style: { color: 'var(--ui-green)', fontWeight: 600, flex: 1 }, children: '談出結論了' }),
-              jsx(Act, { key: 'go', kind: 'primary', sm: true, busy: a.busy === 'answer', disabled: !!a.busy || busy, onClick: () => submit('照對話結論', done), title: '寫進問題卡，這張寫測試工單照這個結論從頭重跑', children: '送出結論' })
+              jsx(Act, { key: 'go', kind: 'primary', sm: true, busy: a.busy === 'answer', disabled: !!a.busy || busy, onClick: () => submit('照對話結論', done), title: '當成答案留言在工單卡上，這張寫測試工單照這個結論從頭重跑', children: '送出結論' })
             ] }),
             jsx('div', { key: 'c', style: { whiteSpace: 'pre-wrap', wordBreak: 'break-word' }, children: done })
           ] }) : null,
@@ -1094,7 +1094,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             orphan ? jsxs('span', { key: 'o', style: { color: TONE.warn, display: 'inline-flex', gap: 6, alignItems: 'center' }, children: ['上次離開時 AI 還沒回這一句', jsx(Act, { key: 'b', sm: true, onClick: () => talk(log), children: '重送' })] }) : null,
             jsx('span', { key: 'sp', style: { flex: 1 } }),
             // 不想談：打的這句直接當答案（以前最近結果那格的做法）
-            jsx(Act, { key: 'd', sm: true, kind: 'ghost', disabled: !text.trim() || busy || !!a.busy, busy: a.busy === 'answer' && !done, onClick: () => submit('我的回答', text), title: '不跟 AI 談，輸入框這句直接寫進問題卡、從頭重跑', children: '直接用這句當答案' })
+            jsx(Act, { key: 'd', sm: true, kind: 'ghost', disabled: !text.trim() || busy || !!a.busy, busy: a.busy === 'answer' && !done, onClick: () => submit('我的回答', text), title: '不跟 AI 談，輸入框這句直接當答案留言在工單卡上、從頭重跑', children: '直接用這句當答案' })
           ] }),
           err ? jsx('div', { key: 'err', style: { fontSize: 12, color: TONE.warn }, children: err }) : null,
           jsx(Msg, { key: 'm', msg: a.msg })
@@ -1169,7 +1169,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   function nextStepText(j, { qc, askQ, ranTests }) {
     const r = [j.result, j.detail].filter(Boolean).join(' ')
     if (askQ) return `按「跟 AI 談（${qc}）」回答它的問題，談完送出會自動重跑`
-    if (qc) return `在下面回答問題卡 ${qc}，送出後自動重跑`
+    if (qc) return `在下面回答問題 ${qc}，送出後自動重跑`
     if (/全部略過/.test(r)) return '全部略過＝這次什麼都沒驗到。按「展開」看略過原因（常見：.89 沒有那類資料），補好資料再按「重跑」'
     if (/新失敗要看/.test(r) || (j.fail && ranTests)) return '每條新失敗按「AI 分析」讓 AI 判斷要不要建缺陷單；看起來是環境不穩就按「重跑失敗」；都處理完到 Notion 把狀態改成完成'
     if (/要上\s*\.?89\s*看/.test(r)) return '按「報告」看 AI 列出要確認的地方，上 .89 看過；文件沒問題就到 Notion 把狀態改成完成，要改文件就開「比對文件」重比'
@@ -1368,7 +1368,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [wneed, setWneed] = useState('')
     const [wexp, setWexp] = useState('')
     const [wsent, setWsent] = useState(0) // 寫測試開單成功次數：對話元件看到它變才清空 // 預期結果（11-25 使用者：送出前先把需求確認完，不要只寫 TEST 就開單）
-    const [wcmd, setWcmd] = useState('')
     const a = useAction(ctx)
     const [ok, setOk] = useState('')
     useEffect(() => { setOk(''); a.setMsg(null); setPicked([]); setPages([]) }, [tab])
@@ -1426,7 +1425,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       if (rounds.length > 1) w.push(`一次選 ${rounds.length} 個模組會開 ${rounds.length} 張單，各自拿模組的鎖，可以同時跑；只有開頭補共用的 QA 帳號、代碼表那幾秒會輪流。`)
       if (rounds.length && busyMods.length) w.push(`現在 ${[...new Set(busyMods)].join('、')} 正在跑，${rounds.map((p) => p.module).join('、')} 會跟它同時跑（不同模組不互相干擾）。`)
       // 寫測試：送出前一定先看一次 AI 會照什麼寫（11-25 使用者）
-      if (tab === 'write' && editing) w.push('送出前確認，AI 只改這條流程的測試（改 API 版還是畫面版它判斷）：', `流程：${wflows.find((f) => f.key === wed)?.label || wed}`, `要改什麼：${wneed.trim()}`, `改完的預期結果：${wexp.trim()}`, ...((chatOf(chatKey(wm.module, wed)).imgs || []).length ? [`附圖 ${chatOf(chatKey(wm.module, wed)).imgs.length} 張（也會放進 Notion 工單）`] : []))
+      if (tab === 'write' && editing) w.push('送出前確認，AI 只改這條流程的測試（改 API 版還是畫面版它判斷）：', `流程：${wflows.find((f) => f.key === wed)?.label || wed}`, `要改什麼：${wneed.trim()}`, `改完的預期結果：${wexp.trim()}`, ...((chatOf(chatKey(wm.module, wed)).imgs || []).length ? [`附圖 ${chatOf(chatKey(wm.module, wed)).imgs.length} 張（也會放進工單）`] : []))
       else if (tab === 'write') w.push('送出前確認，AI 會照這份寫 API＋畫面版：', `模組：${wm.module}${wpages.length ? ` › ${wpages.join('、')}` : '（沒選頁面）'}`, `要測什麼：${wneed.trim()}`, `預期結果：${wexp.trim()}`, ...(wpages.length ? [] : ['沒選頁面：AI 會自己從描述找頁，找不到就開問題卡。']))
       if (tab === 'test' && picked.filter((m) => m.startsWith('IPAM')).length > 1) w.push('IPAM 固網和行網不能同時寫，會一個接一個跑。')
       return w
@@ -1440,7 +1439,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       if (tab === 'retest') return a.run('go', `/job-open?${qs({ type: 'retest', module: rm.module, flow: sel, kind: rkind, headed: headed && rkind !== 'api' })}`, (r) => { done(r); setFeature('') })
       if (tab === 'write') {
         const wk = chatKey(wm.module, editing ? wed : '')
-        return a.run('go', `/job-open?${qs({ type: 'write', module: wm.module, flow: '', edit: editing ? wed : '', imgs: (chatOf(wk).imgs || []).map((x) => x.id).join('|'), need: [!editing && wpages.length ? `經過的頁面：${wpages.join('、')}` : '', wneed.trim(), `預期結果：${wexp.trim()}`].filter(Boolean).join(String.fromCharCode(10)) })}`, (r) => { done(r); if (r.shotErr) setOk(`已開單，但圖沒放進 Notion：${r.shotErr}`); setWcmd(r.command || ''); setWpages([]); setWneed(''); setWexp(''); setWsent((n) => n + 1) })
+        return a.run('go', `/job-open?${qs({ type: 'write', module: wm.module, flow: '', edit: editing ? wed : '', imgs: (chatOf(wk).imgs || []).map((x) => x.id).join('|'), need: [!editing && wpages.length ? `經過的頁面：${wpages.join('、')}` : '', wneed.trim(), `預期結果：${wexp.trim()}`].filter(Boolean).join(String.fromCharCode(10)) })}`, (r) => { done(r); if (r.shotErr) setOk(`已開單，但圖沒放進工單：${r.shotErr}`); setWpages([]); setWneed(''); setWexp(''); setWsent((n) => n + 1) })
       }
     }
     const can = tab === 'doc' ? picked.length === 1 && pages.length === 1 : (tab === 'test' || tab === 'filter') ? picked.length : tab === 'retest' ? rm && sel : tab === 'write' ? wm && (!editing || wed) && wneed.trim().length >= 6 && wexp.trim().length >= 4 : false
@@ -1510,35 +1509,31 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
                 jsx('input', { type: 'checkbox', checked: headed && rkind !== 'api', disabled: rkind === 'api', onChange: (e) => setHeaded(e.target.checked) }), '看畫面（開瀏覽器）'
               ] })
             ] }),
-            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: '流程後面標的是有哪幾版測試（來自業務流程規格）。開單後馬上跑，結果寫回 Notion。' })
+            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: '流程後面標的是有哪幾版測試（來自業務流程規格）。開單後馬上跑，結果寫在工單（Hermes 看板 qa）。' })
           ] : tab === 'write' ? [
             jsx(Label, { key: 'l1', children: '模組' }),
-            jsx('div', { key: 'm', style: { display: 'flex', flexWrap: 'wrap', gap: 6 }, children: mods.map((m) => jsx(Pill, { key: m.module, on: wm?.module === m.module, title: chatOf(m.module).log.length ? '這個模組有還沒開單的對話' : undefined, onClick: () => { setWmod(m.module); setWpages([]); setWcmd('') }, children: chatOf(m.module).log.length ? [m.module, jsx('span', { key: 'd', style: { display: 'inline-block', width: 7, height: 7, borderRadius: 9, marginLeft: 6, background: 'var(--ui-blue)', verticalAlign: 'middle' } })] : m.module })) }),
+            jsx('div', { key: 'm', style: { display: 'flex', flexWrap: 'wrap', gap: 6 }, children: mods.map((m) => jsx(Pill, { key: m.module, on: wm?.module === m.module, title: chatOf(m.module).log.length ? '這個模組有還沒開單的對話' : undefined, onClick: () => { setWmod(m.module); setWpages([]) }, children: chatOf(m.module).log.length ? [m.module, jsx('span', { key: 'd', style: { display: 'inline-block', width: 7, height: 7, borderRadius: 9, marginLeft: 6, background: 'var(--ui-blue)', verticalAlign: 'middle' } })] : m.module })) }),
             jsx(Label, { key: 'lm', children: '要做什麼' }),
-            jsx('div', { key: 'mode', style: { display: 'flex', gap: 6 }, children: [['new', '寫新的'], ['edit', '改既有的']].map(([k, label]) => jsx(Pill, { key: k, on: wmode === k, onClick: () => { setWmode(k); setWcmd('') }, children: label })) }),
+            jsx('div', { key: 'mode', style: { display: 'flex', gap: 6 }, children: [['new', '寫新的'], ['edit', '改既有的']].map(([k, label]) => jsx(Pill, { key: k, on: wmode === k, onClick: () => { setWmode(k) }, children: label })) }),
             ...(editing ? [
               jsx(Label, { key: 'le', hint: '選流程就好，API 版／畫面版要改哪支 AI 會判斷', children: '要改的流程' }),
               // 11-25 截圖：原生下拉在深色主題是淺底淺字看不到 → 清單，每條流程一列、整列點
               wflows.length
                 ? jsx('div', { key: 'ed', style: { display: 'grid', gap: 2, maxHeight: 260, overflow: 'auto', padding: 6, borderRadius: 10, background: 'rgba(0,0,0,.18)' }, children: wflows.map((f) =>
-                  jsxs('button', { key: f.key, type: 'button', title: f.key.split('|').join('\n'), onClick: () => { setWedit(f.key); setWcmd('') }, style: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: wed === f.key ? 'rgba(111,184,196,.18)' : 'transparent', boxShadow: wed === f.key ? 'inset 3px 0 0 var(--ui-blue)' : 'none' }, children: [
+                  jsxs('button', { key: f.key, type: 'button', title: f.key.split('|').join('\n'), onClick: () => { setWedit(f.key) }, style: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: wed === f.key ? 'rgba(111,184,196,.18)' : 'transparent', boxShadow: wed === f.key ? 'inset 3px 0 0 var(--ui-blue)' : 'none' }, children: [
                     jsx('span', { key: 'n', style: { flex: 1, minWidth: 0, fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: f.label }),
                     jsx('span', { key: 'k', style: { fontSize: 11, color: 'var(--ui-text-tertiary)', whiteSpace: 'nowrap' }, children: [f.api ? 'API' : '', f.ui ? '畫面' : ''].filter(Boolean).join('＋') })
                   ] })) })
                 : jsx('div', { key: 'ed', style: { ...muted, fontSize: 12 }, children: '這個模組還沒有測試' })
             ] : [
               jsx(Label, { key: 'l2', children: '頁面（選填）' }),
-              jsx(PagePicker, { key: 'p', groups: wm ? [{ module: wm.module, pages: wm.pages || [] }] : [], value: wpages, onChange: (v) => { setWpages(v); setWcmd('') }, multi: true, placeholder: '流程會經過的頁，可複選' })
+              jsx(PagePicker, { key: 'p', groups: wm ? [{ module: wm.module, pages: wm.pages || [] }] : [], value: wpages, onChange: (v) => { setWpages(v) }, multi: true, placeholder: '流程會經過的頁，可複選' })
             ]),
             jsx(Label, { key: 'l3', hint: editing ? '說哪裡錯、應該怎樣，可以貼圖' : '跟 AI 講要測什麼，它會照規格追問到需求清楚；可以貼圖', children: '需求對話' }),
-            editing && !wed ? jsx('div', { key: 'chat', style: { ...muted, fontSize: 12 }, children: '先選要改的流程' }) : jsx(WriteChat, { key: 'chat', ctx, module: wm?.module || '', pages: editing ? [] : wpages, edit: wed, onNeed: (n) => { setWneed(n ? n.要測什麼 : ''); setWexp(n ? n.預期結果 : ''); if (n && !wpages.length && n.頁面.length) setWpages(n.頁面); setWcmd('') }, onOpen: submit, opening: a.busy === 'go', sent: wsent }),
+            editing && !wed ? jsx('div', { key: 'chat', style: { ...muted, fontSize: 12 }, children: '先選要改的流程' }) : jsx(WriteChat, { key: 'chat', ctx, module: wm?.module || '', pages: editing ? [] : wpages, edit: wed, onNeed: (n) => { setWneed(n ? n.要測什麼 : ''); setWexp(n ? n.預期結果 : ''); if (n && !wpages.length && n.頁面.length) setWpages(n.頁面) }, onOpen: submit, opening: a.busy === 'go', sent: wsent }),
             ok ? jsx('div', { key: 'wok', style: { fontSize: 12, color: TONE.ok }, children: `✓ ${ok}` }) : null,
             jsx(Msg, { key: 'wmsg', msg: a.msg }),
-            wcmd ? jsxs('div', { key: 'cmd', style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: 'var(--ui-bg-inset, rgba(255,255,255,.04))' }, children: [
-              jsx('code', { style: { fontSize: 12, wordBreak: 'break-all', flex: 1, minWidth: 0 }, children: wcmd }),
-              jsx(Act, { onClick: () => { try { navigator.clipboard.writeText(wcmd) } catch {} setOk('已複製，貼到自己電腦的 Claude Code') }, children: '複製' })
-            ] }) : null,
-            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: editing ? '開單後 AI（Claude）判斷要改 API 版還是畫面版、只改這條流程的測試，上 .89 跑；綠了 commit 進 repo（AI 不自動推，由人推）。AI 判斷是規格寫錯會開問題卡問你。最多 30 分' : '開單後 AI（Claude）照業務流程規格寫 API＋畫面版、上 .89 跑；兩版都綠 commit 進 repo（AI 不自動推，由人推）。預期結果查不到會開問題卡問你。最多 30 分' })
+            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: editing ? '開單後 AI（Claude）判斷要改 API 版還是畫面版、只改這條流程的測試，上 .89 跑；綠了 commit 進 repo（AI 不自動推，由人推）。AI 判斷是規格寫錯會在工單上問你。最多 30 分' : '開單後 AI（Claude）照業務流程規格寫 API＋畫面版、上 .89 跑；兩版都綠 commit 進 repo（AI 不自動推，由人推）。預期結果查不到會在工單上問你。最多 30 分' })
           ] : null
 
     // 主頁（bare）：左＝① 測試類型 ② 設定；右＝預計建立＋開始鈕（Figma 563:14903）
@@ -1564,11 +1559,11 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             jsxs('div', { key: 'c', style: { flex: 1, minWidth: 0, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
               ...(multi ? plan : []).map((p) => jsx('span', { key: p.module, style: chip, title: p.pages.join('、'), children: `${p.module}・${p.pages.length ? `${p.pages.length} 頁` : tab === 'doc' ? '還沒選頁' : '整個模組'}` })), // 比對文件沒有「整個模組」（一次只比一頁，11-27）
               ...(multi && tab === 'test' && picked.filter((m) => m.startsWith('IPAM')).length > 1 ? [jsx('span', { key: 'ipam', style: { ...chip, color: 'var(--ui-yellow)', background: 'rgba(242,200,121,.10)' }, children: 'IPAM 固網、行網依序執行' })] : []),
-              a.busy === 'go' ? jsx('span', { key: 'busy', className: 'qa-live', style: { fontSize: 12, color: TONE.info }, children: '正在開 Notion 工單，約 10～15 秒，開好會寫在這裡' })
+              a.busy === 'go' ? jsx('span', { key: 'busy', className: 'qa-live', style: { fontSize: 12, color: TONE.info }, children: '正在開工單，開好會寫在這裡' })
                 : ok ? jsx('span', { key: 'ok', style: { fontSize: 12, color: TONE.ok }, children: `✓ ${ok}` }) : !why ? null : jsx('span', { key: 'why', style: { ...muted, fontSize: 12 }, children: why }),
               jsx(Msg, { key: 'e', msg: a.msg })
             ] }),
-            jsx('button', { key: 'go', type: 'button', className: 'qa-go', style: { width: 'auto', minWidth: 160, padding: '12px 28px' }, disabled: !can || a.busy === 'go', title: why || '開 Notion 工單並開始；建立後到「工單」頁看進度', onClick: trySubmit, children: a.busy === 'go' ? '開單中…' : goLabel })
+            jsx('button', { key: 'go', type: 'button', className: 'qa-go', style: { width: 'auto', minWidth: 160, padding: '12px 28px' }, disabled: !can || a.busy === 'go', title: why || '開工單並開始；建立後到「工單」頁看進度', onClick: trySubmit, children: a.busy === 'go' ? '開單中…' : goLabel })
           ] }),
           ask ? jsx(AskBox, { key: 'ask', lines: ask, okLabel: busyMods.length ? '確定，排隊開單' : '確定開單', onOk: submit, onCancel: () => setAsk(null) }) : null
         ] })
@@ -2083,7 +2078,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       todo: () => {
         const known = health ? (health.known || []).filter((b) => b.last !== '修好了' && b.last !== '已修好').length : null
         const tabsDef = [
-          ['b', 'search', '待核對缺陷', td?.bugs.length, TONE.warn], ['q', 'help', '問題卡', td?.questions.length, TONE.warn], ['j', 'flag', '工單待決策', td?.jobs.length, TONE.warn],
+          ['b', 'search', '待核對缺陷', td?.bugs.length, TONE.warn], ['q', 'help', '問題', td?.questions.length, TONE.warn], ['j', 'flag', '工單待決策', td?.jobs.length, TONE.warn],
           null,
           ['iw', 'clock', '待發 issue', td ? (td.tracked || []).length - issued : null, TONE.warn], ['id', 'ext', '已發 issue', td ? issued : null, TONE.ok], ['k', 'alert', '已知缺陷', known, TONE.fail]
         ]
@@ -2092,7 +2087,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           : jsxs('button', { key: x[0], type: 'button', className: `qa-pill${todoAct === x[0] ? ' on' : ''}`, onClick: () => setTodoTab(x[0]), style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 13 }, children: [
             jsx(Icon, { key: 'i', name: x[1], size: 14, color: todoAct === x[0] ? 'currentColor' : x[4] }), x[2], jsx('b', { key: 'n', style: { color: todoAct === x[0] ? 'inherit' : x[3] ? x[4] : 'var(--ui-text-tertiary)' }, children: x[3] ?? '—' })
           ] })) })
-        const label = { b: '待核對缺陷', q: '問題卡', j: '工單待決策', k: '已知缺陷', iw: '待發 issue', id: '已發 issue' }[todoAct]
+        const label = { b: '待核對缺陷', q: '問題', j: '工單待決策', k: '已知缺陷', iw: '待發 issue', id: '已發 issue' }[todoAct]
         return jsxs('div', { key: 's1', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14 }, children: [
           jsxs('div', { key: 'bq', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [bar, jsx(SearchBox, { key: 'q', value: todoQ2, onChange: setTodoQ2, placeholder: `查${label}`, style: { marginLeft: 'auto' } })] }),
           jsx(Section, { key: 't', at: 'todo', icon: todoAct === 'k' ? 'alert' : todoAct === 'iw' ? 'clock' : todoAct === 'id' ? 'ext' : 'inbox', iconColor: todoAct === 'k' ? TONE.fail : undefined, label, children: todoAct === 'k'
@@ -2130,9 +2125,9 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       jsx(UpdateGate, { key: 'update-gate', ctx })
     ] })
   }
-  // Hermes 更新中／更新卡在一半（11-26 使用者：更新中就整個系統中間跳彈窗擋住，不要等到寫測試才撞到「qaflow 沒回答」）。
+  // Hermes 更新中／更新卡在一半（11-26 使用者：更新中就整個系統中間跳彈窗擋住，不要等到寫測試才撞到「AI 沒回答」）。
   // 判斷在 scripts/flow/hermes_update.mjs；查不到（外掛忙、出錯）就不擋，退回原本的行為。更新好了自動消失
-  const FIX_STEPS = ['打開「工作排程器」，找到 HermesDashboard，按「結束」', '執行一次任何 hermes 指令（例如在終端機打 hermes --version），等它跑完更新', '回工作排程器對 HermesDashboard 按「執行」']
+  // 怎麼修由 hermes_update.mjs 依平台給（Windows 工作排程器／Linux 容器），畫面不寫死
   function UpdateGate({ ctx }) {
     const q = useQuery({ ...Q, queryKey: ['qa-map', 'hermes-update'], queryFn: () => ctx.rest('/hermes-update', REST), refetchInterval: (x) => (x.state.data?.state && x.state.data.state !== 'ok' ? 5_000 : 15_000) })
     const s = q.data?.state
@@ -2148,7 +2143,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         stuck
           ? jsxs('div', { key: 'b', style: { display: 'grid', gap: 10, fontSize: 13, color: 'var(--ui-text-primary)' }, children: [
             jsx('div', { key: 'w', children: '更新卡在一半，AI 暫時叫不到：寫測試、看錯誤、寫文件都會失敗，先不要開工單。照下面做完，這個視窗會自己消失：' }),
-            jsx('ol', { key: 'o', style: { margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }, children: FIX_STEPS.map((t, i) => jsx('li', { children: t }, i)) })
+            jsx('ol', { key: 'o', style: { margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }, children: (q.data?.fix || []).map((t, i) => jsx('li', { children: t }, i)) })
           ] })
           : jsx('div', { key: 'b', style: { fontSize: 13, color: 'var(--ui-text-primary)' }, children: '更新期間 AI 叫不到，先不要開工單或寫測試。通常幾分鐘就好，好了這個視窗會自己消失。' }),
         q.data?.since ? jsx('div', { key: 't', style: muted, children: `從 ${new Date(q.data.since).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })} 開始` }) : null

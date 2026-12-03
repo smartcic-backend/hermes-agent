@@ -64,7 +64,7 @@ const aiBody = body.replace(/^腳本卡[：:].*$/m, '').replace(/^要做什麼[�
   + `\n要看原檔就比報告裡「重產：」的候選檔（pom/候選/<日期>/<這次的 run>/models/）跟 pom/models/ 同名檔。不要用 git diff pom/（工作區有別人的改動）${cand.length ? `\n候選檔：${cand.join('、')}` : ''}`
   + '\n交卡條件（缺一項不准交）：(1) 每頁照抄上面那行變化原文，不要自己改寫；(2) 每項變化附 grep 結果：哪支測試、哪一行用到這個欄位／視窗（沒用到就寫「grep 0 筆」）；'
   + '(3) 只跑 --list 不算測過，不准寫「全部正常」；要說測試沒受影響，就寫「grep 0 筆，沒有測試用到」；(4) 新出現的欄位、視窗如果既有測試早就在用（grep 有結果），寫「待確認：可能是這次探索有點開這個視窗，不是更版」');
-const mk = hermes(['kanban', 'create', title.replace(/】/, '】(AI)'), '--assignee', 'qaflow', '--workspace', `dir:${ROOT}`, '--body', aiBody,
+const mk = hermes(['kanban', 'create', title.replace(/】/, '】(AI)'), '--assignee', process.env.QA_PROFILE || 'qa', '--workspace', `dir:${ROOT}`, '--body', aiBody,
   '--created-by', 'qachief', '--idempotency-key', `flow-impact:${card}`, '--json']);
 const ai = mk.stdout?.match(/t_[0-9a-f]+/)?.[0];
 // 下游卡（例如回歸）改成也等 AI 卡：不然這張腳本卡一交卡，回歸就跟 AI 改測試同時跑（11-12 自測S22 監督抓到；契約_長步驟改腳本卡.md E2）

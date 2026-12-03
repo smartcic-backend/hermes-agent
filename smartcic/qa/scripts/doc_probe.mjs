@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DLG, DANGER, settle, closeAll } from './lib/safe_open.mjs';
 import { screenshotWithPrivacy } from './lib/privacy_shot.mjs';
-import { askAIImages } from './flow/ask_ai.mjs';
+import { askAIImages, QA_PROFILE } from './flow/ask_ai.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 dotenv.config({ quiet: true, path: path.join(ROOT, '.env') });
@@ -109,7 +109,7 @@ async function main() {
       let v = null;
       for (let k = 0; k < 2 && !v; k++) {
         res.aiCalls++;
-        try { v = parseStep((await askAIImages('qadocs', stepPrompt(Q, items, res.步驟, step, MAX), [shot], { skill: 'compare-doc' })).text); } catch (e) { res.步驟.push(`AI 失敗：${e.message.slice(0, 100)}`); }
+        try { v = parseStep((await askAIImages(QA_PROFILE, stepPrompt(Q, items, res.步驟, step, MAX), [shot], { skill: 'compare-doc' })).text); } catch (e) { res.步驟.push(`AI 失敗：${e.message.slice(0, 100)}`); }
       }
       if (!v) { res.答 = 'AI 沒照格式回'; break; }
       if (v.answer) { res.結果 = '答到'; res.答 = v.answer; if (v.keep) res.圖.push({ file: shot, what: Q.slice(0, 40) }); break; }

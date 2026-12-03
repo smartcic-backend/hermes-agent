@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // 寫測試開單前的需求對話（11-25 使用者：開單那格要能跟 AI 一來一回，需求確認完才送出）。
-// 一次呼叫＝一輪：讀對話紀錄 → AI（業務流程員 qaflow，不給工具）看這個模組的業務流程規格 → 回一句話＋需求是否已清楚。
+// 一次呼叫＝一輪：讀對話紀錄 → AI（QA profile，不給工具）看這個模組的業務流程規格 → 回一句話＋需求是否已清楚。
 //   node scripts/flow/write_chat.mjs --module=弱點管理 [--pages=弱點描述管理|弱點查詢] --file=<對話 JSON 路徑>
 //   對話 JSON：[{ "who": "人" | "AI", "text": "…" }, …]（最後一句是人說的）
 // 輸出一行 JSON：{ reply, ready, 需求: { 頁面: [], 要測什麼, 預期結果 } }；出錯 { error }
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { askAI, askAIImages } from './ask_ai.mjs';
+import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SPEC_MAX = 45000;
@@ -100,7 +100,7 @@ export async function pendingAsk(jobId, load) {
   return { 問題: s.answer.問題, 選項: s.answer.選項 || [], 建議: s.answer.建議 || '', 工單: s.job?.工單 || '', 背景: s.job?.背景 || '', module: s.module || '', card: s.card || '' };
 }
 
-export async function chat({ module, pages, history, edit = '', images = [], job = '' }, { ask = (p, imgs) => (imgs.length ? askAIImages('qaflow', p, imgs, { timeoutMs: 240000, skill: 'write-chat' }) : askAI('qaflow', p, { maxTurns: 2, timeoutMs: 150000, skill: 'write-chat' })), root = ROOT, load } = {}) {
+export async function chat({ module, pages, history, edit = '', images = [], job = '' }, { ask = (p, imgs) => (imgs.length ? askAIImages(QA_PROFILE, p, imgs, { timeoutMs: 240000, skill: 'write-chat' }) : askAI(QA_PROFILE, p, { maxTurns: 2, timeoutMs: 150000, skill: 'write-chat' })), root = ROOT, load } = {}) {
   if (!history.length || history[history.length - 1].who === 'AI') throw new Error('最後一句要是使用者說的');
   if (job) {
     const q = await pendingAsk(job, load);

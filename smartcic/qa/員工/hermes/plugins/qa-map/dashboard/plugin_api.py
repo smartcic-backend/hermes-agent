@@ -167,7 +167,30 @@ def _clean_env():
     # Windows 不設：本機本來就是台北時間，而 Windows 的 Python 看不懂 Asia/Taipei 這種寫法
     if os.name != "nt":
         env.setdefault("TZ", "Asia/Taipei")
+    # 12-02：伺服器上先讀 server.env（進 git 的設定），再讀 .env（機密，不進 git）；同名的後面蓋前面。
+    # 也順便擋掉共用 Hermes 環境裡別人的同名值（例：日報用 hermes config set 寫的 NOTION_TOKEN 會傳到這裡開的 QA 腳本，
+    # QA 腳本讀 .env 不覆蓋已有的值 → 會拿到別人的 token）。Windows 本機不讀 server.env。
+    for name in ([] if os.name == "nt" else ["server.env"]) + [".env"]:
+        _overlay_env_file(PROJECT / name, env)
     return env
+
+
+def _overlay_env_file(path, env):
+    """KEY=VALUE 一行一個（# 開頭是註解、值可加引號、空值略過），寫進 env 蓋掉同名的；沒有檔就不動。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip(), v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        if k and v:
+            env[k] = v
 
 
 def _system_node():

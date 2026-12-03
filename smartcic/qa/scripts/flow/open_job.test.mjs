@@ -85,7 +85,7 @@ test('open：固定流程直接開始、其他叫醒 notion_watch', () => {
   const r1 = open({ type: 'retest', module: '資產管理', feature: '網段' }, { ...deps, matchJob: () => ({ rule: '重測功能', engine: '固定流程' }) });
   assert.equal(r1.started, '固定流程已開始');
   const r2 = open({ type: 'explore', module: '資產管理', page: '機房地點管理' }, { ...deps, matchJob: () => ({ rule: null }) });
-  assert.equal(r2.started, '已交給總管');
+  assert.equal(r2.started, '配不到固定流程，改成等人決定');
   assert.deepEqual(calls, [['open', '重測資產管理的網段'], ['flow', 'a'.repeat(32)], ['open', '探索：資產管理 › 機房地點管理'], ['wake']]);
 });
 
@@ -121,7 +121,7 @@ test('真對照表：每個可重測功能 → 重測功能', () => {
   }
 });
 
-test('真對照表：每個頁面 → 已更版；探索 → 交總管', () => {
+test('真對照表：每個頁面 → 已更版；探索 → 配不到（等人決定）', () => {
   for (const m of REAL) for (const pg of m.pages) {
     assert.equal(open({ type: 'update', module: m.module, page: pg.name, dry: true }, noOpen).rule, '已更版', `${m.module} › ${pg.name}`);
     assert.equal(open({ type: 'explore', module: m.module, page: pg.name, dry: true }, noOpen).rule, null, `${m.module} › ${pg.name}`);

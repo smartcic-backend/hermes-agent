@@ -73,7 +73,7 @@ const done = (d, s, r, more = {}) => {
 const explore = {
   label: '探索幾頁',
   async readJob(s, d) {
-    const { j, bad, start } = begin(d, s, '探索幾頁', '探索員');
+    const { j, bad, start } = begin(d, s, '探索幾頁', '固定流程');
     if (bad) return bad;
     const urls = [...new Set(jobText(j).match(URL_RE) || [])];
     if (!urls.length) return { job: j, rule: '探索幾頁', status: '失敗', result: '工單背景沒有頁面網址（/<模組>/#/<頁>）' };
@@ -135,12 +135,12 @@ function defaultExplore(code, url, out, headed) {
 const wholeModule = {
   label: '測試整個模組',
   async readJob(s, d) {
-    const { j, bad } = begin(d, s, '測試整個模組', '總管');
+    const { j, bad } = begin(d, s, '測試整個模組', '固定流程');
     if (bad) return bad;
     const mods = modulesIn(j);
     let line;
     try {
-      line = (d.questionCard || defaultQuestion)(['--type=環境', '--who=使用者', ...(mods[0] ? [`--module=${mods[0]}`] : []), `--key=flow-whole:${s.jobId}`, '--role=總管',
+      line = (d.questionCard || defaultQuestion)(['--type=環境', '--who=使用者', ...(mods[0] ? [`--module=${mods[0]}`] : []), `--key=flow-whole:${s.jobId}`,
         `--question=要測整個${mods.join('、') || '模組'}，但 .89 沒寫已重置。要先重置 .89 再跑一輪嗎？`,
         '--why=整個模組要灌種子、探索會寫資料，沒重置可能跟現有資料打架（使用者 11-17：沒重置就擋下來問）',
         `--blocks=工單 ${s.jobId}`, '--fallback=先不跑', '--options=重置後跑一輪（在開始測試勾 .89 已重置重開）|不跑']);
@@ -195,11 +195,11 @@ export function estimateExplore(urls, file = DUR_FILE) {
 const round = {
   label: '跑一輪',
   async readJob(s, d) {
-    const { j, bad, start } = begin(d, s, '跑一輪', '探索員');
+    const { j, bad, start } = begin(d, s, '跑一輪', '固定流程');
     if (bad) return bad;
     const codes = modulesIn(j).map((n) => CODES[n]);
     const eta = d.estimateRound ? d.estimateRound(codes) : d.round ? null : estimateRound(codes);
-    d.updateJob(s.jobId, { status: '處理中', owner: '探索員', progress: `派工方式：固定流程（跑一輪）；${codes.join('、') || '全部模組'} 跑一輪中（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次跑這組模組，還沒有時間可參考'}）`, eta });
+    d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（跑一輪）；${codes.join('、') || '全部模組'} 跑一輪中（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次跑這組模組，還沒有時間可參考'}）`, eta });
     return { job: j, rule: '跑一輪', tests: codes, extra: { codes } };
   },
   async runTests(s, d) {

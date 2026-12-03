@@ -1,7 +1,7 @@
 // Hermes 健康檢查：改完 Hermes 相關的東西（外掛、profile、gateway）一律跑這支，壞了當場知道，不要等使用者用到才發現。
 // 11-13 使用者：外掛整個卡住（plugin 'qa-map' did not answer within 60s）是 a9 截圖時才發現；之前只用另開的 9137 儀表板驗，沒驗桌面版走的 gateway。
 //
-//   node scripts/hermes_health.mjs            全部（含叫 qaflow 一次，約 30～60 秒）
+//   node scripts/hermes_health.mjs            全部（含叫 QA 的 AI 一次，約 30～60 秒）
 //   node scripts/hermes_health.mjs --quick    不叫 AI（setup.mjs --plugins-only 後自動跑這個）
 //
 // 結束碼：0 全部正常；1 有項目不正常（逐項印出原因與建議）。
@@ -97,8 +97,9 @@ if (queueMode() === 'kanban') {
 }
 
 if (!quick) {
-  await check('AI 叫得醒（qaflow 單次對話）', () => {
-    const r = run(HERMES, ['-p', 'qaflow', 'chat', '-Q', '--oneshot', '--max-turns', '1', '-q', '健康檢查：只回一個字「好」，不要用任何工具'], 120000);
+  const QA_PROFILE = process.env.QA_PROFILE || 'qa';
+  await check(`AI 叫得醒（${QA_PROFILE} 單次對話）`, () => {
+    const r = run(HERMES, ['-p', QA_PROFILE, 'chat', '-Q', '--oneshot', '--max-turns', '1', '-q', '健康檢查：只回一個字「好」，不要用任何工具'], 120000);
     const out = (r.stdout || '').split('\n').filter((l) => l.trim() && !/^session_id:/.test(l.trim())).join(' ').trim();
     const ok = r.status === 0 && out.length > 0;
     return { ok, note: ok ? `回了「${out.slice(0, 20)}」` : `結束碼 ${r.status}：${(r.stderr || out).replace(/\x1b\[[0-9;]*m/g, '').trim().slice(0, 160)}`, fix: ok ? '' : '看 Hermes 模型設定（員工/hermes/員工.json）或 hermes doctor' };
