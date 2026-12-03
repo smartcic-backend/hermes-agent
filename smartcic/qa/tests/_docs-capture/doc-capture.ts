@@ -13,7 +13,7 @@ import { screenshotWithPrivacy } from '../../scripts/lib/privacy_shot.mjs';
  * 傳 Page 進來則等同全頁截圖，只在真的需要整頁時才用。
  *
  * 產出位置：文件草稿/<module>/<page>/<序號>-<label>.png
- * 這個資料夾是「本機草稿區」，跟 文件中心_Markdown文件/（本機 Obsidian vault 鏡像）
+ * 這個資料夾是「本機草稿區」，跟 .89 文件中心（正式文件）
  * 分開放，避免還沒核對過的草稿截圖跟現有正式文件混在一起。等你核對滿意後，
  * 再手動把截圖＋組好的文字貼進系統內建的文件中心編輯器完成正式發佈。
  */
@@ -29,7 +29,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const stepCounters = new Map<string, number>();
 
 /**
- * 這張截圖在手冊裡歸到哪一個區塊，對應 文件中心_Markdown文件/ 既有文件的骨架：
+ * 這張截圖在手冊裡歸到哪一個區塊，對應 .89 文件中心既有文件的骨架：
  * - 'main'   → `# 主要功能說明` 底下的列表全景圖
  * - 'step'   → `# 主要功能說明` 底下的 `## 新增`／`## 複製`／`## 編輯` 等逐項操作
  * - 'button' → `# 按鈕功能` 底下的工具列按鈕彈窗（進階搜尋、確認原因編輯這類）
@@ -42,7 +42,7 @@ const stepCounters = new Map<string, number>();
 export type DocShotSection = 'main' | 'step' | 'button';
 
 export interface CaptureDocShotOptions {
-  /** 模組路徑，對應 文件中心_Markdown文件/ 底下的資料夾層級，例如 '資產管理/IP資產使用者功能' */
+  /** 模組路徑，對應 .89 文件中心的資料夾層級，例如 '資產管理/IP資產使用者功能' */
   module: string;
   /** 頁面名稱，對應該模組底下的文件檔名（不含副檔名），例如 'IP配發申請' */
   page: string;
@@ -144,7 +144,7 @@ export async function captureDocShot(
  * 或是圖檔名對不上 manifest 的 seq。上一輪實際踩過：資料夾裡留著上次沒截完的
  * 舊檔，害人以為這次有截到。
  *
- * 只刪 文件草稿/<module>/<page>/ 這一層，不碰 文件中心_Markdown文件/ 的正式文件。
+ * 只刪 文件草稿/<module>/<page>/ 這一層，不碰 .89 文件中心的正式文件。
  * 注意：已經組好的 <page>_手冊.md 若放在同一層也會被一併清掉，所以請在腳本最開頭、
  * 還沒產生新內容前呼叫。
  */

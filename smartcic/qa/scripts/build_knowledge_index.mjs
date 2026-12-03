@@ -10,7 +10,8 @@
  *
  * 資料來源（都是現有的）：
  *   - state/aria-snapshots/*.yaml：左側選單的「名稱 → 網址」
- *   - 文件中心_Markdown文件/：操作說明（依頁名比對檔名）
+ *   - state/doc-center-live/<日期>/：.89 文件中心抓下來的操作說明（依頁名比對檔名；最新那天，或 DOC_DIR 指定；
+ *     沒有就先跑 node scripts/fetch_doc_center.mjs。12-03 起不再用 9 月的本機副本）
  *   - state/filter-discovery/*.jsonl：哪些人工錄製腳本實際在這頁操作過（排除 tests/_agents_trial/ 的 AI 測試）
  *   - state/deep-explore/*.json：自動探索的結果
  *   - pom/pages/、pom/models/、pom/review/：Page Object 與審核單
@@ -23,7 +24,10 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, '系統知識');
-const DOC_DIR = path.join(ROOT, '文件中心_Markdown文件');
+const LIVE = path.join(ROOT, 'state', 'doc-center-live');
+const DOC_DIR = process.env.DOC_DIR ? path.resolve(process.env.DOC_DIR)
+  : path.join(LIVE, (fs.existsSync(LIVE) ? fs.readdirSync(LIVE) : []).filter((d) => fs.existsSync(path.join(LIVE, d, '_清單.json'))).sort().at(-1) || '（沒有）');
+if (!fs.existsSync(DOC_DIR)) { console.error(`找不到 .89 文件中心的操作說明（${path.relative(ROOT, DOC_DIR)}）：先跑 node scripts/fetch_doc_center.mjs`); process.exit(1); }
 
 // 跟 test-runner/frontend/src/views/CoverageMapView.vue 的 MODULE_NAME_MAP 同一份對照
 const MODULE_NAME = {

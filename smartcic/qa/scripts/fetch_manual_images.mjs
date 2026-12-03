@@ -1,4 +1,4 @@
-// 下載一份操作說明（文件中心_Markdown文件/*.md）裡引用的圖片，給更版比對用（唯讀 GET，使用者 2026-10-08 同意）。
+// 下載一份操作說明（.89 文件中心抓下來的 md，state/doc-center-live/<日期>/…）裡引用的圖片，給更版比對用（唯讀 GET，使用者 2026-10-08 同意）。
 // 用法：node scripts/fetch_manual_images.mjs <文件.md> <輸出資料夾>
 // 檔名＝出現順序＋所在章節（01_主要功能說明.png），同一張圖在文件裡出現兩次只下載一次。
 import fs from 'node:fs';

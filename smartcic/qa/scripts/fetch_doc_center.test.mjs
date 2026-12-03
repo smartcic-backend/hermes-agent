@@ -19,6 +19,7 @@ test('docFiles：樹攤平、補 .md、/ 分隔', () => {
 
 test('doc_pages：索引連結切成文件中心相對路徑；給了 files 只認 .89 有的', async () => {
   assert.equal(relOfLink(path.join('文件中心_Markdown文件', '資產管理', 'a.md')), '資產管理/a.md');
+  assert.equal(relOfLink(path.join('state', 'doc-center-live', '2026-12-03', '資產管理', 'a.md')), '資產管理/a.md');
   const rows = await docRows();
   assert.ok(rows.length > 10);
   assert.ok(rows.every((r) => r.rel && !r.rel.startsWith('..') && !('doc' in r)));

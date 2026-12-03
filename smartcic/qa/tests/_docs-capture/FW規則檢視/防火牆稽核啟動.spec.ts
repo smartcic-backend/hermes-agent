@@ -67,7 +67,7 @@ test('文件截圖：防火牆稽核啟動', async ({ page }) => {
   await reasonDialog.getByRole('button', { name: '關閉', exact: true }).click();
   await reasonDialog.waitFor({ state: 'hidden', timeout: 10000 });
 
-  // 以下擷取順序刻意排成「新增 → 複製 → 編輯 → 批量刪除」，對齊 文件中心_Markdown文件/
+  // 以下擷取順序刻意排成「新增 → 複製 → 編輯 → 批量刪除」，對齊 .89 文件中心
   // 底下既有文件一致的章節順序——build_manual.mjs 是照 manifest 的順序輸出的，
   // 這裡順手排好，組出來的草稿骨架就不用再人工搬動。
 

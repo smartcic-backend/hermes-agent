@@ -10,10 +10,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// 系統知識/索引.md 的「說明」連結寫的是舊副本的路徑（../文件中心_Markdown文件/<rel>）：只拿來切出 rel，不讀那個資料夾
-const OLD_PREFIX = '文件中心_Markdown文件';
+// 系統知識/索引.md 的「說明」連結：舊的寫 9 月本機副本（文件中心_Markdown文件/<rel>，12-03 刪了），重產後寫 state/doc-center-live/<日期>/<rel>。
+// 只拿來切出 rel（文件中心裡的相對路徑），不讀那個資料夾
 const posix = (p) => p.split(path.sep).join('/');
-export const relOfLink = (p) => posix(path.relative(OLD_PREFIX, path.normalize(p)));
+export const relOfLink = (p) => posix(path.normalize(p)).replace(/^(\.\.\/)*(文件中心_Markdown文件|state\/doc-center-live\/[^/]+)\//, '');
 
 export function filesIn(dir) {
   const out = [];

@@ -63,7 +63,7 @@ export const STALE_PATHS = [
     '系統知識/AI產生測試規則.md', '系統知識/測試分層策略.md',
   ].map((path) => ({ path })),
   // 第 5 步
-  { path: '文件中心_Markdown文件', pending: 5 },
+  { path: '文件中心_Markdown文件' },
 ];
 
 const toPosix = (p) => p.split(sep).join('/');

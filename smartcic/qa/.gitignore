@@ -39,8 +39,6 @@ nul
 # 暫存實驗、trace 解壓（含登入 token），不進版控
 /scratch/
 /.vscode/
-/文件中心_Markdown文件/.obsidian/
-/文件中心_Markdown文件/未命名.*
 # 一次性的探查／清理腳本（底線開頭，部分寫死測試帳密），留本機
 /scripts/_*.mjs
 !/scripts/_publish_doc.mjs
