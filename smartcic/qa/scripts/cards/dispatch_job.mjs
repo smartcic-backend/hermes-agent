@@ -1,7 +1,7 @@
 // 總管：把一張工單派成一串看板卡，一個指令做完（契約_員工skill腳本化.md）。
 // 總管只決定「誰、做什麼、什麼順序」；卡片格式（工單 id、專案資料夾、測試路徑、先後、掛 skill）由這支保證。
 //
-//   node .claude/skills/dispatch-job/run.mjs --job=<工單 id> \
+//   node skills/dispatch-job/run.mjs --job=<工單 id> \
 //     --step="探索員|只探索 IPAM固網 1 頁、只做唯讀" \
 //     --step="業務流程員|跑 API 測試|tests/_agents_trial/_api/IPAM/01_固網.api.spec.ts"
 //

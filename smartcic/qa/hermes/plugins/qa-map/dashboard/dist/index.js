@@ -3,7 +3,7 @@
 //   jsx／jsxs → React.createElement；useQuery → 下面的小 hook（網頁版 SDK 沒有 react-query）；
 //   ctx.rest → SDK.fetchJSON('/api/plugins/qa-map' + path)（自動帶驗證）；ctx.os.openExternal → window.open。
 // 網頁版是一般 <script>（不是 ES module），不能 import；SDK 從 window.__HERMES_PLUGIN_SDK__ 拿。
-// 下面「// @@include ../../ui.js」那行由 員工/hermes/setup.mjs 同步時換成 ui.js 全文；repo 這份不能直接給瀏覽器載。
+// 下面「// @@include ../../ui.js」那行由 hermes/setup.mjs 同步時換成 ui.js 全文；repo 這份不能直接給瀏覽器載。
 (function () {
   'use strict'
   const SDK = window.__HERMES_PLUGIN_SDK__

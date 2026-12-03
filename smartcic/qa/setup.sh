@@ -3,7 +3,7 @@
 #   1. npm ci：QA 自己的 node_modules（裝在這個資料夾，不碰 Hermes 的）
 #   2. Playwright 的 Chromium：裝到 $HERMES_HOME/pw-browsers（跟 @playwright/test 版本對得上；映像檔內建那顆是 Hermes 自己用的）
 #   3. 中文字型：Noto Sans CJK TC 放到 $HOME/.local/share/fonts（截圖、文件比對要看得到中文）
-#   4. node 員工/hermes/setup.mjs：建 QA 的 profile（qa）、寫 SOUL.md、設定、裝辦公室外掛
+#   4. node hermes/setup.mjs：建 QA 的 profile（qa）、寫 SOUL.md、設定、裝辦公室外掛
 #   5. 檢查機密 .env 該有的欄位（只看有沒有，不印值）；不機密的設定在 server.env（進 git）
 #   6. Hermes cron（no-agent，不叫 AI）：qa-runner 每 1 分、qa-notion 每 1 分、qa-chores 每 5 分、qa-backup 每天 3:30
 #      腳本是 scripts/cron/qa-cron.sh，複製到 $HERMES_HOME/scripts/（Hermes 規定 cron 腳本放那裡）；排程已經有就跳過
@@ -38,7 +38,7 @@ done
 if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$fonts" >/dev/null; else echo "  （沒有 fc-cache：Chromium 開的時候會自己掃 ~/.local/share/fonts）"; fi
 
 echo "── 4. Hermes profile、SOUL.md、外掛"
-node 員工/hermes/setup.mjs --no-health
+node hermes/setup.mjs --no-health
 
 echo "── 5. 檢查 .env"
 if [ ! -f .env ]; then

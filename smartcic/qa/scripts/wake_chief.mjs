@@ -83,7 +83,7 @@ for (const j of jobs) {
   const r = node('job.mjs', ['update', `--id=${j.pageId}`, '--status=處理中', '--owner=總管', `--progress=${WAKE_MARK}`]);
   if (r.status) console.warn(`[叫醒總管] 工單改處理中失敗：${j.title}\n${r.stderr || r.stdout}`);
 }
-// 先查派工對照表（員工/總管派工對照表.json，D35）：剛好配到一條就直接 dispatch-job 開卡，總管不醒；配不到、模糊、開卡失敗才交總管
+// 先查派工對照表（scripts/flow/工單分流規則.json，D35）：剛好配到一條就直接 dispatch-job 開卡，總管不醒；配不到、模糊、開卡失敗才交總管
 // 11-12 自測M1：總管 97 秒才開第一張卡、7 次呼叫，挑的測試還跟預期不同
 const { matchJob } = await import('./dispatch_table.mjs');
 const byTable = new Set();
@@ -115,7 +115,7 @@ const jobsLeft = jobs.filter((j) => !byTable.has(j.pageId));
 
 // 11-25 使用者：AI 只用在寫測試、看錯誤、寫文件，總管（qachief）停用。配不到固定流程的不叫 AI 自己發揮，
 // 改「等人決定」：辦公室「工單待決策」看得到，人改標題重開（照對照表的寫法）或決定不做。
-const why = '配不到固定流程（員工/總管派工對照表.json）：請用辦公室開單，或照對照表的寫法改標題（例：重測資產管理的網段、寫測試：…、比對文件：…）重開';
+const why = '配不到固定流程（scripts/flow/工單分流規則.json）：請用辦公室開單，或照對照表的寫法改標題（例：重測資產管理的網段、寫測試：…、比對文件：…）重開';
 for (const j of jobsLeft) {
   node('job.mjs', ['update', `--id=${j.pageId}`, '--status=等人決定', `--progress=${why}`, `--result=${why}`]);
   console.warn(`[接單] ${j.title}：${why}`);

@@ -4,8 +4,8 @@
 //   qadocs     文件員 → scripts/doc_update_check.mjs（文件 vs 畫面，只留更版造成的；畫面變了自動開工單交總管）
 // 2026-11-11 自測 A4：員工沒掛 skill 時光讀規則就 8 分鐘（qwen），腳本本身 10 秒～1 分鐘。
 //
-//   node.exe .claude/skills/update-card/run.mjs --card=t_xxxxxxxx
-//   node.exe .claude/skills/update-card/run.mjs --role=探索員 --page=/ipamFixed/#/fixedHistory [--job=…] [--before=…]   （沒有卡時）
+//   node.exe skills/update-card/run.mjs --card=t_xxxxxxxx
+//   node.exe skills/update-card/run.mjs --role=探索員 --page=/ipamFixed/#/fixedHistory [--job=…] [--before=…]   （沒有卡時）
 // 結束碼：0 做完；1 腳本有頁失敗（summary 照實寫）；2 卡片格式不對
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';

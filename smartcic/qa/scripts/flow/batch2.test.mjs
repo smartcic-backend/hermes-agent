@@ -49,7 +49,7 @@ test('對照表：畫面開的四種工單配到對的固定流程', () => {
   assert.equal(m('測試：整個資產管理', '測整個資產管理；.89 沒有重置，總管判斷要不要先灌種子').rule, '測試整個模組');
   assert.equal(m('跑一輪資產管理', '.89 已重置，跑一輪資產管理').rule, '跑一輪');
   for (const t of ['探索幾頁', '測試整個模組', '跑一輪', '已更版', '缺陷已修重測']) {
-    const r = JSON.parse(fs.readFileSync(new URL('../../員工/總管派工對照表.json', import.meta.url), 'utf8')).規則.find((x) => x.名稱 === t);
+    const r = JSON.parse(fs.readFileSync(new URL('./工單分流規則.json', import.meta.url), 'utf8')).規則.find((x) => x.名稱 === t);
     assert.equal(r.引擎, '固定流程', t);
   }
 });

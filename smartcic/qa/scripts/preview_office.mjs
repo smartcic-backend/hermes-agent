@@ -1,4 +1,4 @@
-// 辦公室畫面本機預覽：改 員工/hermes/plugins/qa-map/ui.js 後，自己先看畫面再交件（11-25 使用者：不要讓我一直來回測）。
+// 辦公室畫面本機預覽：改 hermes/plugins/qa-map/ui.js 後，自己先看畫面再交件（11-25 使用者：不要讓我一直來回測）。
 // Hermes 要登入、Claude Code 不能自己開 Hermes 程式（CLAUDE.md），所以用同一份 ui.js 掛在 React 上，
 // ctx.rest 換成直接跑本機腳本拿真資料（/todo、/todo-bug-detail 走 todo_actions.mjs）；其他 API 回「預覽沒有」。
 //
@@ -66,7 +66,7 @@ const rest = (p) => {
 };
 
 // PREVIEW_UI=<檔>：改看另一份 ui.js（例：git show HEAD:… 存出來的舊版，拍修正前的截圖）
-const ui = fs.readFileSync(process.env.PREVIEW_UI || path.join(ROOT, '員工', 'hermes', 'plugins', 'qa-map', 'ui.js'), 'utf8');
+const ui = fs.readFileSync(process.env.PREVIEW_UI || path.join(ROOT, 'hermes', 'plugins', 'qa-map', 'ui.js'), 'utf8');
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 :root{--ui-bg-elevated:#2a3036;--ui-text-primary:#e8e8e8;--ui-text-secondary:#a9b0b5;--ui-text-tertiary:#7c848a;--ui-stroke-tertiary:rgba(255,255,255,.08);--ui-yellow:#f2c879;--ui-blue:#7fb3e0;--ui-green:#8fd19e}
 body{margin:0;background:#1b1f23;color:var(--ui-text-primary);font-family:system-ui,"Microsoft JhengHei",sans-serif}</style>

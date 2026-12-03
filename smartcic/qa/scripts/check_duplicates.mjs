@@ -17,7 +17,7 @@ function walk(dir) {
   return results;
 }
 
-const pngs = walk('./員工/文件員/docs-capture/資產管理').filter(f => f.endsWith('.png'));
+const pngs = walk('./文件草稿/資產管理').filter(f => f.endsWith('.png'));
 const hashMap = {};
 
 pngs.forEach(p => {

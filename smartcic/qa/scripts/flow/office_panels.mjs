@@ -1,5 +1,5 @@
 // 辦公室「儀表板」（/dashboard）、「一輪測試進度」（/round-progress）的資料。
-// 12-01 從 員工/hermes/plugins/qa-map/dashboard/plugin_api.py 搬來（D12：外掛後端只在 gateway 重啟時載入，共用 Hermes 重開 gateway＝其他團隊一起斷）。
+// 12-01 從 hermes/plugins/qa-map/dashboard/plugin_api.py 搬來（D12：外掛後端只在 gateway 重啟時載入，共用 Hermes 重開 gateway＝其他團隊一起斷）。
 // 外掛只 spawn 這支、轉送 JSON；搬家時跟舊版逐項比對過（見 office_panels.test.mjs 開頭）。
 //
 //   node scripts/flow/office_panels.mjs dashboard       → { health, todo, env, kanbanError }

@@ -1,4 +1,4 @@
-// 防回頭檢查（契約_清理舊做法與改名.md 第 0 步，12-03）：已停用的做法不准再出現在畫面、skill、流程程式、設定文件。
+// 防回頭檢查（12-03）：已停用的做法不准再出現在畫面、skill、流程程式、設定文件。
 //   node scripts/check_stale.mjs        → 有違規就列出來、結束碼 1
 //   單元測試 scripts/check_stale.test.mjs 跟全套一起跑（node --test "scripts/**/*.test.mjs"）。
 //
@@ -6,7 +6,7 @@
 //   1. 字樣黑名單（TERMS）：掃 SCAN 列的檔。strict＝連註解也不放（畫面、skill、手動設定文件，人會直接讀到）；
 //      其他（流程程式、plugin_api.py、setup.sh）註解行放過。流程程式的 *.test.mjs 不掃（斷言跟著程式改）。
 //   2. 路徑黑名單（STALE_PATHS）：清理時刪掉／搬走的檔與資料夾，又出現就紅。
-// 例外寫在 ALLOW，一定要附原因。pending: N ＝契約第 N 步才處理，先放過；做完那步就把 pending 拿掉。
+// 例外寫在 ALLOW，一定要附原因。pending: N ＝清理的第 N 步才處理，先放過；做完那步就把 pending 拿掉。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,13 +19,10 @@ export const TERMS = [
   "'總管'", "'探索員'", '.claude/skills',
 ];
 
-// 要掃的地方（相對 qa 資料夾）。dir＋ext 會往下找；同一份東西搬家前後的位置都列，不存在的跳過。
+// 要掃的地方（相對 qa 資料夾）。dir＋ext 會往下找；不存在的跳過（scanFiles 的測試會擋「整個空掃」）。
 export const SCAN = [
-  { file: '員工/hermes/plugins/qa-map/ui.js', strict: true },
   { file: 'hermes/plugins/qa-map/ui.js', strict: true },
-  { file: '員工/hermes/plugins/qa-map/dashboard/plugin_api.py' },
   { file: 'hermes/plugins/qa-map/dashboard/plugin_api.py' },
-  { dir: '.claude/skills', ext: '.md', strict: true },
   { dir: 'skills', ext: '.md', strict: true },
   { dir: 'scripts/flow', ext: '.mjs', skipTests: true },
   { file: 'scripts/flow/flow_steps.json', strict: true }, // 辦公室顯示的步驟名
@@ -36,19 +33,17 @@ export const SCAN = [
 // 例外：file 是相對路徑（/ 分隔）的開頭，term 是哪個字樣
 export const ALLOW = [
   { file: 'scripts/flow/hermes_update.mjs', term: '工作排程器', why: 'win32 分支：本機桌面版的修法真的是開工作排程器（Linux 容器走另一支）' },
-  { file: '.claude/skills/classify-failure/', term: '問題卡', why: '整個 skill 是死碼', pending: 3 },
   { file: 'skills/classify-failure/', term: '問題卡', why: '整個 skill 是死碼', pending: 3 },
-  { file: '手動設定Hermes.md', term: '.claude/skills', why: 'skill 搬到 skills/', pending: 2 },
 ];
 
 // 刪掉／搬走的路徑：存在就紅
 export const STALE_PATHS = [
   // 第 2 步：改名、搬位置
-  { path: '.claude/skills', pending: 2 },
-  { path: '員工/hermes', pending: 2 },
-  { path: '員工/文件員/docs-capture', pending: 2 },
-  { path: '員工/總管派工對照表.json', pending: 2 },
-  { path: '員工', pending: 2 },
+  { path: '.claude/skills' },
+  { path: '員工/hermes' },
+  { path: '員工/文件員/docs-capture' },
+  { path: '員工/總管派工對照表.json' },
+  { path: '員工' },
   // 第 3 步：死碼
   ...[
     'skills/classify-failure', 'scripts/wake_chief.mjs', 'scripts/cards/dispatch_job.mjs',

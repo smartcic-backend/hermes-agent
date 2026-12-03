@@ -4,7 +4,7 @@
 //   import { askAI } from './ask_ai.mjs'
 //   const { text, ms } = await askAI(QA_PROFILE, '……只回一行 JSON', { skill: 'analyze-failure' })
 //
-// skill（12-02）：每個 AI 節點對應一份 .claude/skills/<skill>/SKILL.md，這裡直接把內容放在問題最前面，
+// skill（12-02）：每個 AI 節點對應一份 skills/<skill>/SKILL.md，這裡直接把內容放在問題最前面，
 // AI 不用自己去找、去讀；規則只寫在 skill 一個地方（profile 的 SOUL.md 不放規則）。
 //
 // HERMES_BIN 指到 .mjs＝單元測試的假 hermes（用 node 跑）。
@@ -38,7 +38,7 @@ export async function waitHermesReady({ waitMs = 10 * 60e3, pollMs = 10e3, state
   }
 }
 
-const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '.claude', 'skills');
+const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'skills');
 
 /** skill 的內文（去掉開頭 --- 那段 frontmatter）；找不到檔直接丟錯：節點寫錯 skill 名要馬上看到，不能默默不帶規則 */
 export function skillText(name, dir = SKILLS_DIR) {

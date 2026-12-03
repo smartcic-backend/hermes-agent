@@ -2,9 +2,9 @@
 
 在 Hermes 畫面上一項一項設定 QA 要用的 profile。每一項後面附「對應指令」：畫面上沒有入口的，只能用指令設。
 
-> **注意**：`setup.sh` 第 4 步（`員工/hermes/setup.mjs`）會照 `員工/hermes/員工.json` 把下面 1～8 項寫回去。
+> **注意**：`setup.sh` 第 4 步（`hermes/setup.mjs`）會照 `hermes/profile.json` 把下面 1～8 項寫回去。
 > 手動設定之後，**不要再跑整支 `setup.sh`**，否則會蓋掉你在畫面上改的值。
-> 只想同步辦公室外掛時，跑 `node 員工/hermes/setup.mjs --plugins-only`（只裝外掛，不動其他設定）。
+> 只想同步辦公室外掛時，跑 `node hermes/setup.mjs --plugins-only`（只裝外掛，不動其他設定）。
 
 - **畫面**：伺服器上的 Hermes 網頁版 `http://10.11.233.112:8120/`（左上角選 profile；網址的 `?profile=` 也會跟著變）。
 - **指令**：在容器裡執行：先 `ssh <你的帳號>@10.11.233.112` 連上伺服器，再 `docker exec -it hermes bash` 進容器（權限不夠前面加 `sudo`）。
@@ -32,7 +32,7 @@ hermes -p qa plugins install claude-subscription-directsdk
 hermes -p qa plugins enable claude-subscription-directsdk
 ```
 
-`員工.json` 的說明還寫了要設 `claude_config_dir=~/.claude`，設定方式照外掛的說明。
+`hermes/profile.json` 的說明還寫了要設 `claude_config_dir=~/.claude`，設定方式照外掛的說明。
 
 | | |
 |---|---|
@@ -83,7 +83,7 @@ AI 要執行危險指令時，由這個小模型判斷放不放行。需要 Gemi
 讓 Hermes 從 QA 的 repo 讀 skill（write-flow-test、analyze-failure…），並且不讓 AI 自己產生新 skill。
 
 ```bash
-hermes -p qa config set skills.external_dirs '["/opt/data/qa/.claude/skills"]'
+hermes -p qa config set skills.external_dirs '["/opt/data/qa/skills"]'
 hermes -p qa config set skills.creation_nudge_interval 0
 ```
 
@@ -143,7 +143,7 @@ hermes profile describe qa --text "固定流程的 AI 節點：寫測試、寫�
 外掛檔案要先展開、換路徑才能用，不建議手動複製。用指令只同步外掛：
 
 ```bash
-cd /opt/data/qa && node 員工/hermes/setup.mjs --plugins-only
+cd /opt/data/qa && node hermes/setup.mjs --plugins-only
 ```
 
 | | |

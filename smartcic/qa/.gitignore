@@ -46,10 +46,10 @@ nul
 !/scripts/_publish_doc.mjs
 /tests/_tmp_*.spec.ts
 # 文件截圖與 ARIA 快照含人名、客戶資料，只留文字草稿進版控
-/員工/文件員/docs-capture/**/*.png
-/員工/文件員/docs-capture/**/*.jpg
-/員工/文件員/docs-capture/**/*.yaml
-/員工/文件員/docs-capture/**/*.json
+/文件草稿/**/*.png
+/文件草稿/**/*.jpg
+/文件草稿/**/*.yaml
+/文件草稿/**/*.json
 
 # 本機備份、暫存、圖譜輸出、待刪（2026-11-10 移出版控，本機檔案留著）
 /backup/
@@ -61,6 +61,6 @@ pom/候選/
 pom/舊版/
 
 # Hermes 外掛的 Python 快取
-員工/hermes/plugins/**/__pycache__/
+hermes/plugins/**/__pycache__/
 __pycache__/
 *.pyc

@@ -1,5 +1,5 @@
 // 辦公室「工單進度」（/jobs-progress）與「固定流程看板」（/flow-board）的資料。
-// 12-01 從 員工/hermes/plugins/qa-map/dashboard/plugin_api.py 搬來：外掛後端只在 gateway 重啟時載入，
+// 12-01 從 hermes/plugins/qa-map/dashboard/plugin_api.py 搬來：外掛後端只在 gateway 重啟時載入，
 // 搬到共用 Hermes 後重開 gateway＝其他團隊一起斷；這裡改了只要下次被呼叫就生效。外掛只 spawn 這支、轉送 JSON。
 //
 //   node scripts/flow/office_view.mjs jobs    → { jobs: [...] }   處理中的工單＋每張底下的步驟／卡片

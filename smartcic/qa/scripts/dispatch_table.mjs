@@ -1,4 +1,4 @@
-// 工單先查派工對照表（員工/總管派工對照表.json）：剛好配到一條 → 回傳 dispatch-job 的 --step，總管不用醒（11-12 使用者決定，D35）。
+// 工單先查派工對照表（scripts/flow/工單分流規則.json）：剛好配到一條 → 回傳 dispatch-job 的 --step，總管不用醒（11-12 使用者決定，D35）。
 // 11-12 自測M1：總管 97 秒才開第一張卡、7 次呼叫，挑的測試還跟預期不同；跑測試那段早就 0 次 AI。
 // 模糊的不硬配：配到兩條以上、關鍵字找不到測試、更版沒有剛好一個網址 → 回 null，照舊叫總管。
 //
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MODULE_CODE } from './module_pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const TABLE = path.join(ROOT, '員工', '總管派工對照表.json');
+export const TABLE = path.join(ROOT, 'scripts', 'flow', '工單分流規則.json');
 const folderOf = (mod) => (/^IPAM/.test(mod) ? 'IPAM' : mod);
 
 // 模組資料夾底下（_api、_flow）檔名含關鍵字的 .spec.ts，相對路徑、正斜線

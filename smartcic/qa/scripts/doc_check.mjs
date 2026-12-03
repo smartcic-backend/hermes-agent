@@ -40,8 +40,8 @@ function uiContext(text, m) {
 // 圖示字型用的私有區字元（例如「排程通知」後面 ? 圖示是 U+E7A4）不算名字的一部分
 const strip = (t) => t.replace(/[\s／/：:*-]/g, '');
 
-// 文件 → 對應的文件截圖資料夾：文件中心相對路徑 A/B/頁.md（或抓下來的 state/doc-center-live/<日期>/A/B/頁.md）、員工/文件員/docs-capture/A/B/頁/草稿.md → 員工/文件員/docs-capture/A/B/頁/
-const CAPTURE = path.join('員工', '文件員', 'docs-capture');
+// 文件 → 對應的文件截圖資料夾：文件中心相對路徑 A/B/頁.md（或抓下來的 state/doc-center-live/<日期>/A/B/頁.md）、文件草稿/A/B/頁/草稿.md → 文件草稿/A/B/頁/
+const CAPTURE = path.join('文件草稿');
 const captureDirOfRel = (rel) => path.join(CAPTURE, rel.replace(/\.md$/, ''));
 function captureDirOf(doc) {
   const n = path.normalize(doc);

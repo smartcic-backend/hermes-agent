@@ -248,7 +248,7 @@ const twinCheck = (rec) => {
 };
 
 // ---- S20／S21 文件員（11-12 監督：文件員 AI 寫草稿那條 Gemini 還沒測過）----
-const CAP = path.join(ROOT, '員工', '文件員', 'docs-capture');
+const CAP = path.join(ROOT, '文件草稿');
 const bakDir = (key) => path.join(ROOT, 'state', `selftest_bak_${key}`);
 // 不用 fs.cpSync：11-12 M2 在「資產管理/IP資產管理者功能/機房地點管理」上 Node 24 直接當掉（結束碼 127、沒有錯誤訊息）
 function copyTree(src, dst) {

@@ -47,9 +47,9 @@ await check('桌面版外掛沒有逾時（最近 10 分鐘）', () => {
 });
 
 await check('Hermes 裝的外掛跟 repo 一致', () => {
-  const r = run(process.execPath, [path.join(ROOT, '員工', 'hermes', 'setup.mjs'), '--plugins-only', '--dry-run', '--no-health']);
+  const r = run(process.execPath, [path.join(ROOT, 'hermes', 'setup.mjs'), '--plugins-only', '--dry-run', '--no-health']);
   const diff = (r.stdout || '').split('\n').filter((l) => /^\s+外掛 /.test(l));
-  return { ok: !diff.length, note: diff.length ? diff.map((l) => l.trim()).join('；') : '一致', fix: diff.length ? '從原資料夾跑 node 員工/hermes/setup.mjs --plugins-only，再重開桌面版' : '' };
+  return { ok: !diff.length, note: diff.length ? diff.map((l) => l.trim()).join('；') : '一致', fix: diff.length ? '從原資料夾跑 node hermes/setup.mjs --plugins-only，再重開桌面版' : '' };
 });
 
 await check('定時工作在跑（notion_watch、job_closer…）', () => {
@@ -102,7 +102,7 @@ if (!quick) {
     const r = run(HERMES, ['-p', QA_PROFILE, 'chat', '-Q', '--oneshot', '--max-turns', '1', '-q', '健康檢查：只回一個字「好」，不要用任何工具'], 120000);
     const out = (r.stdout || '').split('\n').filter((l) => l.trim() && !/^session_id:/.test(l.trim())).join(' ').trim();
     const ok = r.status === 0 && out.length > 0;
-    return { ok, note: ok ? `回了「${out.slice(0, 20)}」` : `結束碼 ${r.status}：${(r.stderr || out).replace(/\x1b\[[0-9;]*m/g, '').trim().slice(0, 160)}`, fix: ok ? '' : '看 Hermes 模型設定（員工/hermes/員工.json）或 hermes doctor' };
+    return { ok, note: ok ? `回了「${out.slice(0, 20)}」` : `結束碼 ${r.status}：${(r.stderr || out).replace(/\x1b\[[0-9;]*m/g, '').trim().slice(0, 160)}`, fix: ok ? '' : '看 Hermes 模型設定（hermes/profile.json）或 hermes doctor' };
   });
 }
 

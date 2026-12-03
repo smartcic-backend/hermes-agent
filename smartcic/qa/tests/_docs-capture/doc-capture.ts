@@ -12,7 +12,7 @@ import { screenshotWithPrivacy } from '../../scripts/lib/privacy_shot.mjs';
  * 而不是單一按鈕本身或整頁——需求是截圖要有足夠上下文，但不要每張都是全螢幕。
  * 傳 Page 進來則等同全頁截圖，只在真的需要整頁時才用。
  *
- * 產出位置：員工/文件員/docs-capture/<module>/<page>/<序號>-<label>.png
+ * 產出位置：文件草稿/<module>/<page>/<序號>-<label>.png
  * 這個資料夾是「本機草稿區」，跟 文件中心_Markdown文件/（本機 Obsidian vault 鏡像）
  * 分開放，避免還沒核對過的草稿截圖跟現有正式文件混在一起。等你核對滿意後，
  * 再手動把截圖＋組好的文字貼進系統內建的文件中心編輯器完成正式發佈。
@@ -89,7 +89,7 @@ export async function captureDocShot(
   const seq = (stepCounters.get(key) ?? 0) + 1;
   stepCounters.set(key, seq);
 
-  const dir = path.resolve(PROJECT_ROOT, '員工', '文件員', 'docs-capture', ...module.split('/'), page);
+  const dir = path.resolve(PROJECT_ROOT, '文件草稿', ...module.split('/'), page);
   fs.mkdirSync(dir, { recursive: true });
 
   // 空格也換掉：markdown 圖片連結遇到空格會斷（2026-10-08「02-vpn token 選擇.png」踩過）
@@ -110,7 +110,7 @@ export async function captureDocShot(
   if (aria) fs.writeFileSync(filePath.replace(/\.png$/, '.aria.yaml'), aria.replace(/[A-Za-z][\w.-]{2,}\s*[(（][^)）\n]*[)）]+/g, '〔人名〕').replace(/(By[A-Za-z0-9]+_)[A-Za-z][A-Za-z.]+(\s*:)/g, '$1〔人名〕$2'), 'utf-8');
 
   // manifest.json 記錄截圖順序＋標籤，供組稿（寫最終 .md）時對照用，不進版控意義不大
-  // 但先留著方便人工核對；之後想清乾淨可以直接刪掉整個 員工/文件員/docs-capture/ 資料夾重跑。
+  // 但先留著方便人工核對；之後想清乾淨可以直接刪掉整個 文件草稿/ 資料夾重跑。
   const manifestPath = path.join(dir, 'manifest.json');
   const manifest: Array<{
     seq: number;
@@ -144,12 +144,12 @@ export async function captureDocShot(
  * 或是圖檔名對不上 manifest 的 seq。上一輪實際踩過：資料夾裡留著上次沒截完的
  * 舊檔，害人以為這次有截到。
  *
- * 只刪 員工/文件員/docs-capture/<module>/<page>/ 這一層，不碰 文件中心_Markdown文件/ 的正式文件。
+ * 只刪 文件草稿/<module>/<page>/ 這一層，不碰 文件中心_Markdown文件/ 的正式文件。
  * 注意：已經組好的 <page>_手冊.md 若放在同一層也會被一併清掉，所以請在腳本最開頭、
  * 還沒產生新內容前呼叫。
  */
 export function resetDocShots({ module, page }: { module: string; page: string }): void {
-  const dir = path.resolve(PROJECT_ROOT, '員工', '文件員', 'docs-capture', ...module.split('/'), page);
+  const dir = path.resolve(PROJECT_ROOT, '文件草稿', ...module.split('/'), page);
   if (fs.existsSync(dir)) {
     for (const name of fs.readdirSync(dir)) {
       if (name.endsWith('.png') || name.endsWith('.aria.yaml') || name === 'manifest.json') {

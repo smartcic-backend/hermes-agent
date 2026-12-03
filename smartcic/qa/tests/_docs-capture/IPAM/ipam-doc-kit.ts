@@ -4,7 +4,7 @@ import { captureDocShot, resetDocShots, type DocShotSection } from '../doc-captu
 
 /**
  * IPAM固網管理／IPAM行動網路管理 文件截圖（2026-10-15；文件中心原本沒有 IPAM，14 頁全新）。
- * 草稿在 員工/文件員/docs-capture/<模組>/<頁>/<頁>_草稿.md，圖檔名＝這裡的順序＋label，要對得上。
+ * 草稿在 文件草稿/<模組>/<頁>/<頁>_草稿.md，圖檔名＝這裡的順序＋label，要對得上。
  * 只看不改：視窗只打開、截圖、按取消／關閉，不送出任何表單。
  * 紅框（highlight）標出這張圖在講的按鈕或區塊（使用者 2026-10-15 要求）。
  * 已知：行網「行動網路」直接開網址畫面不出來（業務規則 #11），要從選單 TWNIC Pool 管理 › 行動網路 進去。

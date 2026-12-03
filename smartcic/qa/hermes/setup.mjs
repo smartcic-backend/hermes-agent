@@ -1,23 +1,23 @@
 // 把 QA 的 Hermes 設定套用到這台：3 個 profile 的 SOUL.md、設定、看板描述、外掛都由這支寫，不手改（契約_Hermes設定產生.md）。
-// 12-02 起沒有「員工」：AI 只在固定流程（LangGraph）的幾個節點被叫，規則在各節點的 skill（.claude/skills/），
+// 12-02 起沒有「員工」：AI 只在固定流程（LangGraph）的幾個節點被叫，規則在各節點的 skill（skills/），
 // SOUL.md 只寫這個 profile 的用途、照問題附的 skill 做。可重複跑。
 //
-//   node 員工/hermes/setup.mjs            套用
-//   node 員工/hermes/setup.mjs --dry-run  只印要做什麼，不改任何東西
+//   node hermes/setup.mjs            套用
+//   node hermes/setup.mjs --dry-run  只印要做什麼，不改任何東西
 //
 // Hermes 執行檔：HERMES_BIN → %LOCALAPPDATA%\hermes\bin\hermes.exe → PATH 上的 hermes。
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hermesBin, hermesHome } from '../../scripts/hermes_paths.mjs';
+import { hermesBin, hermesHome } from '../scripts/hermes_paths.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // 磁碟機代號統一大寫：從 VS Code 終端機跑時是 c:\，別處是 C:\，寫進 plugin_api.py 的路徑不同 → 健康檢查一直報「跟 repo 不一致」（11-13）
-const ROOT = path.resolve(HERE, '..', '..').replace(/^[a-z]:/, (d) => d.toUpperCase());
+const ROOT = path.resolve(HERE, '..').replace(/^[a-z]:/, (d) => d.toUpperCase());
 const ROOT_FWD = ROOT.replace(/\\/g, '/');
 const DRY = process.argv.includes('--dry-run');
-const { profiles: STAFF, 模型: MODEL } = JSON.parse(fs.readFileSync(path.join(HERE, '員工.json'), 'utf8'));
+const { profiles: STAFF, 模型: MODEL } = JSON.parse(fs.readFileSync(path.join(HERE, 'profile.json'), 'utf8'));
 
 const HERMES = hermesBin();
 
@@ -38,7 +38,7 @@ function profileHome(p) {
 function soul(s) {
   return `# QA 固定流程的 AI（${s.profile}）
 
-<!-- 由 員工/hermes/setup.mjs 產生，不要手改。規則不寫在這裡：每一步的做法在 .claude/skills/<skill>/SKILL.md -->
+<!-- 由 hermes/setup.mjs 產生，不要手改。規則不寫在這裡：每一步的做法在 skills/<skill>/SKILL.md -->
 
 你是 QA 平台固定流程（LangGraph）裡會用到 AI 的那幾步；這個 profile 負責：${s.用途}。
 
@@ -53,12 +53,12 @@ function soul(s) {
 }
 
 const settings = (s) => [
-  // 模型只看 員工.json「模型」（D30）；profile create --clone 會沿用建立當下的模型，不可靠
+  // 模型只看 profile.json「模型」（D30）；profile create --clone 會沿用建立當下的模型，不可靠
   ...(MODEL ? [['model.default', MODEL.default], ['model.provider', MODEL.provider], ['auxiliary.approval.provider', MODEL.approval.provider], ['auxiliary.approval.model', MODEL.approval.model]] : []),
   ['memory.memory_enabled', 'false'],
   ['memory.user_profile_enabled', 'false'],
   ['skills.creation_nudge_interval', '0'],
-  ['skills.external_dirs', JSON.stringify([`${ROOT_FWD}/.claude/skills`])],
+  ['skills.external_dirs', JSON.stringify([`${ROOT_FWD}/skills`])],
   // 「工具」：看板員工能用的工具集（Hermes 看板員工吃 platform_toolsets.cli）。沒寫＝不動。
   // 11-12 D37：缺陷員只判斷、回一行 JSON，拿掉 terminal／file（M1b 讀原始碼、試錯建單 22 次）
   ...(s.工具 ? [['platform_toolsets.cli', JSON.stringify(s.工具)]] : []),
@@ -142,7 +142,7 @@ for (const s of STAFF) {
 console.log('\n── 外掛');
 syncPlugins();
 
-// 外掛（辦公室畫面等）：原始檔在 員工/hermes/plugins/<名稱>/，複製到 Hermes 的外掛資料夾（11-13 使用者：外掛要進版控，以後只改 repo 這份）。
+// 外掛（辦公室畫面等）：原始檔在 hermes/plugins/<名稱>/，複製到 Hermes 的外掛資料夾（11-13 使用者：外掛要進版控，以後只改 repo 這份）。
 // plugin_api.py 寫死的專案路徑換成這台的 ROOT。Hermes 那邊被人直接改過（跟上次同步的不一樣）→ 先存 .bak-<日期> 再覆蓋。桌面版要重開才載入。
 // .js 裡單獨一行「// @@include <相對路徑>」換成那支檔的全文（qa-map：桌面版、網頁版共用 ui.js；兩邊都不能 import 同資料夾的檔）；
 // 被 include 的檔（ui.js）本身不複製過去。不加打包工具（11-13）。
@@ -173,7 +173,7 @@ function syncPlugins() {
   if (!fs.existsSync(src)) return;
   const hhome = hermesHome();
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  // 12-03 做法 A：只裝進 員工.json 的 QA profile，不放根目錄 <HERMES_HOME>/plugins/——
+  // 12-03 做法 A：只裝進 profile.json 的 QA profile，不放根目錄 <HERMES_HOME>/plugins/——
   // 根目錄的外掛每個 profile 都看得到（儀表板找不到 profile 自己的就退回根目錄），共用 Hermes 時別的專案會多一個「自動化測試」分頁。
   // 使用者外掛還要在該 profile 的 plugins.enabled 才會出現（Hermes：不在 enabled 的使用者外掛不載入）。
   const homes = [];

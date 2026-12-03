@@ -6,9 +6,9 @@
 // 讀：
 //   reports/<今天>/更版比對/<頁名>_<run>.md（探索員 update_page_check.mjs 的產出）＋ state/page-snapshots/_update/<今天>/<run>/（更版後快照；11-27 起每次一份，取今天最新、有這頁的）
 //   更版前快照：state/page-snapshots/<日期>/ 裡最新、有這頁的那份
-//   文件：員工/文件員/docs-capture/<模組>/<頁>/_文件中心現在的版本.md（頁↔資料夾 對照從 tests/_docs-capture/**/*.spec.ts 的 { module, page, url } 或 系統知識/索引.md 找）
+//   文件：文件草稿/<模組>/<頁>/_文件中心現在的版本.md（頁↔資料夾 對照從 tests/_docs-capture/**/*.spec.ts 的 { module, page, url } 或 系統知識/索引.md 找）
 // 產出：
-//   員工/文件員/docs-capture/<模組>/<頁>/更版比對_<今天>.md   要改哪幾段（沒有就寫「不用改」）
+//   文件草稿/<模組>/<頁>/更版比對_<今天>.md   要改哪幾段（沒有就寫「不用改」）
 //   最後一行 SUMMARY: …   直接當 kanban_complete 的 summary
 //   有一行 交總管: …       ＝畫面變了、但這頁沒有測試或測試沒紅 → 開卡給總管（員工/文件員.md）
 // 結束碼：0 做完；1 有頁找不到文件或快照；2 參數錯
@@ -31,7 +31,7 @@ if (arg('before') && !fs.existsSync(arg('before'))) {
   process.exit(2);
 }
 const TODAY = new Date().toLocaleDateString('sv-SE');
-const CAP = path.join('員工', '文件員', 'docs-capture');
+const CAP = path.join('文件草稿');
 const fileOf = (p) => {
   const [pathname, hash = ''] = p.split('#');
   return `${pathname.split('/').filter(Boolean)[0] || 'root'}__${hash.replace(/^\/?/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'index'}`;

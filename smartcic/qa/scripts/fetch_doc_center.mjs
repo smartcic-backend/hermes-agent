@@ -1,5 +1,5 @@
 // 只讀（2026-11-04）：從 .89 文件中心抓操作說明 md（GET），照原本的資料夾結構存到 state/doc-center-live/<日期>/。不改文件中心。
-// 12-03（契約_清理舊做法與改名 第 1 步）：比對文件、已更版、doc_check 都直接抓 .89 最新的，不再用 9 月的本機副本；抓不到就讓那張單失敗、寫原因。
+// 12-03：比對文件、已更版、doc_check 都直接抓 .89 最新的，不再用 9 月的本機副本；抓不到就讓那張單失敗、寫原因。
 //   API：樹 GET /authcoreapi/markdown/md/、單頁 GET /authcoreapi/markdown/md/<id>/；authorization 標頭從登入的瀏覽器請求拿。
 //   樹的路徑結構跟舊的本機副本相同（<模組>/<子資料夾>/<頁>.md），系統知識/索引.md 的連結照這個相對路徑對。
 // 用法：node scripts/fetch_doc_center.mjs   （全部抓；登入狀態用 DOC_AUTH，預設 playwright/.auth/agents-admin.json）

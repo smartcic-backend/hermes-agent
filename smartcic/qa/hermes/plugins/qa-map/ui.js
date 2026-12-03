@@ -1,6 +1,6 @@
 // 自動化測試外掛的共用畫面（儀表板、辦公室）：桌面版 desktop/plugin.js、網頁版 dashboard/dist/index.js 都用這份。
 // 兩邊載入方式不同（桌面版是 ESM blob、不能 import 同資料夾的檔；網頁版是一般 <script>、不能 import），
-// 所以這支不寫 import／export，由 員工/hermes/setup.mjs 同步時嵌進兩個外殼的「// @@include ../ui.js」那行。
+// 所以這支不寫 import／export，由 hermes/setup.mjs 同步時嵌進兩個外殼的「// @@include ../ui.js」那行。
 // 改畫面只改這支；兩邊不同的東西（jsx、useQuery、Button、ctx.rest、ctx.os.openExternal、開完整對話）由外殼傳進來。
 //   const { MainPage } = makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button, navigate })
 //   navigate('office'|'dashboard')：切頁（桌面版 host.navigate、網頁版切頁籤）；沒傳就只在本頁捲動

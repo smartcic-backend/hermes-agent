@@ -1,8 +1,8 @@
 // 業務流程員：照看板卡跑寫入測試，一個指令做完（契約_員工skill腳本化.md）。
 // 讀卡 → 找出要跑的測試、模組代碼 → run_locked 拿鎖跑 → 整理通過／失敗與報告路徑，印成可直接當卡片 summary 的一段字。
 //
-//   node .claude/skills/run-flow-card/run.mjs --card=t_xxxxxxxx
-//   node .claude/skills/run-flow-card/run.mjs --tests="tests/_agents_trial/_api/IPAM/01_固網.api.spec.ts" [--scope=ipamFixed]   （沒有卡時直接指定）
+//   node skills/run-flow-card/run.mjs --card=t_xxxxxxxx
+//   node skills/run-flow-card/run.mjs --tests="tests/_agents_trial/_api/IPAM/01_固網.api.spec.ts" [--scope=ipamFixed]   （沒有卡時直接指定）
 //   --handoff-out=<檔>：另把通過數、失敗清單、失敗特徵寫成 JSON（給 scripts/flow 固定流程用）
 //
 // 卡片內文：寫出測試路徑（tests/... 開頭，一支檔或一個資料夾，可多個）；「模組代碼：xxx」可省略，會照測試資料夾推斷。

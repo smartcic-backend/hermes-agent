@@ -67,7 +67,7 @@ test('VANS 2.3 截圖', async ({ page }) => {
       }
       return out;
     });
-    fs.writeFileSync(path.resolve(__dirname, '..', '..', '..', '..', '員工', '文件員', 'docs-capture', 'VANS驗收', '2.3', '2.3.1', 'mosaic.json'), JSON.stringify({ file: '03-實際-機關設備管理.png', rects }));
+    fs.writeFileSync(path.resolve(__dirname, '..', '..', '..', '..', '文件草稿', 'VANS驗收', '2.3', '2.3.1', 'mosaic.json'), JSON.stringify({ file: '03-實際-機關設備管理.png', rects }));
     await shot('2.3.1', '實際-機關設備管理', dlg, dlg.locator('.el-transfer, .el-transfer-panel').first());
   });
 

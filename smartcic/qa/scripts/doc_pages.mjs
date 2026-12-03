@@ -1,5 +1,5 @@
 // 每頁對哪份操作說明（從 doc_check.mjs 抽出來，11-24；doc_check --all 與比對文件流程共用）。
-// 12-03（契約_清理舊做法與改名 第 1 步）：不讀 9 月的本機副本。文件一律用「文件中心相對路徑」rel 表示（例 資產管理/IP資產使用者功能/IP配發申請.md），
+// 12-03：不讀 9 月的本機副本。文件一律用「文件中心相對路徑」rel 表示（例 資產管理/IP資產使用者功能/IP配發申請.md），
 //   跟 .89 文件樹的路徑相同；哪些文件存在由呼叫端給 files（.89 樹，或抓下來的資料夾 filesIn(dir)）。
 //   import { docRows, docOfPage, filesIn } from './doc_pages.mjs'
 //   docRows({ files, extra }) → [{ mod, name, page, rel }]

@@ -225,7 +225,7 @@ async function main() {
     for (const pageDef of mod.pages) {
       processedPagesCount++;
       const pageTitle = pageDef.name;
-      const targetDir = path.resolve(PROJECT_ROOT, '員工', '文件員', 'docs-capture', ...mod.moduleDir.split('/'), pageTitle);
+      const targetDir = path.resolve(PROJECT_ROOT, '文件草稿', ...mod.moduleDir.split('/'), pageTitle);
       fs.mkdirSync(targetDir, { recursive: true });
 
       console.log(`  (${processedPagesCount}/${totalPagesCount}) 正在處理: [${mod.category}] -> ${pageTitle}`);
@@ -350,7 +350,7 @@ async function main() {
   console.log(`總計處理頁面: ${executionSummary.length} 頁`);
   const successCount = executionSummary.filter(s => s.status === '成功').length;
   console.log(`成功頁數: ${successCount} / ${executionSummary.length}`);
-  console.log('產出目錄: 員工/文件員/docs-capture/資產管理/\n');
+  console.log('產出目錄: 文件草稿/資產管理/\n');
 }
 
 main().catch(err => {

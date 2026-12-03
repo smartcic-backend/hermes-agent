@@ -55,10 +55,10 @@ test('一頁：判斷 AI 只問一次、圖是文件圖＋畫面圖；判文件�
   assert.match(calls.ask[0].prompt, /畫面圖01：現在的新增/);
   assert.match(out.result, /AI 結論：文件要改（1 處）/);
   assert.match(calls.report, /\| 匯出 Excel（文件圖28） \| 按鈕只寫「匯出」（畫面圖00） \| 改成「匯出」 \|/);
-  // 寫草稿在流程裡（11-24 使用者）：再問 AI 一次（只送文字）、存 docs-capture、開問題卡等人核對；不另開草稿工單
+  // 寫草稿在流程裡（11-24 使用者）：再問 AI 一次（只送文字）、存 文件草稿/、開問題卡等人核對；不另開草稿工單
   assert.equal(calls.draftAsk, 1);
   assert.match(calls.draftPrompt, /1\. 文件：匯出 Excel（文件圖28）/);
-  assert.match(calls.draftFile.replace(/\\/g, '/'), /員工\/文件員\/docs-capture\/資產管理\/IP資產使用者功能\/IP配發申請\/IP配發申請_比對草稿_\d{4}-\d{2}-\d{2}_aaaaaa\.md$/); // 帶工單後 6 碼（P11）
+  assert.match(calls.draftFile.replace(/\\/g, '/'), /(^|\/)文件草稿\/資產管理\/IP資產使用者功能\/IP配發申請\/IP配發申請_比對草稿_\d{4}-\d{2}-\d{2}_aaaaaa\.md$/); // 帶工單後 6 碼（P11）
   assert.match(calls.draftText, /!\[清單\]\(比對_\d{4}-\d{2}-\d{2}_aaaaaa_畫面圖00\.png\)/); // 畫面圖00 換成草稿資料夾裡的檔（原檔名，發佈腳本照字面找）
   assert.ok(calls.saved.some(([src, f]) => src === 'C:/s/00_頁面.png' && /^比對_.*_畫面圖00\.png$/.test(f)));
   assert.ok(calls.card.includes('--who=使用者') && calls.card.some((a) => /草稿可以發佈嗎/.test(a)));
@@ -114,7 +114,7 @@ test('這頁沒有操作說明：完成、不拍畫面', async () => {
   assert.equal(calls.shotPage, undefined);
 });
 
-// 12-03（契約_清理舊做法與改名 第 1 步）：文件一律從 .89 抓，抓不到就失敗、寫原因，不讀本機副本
+// 12-03：文件一律從 .89 抓，抓不到就失敗、寫原因，不讀本機副本
 const realFind = (docCenter, docOut) => ({ findDoc: defaultDeps.findDoc, docCenter, docOut });
 const TREE = { children: [{ type: 'dir', filename: '資產管理', children: [{ type: 'dir', filename: 'IP資產使用者功能', children: [{ type: 'file', id: 77, filename: 'IP配發申請.md' }] }] }] };
 
@@ -269,7 +269,7 @@ test('同頁同天兩張比對文件單：草稿、圖、預覽、原文都帶�
   };
   await one('1'.repeat(26) + 'aaaaaa');
   await one('2'.repeat(26) + 'bbbbbb');
-  const draftFiles = files.filter(([, f]) => /docs-capture/.test(f) && !/publish\.json$/.test(f));
+  const draftFiles = files.filter(([, f]) => /文件草稿/.test(f) && !/publish\.json$/.test(f));
   const of = (j) => new Set(draftFiles.filter(([k]) => k.endsWith(j)).map(([, f]) => f));
   const a = of('aaaaaa'), b = of('bbbbbb');
   assert.ok(a.size >= 4 && b.size >= 4);

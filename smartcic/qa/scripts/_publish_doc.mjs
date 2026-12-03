@@ -2,7 +2,7 @@
 // 跟編輯器按「確定」送的一樣：圖片 POST /authcoreapi/markdown/img/，內容 PUT /authcoreapi/markdown/md/<id>/ {id, content}
 //
 // 用法：
-//   node scripts/_publish_doc.mjs --page=<模組>/<…>/<頁名> --fetch                 # 只讀：抓文件中心現在的內容 → 備份 + 員工/文件員/docs-capture/<頁>/_文件中心現在的版本.md
+//   node scripts/_publish_doc.mjs --page=<模組>/<…>/<頁名> --fetch                 # 只讀：抓文件中心現在的內容 → 備份 + 文件草稿/<頁>/_文件中心現在的版本.md
 //   node scripts/_publish_doc.mjs --page=… --draft=<草稿.md> --dir=<截圖資料夾> --dry-run   # 不上傳不存檔，產生發佈內容給人看
 //   node scripts/_publish_doc.mjs --page=… --draft=… --dir=…                         # 發佈
 // 安全：發佈前內容必須跟 --fetch 那次的備份一樣（有人改過就停）；發佈後讀回比對、每張圖 GET 200；不印、不存登入 token。
@@ -42,7 +42,7 @@ if (FETCH) {
   // _發佈前.md 是下次發佈的比對基準（每次 --fetch 更新）；另存一份帶時間的，舊版本不會被蓋掉（2026-10-08 踩過：TEST 原文差點被蓋）
   fs.writeFileSync(BACKUP, current, 'utf8');
   fs.writeFileSync(`state/doccenter-backup/${safe}_${new Date().toISOString().replace(/[:.]/g, '-')}.md`, current, 'utf8');
-  const out = path.join('員工', '文件員', 'docs-capture', ...parts, '_文件中心現在的版本.md');
+  const out = path.join('文件草稿', ...parts, '_文件中心現在的版本.md');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, current, 'utf8');
   console.log(`文件 id ${ID}；現在 ${current.length} 字 → 備份 ${BACKUP}、${out}`);

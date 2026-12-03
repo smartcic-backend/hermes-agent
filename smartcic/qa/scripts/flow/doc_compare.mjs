@@ -4,7 +4,7 @@ import { logExtra } from './flow_log.mjs';
 // 11-24 使用者改成全 AI 判斷：不再用 aria 快照逐字比、不再拿舊快照當對照組；AI 直接看「文件文字＋文件截圖」vs「現在畫面截圖」。
 // 一張單只比一頁、AI 只問一次（使用者：不要丟一堆給 AI；額度整個辦公室共用）——背景沒有剛好一頁的網址就退回不跑。
 // 讀工單 → 找這頁的操作說明 → 拍現在的畫面（頁面＋點開只開視窗的按鈕，唯讀）→ 整理文件圖 → AI 判斷一次 → 寫報告 → 回寫工單。
-// AI 判「文件要改」→ 流程裡接著寫草稿（AI 再問一次、只送文字；11-24 使用者：不另開工單等總管）→ 存 docs-capture、開問題卡等人核對（核對後才發佈），工單等人決定。
+// AI 判「文件要改」→ 流程裡接著寫草稿（AI 再問一次、只送文字；11-24 使用者：不另開工單等總管）→ 存 文件草稿/、開問題卡等人核對（核對後才發佈），工單等人決定。
 // 工單：標題「比對文件：<模組> › <頁>」；背景寫那一頁的 /<代碼>/#/<頁> 網址。
 //
 //   import { buildDocCompare, DOC_STEPS } from './doc_compare.mjs'
@@ -449,13 +449,13 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
   }
 
   // 寫草稿（11-24 使用者：草稿直接在流程裡寫，不另開工單等總管）：AI 判「文件要改」才寫；只送文字（差異已經判好了），AI 再問一次
-  // 存 docs-capture/<文件路徑>/<頁>_比對草稿_<日期>_<工單後 6 碼>.md（不蓋人寫過的舊草稿；11-27 起帶工單，同頁同天兩張單不互蓋，P11）；
+  // 存 文件草稿/<文件路徑>/<頁>_比對草稿_<日期>_<工單後 6 碼>.md（不蓋人寫過的舊草稿；11-27 起帶工單，同頁同天兩張單不互蓋，P11）；
   // 要換的圖（比對_<日期>_<工單後 6 碼>_畫面圖NN.png）用這次拍的畫面圖；預覽在 比對預覽_<日期>_<工單後 6 碼>/；開問題卡等人核對，核對後才發佈
   async function writeDraft(s) {
     const v = s.verdict;
     if (v?.結論 !== '文件要改') return {};
     const relDoc = s.doc.rel || '';
-    const dir = path.join(ROOT, '員工', '文件員', 'docs-capture', !relDoc ? path.join(s.module, s.doc.name) : relDoc.replace(/\.md$/, ''));
+    const dir = path.join(ROOT, '文件草稿', !relDoc ? path.join(s.module, s.doc.name) : relDoc.replace(/\.md$/, ''));
     const tag = `${today()}_${s.jobId.slice(-6)}`;
     const file = path.join(dir, `${s.doc.name}_比對草稿_${tag}.md`);
     const shotLabels = s.shotList.map((x, i) => ({ label: `畫面圖${String(i).padStart(2, '0')}`, what: x.what, file: x.file }));

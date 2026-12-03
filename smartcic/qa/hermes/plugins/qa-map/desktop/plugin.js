@@ -8,7 +8,7 @@ import {
 import { jsx, jsxs } from 'react/jsx-runtime'
 import { useEffect, useRef, useState } from 'react'
 
-// 畫面在 ../ui.js（跟網頁版共用）；這支只放桌面版才有的東西。下一行由 員工/hermes/setup.mjs 同步時換成 ui.js 全文
+// 畫面在 ../ui.js（跟網頁版共用）；這支只放桌面版才有的東西。下一行由 hermes/setup.mjs 同步時換成 ui.js 全文
 // @@include ../ui.js
 
 // 今日進度的「開始 →」要切頁：桌面版用 host.navigate 走側欄同一組路由
