@@ -3,10 +3,10 @@
 // 密碼只從 .env 的 QA_PASSWORD 讀。角色依名稱找；環境裡沒有該角色的帳號先跳過（標「待角色」），不算失敗。
 // 依據：專案管理/契約_系統設定種子.md；請求格式＝畫面實際送的（state/ipam-discovery/users/create_payload.json）。
 // 用法：node scripts/seed_basicsetting.mjs [--dry-run]
-process.loadEnvFile('.env');
+try { process.loadEnvFile('.env'); } catch { /* 伺服器上沒有 .env：值已經在環境變數（qa profile 的 .env，12-03） */ }
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const PW = process.env.QA_PASSWORD;
-if (!PW) { console.error('✗ .env 沒有 QA_PASSWORD'); process.exit(1); }
+if (!PW) { console.error('✗ 沒設 QA_PASSWORD（伺服器：Hermes 網頁 Keys 頁選 qa；本機：.env）'); process.exit(1); }
 const DRY = process.argv.includes('--dry-run');
 
 // roles：要掛的角色名稱（role-perms 的 title）；空陣列＝不掛角色。admin：角色身分要不要開「管理者」。

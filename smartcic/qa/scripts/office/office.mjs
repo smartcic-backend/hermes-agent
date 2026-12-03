@@ -1,0 +1,245 @@
+// 辦公室後端的邏輯（12-03：從 plugin_api.py 搬來）。plugin_api.py 只剩白名單轉送：改這裡馬上生效，不用重開 gateway。
+// 每個指令印一行 JSON（最後一行），格式跟搬過來之前 plugin_api.py 回的一樣（ui.js 不用改解析）。
+//
+//   node scripts/office/office.mjs catalog
+//   node scripts/office/office.mjs write-image            （stdin：{"name","b64"}）
+//   node scripts/office/office.mjs issue-adopt --n=123
+//   node scripts/office/office.mjs bug-detail --id=<缺陷 id>
+//   node scripts/office/office.mjs bug-traces --id=<缺陷 id>   → { traces: [...] }，plugin_api 再交付（開視窗／下載）
+//   node scripts/office/office.mjs flow-log --id=<工單 id>
+//   node scripts/office/office.mjs recent-jobs
+//   node scripts/office/office.mjs env-target [--url=...]
+//   node scripts/office/office.mjs env-cred [--user=... --password=...]
+//   node scripts/office/office.mjs health | preflight
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { catalog } from '../flow/catalog.mjs';
+import { tail, flowLogs, cached } from '../flow/office_view.mjs';
+import { flowPath } from '../flow/flow_dir.mjs';
+import { hermesBin, qaProfileEnvPath } from '../hermes_paths.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
+
+// 跑專案腳本：回 { code, out, err }（out 已 trim）
+export function run(script, args = [], timeout = 60_000, input) {
+  const r = spawnSync(process.execPath, [path.join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout, input });
+  return { code: r.status ?? 1, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
+}
+// 跑會印 JSON 的腳本：最後一行 JSON；不是物件 → { error }
+export function runJson(script, args, timeout) {
+  const { code, out, err } = run(script, args, timeout);
+  let r = null;
+  try { r = JSON.parse(out.split('\n').at(-1)); } catch { /* 不是 JSON */ }
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return { error: (err || out || `結束碼 ${code}`).slice(-300) };
+  if (r.ok === false && !r.error) r.error = '失敗';
+  return r;
+}
+
+export const webMode = (env = process.env) => String(env.QA_OPEN_MODE || '').trim().toLowerCase() === 'web';
+
+// ---- 機密／設定檔（B，12-03）----
+// 讀：plugin_api／qa-cron.sh 已經照 server.env → <qa>/.env → qa profile .env 的順序放進環境變數（後面蓋前面），這裡直接讀 process.env。
+// 寫：Linux 寫 qa profile 的 .env（經 hermes -p qa config set，格式、權限照 Hermes）；Windows 寫 <qa>/.env。
+export function envWriteTarget(env = process.env, platform = process.platform) {
+  return qaProfileEnvPath(env, platform) || path.join(ROOT, '.env');
+}
+export function putEnvFile(file, pairs) {
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8'); } catch { /* 沒有就新建 */ }
+  for (const [k, v] of Object.entries(pairs)) {
+    const re = new RegExp(`^(export\\s+)?${k}=.*$`, 'm');
+    text = re.test(text) ? text.replace(re, () => `${k}=${v}`) : `${text.replace(/\n*$/, '')}${text ? '\n' : ''}${k}=${v}\n`;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text, { encoding: 'utf8', mode: 0o600 });
+  try { fs.chmodSync(file, 0o600); } catch { /* Windows */ }
+}
+export function putEnv(pairs, { env = process.env, platform = process.platform, hermes = hermesBin() } = {}) {
+  const prof = qaProfileEnvPath(env, platform);
+  if (!prof) return putEnvFile(path.join(ROOT, '.env'), pairs);
+  const profile = env.QA_PROFILE || 'qa';
+  for (const [k, v] of Object.entries(pairs)) {
+    const r = spawnSync(hermes, ['-p', profile, 'config', 'set', k, v], { encoding: 'utf8', windowsHide: true, timeout: 60_000 });
+    // hermes 叫不到（測試、或 PATH 上沒有）→ 直接寫檔，格式一樣是 KEY=VALUE
+    if (r.error || r.status) putEnvFile(prof, { [k]: v });
+  }
+}
+
+const locked = () => (runJson('scripts/env_lock.mjs', ['status', '--json'], 20_000).locks || []).length > 0;
+const TARGET_RE = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/?$/;
+
+export function envTarget({ url } = {}, deps = {}) {
+  const env = deps.env || process.env;
+  if (!url) return { url: env.TEST_BASE_URL || '' };
+  url = url.trim();
+  if (!/^https?:\/\//.test(url)) url = `http://${url}`;
+  if (!TARGET_RE.test(url)) return { error: '網址格式不對，例：10.11.233.90 或 http://10.11.233.90/' };
+  if (!url.endsWith('/')) url += '/';
+  if ((deps.locked || locked)()) return { error: '有測試拿著環境鎖在跑，跑完再改' };
+  (deps.putEnv || putEnv)({ TEST_BASE_URL: url });
+  return { url };
+}
+
+export function envCred({ user, password } = {}, deps = {}) {
+  const env = deps.env || process.env;
+  if (!user && !password) return { user: env.TEST_USERNAME || '', hasPassword: !!env.TEST_PASSWORD };
+  user = String(user || '').trim(); password = String(password || '').trim();
+  if (!user) return { error: '帳號不能空白' };
+  if (/[\r\n]/.test(user + password)) return { error: '帳密不能有換行' };
+  if ((deps.locked || locked)()) return { error: '有測試拿著環境鎖在跑，跑完再改' };
+  (deps.putEnv || putEnv)({ TEST_USERNAME: user, ...(password ? { TEST_PASSWORD: password } : {}) }); // 密碼留空＝不改
+  return { user, hasPassword: true };
+}
+
+// ---- 寫測試貼圖：存 state/write_images/<id>.<ext>，回 id ----
+export function writeImage({ name = '', b64 = '' } = {}, dir = path.join(ROOT, 'state', 'write_images')) {
+  let data;
+  try {
+    const s = String(b64).split(',').at(-1);
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error('bad');
+    data = Buffer.from(s, 'base64');
+  } catch { return { error: '圖片內容不對' }; }
+  if (!data.length || data.length > 5 * 1024 * 1024) return { error: '圖片要小於 5MB' };
+  const png = data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const jpg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  if (!png && !jpg) return { error: '只收 PNG／JPG' };
+  const id = `${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}.${jpg ? 'jpg' : (/\.jpe?g$/i.test(name) ? 'jpg' : 'png')}`;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, id), data);
+  return { id };
+}
+
+// ---- 缺陷 ----
+export function issueAdopt(n) {
+  if (!/^\d+$/.test(String(n || ''))) return { error: 'issue 號碼不對' };
+  const r = runJson('scripts/bug_tracker.mjs', ['from-issue', `--issue=${n}`, '--json'], 90_000);
+  if (r.ok || r.exists) run('scripts/issue_watch.mjs', [], 120_000);
+  if (r.exists) r.error = `已經有缺陷連到 #${n}：${r.title}`;
+  return r;
+}
+
+const absOf = (t) => (path.isAbsolute(t) ? t : path.join(ROOT, t));
+export function bugDetail(id) {
+  const r = runJson('scripts/todo_actions.mjs', ['bug', `--id=${id}`], 60_000);
+  const t = String(r.trace || '').trim();
+  if (t && !r.error) r.traceUri = !/^https?:/.test(t) && fs.existsSync(absOf(t)) ? pathToFileURL(absOf(t)).href : '';
+  return r;
+}
+
+export function bugTraces(id) {
+  const d = bugDetail(id);
+  const t = String(d.trace || '').trim();
+  if (!t) return { error: d.error || '這筆缺陷沒記 trace' };
+  // 11-25 起 trace 存 GitHub Release：先用 gh 抓回 state/trace_cache/ 再開（私人 repo 瀏覽器只能下載）
+  if (/^https?:/.test(t)) {
+    const r = runJson('scripts/trace_store.mjs', ['fetch', t], 300_000);
+    if (r.error || !(r.files || []).length) return { error: r.error || 'GitHub 上找不到這筆的 trace' };
+    return { traces: r.files };
+  }
+  const p = absOf(t);
+  let traces = [];
+  try {
+    if (fs.statSync(p).isFile()) traces = [p];
+    else {
+      const all = [];
+      const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const x = path.join(d, e.name); if (e.isDirectory()) walk(x); else if (e.name === 'trace.zip') all.push(x); } };
+      walk(p);
+      traces = all.sort().slice(0, 5);
+    }
+  } catch { /* 不在這台 */ }
+  if (!traces.length) return { error: `trace 已經不在這台機器上（${t}）；按「再測一次」會產生新的` };
+  return { traces };
+}
+
+// ---- 進行中工單的 log：最新的輸出檔最後 60 行 ----
+const hms = (ms) => new Date(ms).toLocaleTimeString('zh-TW', { hour12: false, timeZone: process.env.TZ || 'Asia/Taipei' });
+export function flowLog(id) {
+  const files = flowLogs(id);
+  if (!files.length) return { error: '這張工單沒有流程 log（不是固定流程，或還沒開始）' };
+  const f = files[0];
+  return { lines: [`── ${path.basename(f)}（${hms(fs.statSync(f).mtimeMs)} 更新）`, ...tail(f, 12000).slice(-60)], file: path.basename(f) };
+}
+
+// ---- 最近工單（儀表板）：清單快取 30 秒；固定流程本機 status.json 每次都蓋上去（跑完馬上看到「完成」）----
+export function recentRows(jobs) {
+  return jobs.map((j) => {
+    const res = j.結果 || '';
+    const sum = (re) => [...res.matchAll(re)].reduce((a, m) => a + Number(m[1]), 0);
+    const mods = j.模組 || [];
+    return {
+      id: j.id, flow: /固定流程/.test(j.進度 || ''), title: j.工單, url: j.url, status: j.狀態, kind: j.要做什麼,
+      module: Array.isArray(mods) ? mods.join('、') : String(mods), pass: sum(/通過 (\d+)/g), fail: sum(/失敗 (\d+)/g),
+      result: res ? res.split('\n')[0].slice(0, 160) : '', created: j.建立 || '', updated: j.更新 || '',
+      detail: res && (res.split('\n').length > 1 || res.length > 160) ? res : '',
+    };
+  });
+}
+export function overlayLocal(rows, statusOf = (id) => readJson(flowPath(`${id}.status.json`))) {
+  return rows.map((r) => {
+    const st = r.id ? statusOf(String(r.id).replace(/-/g, '')) : {};
+    if (['完成', '失敗', '等人決定', '退回'].includes(st.status) && st.status !== r.status && (st.at || '') > (r.updated || '')) {
+      const res = st.result || r.result || '';
+      return { ...r, status: st.status, updated: st.at, result: res ? res.split('\n')[0].slice(0, 160) : '', detail: res.split('\n').length > 1 || res.length > 160 ? res : r.detail || '' };
+    }
+    return r;
+  });
+}
+export function recentJobs() {
+  let rows;
+  try {
+    rows = cached('recent_jobs', 30, () => {
+      const { code, out, err } = run('scripts/job.mjs', ['list', '--status=all', '--json'], 40_000);
+      if (code) throw new Error((err || out).slice(0, 200));
+      return recentRows(JSON.parse(out || '[]'));
+    });
+  } catch (e) { return { error: `讀不到工單：${e.message}` }; }
+  rows = overlayLocal(rows);
+  return { waiting: rows.filter((r) => r.status === '等人決定'), recent: rows.slice(0, 40) };
+}
+
+// ---- 背景檢查（/bg）----
+export function health() {
+  const { code, out, err } = run('scripts/hermes_health.mjs', ['--quick'], 120_000);
+  const items = [];
+  for (const line of out.split('\n')) {
+    const m = line.match(/^(✅|❌) (.+?)｜(.*?)（[\d.]+ 秒）$/);
+    if (m) items.push({ ok: m[1] === '✅', name: m[2], note: m[3].slice(0, 160) });
+    else if (line.trim().startsWith('→') && items.length) items.at(-1).fix = line.trim().slice(1).trim().slice(0, 160);
+  }
+  const at = Date.now() / 1000;
+  return items.length ? { ok: code === 0, items, at } : { error: (err || out).slice(-300), at };
+}
+export function preflight() {
+  const { code, out, err } = run('scripts/check_seed_state.mjs', [], 90_000);
+  const lines = `${out}\n${err}`.split('\n').filter((l) => l.trim()).slice(-8);
+  const verdict = { 0: '種子一致，可以跑', 1: '種子被改過：業務流程會標環境不符，要先重置再跑一輪', 2: '查不了（登入失敗或沒有種子）' }[code] || `結束碼 ${code}`;
+  return { ok: code === 0, verdict, lines, at: Date.now() / 1000 };
+}
+
+// ---- 命令列 ----
+const readStdin = () => { try { return fs.readFileSync(0, 'utf8'); } catch { return ''; } };
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const a = (k) => rest.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3);
+  const CMDS = {
+    catalog: () => ({ modules: catalog(), headless: webMode() }),
+    'write-image': () => { let b = {}; try { b = JSON.parse(readStdin() || '{}'); } catch { /* 空 */ } return writeImage(b); },
+    'issue-adopt': () => issueAdopt(a('n')),
+    'bug-detail': () => bugDetail(a('id')),
+    'bug-traces': () => bugTraces(a('id')),
+    'flow-log': () => flowLog(a('id')),
+    'recent-jobs': () => recentJobs(),
+    'env-target': () => envTarget({ url: a('url') }),
+    'env-cred': () => envCred({ user: a('user'), password: a('password') }),
+    health, preflight,
+  };
+  try {
+    const fn = CMDS[cmd];
+    console.log(JSON.stringify(fn ? fn() : { error: `不認得的指令：${cmd}` }));
+    if (!fn) process.exitCode = 2;
+  } catch (e) { console.log(JSON.stringify({ error: String(e.message || e).slice(0, 300) })); process.exitCode = 1; }
+}

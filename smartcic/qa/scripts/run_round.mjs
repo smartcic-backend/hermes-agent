@@ -63,8 +63,9 @@ function spawnTo(cmd, args, { to, append = false, stdoutOnly = false, env } = {}
 export const realDeps = {
   log: (s) => console.log(s),
   now: () => new Date(),
-  baseUrl: () => ((readEnv().match(/^TEST_BASE_URL=(.*)$/m) || [])[1] || '').trim().replace(/\/+$/, ''),
-  hasNotionToken: () => /^NOTION_TOKEN=.+/m.test(readEnv()),
+  // 環境變數優先（伺服器上 qa-cron.sh／plugin_api 已放好 server.env＋qa profile .env，12-03），沒有才讀 <qa>/.env（Windows 本機）
+  baseUrl: () => (process.env.TEST_BASE_URL || (readEnv().match(/^TEST_BASE_URL=(.*)$/m) || [])[1] || '').trim().replace(/\/+$/, ''),
+  hasNotionToken: () => !!process.env.NOTION_TOKEN || /^NOTION_TOKEN=.+/m.test(readEnv()),
   async httpCheck(url) {
     const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`遠端伺服器傳回錯誤：(${r.status})`);

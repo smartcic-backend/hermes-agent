@@ -22,14 +22,17 @@ export PYTHONIOENCODING=utf-8
 py="${HERMES_PYTHON:-/opt/hermes/.venv/bin/python}"
 
 cd "$qa" 2>/dev/null || { echo "QA 排程 $task：找不到 QA 資料夾 $qa"; exit 1; }
-# 先讀 server.env（進 git 的設定），再讀 .env（機密，不進 git）；同名的後面蓋前面，也蓋過繼承來的環境變數
-# （共用 Hermes 上，別人寫進 Hermes .env 的同名值，例如日報的 NOTION_TOKEN，不能被 QA 拿到）
-for f in server.env .env; do
+# 設定檔順序（同名的後面蓋前面，也蓋過繼承來的環境變數）：
+#   server.env（進 git）→ .env（舊做法，相容）→ qa profile 的 .env（12-03 起機密放這：Hermes 網頁 Keys 頁選 qa 設，網頁上改的要贏）
+# 共用 Hermes 上別人寫進整台 Hermes .env 的同名值（例如日報的 NOTION_TOKEN）不能被 QA 拿到，所以一律用檔案裡的蓋掉。
+hh="${HERMES_HOME:-/opt/data}"; prof="${QA_PROFILE:-qa}"
+case "$hh" in */profiles/"$prof") prof_env="$hh/.env" ;; *) prof_env="$hh/profiles/$prof/.env" ;; esac
+for f in server.env .env "$prof_env"; do
   [ -f "$f" ] || continue
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line%$'\r'}"
-    [[ "$line" =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
-    k="${BASH_REMATCH[1]}"; v="${BASH_REMATCH[2]}"
+    [[ "$line" =~ ^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*(.*)$ ]] || continue
+    k="${BASH_REMATCH[2]}"; v="${BASH_REMATCH[3]}"
     v="${v%"${v##*[![:space:]]}"}"
     if [[ "$v" =~ ^\"(.*)\"$ || "$v" =~ ^\'(.*)\'$ ]]; then v="${BASH_REMATCH[1]}"; fi
     [ -n "$v" ] && export "$k=$v"

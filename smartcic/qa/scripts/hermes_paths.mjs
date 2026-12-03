@@ -14,6 +14,17 @@ export function hermesHome() {
   return path.join(os.homedir(), '.hermes');
 }
 
+// QA 機密放 qa profile 自己的 .env（12-03 使用者：Hermes 網頁 Keys 頁選 qa 就能設，不用到機器那層）。
+// 只在 Linux 伺服器用；Windows 本機照舊讀 <qa>/.env（回 null）。HERMES_HOME 已經是 profile 資料夾（AI 子程序）時直接用。
+export function qaProfileEnvPath(env = process.env, platform = process.platform) {
+  if (platform === 'win32') return null;
+  const p = path.posix;
+  const home = env.HERMES_HOME || p.join(os.homedir().replace(/\\/g, '/'), '.hermes');
+  const profile = env.QA_PROFILE || 'qa';
+  const dir = p.basename(p.dirname(home)) === 'profiles' && p.basename(home) === profile ? home : p.join(home, 'profiles', profile);
+  return p.join(dir, '.env');
+}
+
 export function hermesBin() {
   if (process.env.HERMES_BIN) return process.env.HERMES_BIN;
   if (win()) {

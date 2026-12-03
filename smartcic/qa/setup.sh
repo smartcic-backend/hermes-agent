@@ -4,11 +4,11 @@
 #   2. Playwright 的 Chromium：裝到 $HERMES_HOME/pw-browsers（跟 @playwright/test 版本對得上；映像檔內建那顆是 Hermes 自己用的）
 #   3. 中文字型：Noto Sans CJK TC 放到 $HOME/.local/share/fonts（截圖、文件比對要看得到中文）
 #   4. node hermes/setup.mjs：建 QA 的 profile（qa）、寫 SOUL.md、設定、裝辦公室外掛
-#   5. 檢查機密 .env 該有的欄位（只看有沒有，不印值）；不機密的設定在 server.env（進 git）
+#   5. 檢查 4 個機密有沒有設（只看有沒有，不印值）：放 qa profile 的 .env（Hermes 網頁 Keys 頁選 qa 設），舊的 <qa>/.env 也認；不機密的設定在 server.env（進 git）
 #   6. Hermes cron（no-agent，不叫 AI）：qa-runner 每 1 分、qa-notion 每 1 分、qa-chores 每 5 分、qa-backup 每天 3:30
 #      腳本是 scripts/cron/qa-cron.sh，複製到 $HERMES_HOME/scripts/（Hermes 規定 cron 腳本放那裡）；排程已經有就跳過
 #
-# 手動在容器裡跑 QA 指令時，先載入設定：cd /opt/data/qa && set -a && . ./server.env && . ./.env && set +a
+# 手動在容器裡跑 QA 指令時，先載入設定：cd /opt/data/qa && set -a && . ./server.env && { [ -f .env ] && . ./.env; . $HERMES_HOME/profiles/qa/.env; } && set +a
 #
 # 用法（在 fork 根目錄）：
 #   docker compose -f docker-compose.local.yml up -d        （套用 compose 的新掛載；不用 --build，映像檔沒改）
@@ -40,16 +40,15 @@ if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$fonts" >/dev/null; el
 echo "── 4. Hermes profile、SOUL.md、外掛"
 node hermes/setup.mjs --no-health
 
-echo "── 5. 檢查 .env"
-if [ ! -f .env ]; then
-  echo "  ✗ 沒有 .env（機密）：照 env.example 建一份（cp env.example .env 再填值），再跑一次這支"
-  exit 1
-fi
+echo "── 5. 檢查機密（qa profile 的 .env）"
+prof_env="$HERMES_HOME/profiles/${QA_PROFILE:-qa}/.env"
 missing=0
 for k in TEST_USERNAME TEST_PASSWORD QA_PASSWORD NOTION_TOKEN; do
-  if ! grep -qE "^\s*$k\s*=\s*\S" .env; then echo "  ✗ .env 缺 $k"; missing=1; fi
+  if grep -qE "^\s*(export\s+)?$k\s*=\s*\S" "$prof_env" .env 2>/dev/null; then continue; fi
+  echo "  ✗ 沒設 $k：到 Hermes 網頁 Keys 頁、左上角選 qa，加 $k；或 hermes -p ${QA_PROFILE:-qa} config set $k <值>"
+  missing=1
 done
-[ "$missing" = 0 ] && echo "  .env 欄位齊全"
+[ "$missing" = 0 ] && echo "  機密齊全（$prof_env）"
 [ -f server.env ] || { echo "  ✗ 沒有 server.env（不機密的設定，應該在 git 裡）"; missing=1; }
 mkdir -p state reports
 

@@ -151,9 +151,25 @@ cd /opt/data/qa && node hermes/setup.mjs --plugins-only
 |---|---|
 | 確認 | **Capabilities → Plugins**：`qa-map` 是開的；辦公室畫面有「自動化測試」分頁 |
 | 改了 `ui.js` | 重開桌面版／重新整理網頁版 |
-| 改了 `plugin_api.py` | 要重開 gateway（容器版就是重開容器） |
+| 改了辦公室後端的邏輯（`scripts/office/office.mjs`、`scripts/flow/*.mjs`） | 不用重開：`git pull` 後下一次請求就是新的 |
+| 改了 `plugin_api.py`（只有新增入口、改交付方式才會改到） | 要重開 gateway（容器版：`docker restart hermes`） |
 
-## 11. 看板和排程（整台 Hermes 共用，不屬於 `qa` profile）
+## 11. 機密（QA 的 4 個 key）
+
+放在 `qa` profile 自己的 `.env`（`$HERMES_HOME/profiles/qa/.env`），QA 的排程和辦公室都從這裡讀。
+
+| | |
+|---|---|
+| 畫面 | **Keys** 頁，左上角選 `qa` → 最下面「自訂 key」加：`TEST_USERNAME`、`TEST_PASSWORD`（登入 .89 的帳密）、`QA_PASSWORD`（qa_ 小帳號的密碼）、`NOTION_TOKEN`（Bug Tracker 的 integration token） |
+| 指令 | `hermes -p qa config set TEST_USERNAME <值>`（其他 3 個同樣寫法） |
+| 確認 | `bash /opt/data/qa/setup.sh` 第 5 步印「機密齊全」 |
+
+- 讀的順序：`server.env` → `/opt/data/qa/.env`（舊做法，有的話）→ `qa` profile 的 `.env`，同名的後面蓋前面，所以網頁上設的會贏。
+- 不要放在整台 Hermes 的 Keys（不選 profile）：那裡有日報的 `NOTION_TOKEN`，QA 不讀那份。
+- Hermes 叫 `qa` 的 AI 時會帶入這份 `.env`，寫測試那步（有終端機）讀得到這些值。
+- 辦公室「環境」裡改 .89 網址、帳密，也是寫到這份。
+
+## 12. 看板和排程（整台 Hermes 共用，不屬於 `qa` profile）
 
 **看板**：左側 **Kanban** 要有看板 `qa`。工單卡指派給 `qa-runner`：它不是 AI，是排程撿起來跑的流程程式。
 
@@ -182,6 +198,6 @@ hermes cron create "30 3 * * *" --no-agent --script qa-backup.sh --deliver local
 
 ## 設完之後檢查
 
-1. 指令 `hermes -p qa config get model.default` 回 `sonnet`。
+1. 指令 `hermes -p qa config get model.default` 回 `sonnet`；`bash /opt/data/qa/setup.sh` 第 5 步印「機密齊全」。
 2. **Capabilities → Tools**（`qa`）只開 4 個工具；**Connectors** 有 `playwright-test`。
 3. 在辦公室開一張「寫測試」工單，看板上看得到 AI 卡；它的過程中出現 `瀏覽器：…`（Playwright MCP 的工具），就代表有用到 MCP。
