@@ -1,4 +1,4 @@
-// Notion 觸發：定時查 Notion，狀態一變就把工作排進 AI 收件匣（員工/README.md「工作從哪來」、契約_Notion觸發.md）。
+// Notion 觸發：定時查 Notion，狀態一變就把工作排進 AI 收件匣（接單在 scripts/flow/intake.mjs）。
 // 只讀 Notion、不改任何資料；查 Notion 不叫 AI、不花 AI 費用。
 //
 //   node scripts/notion_watch.mjs --once [--wake]          查一次就結束（給工作排程器用）
@@ -8,7 +8,7 @@
 //       工單「待接單」→ 總管（人、CI、外部 AI 都從工單派工）。第一次看到某張表只記現況、不觸發（工單除外）。
 //       工單叫過總管之後還是「待接單」，超過 NOTION_REDISPATCH_MIN 分鐘（預設 30）再叫一次：總管被叫醒卻沒接單（中斷、當掉）時，工單不會永遠卡著（11-10 自測）。
 // 輸出：state/ai_inbox.jsonl（一行一件工作）；狀態存 state/notion_watch.json。
-// --wake：這次有新工作且 .env 有 AI_WAKE_CMD，就執行一次（沒寫別的就是 node scripts/flow/intake.mjs；舊的 wake_chief.mjs 也改走它），AI_JOBS_FILE 指向這次的工作清單。
+// --wake：這次有新工作且有設 AI_WAKE_CMD（伺服器寫在 server.env：node scripts/flow/intake.mjs；還寫舊的 wake_chief.mjs 也改走 intake），就執行一次，AI_JOBS_FILE 指向這次的工作清單。沒設＝只排進收件匣、不開工單。
 // 需要 .env 的 NOTION_TOKEN（整合要先加進 Bug Tracker、問題卡、工單三張表的連線）。NOTION_WATCH_STATE 換狀態資料夾、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；1 有表查詢失敗或其他錯誤（--once 才有意義）。
 import { spawn } from 'node:child_process';

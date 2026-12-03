@@ -127,7 +127,7 @@ r = await run({});
 const create = created();
 check('待發 → gh issue create 帶 repo', r.code === 0 && create && create.a.includes('acme/aut'));
 check('標題「fix:  bug 修正- 模組 › 頁面：問題」（fix: 後兩個空格）', tArg(create) === 'fix:  bug 修正- 資產管理 › 機房地點管理：匯出檔打不開a2');
-check('內文照規範（員工/缺陷員.md issue 內容規範）：問題／重現步驟編號／預期／實際／原因；不放對應測試、Notion 連結', create && /^## 問題$/m.test(create.body) && /^1\. 開機房$/m.test(create.body) && /^2\. 按匯出$/m.test(create.body)
+check('內文照規範：問題／重現步驟編號／預期／實際／原因；不放對應測試、Notion 連結', create && /^## 問題$/m.test(create.body) && /^1\. 開機房$/m.test(create.body) && /^2\. 按匯出$/m.test(create.body)
   && /^## 預期\n檔案能開$/m.test(create.body) && /^## 實際\n打不開$/m.test(create.body) && /^## 原因\n後端（API 回 500）$/m.test(create.body)
   && !/對應測試|其它說明|前後端判斷/.test(create.body) && !/notion\.so|Notion：/.test(create.body) && /點匯出後檔案打不開/.test(create.body));
 check('內文不放 Notion 圖片網址；開的當下寫「## 截圖 上傳中…」', create && !/原圖|X-Amz/.test(create.body) && /^## 截圖\n上傳中…$/m.test(create.body));

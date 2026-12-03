@@ -6,7 +6,7 @@
 //   node scripts/run_locked.mjs --purpose=種子 -- node scripts/seed_asset.mjs        （不帶 --scope＝整台鎖）
 //   --env=API_MONITOR_ENABLED=false（可重複）：給指令加環境變數，PowerShell 也能用（不用 bash 的 K=V 前綴寫法）
 //
-// --scope 用模組代碼（員工/共同規矩.md §6），不要填中文。--wait-min 最多等幾分鐘（預設 240）。
+// --scope 用模組代碼（例：assetsmanager），不要填中文。--wait-min 最多等幾分鐘（預設 240）。
 // 結束碼：指令本身的結束碼；拿不到鎖時是 env_lock 的結束碼（2＝等太久）。
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';

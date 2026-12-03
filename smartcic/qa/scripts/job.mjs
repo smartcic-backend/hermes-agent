@@ -1,4 +1,4 @@
-// 工單：員工讀、改 Notion「工單」表（員工/README.md「工作從哪來」）。派工、進度、結果一律以工單為準。
+// 工單：讀、改工單（QA_QUEUE=kanban 時在 Hermes 看板，否則 Notion「工單」表）。派工、進度、結果一律以工單為準。
 // 總管接單、回寫進度與結果用這支；外部 AI 也可以用 open 開單。
 //
 //   node scripts/job.mjs list [--status=待接單|處理中|等人決定|完成|失敗|退回|all] [--json]

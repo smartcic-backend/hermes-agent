@@ -16,7 +16,7 @@ import { hermesBin } from '../hermes_paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HERMES = hermesBin();
-// 測試資料夾（中文）→ 模組代碼（員工/共同規矩.md §6）
+// 測試資料夾（中文）→ 模組代碼（例：資產管理 → assetsmanager）
 // 資料夾名→模組代碼（對 系統知識/索引.md 標題；11-25 系統設定沒對到，卡片直接拒跑）
 const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 

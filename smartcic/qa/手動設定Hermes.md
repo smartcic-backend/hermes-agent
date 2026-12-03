@@ -5,6 +5,7 @@
 > **注意**：`setup.sh` 第 4 步（`hermes/setup.mjs`）會照 `hermes/profile.json` 把下面 1～8 項寫回去。
 > 手動設定之後，**不要再跑整支 `setup.sh`**，否則會蓋掉你在畫面上改的值。
 > 只想同步辦公室外掛時，跑 `node hermes/setup.mjs --plugins-only`（只裝外掛，不動其他設定）。
+> `--plugins-only` **不會**更新 skill 路徑（第 86 行那條 `skills.external_dirs`）。12-03 起 skill 搬到 `skills/`，舊的伺服器 pull 之後要跑一次完整的 `node hermes/setup.mjs`，或手動跑第 86 行的指令，不然看板卡上寫的 skill 會載入不到。
 
 - **畫面**：伺服器上的 Hermes 網頁版 `http://10.11.233.112:8120/`（左上角選 profile；網址的 `?profile=` 也會跟著變）。
 - **指令**：在容器裡執行：先 `ssh <你的帳號>@10.11.233.112` 連上伺服器，再 `docker exec -it hermes bash` 進容器（權限不夠前面加 `sudo`）。

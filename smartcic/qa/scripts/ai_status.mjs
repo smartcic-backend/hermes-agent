@@ -9,13 +9,13 @@
 //   node scripts/ai_status.mjs done  --role=業務流程員 [--note="3 支流程測試寫好，等你確認"]
 //   node scripts/ai_status.mjs show  [--json]
 //
-// 交接與臨時支援（會議室畫面讀這些，員工/README.md）：
+// 交接與臨時支援（會議室畫面讀這些）：
 //   node scripts/ai_status.mjs handoff --from=探索員 --to=缺陷員 --say="IP 回收送出 500，交你分類" [--ticket=W-231]
 //   node scripts/ai_status.mjs helper  --role=探索員 --task="IPAM 第 21-40 頁唯讀探索" [--ticket=W-231]   → 印出臨時員工代號（臨時1）
 //   node scripts/ai_status.mjs helper-done --id=臨時1 [--note="20 頁探索完，交回探索員檢查"]
 //   node scripts/ai_status.mjs handoffs [--limit=20] [--json]
 //
-// 角色：總管、探索員、業務流程員、缺陷員、文件員（員工/README.md）。--eta 單位分鐘。
+// 角色：總管、探索員、業務流程員、缺陷員、文件員。--eta 單位分鐘。
 // 檔案：state/ai_status.json（角色狀態、臨時支援）、state/ai_activity.json（自動記錄）、state/ai_events.jsonl（做完／等你回覆，給平台鈴鐺）、
 //       state/ai_handoffs.jsonl（交接紀錄，含叫出／收回臨時支援；不進鈴鐺）。
 // AI_STATUS_DIR 換資料夾、AI_STUCK_MS 換「可能卡住」門檻（預設 5 分鐘，測試用）、AI_HELPER_MAX 換臨時支援上限（預設 3）；平台設定頁改的值存在 state/ai_settings.json 的 helperMax，優先於預設。

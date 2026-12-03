@@ -1,5 +1,5 @@
 // 接單（12-03 從 scripts/wake_chief.mjs 搬來，總管、看板派卡那段拿掉）：notion_watch.mjs --wake 有新事件時叫這支，AI_JOBS_FILE＝這次的事件清單。
-//   node scripts/flow/intake.mjs        （notion_watch 自己叫；.env 的 AI_WAKE_CMD 沒設或還寫舊的 wake_chief.mjs 都走這支）
+//   node scripts/flow/intake.mjs        （notion_watch 自己叫；AI_WAKE_CMD 設成這支（伺服器在 server.env）；還寫舊的 wake_chief.mjs 也走這支）
 //
 // 做的事：
 //   1. 缺陷改「已核對」、還沒有重現測試 → 開「補重現測試」工單（跟辦公室已發 issue 列的按鈕同一條固定流程）

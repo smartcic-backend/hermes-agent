@@ -36,7 +36,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 
 ## 1.5 開工前檢查（11-20）
 
-1. **模組第一次寫流程測試**（`tests/_agents_trial/_api/<模組>/` 不存在）：建 `_api/<模組>/`、`_flow/<模組>/`；`_lib.ts` 照最像的模組抄（小模組看 `_api/系統設定/_lib.ts`），只改 API 前綴、App 標頭、這模組要的建／清資料動作；這個模組的檔案放哪、前置清理、限流照 `產腳本規則.md` 那一節（沒有就照資產管理那節補一節）。
+1. **模組第一次寫流程測試**（`tests/_agents_trial/_api/<模組>/` 不存在）：建 `_api/<模組>/`、`_flow/<模組>/`；`_lib.ts` 照最像的模組抄（小模組看 `_api/系統設定/_lib.ts`），只改 API 前綴、App 標頭、這模組要的建／清資料動作；這個模組的檔案放哪、前置清理、限流照 `skills/write-flow-test/產腳本規則.md` 那一節（沒有就照資產管理那節補一節）。
 2. **經過的每一頁都要有頁面物件**（`pom/models/<頁名>.json`）：沒有就先 `node scripts/gen_pom.mjs --page="<網址>" --name=<頁名>`（Git Bash 加 `MSYS_NO_PATHCONV=1`），產出的定位器在 .89 實點確認，不憑畫面自己發明。新頁不在 `系統知識/索引.md` 的，跑 `node scripts/build_knowledge_index.mjs` 更新。
 
 ## 2. 先看範本與零件
@@ -44,7 +44,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 - 同模組最像的既有測試當範本：`tests/_agents_trial/_api/<模組>/`、`tests/_agents_trial/_flow/<模組>/`
 - API：`_lib.ts` 的 `Api`、`_endpoints.json`、`node scripts/api_fields.mjs <資源> <模組>`、.89 的 `/<模組>api/schema/`
 - 畫面：`pom/pages/`（定位器）、`pom/lib/`（共用動作）
-- 規則（同資料夾）：`AI產生測試規則.md`（產測試的機械規則）、`測試分層策略.md`（五層各測什麼、斷言不綁資料版本）、`產腳本規則.md`、`各模組的坑.md`
+- 規則（都在 `skills/write-flow-test/`）：`AI產生測試規則.md`（產測試的機械規則）、`測試分層策略.md`（五層各測什麼、斷言不綁資料版本）、`產腳本規則.md`、`各模組的坑.md`
 
 ## 3. 上 .89 實測
 
@@ -81,5 +81,5 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 - 斷言寫**正確行為**，標 `test.fail()`，註解寫 Notion 缺陷標題：缺陷還在＝綠（如預期失敗）、修好＝紅（提示結案、拿掉標記）。
 - 重現步驟照缺陷內容（`node scripts/todo_actions.mjs bug --id=<缺陷>`）走，不要自己猜情境。
 - 只查詢的優先；要寫資料用 `QA-` 標記、測完清掉。打 API 用 `_api/<模組>/_lib.ts`；畫面動作用 `pom/lib/`，沒有就補。
-- 照同資料夾 `AI產生測試規則.md`：不寫死 IP、不自己登入、不用 `nth()`；`node scripts/check_generated_tests.mjs <檔>` 要過。
+- 照 `skills/write-flow-test/AI產生測試規則.md`：不寫死 IP、不自己登入、不用 `nth()`；`node scripts/check_generated_tests.mjs <檔>` 要過。
 - `--project=agents-trial --workers=1` 在 .89 跑。
