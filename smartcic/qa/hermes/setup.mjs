@@ -1,4 +1,4 @@
-// 把 QA 的 Hermes 設定套用到這台：3 個 profile 的 SOUL.md、設定、看板描述、外掛都由這支寫，不手改（契約_Hermes設定產生.md）。
+// 把 QA 的 Hermes 設定套用到這台：qa profile 的 SOUL.md、設定、外掛都由這支寫（看板描述 12-03 拿掉：卡片都由程式直接指定給誰，用不到 Hermes 自動派工），不手改（契約_Hermes設定產生.md）。
 // 12-02 起沒有「員工」：AI 只在固定流程（LangGraph）的幾個節點被叫，規則在各節點的 skill（skills/），
 // SOUL.md 只寫這個 profile 的用途、照問題附的 skill 做。可重複跑。
 //
@@ -129,12 +129,6 @@ for (const s of STAFF) {
         if (!r.ok) { console.log(`  ✗ unset mcp_servers.playwright-test：${r.out}`); failed++; }
       }
     }
-  }
-
-  console.log(`  看板描述`);
-  if (!DRY) {
-    const r = hermes(['profile', 'describe', s.profile, '--text', s.用途]);
-    if (!r.ok) { console.log(`  ✗ 看板描述：${r.out}`); failed++; }
   }
 }
 

@@ -133,13 +133,7 @@ hermes -p qa config set mcp_servers.playwright-test.connect_timeout 120
 |---|---|
 | 確認 | `hermes -p qa mcp list` 看得到 `playwright-test`；`hermes -p qa mcp test playwright-test` 能連上，並列出 `browser_*` 工具 |
 
-## 9. 看板上的描述（畫面上沒有入口）
-
-```bash
-hermes profile describe qa --text "固定流程的 AI 節點：寫測試、寫測試對話、分析失敗、Issue 重測判斷、比對文件"
-```
-
-## 10. 辦公室外掛 `qa-map`
+## 9. 辦公室外掛 `qa-map`
 
 外掛檔案要先展開、換路徑才能用，不建議手動複製。用指令只同步外掛：
 
@@ -154,7 +148,7 @@ cd /opt/data/qa && node hermes/setup.mjs --plugins-only
 | 改了辦公室後端的邏輯（`scripts/office/office.mjs`、`scripts/flow/*.mjs`） | 不用重開：`git pull` 後下一次請求就是新的 |
 | 改了 `plugin_api.py`（只有新增入口、改交付方式才會改到） | 要重開 gateway（容器版：`docker restart hermes`） |
 
-## 11. 機密（QA 的 4 個 key）
+## 10. 機密（QA 的 4 個 key）
 
 放在 `qa` profile 自己的 `.env`（`$HERMES_HOME/profiles/qa/.env`），QA 的排程和辦公室都從這裡讀。
 
@@ -169,7 +163,7 @@ cd /opt/data/qa && node hermes/setup.mjs --plugins-only
 - Hermes 叫 `qa` 的 AI 時會帶入這份 `.env`，寫測試那步（有終端機）讀得到這些值。
 - 辦公室「環境」裡改 .89 網址、帳密，也是寫到這份。
 
-## 12. 看板和排程（整台 Hermes 共用，不屬於 `qa` profile）
+## 11. 看板和排程（整台 Hermes 共用，不屬於 `qa` profile）
 
 **看板**：左側 **Kanban** 要有看板 `qa`。工單卡指派給 `qa-runner`：它不是 AI，是排程撿起來跑的流程程式。
 
