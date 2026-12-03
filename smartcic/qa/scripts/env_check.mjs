@@ -213,12 +213,7 @@ await browser.close();
 
 const checkedAt = new Date().toISOString();
 for (const r of results) Object.assign(r, judgeModule(r, syscodeLoaded), { checkedAt });
-// 只給系統自測 S14（scripts/selftest_fixtures.mjs）：這個檔列的模組判成「缺資料」，不用真的弄壞 .89；自測結束 teardown 會刪
-try {
-  const fake = JSON.parse(fs.readFileSync(path.join('state', 'env-check.selftest_fail.json'), 'utf8'));
-  for (const r of results.filter((x) => (fake.modules || []).includes(x.module))) Object.assign(r, { verdict: '缺資料', why: '【系統自測S14】假的檢查失敗（不是真的）', fix: '自測假資料，不用處理' });
-} catch { /* 沒有這個檔＝正常 */ }
-// 以模組為單位合併寫回（11-12 自測S11：預跑與 dispatch-job 同時跑不同模組，整份覆寫會互蓋）：
+// 以模組為單位合併寫回（11-12 自測S11：同時跑不同模組，整份覆寫會互蓋）：
 // 寫前重讀、這次查的模組取代舊的、其他模組保留（各自帶 checkedAt，新舊由讀的人判斷）；tmp → rename 原子替換
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 let prev = null;

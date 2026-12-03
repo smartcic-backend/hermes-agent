@@ -1,4 +1,4 @@
-// 背景啟動固定流程（D38）：wake_chief 派工、job_closer 接回斷掉的都用這支。
+// 背景啟動固定流程（D38）：接單（scripts/flow/intake.mjs）、job_closer 接回斷掉的都用這支。
 //   startFlow(jobId)  → 背景跑 run_job.mjs（detached，輸出到 state/flows/<id>.log），回 pid；已經在跑就不重開、回 null
 //   isRunning(jobId)  → 這張工單的 run_job 還活著嗎（看 state/flows/<id>.pid）
 //   lastActivity(jobId) → state/flows/<id>.jsonl 最後一次寫入的時間（ms），沒有＝0

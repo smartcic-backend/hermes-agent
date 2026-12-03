@@ -1870,7 +1870,7 @@ async function main() {
       if (scanned.length) containerSeen.set(sig, basePathLabels);
     }
     // 「新增單筆」排最前面：要在切換鈕（新增多筆、網段申請、虛擬機、SwitchPort）動到表單之前，用剛補好的必填先加一筆明細
-    //   （探索操作手冊：IP配發申請 明細「不點任何切換鈕，直接填 8 欄 → 新增單筆」，業務流程 F01）
+    //   （IP配發申請 明細「不點任何切換鈕，直接填 8 欄 → 新增單筆」，業務流程 F01）
     const ordered = destructiveLast(onlyNew ? scanned.filter((x) => !onlyNew.has(`${x.sig}#${x.ord}`)) : scanned);
     const candidates = [...ordered.filter((x) => /^新增單筆$/.test(x.text || '')), ...ordered.filter((x) => !/^新增單筆$/.test(x.text || ''))];
     const seenHere = new Set([...(onlyNew || []), ...scanned.map((x) => `${x.sig}#${x.ord}`)]);

@@ -4,11 +4,11 @@
 //   node scripts/notion_watch.mjs --once [--wake]          查一次就結束（給工作排程器用）
 //   node scripts/notion_watch.mjs [--interval=300] [--wake] 常駐，每 interval 秒查一次
 //
-// 觸發：Bug Tracker 狀態變「已修」→ 缺陷員；變「已核對」→ 缺陷員（寫重現測試）；問題卡變「已回答」→ 提出角色（11-26 起 wake_chief 不開工單、只記 log；已核對改開補重現測試工單）；
+// 觸發：Bug Tracker 狀態變「已修」→ 缺陷員；變「已核對」→ 缺陷員（寫重現測試）；問題卡變「已回答」→ 提出角色（接單在 scripts/flow/intake.mjs：問題已回答不開工單、已核對開補重現測試工單）；
 //       工單「待接單」→ 總管（人、CI、外部 AI 都從工單派工）。第一次看到某張表只記現況、不觸發（工單除外）。
 //       工單叫過總管之後還是「待接單」，超過 NOTION_REDISPATCH_MIN 分鐘（預設 30）再叫一次：總管被叫醒卻沒接單（中斷、當掉）時，工單不會永遠卡著（11-10 自測）。
 // 輸出：state/ai_inbox.jsonl（一行一件工作）；狀態存 state/notion_watch.json。
-// --wake：這次有新工作且 .env 有 AI_WAKE_CMD，就執行一次，AI_JOBS_FILE 指向這次的工作清單。
+// --wake：這次有新工作且 .env 有 AI_WAKE_CMD，就執行一次（沒寫別的就是 node scripts/flow/intake.mjs；舊的 wake_chief.mjs 也改走它），AI_JOBS_FILE 指向這次的工作清單。
 // 需要 .env 的 NOTION_TOKEN（整合要先加進 Bug Tracker、問題卡、工單三張表的連線）。NOTION_WATCH_STATE 換狀態資料夾、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；1 有表查詢失敗或其他錯誤（--once 才有意義）。
 import { spawn } from 'node:child_process';
@@ -152,8 +152,11 @@ function save(jobs, next) {
   fs.renameSync(tmp, STATE_FILE);
 }
 
+// 接單：scripts/flow/intake.mjs（12-03 從 wake_chief.mjs 搬來）。AI_WAKE_CMD 還寫舊的 wake_chief.mjs（.112 的 .env）也改走 intake；寫別的指令就照跑
+const INTAKE_CMD = `"${process.execPath}" scripts/flow/intake.mjs`;
 function wake(jobs) {
-  const cmd = process.env.AI_WAKE_CMD;
+  const raw = process.env.AI_WAKE_CMD;
+  const cmd = raw && /wake_chief/.test(raw) ? INTAKE_CMD : raw;
   if (!cmd) { console.warn('[Notion 觸發] 有新工作但 .env 沒設 AI_WAKE_CMD，只排進收件匣'); return Promise.resolve(); }
   const file = path.join(STATE_DIR, `ai_jobs_${Date.now()}.json`);
   fs.writeFileSync(file, JSON.stringify(jobs, null, 2));

@@ -115,7 +115,7 @@ test('跑一輪：run_round 沒跑完 → 失敗、不叫 AI', async () => {
   assert.equal(calls.ask, 0);
 });
 
-test('缺陷已修重測：全過 → 不叫 AI（retest_card 自己回寫已修好）', async () => {
+test('缺陷已修重測：全過 → 不叫 AI（retest_run 自己回寫已修好）', async () => {
   const job = { 工單: '跑重現測試：網段', 背景: `重測方式：tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts\nbug_verify.mjs --id=${BUG}` };
   const { out, calls } = await go('缺陷已修重測', job, { deps: { bugRetest: () => ({ status: 0, text: '\n===== 卡片 summary（照抄）=====\n重測 x：整支通過 3、失敗 0 → 最後驗證＝已修好。報告：r.json' }) } });
   assert.equal(out.status, '完成');

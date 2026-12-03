@@ -206,7 +206,7 @@ const cases = {
       && JSON.stringify(j.kept.map((x) => x.scope).sort()) === JSON.stringify(['fw', 'ras', '整台'])
       && JSON.stringify(left) === JSON.stringify(['env-lock.fw.json', 'env-lock.json', 'env-lock.ras.json']);
   },
-  // ⑭（run_round.ps1 的 Invoke-Locked）12-01 搬到 scripts/run_round.test.mjs「真的環境鎖」：ps1 改成轉送 Node 版
+  // ⑭（舊 PowerShell 版的 Invoke-Locked）12-01 搬到 scripts/run_round.test.mjs「真的環境鎖」
 };
 
 let pass = 0;

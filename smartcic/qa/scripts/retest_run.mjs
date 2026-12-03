@@ -1,41 +1,34 @@
-// 缺陷重測腳本卡（不用 AI）：缺陷改「已修」、重測方式有寫測試路徑時，直接跑那支測試、照結果回寫 Notion 最後驗證。
-// 全過 → 已修好；有失敗 → 還在，並留交接檔讓 job_closer 開一張 AI 卡給缺陷員分類（是真的還在，還是環境問題）。
-// 11-11 自測：同樣的事交給 qwen 缺陷員要 7～40 分鐘（幾乎都在等模型），測試本身 1 分鐘。
-// 由 scripts/script_card_runner.mjs 叫（卡片內文「腳本卡：retest｜角色：缺陷員」，dispatch-job 開）；也可手動：
+// 缺陷重測（不用 AI）：缺陷改「已修」、重測方式有寫測試路徑時，直接跑那支測試、照結果回寫 Notion 最後驗證。
+// 12-03 從 retest_card.mjs 搬來：看板腳本卡（--card）那條拿掉，只留固定流程用的 --body。
+//   全過 → 已修好；有失敗 → 還在，並在 QA_HANDOFF_DIR 留交接檔給流程判斷（是真的還在，還是環境問題）。
+//   呼叫端：scripts/flow/batch2.mjs（缺陷已修重測）、scripts/flow/issue_retest.mjs（--no-notion：只跑、不寫 Notion，印 RESULT_JSON 一行）
 //
-//   node scripts/retest_card.mjs --card=t_xxxxxxxx
+//   node scripts/retest_run.mjs --body=<工單背景> [--no-notion]
 //
-// 從卡片的「工單背景」抓：重測方式（tests/… 路徑，括號註解會拿掉）、缺陷頁 id（bug_verify --id=）、頁面名稱。
+// 從背景抓：重測方式（tests/… 路徑，括號註解會拿掉）、缺陷頁 id（bug_verify --id=）、頁面名稱。
 // 測試檔一次驗很多頁時（例：錯字_issue驗證），只看標題含這筆「頁面名稱」的那幾項。
-// 結束碼：0 跑完（不管紅綠）；2 卡片內容不夠或測試沒跑起來。
+// 結束碼：0 跑完（不管紅綠）；2 背景內容不夠或測試沒跑起來。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { errorSig, failureKey, judgeRetest, loadKnown, retestPath } from './known_failures.mjs';
-import { hermesBin } from './hermes_paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HERMES = hermesBin();
 const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const summaryOut = (s, code) => { console.log(`\n===== 卡片 summary（照抄）=====\n${s}`); process.exit(code); };
 
-// --body=<文字>：固定流程（scripts/flow/bug_retest.mjs）用，不讀看板卡
 const BODY = arg('body');
-const card = arg('card') || (BODY != null ? 'flow' : '');
-if (!card) summaryOut('沒跑：要帶 --card=<卡號>', 2);
-let body = BODY ?? '';
-if (BODY == null) {
-  const show = spawnSync(HERMES, ['kanban', 'show', card, '--json'], { windowsHide: true, encoding: 'utf8', timeout: 120000 });
-  try { body = JSON.parse(show.stdout).task.body || ''; } catch { summaryOut(`沒跑：讀不到卡 ${card}`, 2); }
-}
+const card = 'flow'; // 交接檔、輸出資料夾的名字（以前是看板卡號）
+if (BODY == null) summaryOut('沒跑：要帶 --body=<工單背景>', 2);
+const body = BODY;
 
 const job = body.match(/工單[：:]\s*([0-9a-f]{32})/)?.[1] || '';
 const test = retestPath(body); // 「tests/…。跑完回寫」「tests/…｜手動：原文」只取測試路徑（known_failures.mjs，有單元測試）
 const bugId = body.match(/bug_verify\.mjs --id=([0-9a-f]{32})/)?.[1] || body.match(/頁面[：:]\s*\S*?([0-9a-f]{32})/)?.[1];
 const pageName = body.match(/頁面名稱[：:]\s*([^；;\n]+)/)?.[1]?.trim() || '';
-if (!test || !fs.existsSync(path.join(ROOT, test))) summaryOut(`沒跑：卡片的重測方式不是存在的測試路徑（${test || '沒寫'}），交缺陷員用 page_check 手動重測`, 2);
+if (!test || !fs.existsSync(path.join(ROOT, test))) summaryOut(`沒跑：卡片的重測方式不是存在的測試路徑（${test || '沒寫'}），請人用 page_check 手動重測`, 2);
 if (!bugId) summaryOut('沒跑：卡片裡找不到缺陷頁 id', 2);
 
 const writes = /\/_(api|flow)\//.test(test);

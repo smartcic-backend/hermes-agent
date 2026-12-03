@@ -216,7 +216,7 @@ export function buildFilter(o, { cat = catalog(), models = filterPages() } = {})
   });
 }
 
-// 其他類型交給 notion_watch → wake_chief（照舊開看板卡／叫總管）；馬上查一次，不用等 60 秒
+// 其他類型交給 notion_watch → scripts/flow/intake.mjs（配不到固定流程＝等人決定）；馬上查一次，不用等 60 秒
 function wakeWatch() {
   const p = spawn(process.execPath, ['scripts/notion_watch.mjs', '--once', '--wake'], { cwd: ROOT, detached: true, windowsHide: true, stdio: 'ignore' });
   p.unref();

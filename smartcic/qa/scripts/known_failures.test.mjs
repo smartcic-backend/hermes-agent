@@ -7,7 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { errorSig, failureKey, judgeRetest, retestPath } from './known_failures.mjs';
-import { cardOutcome } from './script_card_runner.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
@@ -51,9 +50,6 @@ const e3 = judgeRetest(kd('timedOut', 'Error: locator.click: Test timeout of 300
 check('(e) 已知缺陷、逾時（沒走到斷言）→ 交缺陷員', e3.failed.length === 1 && !e3.reproduced.length);
 const e4 = judgeRetest(kd('failed', 'Error: locator.click: Timeout 30000ms exceeded.', 'expected'), '');
 check('(e) 已知缺陷、照預期失敗但是定位器錯（test.fail 吃掉）→ 交缺陷員、不算重現', e4.failed.length === 1 && !e4.reproduced.length);
-// (d) 腳本卡結束碼非 0 → block、不 complete
-check('(d) 腳本卡結束碼 0 → complete', cardOutcome(0) === 'complete');
-check('(d) 腳本卡結束碼 1／2／逾時(null) → block', [1, 2, null].every((c) => cardOutcome(c) === 'block'));
 check('failureKey 去掉檔案行號、留檔名', failureKey('- P16 停用：要被擋（_agents_trial/_api/IPAM/02_行網.api.spec.ts:16）') === 'P16 停用：要被擋｜02_行網.api.spec.ts');
 
 // 2. bug_verify：--if-open 遇到已修＝結束碼 4、不寫；沒修＝寫、並從交接檔記下特徵
@@ -123,13 +119,13 @@ check('--retest 保留手動原文', rt(lastPatch) === `tests/_agents_trial/_缺
 retestText = rt(lastPatch);
 r = await bv(['--retest=tests/_agents_trial/_缺陷重現/錯字_issue驗證.spec.ts']);
 check('--retest 重跑不疊路徑', rt(lastPatch) === retestText);
-// 4. retest_card 抓測試路徑：真實背景格式（S4 notion_watch／selftest）
+// 4. retest_run 抓測試路徑：真實背景格式（S4 notion_watch／selftest）
 const P = 'tests/_agents_trial/_api/IPAM/03_跨固網行網.api.spec.ts';
 check('重測路徑後接「。跑完回寫」', retestPath(`頁面名稱：跨固網行網；重測方式：${P}。跑完回寫 Notion：node.exe scripts/bug_verify.mjs --id=x`) === P);
 check('重測路徑後接「｜手動：」', retestPath(`重測方式：${P}｜手動：打開 系統設定 › 登入(出)紀錄`) === P);
 check('重測路徑後接空白／分號', retestPath(`重測方式：${P}；頁面`) === P && retestPath(`重測方式：${P} 其他`) === P);
 check('重測方式是手動 → 沒有路徑', retestPath('重測方式：手動：打開 系統設定') === undefined);
-// 6. 腳本卡平行跑、job_closer 收尾不卡 5 秒迴圈：假 hermes（node 腳本），不碰真看板
+// 6. job_closer 收尾不卡 5 秒迴圈：假 hermes（node 腳本），不碰真看板
 const fk = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-'));
 const fakeHermes = path.join(fk, 'hermes.mjs');
 fs.writeFileSync(fakeHermes, `import fs from 'node:fs';
@@ -140,24 +136,10 @@ else if (a[1] === 'show') console.log('{}');
 else if (a[1] === 'create') console.log('t_fake');
 `);
 const fenv = { ...process.env, HERMES_BIN: fakeHermes, FAKE_DIR: fk, SCRIPT_CARD_TEST: '1', QA_STATE_ROOT: fk };
-fs.writeFileSync(path.join(fk, 'cards.json'), JSON.stringify([
-  { id: 't_ok', status: 'ready', assignee: null, title: '文件員：比對', body: '腳本卡：selftest-sleep｜角色：文件員\n結束碼：0' },
-  { id: 't_bad', status: 'ready', assignee: null, title: '業務流程員：影響', body: '腳本卡：selftest-sleep｜角色：業務流程員\n結束碼：1' },
-]));
-const tRun = Date.now();
-const once = spawnSync(process.execPath, ['scripts/script_card_runner.mjs', '--once'], { windowsHide: true, cwd: ROOT, env: fenv, encoding: 'utf8' });
-const onceSec = (Date.now() - tRun) / 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const calls = () => (fs.existsSync(path.join(fk, 'calls.log')) ? fs.readFileSync(path.join(fk, 'calls.log'), 'utf8') : '');
-for (let i = 0; i < 40 && !(/assign t_ok/.test(calls()) && /assign t_bad/.test(calls())); i++) await sleep(500);
-const starts = (fs.existsSync(path.join(fk, 'start.log')) ? fs.readFileSync(path.join(fk, 'start.log'), 'utf8') : '').trim().split('\n').map((l) => Number(l.split(' ')[1]));
-check(`--once 不等子程序（${onceSec.toFixed(1)} 秒就回）`, once.status === 0 && onceSec < 6);
-check(`兩張 ready 腳本卡同時開跑（開始時間差 ${starts.length === 2 ? Math.abs(starts[0] - starts[1]) : '?'} ms < 2000）`, starts.length === 2 && Math.abs(starts[0] - starts[1]) < 2000);
-check('結束碼 0 → complete＋補指派；結束碼 1 → block、不 complete', /complete t_ok/.test(calls()) && /assign t_ok/.test(calls()) && /block t_bad/.test(calls()) && !/complete t_bad/.test(calls()));
 
 // job_closer 常駐：收尾子程序睡 20 秒、interval 2 秒 → 不重入（只開 1 次）
 fs.writeFileSync(path.join(fk, 'cards.json'), '[]');
-fs.writeFileSync(path.join(fk, 'calls.log'), '');
 const jc = spawn(process.execPath, ['scripts/job_closer.mjs', '--interval=2'], { windowsHide: true, cwd: ROOT, env: { ...fenv, JOB_CLOSER_FAKE_CLOSE_MS: '20000' }, stdio: 'ignore' });
 await sleep(13000);
 jc.kill();

@@ -1,8 +1,8 @@
 // 一輪測試的總報告（11-17 使用者：跑完要有一份有系統的報告，不是丟一個資料夾）
-// 讀 run_round.ps1 產出的資料夾，寫成同資料夾的 報告.html；只讀不改任何結果檔。
+// 讀 run_round.mjs 產出的資料夾，寫成同資料夾的 報告.html；只讀不改任何結果檔。
 //   node scripts/round_report.mjs --dir=reports\2026-11-17\round-fwaudit   → 印出 報告.html 絕對路徑
 // 來源：1E_探索即測試\結果.json（主體）、3b_業務流程\results.json（有才讀）、跟上一輪比.md／5_／6_／1F_／Notion回寫.log（只列連結＋一行摘要）。
-// run_round.ps1 最後會跑這支；平台「看報告」找不到 報告.html 時也會補跑。
+// run_round.mjs 最後會跑這支；平台「看報告」找不到 報告.html 時也會補跑。
 import { flowDir } from './flow/flow_dir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

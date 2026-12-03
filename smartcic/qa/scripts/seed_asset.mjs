@@ -23,7 +23,7 @@ async function call(m, u, body, path = '/') {
 }
 const rows = (r) => r.j?.results ?? (Array.isArray(r.j) ? r.j : []);
 const log = (ok, what, r) => {
-  if (!ok) process.exitCode = 1; // 有 ✗ 就回 1，run_round.ps1 才會紅字（11-11）
+  if (!ok) process.exitCode = 1; // 有 ✗ 就回 1，run_round.mjs 才會紅字（11-11）
   console.log(`${ok ? '✓' : '✗'} ${what}${r ? ` → ${r.s} ${ok ? '' : r.t}` : ''}`);
 };
 const sleep = (ms) => new Promise((z) => setTimeout(z, ms));

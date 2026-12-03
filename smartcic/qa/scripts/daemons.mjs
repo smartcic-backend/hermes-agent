@@ -1,5 +1,5 @@
 // 常駐程式管家（12-01 使用者選「照常駐跑」）：notion_watch、job_closer 一直開著，掛了自動重開。
-// Windows 這台照舊由工作排程器各自開（install_notion_watch_task.ps1、install_job_closer_task.ps1），不用這支；
+// Windows 本機要常駐也跑這支（12-03 起不提供工作排程器安裝腳本）；伺服器（.112）改用 Hermes cron（setup.sh 建 qa-runner／qa-notion／qa-chores／qa-backup）。
 // 搬到 Linux 伺服器沒有工作排程器，由 docker compose 開這一支（restart: unless-stopped 顧管家本身）。
 // 不改成 hermes cron：hermes cron 是叫 AI 做事；這幾支是不用 AI 的小程式，用常駐比較單純。
 //
@@ -26,7 +26,7 @@ export const DAEMONS = [
 ];
 
 // 看板模式（QA_QUEUE=kanban，D48／D49）多顧 qa_runner.py：工單的唯一啟動者，用 Hermes 的 Python 跑
-// （同 install_qa_runner_task.ps1：-I、QA_NODE 指這支 node、PYTHONIOENCODING=utf-8）。
+// （-I、QA_NODE 指這支 node、PYTHONIOENCODING=utf-8）。
 // 這時 notion_watch 只看 Bug Tracker（它自己看 QA_QUEUE），照樣要開。
 export function daemonList({ mode = queueMode(), python = hermesPython } = {}) {
   if (mode !== 'kanban') return DAEMONS;

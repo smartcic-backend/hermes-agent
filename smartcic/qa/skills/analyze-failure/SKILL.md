@@ -1,6 +1,6 @@
 ---
 name: analyze-failure
-description: 判斷一條測試失敗是不是受測系統的缺陷（建單／還在／測試預期不合理／環境問題）。LangGraph 節點 analyze_fail（辦公室「AI 分析」按鈕）直接把這份放在問題前面；看板「分類失敗」卡（classify-failure）也照這份判斷。資料都由腳本查好，AI 不查檔、不下指令。
+description: 判斷一條測試失敗是不是受測系統的缺陷（建單／還在／測試預期不合理／環境問題）。LangGraph 節點 analyze_fail（辦公室「AI 分析」按鈕）直接把這份放在問題前面。資料都由腳本查好，AI 不查檔、不下指令。
 ---
 
 # analyze-failure：判斷一條失敗

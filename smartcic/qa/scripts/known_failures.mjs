@@ -38,7 +38,7 @@ export function retestPath(body) {
 
 export const REGRESSION_STATUS = /已修|關閉|結案/;
 
-// 缺陷重測（retest_card）判結果：一支檔驗很多頁時只看標題含「頁面名稱」的項目。
+// 缺陷重測（retest_run）判結果：一支檔驗很多頁時只看標題含「頁面名稱」的項目。
 // 有寫頁面名稱卻一項都對不到（改名、全半形不同）→ 不拿整支檔的結果算（會把別頁的結果回寫到這筆，11-12 Critic），結果＝這輪沒測到、unmatched
 // tests：[{ title, status }]（Playwright json 的 status：expected／unexpected／flaky／skipped）
 // 標了 test.fail() 的「已知缺陷」測試（expectedStatus＝failed）要反過來判（11-13：以前只看 status，整個判反）：

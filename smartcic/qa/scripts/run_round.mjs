@@ -1,5 +1,5 @@
 // 一輪重測（不需要 AI）：檢查系統 → 種子 → 業務流程 →（探索即測試）→ 冒煙 → 篩選檢查 → 專門測試 →（探索）→ 快照、文件比對、回寫。
-// 12-01 從 scripts/run_round.ps1 改寫成 Node（D8：搬到 Linux 伺服器也能跑）；run_round.ps1 留成轉送這支的殼，舊的呼叫方式照用。
+// 12-01 從舊的 PowerShell 版改寫成 Node（D8：搬到 Linux 伺服器也能跑）；舊的 PowerShell 殼 12-03 刪了。
 // 步驟、log 檔名、印出來的字都跟 ps1 版一樣：辦公室靠「[0] 報告資料夾 …」「[1F] … 開始 17:56」和 <步驟代號>_*.log 判斷跑到哪。
 //
 // 用法（專案根目錄）：
@@ -293,7 +293,7 @@ export async function runRound(o, d = realDeps) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   let o;
   try { o = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`[run_round] ${e.message}`); process.exit(2); }
-  if (o.dry) { console.log(JSON.stringify(o)); process.exit(0); } // --dry：只印看懂的參數（驗 run_round.ps1 轉送用）
+  if (o.dry) { console.log(JSON.stringify(o)); process.exit(0); } // --dry：只印看懂的參數（驗參數解析用）
   process.chdir(ROOT);
   let onInt = () => {};
   process.on('SIGINT', () => { try { onInt(); } finally { process.exit(130); } });

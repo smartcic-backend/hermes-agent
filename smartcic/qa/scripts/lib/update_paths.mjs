@@ -1,5 +1,5 @@
 // 「重拍＋跟更版前比」（update_page_check）每次執行的產出路徑：一次一份、不互蓋（11-27 使用者：結果不要被蓋掉，分模組、分頁）。
-// 寫的：update_page_check.mjs；讀的：flow/update_doc.mjs、flow/batch2.mjs promotePom、doc_update_check.mjs、explore_page_card.mjs、selftest_fixtures.mjs。
+// 寫的：update_page_check.mjs；讀的：flow/update_doc.mjs、flow/batch2.mjs promotePom。
 //   一次執行＝一個 run：<模組代碼>_<時分秒>[_<工單後 6 碼>]（同一秒撞名加 -2、-3）
 //   快照      state/page-snapshots/_update/<日期>/<run>/<頁檔>.yaml（＋index.json，只有這次的頁）
 //   候選      pom/候選/<日期>/<run>/{models,pages,review,smoke}/

@@ -32,8 +32,8 @@ export const SCAN = [
 
 // 例外：file 是相對路徑（/ 分隔）的開頭，term 是哪個字樣
 export const ALLOW = [
+  { file: 'scripts/flow/intake.mjs', term: '問題卡', why: "notion_watch 事件的 source 值（Notion 表名 '問題卡'），是比對用的資料、不是給人看的字" },
   { file: 'scripts/flow/hermes_update.mjs', term: '工作排程器', why: 'win32 分支：本機桌面版的修法真的是開工作排程器（Linux 容器走另一支）' },
-  { file: 'skills/classify-failure/', term: '問題卡', why: '整個 skill 是死碼', pending: 3 },
 ];
 
 // 刪掉／搬走的路徑：存在就紅
@@ -54,8 +54,8 @@ export const STALE_PATHS = [
     'scripts/install_platform_task.ps1', 'scripts/install_qa_runner_task.ps1', 'scripts/restart_hermes_desktop.ps1',
     'scripts/run_round.ps1', '系統知識/待問開發.md', '系統知識/探索操作手冊.md', '系統知識/更版SOP.md',
     '系統知識/測試優先度_資產管理.md', '系統知識/功能清單', 'scripts/extract_manual_features.mjs',
-    'scripts/compare_features_vs_explore.mjs',
-  ].map((path) => ({ path, pending: 3 })),
+    'scripts/compare_features_vs_explore.mjs', 'scripts/env_check_cache.mjs',
+  ].map((path) => ({ path })),
   // 第 4 步：業務流程、業務規則文件
   { path: '系統知識/業務流程', pending: 4 },
   { path: '系統知識/業務規則', pending: 4 },

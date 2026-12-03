@@ -64,7 +64,7 @@ await check('定時工作在跑（notion_watch、job_closer…）', () => {
   const r = run('powershell', ['-NoProfile', '-Command', "Get-ScheduledTask -TaskName QA_NotionWatch,QA_JobCloser -ErrorAction SilentlyContinue | ForEach-Object { $_.TaskName + '=' + $_.State }"]);
   const s = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean);
   const ok = s.length === 2 && s.every((x) => /=Running$/.test(x));
-  return { ok, note: s.join('、') || '找不到排程', fix: ok ? '' : 'powershell -File scripts/install_notion_watch_task.ps1 或 install_job_closer_task.ps1' };
+  return { ok, note: s.join('、') || '找不到排程', fix: ok ? '' : '本機常駐：node scripts/daemons.mjs（12-03 起不提供排程安裝腳本）' };
 });
 
 // ④ 各模組缺陷、③ 輪次的資料（11-27 起 scripts/dashboard_data.mjs 直接讀 results/rounds＋Notion，不再靠 5180 平台服務）
@@ -92,7 +92,7 @@ if (queueMode() === 'kanban') {
     let alive = false;
     try { if (pid) { process.kill(pid, 0); alive = true; } } catch { /* 沒在跑 */ }
     return { ok: alive, note: alive ? `pid ${pid}` : pid ? `lock 檔的 pid ${pid} 已經不在` : '沒有 lock 檔（從沒開過）',
-      fix: alive ? '' : process.platform === 'win32' ? 'powershell -ExecutionPolicy Bypass -File scripts/install_qa_runner_task.ps1' : '看 docker compose ps／logs' };
+      fix: alive ? '' : process.platform === 'win32' ? '本機：node scripts/daemons.mjs（看板模式會一起顧 qa_runner）' : '看 docker compose ps／logs' };
   });
 }
 

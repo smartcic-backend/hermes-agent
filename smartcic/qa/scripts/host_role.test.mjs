@@ -21,7 +21,7 @@ test('沒設＝接；0／false／off＝不接；環境變數優先於 .env', () 
   assert.equal(acceptsJobs({ env: { QA_ACCEPT_JOBS: '1' }, envFile }), true);
 });
 
-test('不接單時 startFlow 丟錯、reviveIfStuck 回 not-accepting、wake_chief 什麼都不動', async () => {
+test('不接單時 startFlow 丟錯、reviveIfStuck 回 not-accepting、接單（flow/intake.mjs）什麼都不動', async () => {
   const flows = path.join(tmp, 'flows');
   fs.mkdirSync(flows);
   const env = { ...process.env, QA_ACCEPT_JOBS: '0', FLOW_STATE_DIR: flows, FLOW_STUCK_MIN: '0', FLOW_RUN_JOB: path.join(tmp, 'never.mjs') };
@@ -35,7 +35,7 @@ test('不接單時 startFlow 丟錯、reviveIfStuck 回 not-accepting、wake_chi
   assert.equal(fs.readdirSync(flows).length, 0, '不接單不能留下任何 pid／log');
   const jobs = path.join(tmp, 'jobs.json');
   fs.writeFileSync(jobs, JSON.stringify([{ source: '工單', pageId: 'c'.repeat(32), title: 'x' }]));
-  const w = spawnSync(process.execPath, [path.join(HERE, 'wake_chief.mjs')], { env: { ...env, AI_JOBS_FILE: jobs, NOTION_TOKEN: 'x', NOTION_API_BASE: 'http://127.0.0.1:9' }, encoding: 'utf8', timeout: 30000 });
+  const w = spawnSync(process.execPath, [path.join(HERE, 'flow', 'intake.mjs')], { env: { ...env, AI_JOBS_FILE: jobs, NOTION_TOKEN: 'x', NOTION_API_BASE: 'http://127.0.0.1:9' }, encoding: 'utf8', timeout: 30000 });
   assert.equal(w.status, 0, w.stderr);
   assert.match(w.stdout, /不接單/);
 });

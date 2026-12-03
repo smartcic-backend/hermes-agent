@@ -2,7 +2,7 @@
 //   探索幾頁、跑一輪、缺陷已修重測 → 共用 retest.mjs 的「已知比對 → AI 判斷一次 → 建單」（variant）
 //   已更版 → 11-24 搬到 update_doc.mjs（這裡只留 promotePom、testsTouching 給它用）
 //   測試整個模組但沒寫已重置 → 不跑，開問題卡問人（使用者 11-17）
-// 節點只包現有腳本：explore.mjs、round_result_card.mjs（→ run_round.ps1）、retest_card.mjs。
+// 節點只包現有腳本：explore.mjs、round_result_card.mjs（→ run_round.mjs）、retest_run.mjs。
 //
 //   import { VARIANTS, ruleVariant } from './batch2.mjs'
 import { flowDir } from './flow_dir.mjs';
@@ -42,7 +42,7 @@ export function exploreFailures(md) {
   for (const m of md.matchAll(/^- ❌ (.+?)：失敗\s*\n\s+- (.+)$/gm)) { failed.push(`探索即測試 ${m[1]}`); failedSig.push(errorSig(m[2])); }
   return { failed, failedSig, line: (md.match(/\*\*(通過 \d+、失敗 \d+[^*]*)\*\*/) || [])[1] || '' };
 }
-// retest_card 的交接檔：失敗特徵一行一個「<line>｜<sig>」
+// retest_run 的交接檔：失敗特徵一行一個「<line>｜<sig>」
 export function handoffFailures(h) {
   if (h.failed) return { failed: h.failed, failedSig: h.failedSig || [] };
   const pairs = [...String(h.body || '').matchAll(/^失敗特徵：(.+)｜(.*)$/gm)];
@@ -283,7 +283,7 @@ const bugRetest = {
   },
 };
 function defaultBugRetest(body, handoff, log) {
-  return runScript(process.execPath, ['scripts/retest_card.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
+  return runScript(process.execPath, ['scripts/retest_run.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
 }
 
 // ---------- 已更版一頁（不叫 AI）----------

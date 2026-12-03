@@ -37,7 +37,7 @@ export const STATUS_TEXT = { todo: '等前面', ready: '排隊中', running: '�
 // 12-02：沒有員工，看板卡只分「AI」（指派給 QA 的 AI profile）和「腳本」
 const AI_PROFILES = new Set([process.env.QA_PROFILE || 'qa', 'qaflow', 'qadefect', 'qadocs']); // 後三個是 12-02 前的舊卡
 
-// run_round.ps1／各流程每步開頭印「[1F] 重產頁面物件 開始 17:56」
+// run_round.mjs／各流程每步開頭印「[1F] 重產頁面物件 開始 17:56」
 const STEP_RE = /^\[([\p{L}\p{N}_.]+)\]\s+(.+?)\s+開始\s+(\d{1,2}:\d{2})/u;
 const ROUND_DIR_RE = /(reports[\\/]\d{4}-\d{2}-\d{2}[\\/]round[^\\/\s：（]*)/;
 const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;

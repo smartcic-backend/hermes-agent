@@ -6,7 +6,7 @@
 //
 // 工單：標題「Issue 重測：…」（派工對照表規則「Issue 重測」）；背景「只測缺陷：<32 碼>」＝再測一次那一筆（不管看板、測過沒），沒寫＝看板 Done 且還沒重測過的全部。
 // 沒有重現測試（「重測方式」不是存在的 tests/… 檔）→ 結果「要手動看」，不假裝測過。
-// 跑測試用 retest_card.mjs --no-notion（寫入測試它會自己拿模組鎖）。已知失敗（known_failures 對到這筆、特徵一樣）＝還在，不叫 AI。
+// 跑測試用 retest_run.mjs --no-notion（寫入測試它會自己拿模組鎖）。已知失敗（known_failures 對到這筆、特徵一樣）＝還在，不叫 AI。
 //
 //   import { buildIssueRetest, ISSUE_RULES, ISSUE_STEPS } from './issue_retest.mjs'
 import { flowDir } from './flow_dir.mjs';
@@ -66,9 +66,9 @@ export const defaultDeps = {
   readWatch: () => readJson(watchFile(), { items: [] }),
   readRetest: () => readJson(retestFile(), {}),
   writeRetest(data) { const f = retestFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(data, null, 1), 'utf8'); },
-  // 一筆跑一次 retest_card --no-notion；回 RESULT_JSON 那行的物件（沒有＝沒跑起來）
+  // 一筆跑一次 retest_run --no-notion；回 RESULT_JSON 那行的物件（沒有＝沒跑起來）
   retestOne(body, log) {
-    const r = runScript(process.execPath, ['scripts/retest_card.mjs', `--body=${body}`, '--no-notion'], log);
+    const r = runScript(process.execPath, ['scripts/retest_run.mjs', `--body=${body}`, '--no-notion'], log);
     const line = r.text.split('\n').find((l) => l.startsWith('RESULT_JSON:'));
     const summary = (r.text.split('===== 卡片 summary（照抄）=====')[1] || r.text).trim().split('\n')[0] || '';
     return line ? JSON.parse(line.slice('RESULT_JSON:'.length)) : { verdict: '這輪沒測到', failed: [], report: '', error: summary.slice(0, 200) };

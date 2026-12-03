@@ -61,7 +61,7 @@ const scope = arg('scope') || text.match(/模組代碼[：:]\s*([A-Za-z]+)/)?.[1
 if (!scope) fail(`看不出模組代碼（測試跨了 ${[...folders].join('、') || '不認得的資料夾'}）；卡片請寫「模組代碼：<代碼>」`);
 
 // trace 只留失敗的；例外：含 test.fail() 的檔（缺陷重現），缺陷還在＝「如預期失敗」，Playwright 算通過、retain-on-failure 會丟掉 trace
-// → 照舊全錄（還在要有證據；同 scripts/retest_card.mjs）
+// → 照舊全錄（還在要有證據；同 scripts/retest_run.mjs）
 const srcOf = (p) => {
   const f = path.join(ROOT, p.replace(/:\d+$/, ''));
   try {

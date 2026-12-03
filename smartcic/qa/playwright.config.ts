@@ -103,7 +103,7 @@ export default defineConfig<TestOptions>({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  // 預設 1：直接 npx playwright test 不會意外平行。唯讀測試要平行時由呼叫端指定（run_round.ps1 -Workers、Dashboard 模組間分行程）。
+  // 預設 1：直接 npx playwright test 不會意外平行。唯讀測試要平行時由呼叫端指定（run_round.mjs --workers、Dashboard 模組間分行程）。
   workers: 1,
   // Playwright Test Agents 用的 MCP 伺服器（.mcp.json 設 PW_MCP_SESSION=1）寫到自己的資料夾：
   // 它會一直開著 trace/影片檔，跟一般執行共用同一個資料夾的話，一般執行開始時要清空資料夾，

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ADAPTER = path.join(HERE, 'kanban_adapter.py');
-// 環境變數沒設就讀專案根目錄 .env 的 QA_QUEUE（辦公室按鈕、wake_chief、job_closer 都走同一個開關）
+// 環境變數沒設就讀專案根目錄 .env 的 QA_QUEUE（辦公室按鈕、接單（flow/intake.mjs）、job_closer 都走同一個開關）
 function fromDotenv(key) {
   try {
     const line = fs.readFileSync(path.join(HERE, '..', '..', '.env'), 'utf8').split(/\r?\n/).find((l) => l.trim().startsWith(`${key}=`));

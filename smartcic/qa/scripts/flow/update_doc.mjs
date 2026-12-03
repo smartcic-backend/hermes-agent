@@ -4,7 +4,7 @@ import { logExtra } from './flow_log.mjs';
 // 取代「已更版一頁」（batch2 updatePage）＋「比對文件」兩顆按鈕：辦公室只剩「已更版」，選頁＝那幾頁、不選＝整個模組。
 // 讀工單 → 重拍＋跟更版前比（update_page_check）→ 換上頁面物件（舊版備份）→ 比文件（doc_compare 那一套：doc_check → 勾選框 → 上 .89 確認）
 // → 列可能受影響的業務流程測試（只列不跑）→ 寫報告 → 回寫工單。A 段不用 AI；寫草稿（B）、問發佈（D）之後接在報告後面。
-// 比文件統一用 doc_compare 的腳本，doc_update_check 不再用（同一頁兩套結論可能不同）。
+// 比文件統一用 doc_compare 的腳本（舊的另一套 12-03 刪了：同一頁兩套結論可能不同）。
 //
 //   import { buildUpdateDoc, UPDATE_RULES } from './update_doc.mjs'
 //   const g = buildUpdateDoc(deps, { checkpointer, interruptAfter, logDir })

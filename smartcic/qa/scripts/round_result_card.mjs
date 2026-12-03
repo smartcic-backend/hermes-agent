@@ -1,11 +1,11 @@
-// 完整一輪／重置後某模組重測的腳本卡（round）：直接跑 Claude Code 測過的 run_round.ps1，跑完讀它的結果開後續（D33）。
+// 完整一輪／重置後某模組重測的腳本卡（round）：直接跑 Claude Code 測過的 run_round.mjs，跑完讀它的結果開後續（D33）。
 // 指令照使用者在用的 測試資產管理.cmd：-ExploreTest -Modules <代碼> -Fresh（11-12 使用者：拿掉 -NoDocs，加回快照、文件比對、跟上一輪比、Notion 回寫；-Fresh：重置後不沿用舊探索結果，11-03 實測 44 頁全跳過）。
 // 不另定格式、不重寫 run_round 的任何一步。
 //
 //   node scripts/round_result_card.mjs --card=t_xxx [--dry-run]
 // 卡片內文：「模組代碼：assetsmanager[,ipamFixed]」（沒寫＝全部）；工單背景要寫「已重置」才跑（人的確認，探索員.md 第 1 步）。
 // 跑完：3b_業務流程／3_專門測試 的 results.json＋1E_探索即測試\結果.md 有失敗 → 照 run-flow-card 的交接檔格式寫 state/defect_handoff/<卡>.json，
-//       job_closer 比對已知缺陷、新的才開缺陷員卡；5_要更新文件的頁面.md 有頁 → 開文件員卡（沒有這個檔＝跳過）。
+//       job_closer 比對已知缺陷、新的才開缺陷員卡；5_要更新文件的頁面.md 有頁 → 結果寫出路徑（沒有這個檔＝跳過）。
 // 輸出「===== 卡片 summary（照抄）=====」下一行＝summary。結束碼：0 跑完（有失敗也是 0，失敗交缺陷員）；2 沒跑（沒寫已重置、讀不到卡）；1 run_round 沒產出結果
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -30,11 +30,11 @@ if (!card) out('沒做：要帶 --card', 2);
 let body = READ ? '工單背景：已重置\n模組代碼：assetsmanager' : '';
 if (BODY != null) body = BODY;
 else if (!READ) try { const t = JSON.parse(hermes(['kanban', 'show', card, '--json']).stdout.replace(/^﻿/, '')); body = (t.task || t).body || ''; } catch { out(`沒做：讀不到卡 ${card}`, 2); }
-if (!/已重置/.test(body)) out('沒做：工單沒寫「.89 已重置」。完整一輪會灌種子、寫資料，要人確認重置過才跑（探索員.md 第 1 步）；請總管開問題卡問人', 2);
+if (!/已重置/.test(body)) out('沒做：工單沒寫「.89 已重置」。完整一輪會灌種子、寫資料，要人確認重置過才跑（探索員.md 第 1 步）；請人確認重置過再重開', 2);
 const mods = (body.match(/模組代碼[：:]\s*([A-Za-z,\s]+)/)?.[1] || '').split(/[,\s]+/).filter(Boolean);
 const t0 = Date.now();
 // 資料夾由這裡決定、用 -OutDir 交給 run_round（11-27 使用者：結果不要被蓋掉；資料夾名稱帶開跑時間，不能再自己猜）
-// 日期用開跑時的：跑 6 小時可能跨午夜（監督 11-12）。格式跟 run_round.ps1 自己取的一致：round[-<模組排序後用 + 接>]_<時分秒>
+// 日期用開跑時的：跑 6 小時可能跨午夜（監督 11-12）。格式跟 run_round.mjs 自己取的一致：round[-<模組排序後用 + 接>]_<時分秒>
 const dir = READ || path.join('reports', new Date(t0).toLocaleDateString('sv-SE'),
   'round' + (mods.length ? '-' + [...mods].sort().join('+') : '') + '_' + new Date(t0).toLocaleTimeString('sv-SE').replace(/:/g, ''));
 // 12-01 起直接跑 Node 版（D8：Linux 伺服器沒有 PowerShell）
@@ -42,7 +42,7 @@ const cmd = [process.execPath, ['scripts/run_round.mjs', '--explore-test', ...(m
 console.log(`[round] node ${cmd[1].join(' ')}`);
 if (DRY) out(`dry-run：會跑 node ${cmd[1].join(' ')}`);
 
-// stdout 直接接出去：script_card_runner 看這裡有沒有新的一行判斷「有進度」
+// stdout 直接接出去：呼叫端（固定流程）看這裡有沒有新的一行判斷「有進度」
 const r = READ ? { status: '（--read 沒跑）' } : spawnSync(cmd[0], cmd[1], { cwd: ROOT, windowsHide: true, stdio: 'inherit' });
 if (!fs.existsSync(path.join(ROOT, dir))) out(`run_round 沒產出結果（結束碼 ${r.status}），沒有 ${dir}`, 1);
 // 只認這輪寫的結果檔：run_round 一開始就失敗時，同一天資料夾裡可能是早上別輪留下的（監督 11-12）
@@ -91,12 +91,6 @@ if (failed.length) {
 }
 // 文件：沒有這個檔（沒有要更新的頁）→ 跳過
 const docs = path.join(ROOT, dir, '5_要更新文件的頁面.md');
-if (READ && fs.existsSync(docs)) note += '；（--read）有 5_要更新文件的頁面.md，實跑時會開文件員卡';
-else if (BODY != null && fresh(docs) && /^\| /m.test(fs.readFileSync(docs, 'utf8').split('\n').slice(2).join('\n'))) note += `；要更新文件的頁：${path.relative(ROOT, docs).split(path.sep).join('/')}`; // 固定流程自己開工單
-else if (fresh(docs) && /^\| /m.test(fs.readFileSync(docs, 'utf8').split('\n').slice(2).join('\n'))) {
-  const jobId = body.match(/工單[：:]\s*([0-9a-f-]{32,36})/)?.[1] || '';
-  const mk = hermes(['kanban', 'create', '【完整一輪】文件員：更新文件草稿', '--assignee', process.env.QA_PROFILE || 'qa', '--workspace', `dir:${ROOT}`, '--created-by', 'qachief', '--idempotency-key', `round-docs:${card}`, '--json',
-    '--body', [`工單：${jobId}`, `來源：完整一輪腳本卡 ${card}`, `要做什麼：照 ${dir}/5_要更新文件的頁面.md 更新草稿（員工/文件員.md 第 3～8 步），只寫草稿、不發佈`].join('\n')]);
-  note += `；要更新文件的頁 → 文件員卡 ${mk.stdout?.match(/t_[0-9a-f]+/)?.[0] || '開卡失敗'}`;
-}
+// 有要更新文件的頁：只在結果寫出路徑，由人開比對文件工單（D48：AI 不開卡；12-03 拿掉開文件員卡）
+if (fresh(docs) && /^\| /m.test(fs.readFileSync(docs, 'utf8').split('\n').slice(2).join('\n'))) note += `；要更新文件的頁：${path.relative(ROOT, docs).split(path.sep).join('/')}`;
 out(`完整一輪（${mods.join('、') || '全部模組'}，${Math.round((Date.now() - t0) / 60000)} 分，run_round 結束碼 ${r.status}）：${parts.join('；') || '沒讀到結果'}${failed.length ? `。失敗 ${failed.length} 項` : ''}${note}。結果 ${dir.replace(/\\/g, '/')}`);
