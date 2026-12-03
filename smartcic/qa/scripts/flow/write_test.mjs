@@ -110,7 +110,7 @@ export function promptFor(s, { fix } = {}) {
     '跟 skill 不同的地方（以這裡為準）：',
     '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。預期結果的來源只有：.89 文件中心操作說明、已回答的問題（question_card.mjs）、既有測試；查得到就照著寫，查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
     `- 這張單如果有已回答的問題（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；答案寫進測試的 expect()，不另寫 md。`,
-    '- 每支測試第一行（IPAM 合檔寫在那個 test(...) 上一行）寫流程檔頭：// 流程：<名稱>｜代號：<F01/P01，沒有寫 —>｜頁面：<頁名>、<頁名>（API 版、畫面版寫同樣的名稱與代號；辦公室「業務流程」分頁靠這行，格式見 scripts/flow/flows.mjs）。',
+    '- 每支測試第一行（IPAM 合檔寫在那個 test(...) 上一行）寫流程檔頭：// 流程：<名稱>｜代號：<F01/P01，沒有寫 —>｜頁面：<頁名>、<頁名>（API 版、畫面版寫同樣的名稱與代號；IPAM 的檔、或不在 _api/<模組>/、_flow/<模組>/ 底下的檔，一定要再加 ｜模組：<模組全名>（例：｜模組：IPAM固網管理、IPAM行動網路管理），不然辦公室清單看不到；辦公室「業務流程」分頁靠這行，格式見 scripts/flow/flows.mjs）。',
     `- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`,
     '- 不要 commit、不要 push、不要改工單（scripts/job.mjs）、不要開問題：流程會做。',
     '- 不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
