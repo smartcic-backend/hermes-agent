@@ -1,3 +1,4 @@
+// 流程：批次刪除：Private Pool、SD 私有網路配發｜代號：P24｜頁面：IPAM行網IP Pool管理｜模組：IPAM行動網路管理
 // P24 IPAM行動網路管理 › 批次刪除：Private Pool、SD 私有網路配發（畫面版）。API 版在 _api/IPAM/04_批次刪除（.api.spec.ts）。
 // 規格：系統知識/業務流程/IPAM.md P24。預期結果來源：操作說明「勾選一列後工具列會出現批次刪除，按下並確認後，勾選的網段會一起刪除」。
 // 〔實測 11-13 probe〕Private Pool 頁籤 → 左欄 MQN_IP-table → 搜「請輸入欲搜尋的網段」→ 勾 → 批次刪除 → 提醒「確認刪除？」→ 確認 → 刪除成功。

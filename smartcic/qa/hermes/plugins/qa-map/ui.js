@@ -1352,7 +1352,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [rmod, setRmod] = usePersist('rmod', '')
     const [feature, setFeature] = usePersist('feature', '')
     const [ffind, setFfind] = usePersist('ffind', '')
-    const [fpage, setFpage] = usePersist('fpage', '') // 業務流程依頁面分（11-18 使用者）：''＝全部、'其他'＝規格書沒寫到頁的
+    const [fpage, setFpage] = usePersist('fpage', '') // 業務流程依頁面分（11-18 使用者）：''＝全部、'其他'＝測試檔頭沒寫頁面的
     const [rkind, setRkind] = usePersist('rkind', '') // ''＝API＋畫面都跑、api、flow（11-17 使用者）
     const [headed, setHeaded] = usePersist('headed', false)
     // D5（12-01）：Hermes 在沒有螢幕的伺服器上（外掛 QA_OPEN_MODE=web）不能開瀏覽器視窗 → 藏起「看畫面」，開單端也會忽略
@@ -1390,7 +1390,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     })
     const retestMods = mods.filter((m) => m.retest)
     const rm = byName(rmod) || retestMods[0]
-    // 業務流程清單（規格書，flows.mjs）：只顯示名稱；kinds＝有哪幾版
+    // 業務流程清單（測試檔頭，flows.mjs）：只顯示名稱；kinds＝有哪幾版
     const flowList = rm?.flows || []
     // 頁面清單照導覽列順序（catalog pages 已排好），只列有流程的頁；沒對到頁的流程歸「其他」
     const flowPages = (rm?.pages || []).map((p) => p.name).filter((n) => flowList.some((x) => (x.pages || []).includes(n)))

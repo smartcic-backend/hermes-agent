@@ -2,7 +2,7 @@
 // 依據：系統知識/業務流程/IPAM.md（P01～P09）。
 // 定位器來源：scripts/_ipam_experiment.mjs（E1 建Pool、E2 配發）、scripts/_ipam_probe_release.mjs（釋回＝列上 .icon-recycle）。
 //
-// 原則（見 系統知識/測試分層策略.md）：
+// 原則（見 skills/write-flow-test/測試分層策略.md）：
 //   - 斷言不綁資料版本：用「配發後這一筆會出現、Pool 已配發% 會上升；釋回後回到原狀」這種相對關係，不寫死百分比數字。
 //   - 自我清理：測試自己配出去的網段，測完就釋回／刪除，可重複執行。
 //   - 用文件專用網段（203.0.113.0/24 已是種子 Pool；192.0.2.x 文件網段），備註一律 QA-FLOW。
@@ -113,6 +113,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
       testInfo.annotations.push({ type: '後端限流', description: `這支執行中收到 ${紀錄.length} 次 429（${[...new Set(紀錄)].join('、')}），失敗很可能是限流造成，不是測試或定位器問題；等幾分鐘再跑` });
   });
 
+  // 流程：固網配發 → 釋回｜代號：P02｜頁面：IPAM固定網路配發｜模組：IPAM固網管理
   test('I1+I2：配發一個新網段 → 配發列表與 Pool 卡片同步變動 → 釋回後復原', async ({ page }) => {
     const POOL = { subnet: '203.0.113.0', cidr: 24 };
     const 卡片頁 = new IPAM固網TWNICPool頁(page);
@@ -187,6 +188,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     expect(後卡片!.已配發 ?? 0, '釋回後 Pool 已配發% 應回到配發前').toBeCloseTo(配發前, 1);
   });
 
+  // 流程：停用的 Pool 不能配｜代號：P05｜頁面：—｜模組：IPAM固網管理
   test('I9：停用的 Pool，網段不應出現在新增配發的可配清單', async ({ page }) => {
     // 種子資料：192.0.2.192/28 是「停用」的 Fixed Pool（seed_ipam.mjs）
     await 開配發頁(page);
@@ -203,6 +205,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     await 表單(page).getByRole('button', { name: /^(取消|關閉)$/ }).last().click().catch(() => page.keyboard.press('Escape'));
   });
 
+  // 流程：建 Pool → 卡片出現｜代號：P01｜頁面：IPAM固網TWNIC Pool管理｜模組：IPAM固網管理
   test('I1建Pool：新增一個 Pool → 出現在卡片清單、已配發 0%（測完以 API 刪除）', async ({ page }) => {
     // 測試保留段，不跟任何既有 Pool 重疊；192.0.2.144/28 已分給另一個 session（2026-10-15 分工）
     const NEW = { subnet: '198.18.30.0', cidr: 28 };
@@ -237,6 +240,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     }
   });
 
+  // 流程：配滿的 Pool 不能配｜代號：P06｜頁面：—｜模組：IPAM固網管理
   test('I8：已配滿的 Pool，網段不應出現在新增配發的可配清單', async ({ page }) => {
     // 種子資料：192.0.2.128/28 是「配滿的 Pool」（整段配給 QA-把Pool配滿，已配發 100%），範圍 .128～.143
     await 開配發頁(page);
@@ -253,6 +257,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     await 表單(page).getByRole('button', { name: /^(取消|關閉)$/ }).last().click().catch(() => page.keyboard.press('Escape'));
   });
 
+  // 流程：重疊的 Pool 被擋｜代號：P07｜頁面：—｜模組：IPAM固網管理
   test('I10：新增和既有 Pool 重疊的 Pool，應被擋下、不會建立', async ({ page }) => {
     const OVERLAP = { subnet: '203.0.113.128', cidr: 25 }; // 落在種子 Pool 203.0.113.0/24 裡面
     const auth = await 取得授權(page);
@@ -278,6 +283,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     }
   });
 
+  // 流程：規劃 → 配發｜代號：P03｜頁面：IPAM固定網路配發｜模組：IPAM固網管理
   test('I3：規劃中的配發按「配發」→ 狀態變成已配發', async ({ page }) => {
     const SEG = { net: '203.0.113.96', cidr: 28 }; // 種子 Pool 203.0.113.0/24 裡的空閒段
     const segText = `${SEG.net}/${SEG.cidr}`;
@@ -334,6 +340,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     }
   });
 
+  // 流程：Loopback 服務｜代號：P09｜頁面：IPAM固定網路配發、IPAM固網LoopbackWAN服務｜模組：IPAM固網管理
   test('I7：Loopback&WAN服務 新增 Loopback → 列表出現、來源網段可配 % 下降（測完刪除）', async ({ page }) => {
     // 來源＝種子固網配發 203.0.113.32/28（子類別 Loopback）。選來源網段後系統會自動選好 1 個 IP（2026-10-15 探針）
     const SRC = '203.0.113.32/28';
@@ -387,6 +394,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     }
   });
 
+  // 流程：IPv6 配發｜代號：P08｜頁面：—｜模組：IPAM固網管理
   test('I11：IPv6 從種子 Pool 2001:db8::/48 配一個 /64 → 列表出現 → 釋回後消失', async ({ page }) => {
     // IPv6 的 CIDR 預設是 48（＝整個 Pool），要改成 64。/64 只占 /48 的 1/65536，Pool 卡片會顯示 0%，所以不拿 % 當斷言（2026-10-15 探針）
     const 目標 = '2001:db8::/64';

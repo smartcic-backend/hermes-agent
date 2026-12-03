@@ -1,3 +1,4 @@
+// 流程：RAS Token 管理：編輯｜代號：R02｜頁面：RAS Token管理
 // R02 RAS連線查閱 › RAS Token 管理：編輯（API 版）。畫面版在 _flow/RAS連線查閱/R02_Token編輯.flow.spec.ts。
 // 規格：系統知識/業務流程/RAS連線查閱.md R02。
 // 步驟：建一筆 Token → 編輯 狀態、移除時間 → 儲存。

@@ -2,7 +2,7 @@
 // 依據：系統知識/業務流程/IPAM.md（P16、P17）、系統知識/業務規則/IPAM.md。
 // 定位器來源：scripts/_ipam_experiment.mjs（E5 直接配發）、scripts/_ipam_gap_explore.mjs（G6 行網配發編輯／釋回）。
 //
-// 原則（同 IPAM固網流程.spec.ts，見 系統知識/測試分層策略.md）：
+// 原則（同 IPAM固網流程.spec.ts，見 skills/write-flow-test/測試分層策略.md）：
 //   - 斷言不綁資料版本：用「配發後 Public Pool 已用 IP 增加；釋回後回到原值」這種相對關係。
 //   - 自我清理：自己配出去的網段測完就釋回／刪除，可重複執行。
 //   - 只用分給行網 session 的網段（種子行網 Public Pool 裡的一段 /30），備註 QA-FLOW-行網。
@@ -78,6 +78,7 @@ const rows = (j: any) => (Array.isArray(j) ? j : j?.results ?? []);
 test.describe('IPAM行動網路管理 › 核心流程', () => {
   test.beforeEach(async ({ page }) => { page.setDefaultTimeout(30000); });
 
+  // 流程：停用的 PGW／APN 選不到｜代號：P16｜頁面：IPAM行動網路配發｜模組：IPAM行動網路管理
   test('I6：停用的 PGW＋APN，新增配發時選不到', async ({ page }) => {
     // 種子資料：UPFA01＋test.iot 是「停用」的 PGW 設定，UPFA01 底下沒有其他 APN（seed_ipam.mjs）
     // ❓ 業務規則尚未確認「停用的 APN 是否應該選不到」（業務流程/IPAM.md P16）；這裡先依「停用＝不能再用」的預期寫
@@ -99,6 +100,7 @@ test.describe('IPAM行動網路管理 › 核心流程', () => {
     await 表單(page).getByRole('button', { name: /^(關閉|取消)$/ }).last().click();
   });
 
+  // 流程：直接配發 → 釋回｜代號：P17｜頁面：—｜模組：IPAM行動網路管理
   test('M1：直接配發一段 Public IP → 列表出現、Public Pool 已用 IP 增加 → 釋回後復原', async ({ page }) => {
     const SEG = '203.0.113.24/30';
     const POOL_NET = '203.0.113.16'; // 種子：固網配發 /28（業務類型＝行動網路）→ 行網 Public Pool

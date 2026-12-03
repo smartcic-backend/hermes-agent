@@ -5,8 +5,8 @@
  * 索引本身不寫業務知識，只負責「指路」：
  *   - 機械性事實（網址、哪支錄製腳本碰過、探索結果、Page Object）→ 由這支程式從現有資料產生，
  *     隨時可重產，不會過時。輸出：系統知識/索引.md（每次覆寫）
- *   - 業務規則（什麼才是正確結果、流程順序、已知怪癖）→ 只有人知道，寫在
- *     系統知識/業務規則/<模組>.md。這支程式只在檔案「不存在」時建空白範本，絕不覆寫人寫的內容。
+ *   - 什麼才是正確結果 → .89 文件中心操作說明、已回答的問題（scripts/question_card.mjs）；都沒有的不要推測，開問題問人。
+ *     （12-03 起不再建 系統知識/業務規則/<模組>.md 範本）
  *
  * 資料來源（都是現有的）：
  *   - state/aria-snapshots/*.yaml：左側選單的「名稱 → 網址」
@@ -23,7 +23,6 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, '系統知識');
-const RULES_DIR = path.join(OUT_DIR, '業務規則');
 const DOC_DIR = path.join(ROOT, '文件中心_Markdown文件');
 
 // 跟 test-runner/frontend/src/views/CoverageMapView.vue 的 MODULE_NAME_MAP 同一份對照
@@ -120,21 +119,20 @@ const menu = loadMenu();
 const docs = loadDocs();
 const recordedUse = loadRecordedUse();
 const today = new Date().toISOString().slice(0, 10);
-fs.mkdirSync(RULES_DIR, { recursive: true });
 
 const out = [];
 out.push('# 系統知識索引', '');
 out.push(`> 由 \`scripts/build_knowledge_index.mjs\` 產生（${today}）。**不要手改這個檔**，資料變了就重跑那支程式。`);
-out.push('> 業務規則要人寫，放在 `業務規則/<模組>.md`，那邊的內容程式不會覆寫。', '');
+out.push('');
 out.push('## 給 AI 的使用方式', '');
 out.push('接手某一頁的任務時，依序讀這幾樣（索引表裡有連結）：', '');
 out.push('1. **操作說明**：這頁是做什麼的、有哪些操作、流程順序（文件中心，人寫的）');
-out.push('2. **業務規則**：什麼才是正確結果、已知怪癖（`業務規則/<模組>.md`，人寫的）');
+out.push('2. **已回答的問題**：什麼才是正確結果（`node scripts/question_card.mjs list --status=已回答`）');
 out.push('3. **Page Object／頁面模型／審核單**：按鈕怎麼定位、欄位對應哪個 API 參數、要等哪支請求（程式產生、已實測）');
 out.push('4. **錄製腳本、探索結果**：人實際怎麼操作過、自動探索看到哪些彈窗', '');
 out.push('注意：「人工錄製腳本」欄只列**記錄器（2026-10-01 起預設開啟）實際看到在這頁操作過**的腳本。顯示「—」不代表沒有腳本，可能只是還沒在開著記錄器的情況下跑過。', '');
 out.push('規則：', '');
-out.push('- 業務規則沒寫的，**不要自己推測**當成正確答案；列成問題問人');
+out.push('- 操作說明和已回答的問題都沒有的，**不要自己推測**當成正確答案；開問題問人');
 out.push('- 定位器、API 參數這類事實，以 Page Object／頁面模型為準；沒有的話用 `scripts/gen_pom.mjs` 產生，不要憑畫面自己發明');
 out.push('- 測試慣例見專案根目錄 `CLAUDE.md`、`.claude/agents/playwright-test-*.md` 的 Project rules', '');
 
@@ -142,7 +140,6 @@ const summary = [];
 for (const [code, routes] of Object.entries(menu).sort()) {
   const modName = MODULE_NAME[code] || code;
   const modDocs = docs[modName] || [];
-  const rulesFile = path.join(RULES_DIR, `${modName}.md`);
   const rows = [];
   const usedDocs = new Set();
   let cDoc = 0, cRec = 0, cExp = 0, cPom = 0;
@@ -172,13 +169,13 @@ for (const [code, routes] of Object.entries(menu).sort()) {
       cPom++;
     }
     rows.push(
-      `| ${name} | \`${hash}\` | ${doc ? link('說明', doc.file) : '—'} | ${specs.length ? specs.map((s) => link(path.basename(s).replace(/\.spec\.ts$/, ''), path.join(ROOT, s))).join('<br>') : '—'} | ${exp} | ${pom} | ${link('規則', rulesFile)} |`,
+      `| ${name} | \`${hash}\` | ${doc ? link('說明', doc.file) : '—'} | ${specs.length ? specs.map((s) => link(path.basename(s).replace(/\.spec\.ts$/, ''), path.join(ROOT, s))).join('<br>') : '—'} | ${exp} | ${pom} |`,
     );
   }
   summary.push(`| ${modName} | ${Object.keys(routes).length} | ${cDoc} | ${cRec} | ${cExp} | ${cPom} |`);
   out.push(`## ${modName}（\`${code}\`）`, '');
-  out.push('| 頁面 | 網址 | 操作說明 | 人工錄製腳本（記錄器看到在這頁操作過） | 自動探索 | Page Object | 業務規則 |');
-  out.push('|---|---|---|---|---|---|---|');
+  out.push('| 頁面 | 網址 | 操作說明 | 人工錄製腳本（記錄器看到在這頁操作過） | 自動探索 | Page Object |');
+  out.push('|---|---|---|---|---|---|');
   out.push(...rows, '');
   const orphan = modDocs.filter((d) => !usedDocs.has(d.file));
   if (orphan.length) {
@@ -186,14 +183,6 @@ for (const [code, routes] of Object.entries(menu).sort()) {
     out.push(...orphan.map((d) => `- ${link(d.name, d.file)}`), '', '</details>', '');
   }
 
-  // 業務規則範本：只在不存在時建立
-  if (!fs.existsSync(rulesFile)) {
-    const tpl = [`# ${modName}：業務規則`, '', '> 這份是**人寫的**，`scripts/build_knowledge_index.mjs` 不會覆寫。', '> 只寫操作說明裡沒有、但測試需要知道的事：什麼才是正確結果、流程規則、權限、已知怪癖。', '> 不知道的就留空，AI 看到空白會來問，不會自己猜。', ''];
-    for (const name of Object.values(routes).sort((a, b) => a.localeCompare(b, 'zh-Hant'))) {
-      tpl.push(`## ${name}`, '', '- 篩選怎麼比對（部分比對／完整比對）：', '- 流程與狀態變化（例如做完某動作後單子會出現在哪個分頁）：', '- 權限（誰看得到、誰能操作）：', '- 已知怪癖：', '');
-    }
-    fs.writeFileSync(rulesFile, tpl.join('\n'), 'utf8');
-  }
 }
 
 // 只有文件、選單沒爬到的模組

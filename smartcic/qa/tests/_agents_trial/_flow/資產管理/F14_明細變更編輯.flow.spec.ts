@@ -1,3 +1,4 @@
+// 流程：IP資產明細變更：編輯｜代號：F14｜頁面：IP資產明細變更、IP資產指派/回收
 // F14 資產管理 › IP資產明細變更：編輯（畫面版）。API 版在 _api/資產管理/05_共用.api.spec.ts。
 // 規格：系統知識/業務流程/資產管理.md F14。前置、清理用 API；編輯用畫面點，結果在 IP資產指派/回收 看。
 import { test, expect } from '@playwright/test';

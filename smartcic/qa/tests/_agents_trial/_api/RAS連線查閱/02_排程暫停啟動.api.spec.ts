@@ -1,3 +1,4 @@
+// 流程：RAS Token 同步排程：暫停 ↔ 啟動｜代號：R01｜頁面：RASToken同步排程
 // R01 RAS連線查閱 › RAS Token 同步排程：暫停 ↔ 啟動（API 版）。畫面版在 _flow/RAS連線查閱/R01_排程暫停啟動.flow.spec.ts。
 // 規格：系統知識/業務流程/RAS連線查閱.md R01。
 // 步驟：暫停 → 啟動（PATCH /fwauditapi/celery/syncidmvpntoken-scheduler/<id>/）。

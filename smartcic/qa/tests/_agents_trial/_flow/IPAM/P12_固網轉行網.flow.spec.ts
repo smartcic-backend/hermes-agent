@@ -1,3 +1,4 @@
+// 流程：固網配發（業務類型＝行動網路）→ 行網 Public Pool → 直接配發｜代號：P12｜頁面：IPAM固定網路配發、IPAM行動網路配發、IPAM行網IP Pool管理｜模組：IPAM固網管理、IPAM行動網路管理
 // P12 固網配發（業務類型＝行動網路）→ 行網 Public Pool → 直接配發（畫面版）。
 // API 版：_api/IPAM/03_跨固網行網.api.spec.ts。規格：系統知識/業務流程/IPAM.md P12。
 // 預期結果來源：

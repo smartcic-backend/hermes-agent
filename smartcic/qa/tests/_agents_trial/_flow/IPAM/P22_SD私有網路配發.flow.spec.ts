@@ -1,3 +1,4 @@
+// 流程：SD 私有網路配發：新增 Pool → 部門列表出現｜代號：P22｜頁面：IPAM行網SD私有網路配發｜模組：IPAM行動網路管理
 // P22 IPAM行動網路管理 › SD 私有網路配發：新增 Pool → 左邊選該部門，列表出現新增的網段（畫面版）。API 版在 _api/IPAM/07_釋回擋與SD配發.api.spec.ts。
 // 規格：系統知識/業務流程/IPAM.md P22。預期結果來源：使用者 11-24（「左邊就是它的部門」）。
 // 〔實測 11-24 probe〕admin 現在打得開 #/sdAllocate（11-13 會 404）；部門頁籤 IP網路部…Other；「新增 Pool」開「新增 SD Private Pool」視窗：

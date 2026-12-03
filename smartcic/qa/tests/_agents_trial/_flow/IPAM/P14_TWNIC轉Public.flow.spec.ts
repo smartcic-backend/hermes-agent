@@ -1,3 +1,4 @@
+// 流程：行網 TWNIC Pool → Public Pool（行網配發）｜代號：P14｜頁面：IPAM行網IP Pool管理｜模組：IPAM固網管理、IPAM行動網路管理
 // P14 行網 TWNIC Pool → Public Pool — IPAM行動網路管理 › TWNIC Pool 管理 › 行動網路 → IP Pool管理 › Public Pool（畫面版）。API 版 _api/IPAM/05_行網設定與編輯.api.spec.ts（P14）。
 // 規格：系統知識/業務流程/IPAM.md P14（新增 Pool → Public Pool 出現、來源標「行網配發」）；業務規則/IPAM.md 頁面表（使用者 10-15 截圖確認標籤）。
 // 〔實測 11-24 probe〕行動網路頁整頁是 iframe（.RouterIframe → /ipamFixed/#/ipPool/mobile?is_iframe=true）：「新增Pool」→ 對話框

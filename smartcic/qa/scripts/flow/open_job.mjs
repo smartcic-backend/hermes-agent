@@ -54,7 +54,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
   const pageOf = (name) => mod?.pages.find((p) => p.name === name);
   const short = (m) => (m.startsWith('IPAM') ? 'IPAM' : m);
   if (o.type === 'retest' && o.flow) {
-    // 業務流程（11-17）：選流程名稱，跑規格書寫的 API 版／畫面版測試檔；路徑寫進背景，派工走「指定測試路徑」
+    // 業務流程（11-17）：選流程名稱，跑測試檔頭寫了這條流程的 API 版／畫面版；路徑寫進背景，派工走「指定測試路徑」
     if (!mod?.retest) throw new Error(`${o.module} 還沒有業務流程測試`);
     // 全部（11-25 使用者）：這個模組所有流程的測試檔合成一張單（去重）
     if (o.flow === '全部') {
@@ -267,7 +267,7 @@ export function buildWrite(o, { cat = catalog() } = {}) {
   if (o.flow && !fl) throw new Error(`「${o.flow}」不在還沒寫完的流程裡`);
   if (!fl && !need) throw new Error('挑一條流程，或描述業務流程');
   const what = fl ? `${fl.code ? fl.code + ' ' : ''}${fl.name}` : `新流程：${need.split('\n')[0].slice(0, 40)}`;
-  const background = [fl ? `規格：系統知識/業務流程/${o.module.startsWith('IPAM') ? 'IPAM' : o.module}.md ${fl.code || fl.name}；缺：${fl.need.join('＋')}版` : `需求（使用者描述的業務流程，還沒進規格）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 照 write-flow-test 寫，兩版都綠 commit（由人推）、回寫這張工單'].join('\n');
+  const background = [fl ? `流程：${fl.name}${fl.code ? `（${fl.code}）` : ''}；缺：${fl.need.join('＋')}版` : `需求（使用者描述的業務流程）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 照 write-flow-test 寫，兩版都綠 commit（由人推）、回寫這張工單'].join('\n');
   return { title: `寫測試：${o.module} ${what}`.slice(0, 90), background, module: o.module, expect: '寫測試', imgs };
 }
 

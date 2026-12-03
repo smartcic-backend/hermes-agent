@@ -87,7 +87,7 @@ export function distrustAiRun(prev, tests, files, mtimeOf) {
 }
 
 // 只 commit 這些地方的檔（AI 可能順手動到別的，不推）
-export const COMMIT_OK = /^(tests\/_agents_trial\/|pom\/lib\/|系統知識\/業務流程\/)/;
+export const COMMIT_OK = /^(tests\/_agents_trial\/|pom\/lib\/)/;
 
 export function promptFor(s, { fix } = {}) {
   const j = s.job || {};
@@ -95,7 +95,7 @@ export function promptFor(s, { fix } = {}) {
     '你在固定流程裡自動執行（沒有人在旁邊，不能當面問人）。',
     `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
     '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
-    `- 先讀缺陷內容：node scripts/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；讀 系統知識/AI產生測試規則.md。`,
+    `- 先讀缺陷內容：node scripts/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
     '- 檔案：tests/_agents_trial/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
     '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/check_generated_tests.mjs <檔> 要過。',
     '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
@@ -108,15 +108,16 @@ export function promptFor(s, { fix } = {}) {
     `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
     '照上面的 skill（write-flow-test）寫這張單的 API 版＋畫面版測試，並在 .89 實測、拿環境鎖、--workers=1 跑綠、跑機械檢查。',
     '跟 skill 不同的地方（以這裡為準）：',
-    '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。規格或業務規則查得到就照著寫；「預期結果」查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
-    `- 這張單如果有已回答的問題（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；新流程的規格整理好後寫進 系統知識/業務流程/<模組>.md。`,
+    '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。預期結果的來源只有：.89 文件中心操作說明、已回答的問題（question_card.mjs）、既有測試；查得到就照著寫，查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
+    `- 這張單如果有已回答的問題（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；答案寫進測試的 expect()，不另寫 md。`,
+    '- 每支測試第一行（IPAM 合檔寫在那個 test(...) 上一行）寫流程檔頭：// 流程：<名稱>｜代號：<F01/P01，沒有寫 —>｜頁面：<頁名>、<頁名>（API 版、畫面版寫同樣的名稱與代號；辦公室「業務流程」分頁靠這行，格式見 scripts/flow/flows.mjs）。',
     `- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`,
     '- 不要 commit、不要 push、不要改工單（scripts/job.mjs）、不要開問題：流程會做。',
     '- 不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
     ...(editOf(j).length ? [
-      `- 這張是「改既有測試」，這條流程的測試：${editOf(j).join('、')}。看使用者說哪裡錯，自己判斷要改哪一支（API 版、畫面版或兩支都改）；不要新增或改這幾支以外的測試（pom/lib/、規格可以）。回 JSON 的「測試」列這幾支（流程兩支都會跑）。`,
-      '- 先讀那支測試和背景裡使用者說哪裡錯；如果看完判斷錯的是規格（系統知識/業務流程、業務規則寫的跟使用者說的不一樣），不要自己改規格，回問題 JSON 問要不要一起改規格。',
+      `- 這張是「改既有測試」，這條流程的測試：${editOf(j).join('、')}。看使用者說哪裡錯，自己判斷要改哪一支（API 版、畫面版或兩支都改）；不要新增或改這幾支以外的測試（pom/lib/ 可以）。回 JSON 的「測試」列這幾支（流程兩支都會跑）。`,
+      '- 先讀那支測試和背景裡使用者說哪裡錯；如果看完判斷使用者說的跟 .89 操作說明或已回答的問題不一樣，不要自己選邊，回問題 JSON 問以哪個為準。',
     ] : []),
     ...(imagesOf(j).length ? [`- 使用者附了 ${imagesOf(j).length} 張圖（背景「圖：」那行的路徑，在工作目錄底下），先用 vision 工具看完再動手。`] : []),
     '',
@@ -127,7 +128,7 @@ export function promptFor(s, { fix } = {}) {
   const tail = [
     '',
     '最後只回一個 JSON（放在回覆最後）：',
-    '- 寫好了：{"測試":["tests/_agents_trial/_api/…spec.ts","tests/_agents_trial/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/、規格）"],"說明":"一句話：測什麼、預期結果的來源"}',
+    '- 寫好了：{"測試":["tests/_agents_trial/_api/…spec.ts","tests/_agents_trial/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/）"],"說明":"一句話：測什麼、預期結果的來源"}',
     '- 預期結果沒有來源、要問人：{"問題":"白話、單獨看得懂的問題","選項":["選項1","選項2"],"建議":"你建議選哪個、為什麼"}',
   ];
   if (!fix) return [...head, ...tail].join('\n');

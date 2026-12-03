@@ -1,3 +1,4 @@
+// 流程：確認原因編輯 → Rule盤點 的原因下拉｜代號：W01｜頁面：防火牆稽核啟動、防火牆Rule盤點
 // W01 FW規則檢視 › 確認原因編輯 → Rule盤點 的原因下拉（畫面版）。API 版在 _api/FW規則檢視/01_確認原因.api.spec.ts。
 // 頁面：FW規則檢視 › 防火牆稽核啟動（/fwaudit/#/cpfwSchedule）→ 防火牆Rule盤點（/fwaudit/#/cpfwconfirm）
 // 規格：系統知識/業務流程/FW規則檢視.md W01。

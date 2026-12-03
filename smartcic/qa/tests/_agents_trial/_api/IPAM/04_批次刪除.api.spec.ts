@@ -1,3 +1,4 @@
+// 流程：批次刪除：Private Pool、SD 私有網路配發｜代號：P24｜頁面：IPAM行網IP Pool管理｜模組：IPAM行動網路管理
 // P24 IPAM行動網路管理 › 批次刪除：Private Pool、SD 私有網路配發（API 版）。畫面版在 _flow/IPAM/P24_批次刪除.flow.spec.ts。
 // 規格：系統知識/業務流程/IPAM.md P24。預期結果來源：操作說明「勾選的網段會一起刪除」。
 // 〔實測 11-13〕Private：DELETE ipam/private-ip-pools/<id>/ 回 204（API 文件沒列）；SD：POST internal-service-pools/batch-delete/ {ids}。

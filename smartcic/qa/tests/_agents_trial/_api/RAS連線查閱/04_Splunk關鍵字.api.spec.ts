@@ -1,3 +1,4 @@
+// 流程：Splunk 關鍵字設定：新增 → 停用｜代號：R03｜頁面：Splunk關鍵字設定
 // R03 RAS連線查閱 › Splunk 關鍵字設定：新增 → 停用（API 版）。畫面版在 _flow/RAS連線查閱/R03_Splunk關鍵字.flow.spec.ts。
 // 規格：系統知識/業務流程/RAS連線查閱.md R03。
 // 步驟：新增 QA-FLOW（POST /fwauditapi/vpntoken/splunk_presearch/）→ 停用（PATCH status: false）。

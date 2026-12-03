@@ -1,3 +1,4 @@
+// 流程：Splunk 關鍵字設定：新增 → 停用｜代號：R03｜頁面：Splunk關鍵字設定
 // R03 RAS連線查閱 › Splunk 關鍵字設定：新增 → 停用（畫面版）。API 版在 _api/RAS連線查閱/04_Splunk關鍵字.api.spec.ts。
 // 頁面：RAS連線查閱 › Splunk 關鍵字設定（/vpnaudit/#/splunkpersearch）
 // 規格：系統知識/業務流程/RAS連線查閱.md R03。

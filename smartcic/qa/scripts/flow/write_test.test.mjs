@@ -16,7 +16,7 @@ const T = ['tests/_agents_trial/_api', 'tests/_agents_trial/_flow'].map((d) => {
   return `${d}/${f.replace(/\\/g, '/')}`;
 });
 const DONE = `好了。\n{"測試":${JSON.stringify(T)},"檔案":["pom/lib/x.ts","README.md"],"說明":"測新增帳號"}`;
-const JOB = { 工單: '寫測試：系統設定 新流程：新增帳號後可登入', 背景: '需求（使用者描述的業務流程，還沒進規格）：\n新增帳號後可登入' };
+const JOB = { 工單: '寫測試：系統設定 新流程：新增帳號後可登入', 背景: '需求（使用者描述的業務流程）：\n新增帳號後可登入' };
 
 function fake(over = {}) {
   const calls = { update: [], ask: [], cards: [], commit: null, runs: 0 };
@@ -162,7 +162,7 @@ test('11-26：AI 報告不可信的各種情況 → 流程自己跑', async () =
   const one = aiOk(); one.h.tests = [T[0]]; assert.match(distrustAiRun(one, T, files, before), /沒跑到/);
   const red = aiOk(); red.h.failed = ['× x']; assert.match(distrustAiRun(red, T, files, before), /沒全綠/);
   const rep = aiOk(); rep.report.stats.unexpected = 1; assert.match(distrustAiRun(rep, T, files, before), /不是全綠/);
-  // 跑完又改了 pom/lib（.ts 才算；規格 .md 改了不影響結果）
+  // 跑完又改了 pom/lib（.ts 才算；.md 改了不影響結果）
   assert.match(distrustAiRun(aiOk(), T, files, (f) => (f === 'pom/lib/x.ts' ? Date.parse(START) + 1 : before())), /又改了：pom\/lib\/x\.ts/);
   assert.equal(distrustAiRun(aiOk(), T, files, (f) => (f === 'README.md' ? Date.parse(START) + 1 : before())), '');
 });

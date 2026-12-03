@@ -1,3 +1,4 @@
+// 流程：PGW／APN → 新增配發下拉｜代號：P15｜頁面：IPAM行動網路配發、IPAM行網PGW管理｜模組：IPAM行動網路管理
 // P15 PGW／APN → 新增配發下拉 — IPAM行動網路管理 › PGW管理 → 行動網路配發（畫面版）。API 版 _api/IPAM/05_行網設定與編輯.api.spec.ts（P15）。
 // 規格：系統知識/業務流程/IPAM.md P15（PGW管理 點 SRMGA02 → 新增 APN（配發方式＝直接配發）→ 新增配發 › 直接配發 › PGW SRMGA02 的 APN 下拉選得到；清理刪掉）。
 // 〔實測 11-24 probe〕PGW管理左邊點 SRMGA02 → 「新增」→ 面板「新增 PGW」（PGW 已帶 SRMGA02）：APN 下拉（syscode APN）、配發方式下拉 → 儲存

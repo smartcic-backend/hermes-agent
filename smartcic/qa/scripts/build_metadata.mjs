@@ -64,7 +64,6 @@ const SHARED_APIS = ['/authcoreapi/role-menu/', '/authcoreapi/common_use/', '/au
 const notShared = (a) => !SHARED_APIS.some((p) => a.path.startsWith(p));
 
 // 連結：掃專案裡提到這一頁的檔案
-const rulesFile = (mod) => path.join('系統知識', '業務規則', `${MODULE_NAME[mod]}.md`);
 const testFiles = [];
 (function walk(d) {
   for (const f of fs.existsSync(d) ? fs.readdirSync(d) : []) {
@@ -82,7 +81,6 @@ function build(mod, r) {
   const deep = r.deep;
   const deepApis = deep ? (deep.screens || []).flatMap((s) => (s.apis || []).filter(notShared)) : [];
   const pom = path.join('pom', 'pages', `${safeName(r.name)}頁.ts`);
-  const rules = rulesFile(mod);
   return {
     id: `${mod}/${r.name}`,
     模組: MODULE_NAME[mod],
@@ -127,7 +125,6 @@ function build(mod, r) {
       缺陷線索: (deep.findings || []).length,
     } : (r.status === 'list' ? '（點進去送出還沒跑）' : `（這頁不做點進去送出：${r.status === 'new' ? '新頁' : '只做唯讀'}）`),
     連結: {
-      業務規則: fs.existsSync(rules) ? rules.split(path.sep).join('/') : null,
       頁面物件: fs.existsSync(pom) ? pom.split(path.sep).join('/') : null,
       測試: testFiles.filter(([, f, text]) => f.startsWith(`${r.name}.`) || text.includes(`'${r.name}'`) || text.includes(`"${r.name}"`) || text.includes(`${r.name}頁`)).map(([p]) => p).sort(),
       已知缺陷: '（Notion 缺陷表還沒接）',

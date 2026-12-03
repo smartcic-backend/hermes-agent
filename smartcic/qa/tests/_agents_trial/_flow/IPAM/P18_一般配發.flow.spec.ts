@@ -1,3 +1,4 @@
+// 流程：一般配發（Public＋UE）｜代號：P18｜頁面：IPAM行動網路配發｜模組：IPAM行動網路管理
 // P18 一般配發（Public＋UE）— IPAM行動網路管理 › 行動網路配發（畫面版）。
 // API 版：_api/IPAM/02_行網.api.spec.ts（P18）。規格：系統知識/業務流程/IPAM.md P18。
 // 預期結果來源：P18「列表出現；Public Pool、Private Pool 已用都增加」（使用者 10-22 確認）。

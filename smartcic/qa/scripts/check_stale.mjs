@@ -56,11 +56,12 @@ export const STALE_PATHS = [
     '系統知識/測試優先度_資產管理.md', '系統知識/功能清單', 'scripts/extract_manual_features.mjs',
     'scripts/compare_features_vs_explore.mjs', 'scripts/env_check_cache.mjs',
   ].map((path) => ({ path })),
-  // 第 4 步：業務流程、業務規則文件
-  { path: '系統知識/業務流程', pending: 4 },
-  { path: '系統知識/業務規則', pending: 4 },
-  { path: '系統知識/AI產生測試規則.md', pending: 4 },
-  { path: '系統知識/測試分層策略.md', pending: 4 },
+  // 第 4 步：業務流程、業務規則文件。還有等回覆問題的模組檔先原樣留著（答完再刪），這裡只擋已刪的
+  ...[
+    '系統知識/業務規則/資產管理.md', '系統知識/業務規則/TGIPWEB管理者.md', '系統知識/業務規則/系統門戶.md',
+    '系統知識/業務流程/README.md', '系統知識/業務流程/交接_資產管理.md', '系統知識/業務流程/給頁面物件session.md',
+    '系統知識/AI產生測試規則.md', '系統知識/測試分層策略.md',
+  ].map((path) => ({ path })),
   // 第 5 步
   { path: '文件中心_Markdown文件', pending: 5 },
 ];

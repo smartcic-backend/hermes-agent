@@ -1,3 +1,4 @@
+// 流程：IP資產批次變更、IP資產明細編輯(Excel)｜代號：F15｜頁面：IP資產批次變更、IP資產明細編輯(Excel)
 // F15 資產管理 › IP資產批次變更、IP資產明細編輯(Excel)（畫面版）。API 版在 _api/資產管理/05_共用.api.spec.ts「批次變更」。
 // 規格：系統知識/業務流程/資產管理.md F15。批次變更頁每顆各打 PATCH apply-detail/<id>/；Excel 頁打 POST apply-details/bulk-update/。
 // 畫面（11-05 唯讀 probe）：批次變更不是 el-table，是 div 排的格子（div.tr：p.ip ＋ 新值框 .selectBox.origin input ＋ 唯讀格）；

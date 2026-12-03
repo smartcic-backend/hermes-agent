@@ -1,3 +1,4 @@
+// 流程：RAS Token 同步排程：暫停 ↔ 啟動｜代號：R01｜頁面：RASToken同步排程
 // R01 RAS連線查閱 › RAS Token 同步排程：暫停 ↔ 啟動（畫面版）。API 版在 _api/RAS連線查閱/02_排程暫停啟動.api.spec.ts。
 // 頁面：RAS連線查閱 › RASToken同步排程（/vpnaudit/#/vpnTokenSchedule）
 // 規格：系統知識/業務流程/RAS連線查閱.md R01。預期來源：業務規則「暫停」後不自動同步，「啟動」恢復。

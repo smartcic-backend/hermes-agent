@@ -1,3 +1,5 @@
+// 流程：WAN 服務｜代號：P10｜頁面：IPAM固網LoopbackWAN服務｜模組：IPAM固網管理
+// 流程：固網系統設定 → 配發下拉｜代號：P11｜頁面：IPAM固定網路配發、IPAM固網系統設定｜模組：IPAM固網管理
 // IPAM固網管理 › Loopback&WAN服務（P10 WAN 服務）、IPAM固網管理 › 系統設定 → 固定網路配發（P11 子類別下拉）：API 版。
 // 畫面版 _flow/IPAM/P10_WAN服務.flow.spec.ts、P11_固網系統設定.flow.spec.ts。規格：系統知識/業務流程/IPAM.md P10、P11。
 // 請求照前端（11-24 probe）：

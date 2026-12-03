@@ -1,4 +1,4 @@
-// 更版後「哪幾頁的文件要改」清單：把四種比較合成一份，雜訊另外放，每頁標好對應的業務規則檔。
+// 更版後「哪幾頁的文件要改」清單：把四種比較合成一份，雜訊另外放。
 //   1. 整頁快照（page_snapshot.mjs）：表格欄位、輸入框／下拉、按鈕、頁籤、選單裡多了／少了哪些頁
 //   2. 自動探索打開的視窗（deep_explore）：新增／編輯視窗裡的欄位、必填
 //   3. 自動探索第一層按鈕（同 diff_explore.mjs）
@@ -172,10 +172,6 @@ const title = (p) => {
   const i = pageInfo[p];
   return i ? `${i.mod} › ${i.name}（\`${p}\`）` : `\`${p}\``;
 };
-const rule = (p) => {
-  const m = pageInfo[p]?.mod;
-  return m && fs.existsSync(`系統知識/業務規則/${m}.md`) ? `→ [業務規則/${m}.md](../../系統知識/業務規則/${encodeURI(m)}.md)` : '';
-};
 const strongPages = Object.keys(report).filter((p) => report[p].strong.length).sort();
 const weakPages = Object.keys(report).filter((p) => !report[p].strong.length).sort();
 const L = [
@@ -194,7 +190,7 @@ L.push('## 要看的頁（欄位、輸入、視窗內容、工具列按鈕有變
 let mod = '';
 for (const p of strongPages.sort((a, b) => (pageInfo[a]?.mod ?? '').localeCompare(pageInfo[b]?.mod ?? '') || a.localeCompare(b))) {
   if ((pageInfo[p]?.mod ?? '') !== mod) { mod = pageInfo[p]?.mod ?? ''; }
-  L.push(`### ${title(p)} ${rule(p)}`, ...report[p].strong.map((x) => `- ${x}`), ...report[p].weak.map((x) => `- （參考）${x}`), '');
+  L.push(`### ${title(p)}`, ...report[p].strong.map((x) => `- ${x}`), ...report[p].weak.map((x) => `- （參考）${x}`), '');
 }
 L.push('## 大概不用改', '', '> 只有列操作圖示、勾選後才出現的按鈕、或探索這次點到／沒點到的差異。跟當下資料狀態有關，有疑問再看截圖。', '');
 for (const p of weakPages) L.push(`- ${title(p)}：${report[p].weak.join('；')}`);

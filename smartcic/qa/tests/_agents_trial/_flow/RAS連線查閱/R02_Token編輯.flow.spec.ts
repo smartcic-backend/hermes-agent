@@ -1,3 +1,4 @@
+// 流程：RAS Token 管理：編輯｜代號：R02｜頁面：RAS Token管理
 // R02 RAS連線查閱 › RAS Token 管理：編輯（畫面版）。API 版在 _api/RAS連線查閱/03_Token編輯.api.spec.ts。
 // 頁面：RAS連線查閱 › RAS Token 管理（/vpnaudit/#/tokenmanager）
 // 規格：系統知識/業務流程/RAS連線查閱.md R02。

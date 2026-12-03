@@ -1,3 +1,4 @@
+// 流程：行網系統設定 → Private Pool｜代號：P21｜頁面：IPAM行網系統設定、IPAM行網IP Pool管理｜模組：IPAM行動網路管理
 // P21 行網系統設定 → Private Pool — IPAM行動網路管理 › 系統設定 → IP Pool管理 › Private Pool（畫面版）。API 版 _api/IPAM/05_行網設定與編輯.api.spec.ts（P21）。
 // 規格：系統知識/業務流程/IPAM.md P21（系統設定新增網段群組 QA-FLOW → Private Pool 左側清單出現；清理刪掉）；業務規則問題 #12（新增後馬上出現）。
 // 〔實測 11-24 probe〕系統設定預設在「網段群組」：新增資料 → 對話框「項目」「備註」→ 確定（POST /assetsmanagerapi/syscodes/ {value, description, parent:<網段群組 id>…}）；

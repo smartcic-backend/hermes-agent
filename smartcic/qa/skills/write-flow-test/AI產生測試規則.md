@@ -9,8 +9,8 @@
 ## Rules for both planner and generator
 
 - **Read the page's context first**: open `系統知識/索引.md`, find the target page row, and read its 操作說明
-  (manual) and `系統知識/業務規則/<模組>.md`. Business rules not written there must NOT be guessed — list them as
-  open questions in your report instead.
+  (manual) and the answered questions (`node scripts/question_card.mjs list --status=已回答`). Business rules found in
+  neither must NOT be guessed — open a question (`scripts/question_card.mjs`) instead.
 - **Seed**: `seedFile: tests/_agents_trial/auth.setup.ts` with `project: agents-setup` (logs in once from `.env`
   and saves the login state).
 - **URLs: relative paths only**, e.g. `/assetsmanager/#/assetsManager/userIpAllotment/apply`. Never write `http://...`

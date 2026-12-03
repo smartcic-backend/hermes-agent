@@ -1,3 +1,7 @@
+// 流程：行網 TWNIC Pool → Public Pool（行網配發）｜代號：P14｜頁面：IPAM行網IP Pool管理｜模組：IPAM固網管理、IPAM行動網路管理
+// 流程：PGW／APN → 新增配發下拉｜代號：P15｜頁面：IPAM行動網路配發、IPAM行網PGW管理｜模組：IPAM行動網路管理
+// 流程：行網配發 編輯 → 變更歷程｜代號：P20｜頁面：IPAM行網變更歷程｜模組：IPAM行動網路管理
+// 流程：行網系統設定 → Private Pool｜代號：P21｜頁面：IPAM行網系統設定、IPAM行網IP Pool管理｜模組：IPAM行動網路管理
 // IPAM行動網路管理 › 業務流程 API 版（P14、P15、P20、P21）。規格：系統知識/業務流程/IPAM.md 第 2 節。P23 在固網那邊另外寫。
 // 畫面版：_flow/IPAM/P14_TWNIC轉Public、P15_APN下拉、P20_行網編輯、P21_行網系統設定.flow.spec.ts。請求格式照前端實際送的（11-20、11-24 probe）。
 // 網段：P20 用 TWNIC 種子 198.51.100.0/24 的 .228/30（其他測試沒用到）；P14 自己建 Mobile Pool 198.18.4.0/24；P21 只建網段群組、不建網段。

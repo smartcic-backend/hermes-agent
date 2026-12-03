@@ -1,3 +1,4 @@
+// 流程：Rule盤點 確認 → 盤點統計｜代號：W02｜頁面：防火牆Rule盤點
 // W02 FW規則檢視 › Rule盤點 確認 → 盤點統計（畫面版）。API 版在 _api/FW規則檢視/02_盤點統計.api.spec.ts。
 // 頁面：FW規則檢視 › 防火牆盤點統計（/fwaudit/#/cpfwDashboard）
 // 規格：系統知識/業務流程/FW規則檢視.md W02。
