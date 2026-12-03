@@ -3,8 +3,9 @@
 // 用法：
 //   node scripts/doc_check.mjs --doc=<文件.md> --page=/assetsmanager/#/confirmRequest     # 單份
 //   node scripts/doc_check.mjs --all > 報告.md                                              # 索引裡所有有操作說明的頁
-//   --all 另外可加：--docs=<資料夾> 讀這份文件中心副本（例 state/doc-center-live/<日期>，fetch_doc_center.mjs 抓的），不讀 9 月的 文件中心_Markdown文件/；
-//                   --extra=<json> 索引裡沒有的頁（例 IPAM），格式 [{mod,name,page,doc}]，doc 寫 文件中心_Markdown文件/... 的相對路徑
+//   --all 的文件一律是 .89 最新的（12-03 起不讀 9 月的本機副本）：沒給 --docs 就先抓 .89 今天的（fetch_doc_center.mjs，今天抓過就沿用），抓不到結束碼 1；
+//   --all 另外可加：--docs=<資料夾> 讀已經抓下來的那份（例 state/doc-center-live/<日期>）；
+//                   --extra=<json> 索引裡沒有的頁（例 IPAM），格式 [{mod,name,page,rel}]，rel 是文件中心相對路徑（資產管理/…/頁.md）
 //                   --snap=<資料夾> 指定「現在」的整頁快照（空資料夾不能用）
 // 畫面來源：最新的 state/page-snapshots/<日期>/（整頁：欄位、按鈕）＋ state/deep-explore/（探索打開的視窗：輸入框、頁籤、開關）。
 // 比的是「名字」，不比意思：文件寫錯行為（例如寄給誰）這支看不出來，要人或實測。
@@ -39,12 +40,14 @@ function uiContext(text, m) {
 // 圖示字型用的私有區字元（例如「排程通知」後面 ? 圖示是 U+E7A4）不算名字的一部分
 const strip = (t) => t.replace(/[\s／/：:*-]/g, '');
 
-// 文件 → 對應的文件截圖資料夾：文件中心_Markdown文件/A/B/頁.md 或 員工/文件員/docs-capture/A/B/頁/草稿.md → 員工/文件員/docs-capture/A/B/頁/
+// 文件 → 對應的文件截圖資料夾：文件中心相對路徑 A/B/頁.md（或抓下來的 state/doc-center-live/<日期>/A/B/頁.md）、員工/文件員/docs-capture/A/B/頁/草稿.md → 員工/文件員/docs-capture/A/B/頁/
+const CAPTURE = path.join('員工', '文件員', 'docs-capture');
+const captureDirOfRel = (rel) => path.join(CAPTURE, rel.replace(/\.md$/, ''));
 function captureDirOf(doc) {
   const n = path.normalize(doc);
-  if (n.startsWith(path.join('員工', '文件員', 'docs-capture') + path.sep)) return path.dirname(n);
-  const rel = path.relative('文件中心_Markdown文件', n);
-  return rel.startsWith('..') ? null : path.join('員工', '文件員', 'docs-capture', rel.replace(/\.md$/, ''));
+  if (n.startsWith(CAPTURE + path.sep)) return path.dirname(n);
+  const m = n.split(path.sep).join('/').match(/doc-center-live\/\d{4}-\d{2}-\d{2}\/(.+)$/);
+  return m ? captureDirOfRel(m[1]) : null;
 }
 
 const fileOf = (p) => {
@@ -117,10 +120,14 @@ if (!ALL) {
 }
 
 // --all：每頁對哪份操作說明（索引＋IPAM 工單目錄），抽到 doc_pages.mjs 共用（11-24）
-const DOCS = arg('docs');
-const { docRows, srcOfDocs } = await import('./doc_pages.mjs');
-const rows = await docRows({ docs: DOCS, extra: arg('extra') });
-const srcOf = srcOfDocs(DOCS);
+let DOCS = arg('docs');
+if (!DOCS) {
+  try { DOCS = await (await import('./fetch_doc_center.mjs')).ensureAllDocs({ log: (m) => console.error(`[doc_check] ${m}`) }); }
+  catch (e) { console.error(`[doc_check] ${e.message}`); process.exit(1); }
+}
+const { docRows, filesIn } = await import('./doc_pages.mjs');
+const rows = await docRows({ files: filesIn(DOCS), extra: arg('extra') });
+const srcOf = (r) => path.join(DOCS, r.rel);
 const out = [
   '# 操作說明 vs 現在的畫面', '',
   `- 現在：\`${SNAP}\`＋\`state/deep-explore\`；更版前（對照組）：\`${BEFORE.snap}\`＋\`${BEFORE.explore}\``,
@@ -130,9 +137,9 @@ const out = [
 ];
 const res = [];
 for (const r of rows) {
-  if (!fs.existsSync(srcOf(r.doc))) { console.error(`[doc_check] 找不到文件：${srcOf(r.doc)}`); continue; }
-  const doc = fs.readFileSync(srcOf(r.doc), 'utf8');
-  const now = check(doc, r.page, captureDirOf(r.doc));
+  if (!fs.existsSync(srcOf(r))) { console.error(`[doc_check] 找不到文件：${srcOf(r)}`); continue; }
+  const doc = fs.readFileSync(srcOf(r), 'utf8');
+  const now = check(doc, r.page, captureDirOfRel(r.rel));
   if (!now.has.snap && !now.has.explore) continue;
   const before = check(doc, r.page, null, BEFORE);
   const hasBefore = before.has.snap || before.has.explore;
@@ -154,14 +161,14 @@ for (const r of res) {
 // --json：給 doc_verify_live.mjs 讀（每頁：文件提到、快照找不到的名字；畫面有、文件沒寫的名字）
 // newMissing／iconMissing／oldMissing／hasBefore：跟對照組比的分類（11-13 比對文件流程用：只有「新的」才自動開草稿，舊的列低優先）
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify(res.map((r) => ({ mod: r.mod, name: r.name, page: r.page, doc: srcOf(r.doc),
+  console.log(JSON.stringify(res.map((r) => ({ mod: r.mod, name: r.name, page: r.page, doc: srcOf(r), rel: r.rel,
     missing: [...r.newMissing, ...r.iconMissing, ...r.oldMissing], unmentioned: [...r.newUnmentioned, ...r.oldUnmentioned],
     newMissing: r.newMissing, iconMissing: r.iconMissing, oldMissing: r.oldMissing, hasBefore: r.hasBefore })), null, 1));
   process.exit(0);
 }
 const changed = res.filter((r) => r.newMissing.length || r.newUnmentioned.length);
 const iconOnly = res.filter((r) => r.iconMissing.length && !changed.includes(r));
-const link = (r) => `[${r.name}](${encodeURI(path.relative('reports/x', r.doc).replace(/\\/g, '/'))})`;
+const link = (r) => `[${r.name}](${encodeURI(path.relative('reports/x', srcOf(r)).replace(/\\/g, '/'))})`;
 out.push(`比了 ${res.length} 份；**更版造成要改的 ${changed.length} 份**；沒有更版前畫面可對照的 ${res.filter((r) => !r.hasBefore).length} 份`, '');
 out.push('## 更版造成，要改文件', '', '| 模組 | 頁面 | ✗ 文件有、畫面不見了 | ＋ 畫面新出現、文件沒寫 |', '|---|---|---|---|');
 for (const r of changed) out.push(`| ${r.mod} | ${link(r)} | ${r.newMissing.join('、')} | ${r.newUnmentioned.join('、')} |`);

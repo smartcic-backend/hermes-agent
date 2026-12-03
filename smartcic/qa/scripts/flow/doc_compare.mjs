@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { matchJob } from '../dispatch_table.mjs';
 import { MODULE_CODE } from '../module_pages.mjs';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
-import { docOfPage } from '../doc_pages.mjs';
+import { fetchPageDoc } from '../fetch_doc_center.mjs';
 import { jobFromStdout } from '../job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
 import { stepNames } from './flow_steps.mjs';
@@ -68,13 +68,14 @@ export const defaultDeps = {
     if (!n) throw new Error(`快照沒拍到（結束碼 ${r.status}）：${tail(log)}`);
     return n;
   },
-  // 文件：文件中心最新副本（state/doc-center-live/<最新>，fetch_doc_center.mjs 抓的；沒有才用 9 月的本地副本）
+  // 文件：.89 文件中心今天的（fetch_doc_center.mjs ensureAllDocs，今天抓過就沿用；12-03 起不退回 9 月的本機副本，抓不到就丟錯、那張單失敗）
   // 對照組：state/page-snapshots 裡最新那份整頁快照——只有「跟它比新出現的不一致」才算要改（11-13 第一次實跑 36 頁報 35 頁要改，多半是一直都對不上的舊問題）
-  sources() {
+  // 已更版流程（update_doc.mjs）用
+  async sources() {
     const latest = (dir, re) => { try { return fs.readdirSync(path.join(ROOT, dir)).filter((f) => re.test(f)).sort().at(-1); } catch { return undefined; } };
-    const docs = latest('state/doc-center-live', /^\d{4}-\d{2}-\d{2}$/);
+    const docs = await (await import('../fetch_doc_center.mjs')).ensureAllDocs();
     const before = latest('state/page-snapshots', /^\d{4}-\d{2}-\d{2}$/);
-    return { docs: docs ? `state/doc-center-live/${docs}` : '', before: before ? `state/page-snapshots/${before}` : '' };
+    return { docs, before: before ? `state/page-snapshots/${before}` : '' };
   },
   docCheck(snap, out, src = {}) {
     const extra = [...(src.docs ? [`--docs=${src.docs}`] : []), ...(src.before ? [`--before-snap=${src.before}`] : [])];
@@ -105,11 +106,11 @@ export const defaultDeps = {
     spawnSync(process.execPath, ['scripts/notion_watch.mjs', '--once', '--wake'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
     return id;
   },
-  // 這頁對哪份操作說明（文件中心最新副本；沒有才用 9 月本地副本）。doc_pages 用相對路徑讀，要在專案根目錄
+  // 這頁對哪份操作說明：比對那一頁時才從 .89 抓（照 .89 文件樹對頁、只抓那一份，存 state/doc-center-live/<今天>/）→ { mod, name, page, rel, src }。
+  // 12-03：抓不到就丟錯、讓單子失敗，不退回 9 月的本機副本。docCenter＝開文件中心的函式（單元測試換假的）
+  docCenter: undefined, docOut: undefined,
   async findDoc(page) {
-    const docs = this.sources().docs;
-    const cwd = process.cwd(); process.chdir(ROOT);
-    try { const r = await docOfPage(page, { docs }); return r && { ...r, src: path.resolve(ROOT, r.src) }; } finally { process.chdir(cwd); }
+    return fetchPageDoc(page, { ...(this.docCenter ? { open: this.docCenter } : {}), ...(this.docOut ? { outDir: this.docOut } : {}) });
   },
   // 現在畫面截圖（scripts/doc_ai_shots.mjs，唯讀）→ [{ file, what }]，file 是絕對路徑
   shots(page, dir, log) {
@@ -350,7 +351,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
   async function findDoc(s) {
     try {
       const doc = await d.findDoc(s.page);
-      if (!doc) return { status: '完成', result: `${s.module} ${s.page} 沒有對應的操作說明（文件中心副本找不到這頁的文件），沒東西可比` };
+      if (!doc) return { status: '完成', result: `${s.module} ${s.page} 沒有對應的操作說明（.89 文件中心找不到這頁的文件），沒東西可比` };
       return { doc };
     } catch (e) { return { status: '失敗', result: `找操作說明失敗：${e.message}` }; }
   }
@@ -453,8 +454,8 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
   async function writeDraft(s) {
     const v = s.verdict;
     if (v?.結論 !== '文件要改') return {};
-    const relDoc = path.relative('文件中心_Markdown文件', s.doc.doc);
-    const dir = path.join(ROOT, '員工', '文件員', 'docs-capture', relDoc.startsWith('..') ? path.join(s.module, s.doc.name) : relDoc.replace(/\.md$/, ''));
+    const relDoc = s.doc.rel || '';
+    const dir = path.join(ROOT, '員工', '文件員', 'docs-capture', !relDoc ? path.join(s.module, s.doc.name) : relDoc.replace(/\.md$/, ''));
     const tag = `${today()}_${s.jobId.slice(-6)}`;
     const file = path.join(dir, `${s.doc.name}_比對草稿_${tag}.md`);
     const shotLabels = s.shotList.map((x, i) => ({ label: `畫面圖${String(i).padStart(2, '0')}`, what: x.what, file: x.file }));
@@ -520,7 +521,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     d.saveText(path.join(pv, `${s.doc.name}_原文.md`), d.readDoc(s.doc.src));
     // 發佈要的資料（問題卡答「可以發佈」→ scripts/flow/doc_publish.mjs 讀這份發佈；11-24）。
     // draft＝這張單自己的草稿（檔名帶工單後 6 碼）；draftHash＝寫出時的內容雜湊，發佈前比對，不符就不發（11-27 P11：同頁同天第二張不能讓第一張發出別人的草稿）
-    if (!relDoc.startsWith('..')) d.saveText(path.join(fdir(s), 'publish.json'), JSON.stringify({ jobId: s.jobId, module: s.module, name: s.doc.name, page: relDoc.replace(/\.md$/, '').replace(/\\/g, '/'), draft: file, dir, draftHash: draftHash(text) }, null, 1));
+    if (relDoc) d.saveText(path.join(fdir(s), 'publish.json'), JSON.stringify({ jobId: s.jobId, module: s.module, name: s.doc.name, page: relDoc.replace(/\.md$/, '').replace(/\\/g, '/'), draft: file, dir, draftHash: draftHash(text) }, null, 1));
     let card = '';
     try {
       card = d.openCard(['--type=判斷', '--who=使用者', `--module=${s.module}`, `--page=${s.doc.name}`, '--role=文件員',

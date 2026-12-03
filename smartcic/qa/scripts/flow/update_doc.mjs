@@ -173,7 +173,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
 
   async function docCheck(s) {
     try {
-      const src = d.sources ? d.sources() : {};
+      const src = d.sources ? await d.sources() : {};
       const all = d.docCheck(s.snap, path.join(fdir(s), 'doc_check_all.json'), src);
       const rows = all.filter((r) => s.urls.includes(r.page));
       // 有拍到、doc_check 卻沒有這頁＝文件中心沒有這頁的操作說明＝要補文件（11-20 使用者：沒寫到就是問題）

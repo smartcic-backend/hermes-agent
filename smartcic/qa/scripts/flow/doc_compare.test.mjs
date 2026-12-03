@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildDocCompare, judgePages, parseVerdict, aiPrompt, extractDraft, routeVerdict, probeQuestions, PROBE_MAX_Q, AI_MAX } from './doc_compare.mjs';
+import { buildDocCompare, judgePages, parseVerdict, aiPrompt, extractDraft, routeVerdict, probeQuestions, PROBE_MAX_Q, AI_MAX, defaultDeps } from './doc_compare.mjs';
 import { matchJob } from '../dispatch_table.mjs';
 
 const PAGE = '/assetsmanager/#/assetsManager/userIpAllotment/apply';
@@ -20,7 +20,7 @@ function fake(job, over = {}) {
     showJob: () => job,
     updateJob: (id, f) => calls.update.push(f),
     matchJob,
-    findDoc: async (page) => ({ mod: '資產管理', name: 'IP配發申請', page, doc: path.join('文件中心_Markdown文件', '資產管理', 'IP資產使用者功能', 'IP配發申請.md'), src: 'C:/docs/IP配發申請.md' }),
+    findDoc: async (page) => ({ mod: '資產管理', name: 'IP配發申請', page, rel: '資產管理/IP資產使用者功能/IP配發申請.md', src: 'C:/docs/IP配發申請.md' }),
     shots: (page) => { calls.shotPage = page; return [{ file: 'C:/s/00_頁面.png', what: '頁面' }, { file: 'C:/s/01_新增.png', what: '新增' }]; },
     docImages: (src) => { calls.docSrc = src; return { text: '按 [文件圖28（在文件圖示表）] 匯出 Excel', images: [{ label: '文件圖01', file: 'C:/d/文件圖01.png', heading: '主要功能說明' }, { label: '文件圖示表', file: 'C:/d/文件圖示表.png', heading: '按鈕圖示' }], dropped: [] }; },
     askImages: async (profile, prompt, images) => { calls.ask.push({ profile, prompt, images }); return { text: SAID.文件要改 }; },
@@ -112,6 +112,48 @@ test('這頁沒有操作說明：完成、不拍畫面', async () => {
   assert.equal(out.status, '完成');
   assert.match(out.result, /沒有對應的操作說明/);
   assert.equal(calls.shotPage, undefined);
+});
+
+// 12-03（契約_清理舊做法與改名 第 1 步）：文件一律從 .89 抓，抓不到就失敗、寫原因，不讀本機副本
+const realFind = (docCenter, docOut) => ({ findDoc: defaultDeps.findDoc, docCenter, docOut });
+const TREE = { children: [{ type: 'dir', filename: '資產管理', children: [{ type: 'dir', filename: 'IP資產使用者功能', children: [{ type: 'file', id: 77, filename: 'IP配發申請.md' }] }] }] };
+
+test('抓不到 .89 文件中心：工單失敗、結果寫原因、不拍畫面、不讀任何文件', async () => {
+  let read = 0;
+  const { out, calls } = await run(ONE, { ...realFind(async () => { throw new Error('文件樹回 401（登入狀態可能過期）'); }), readDoc: () => { read++; return ''; } });
+  assert.equal(out.status, '失敗');
+  assert.match(out.result, /找操作說明失敗：抓不到 \.89 文件中心：文件樹回 401/);
+  assert.equal(calls.shotPage, undefined);
+  assert.equal(calls.docSrc, undefined);
+  assert.equal(read, 0);
+});
+
+test('.89 樹有這頁、單頁抓不到：工單失敗、寫哪份文件抓不到', async () => {
+  let closed = 0;
+  const center = async () => ({ tree: TREE, fetchDoc: async () => { throw new Error('文件 77 回 500'); }, close: async () => { closed++; } });
+  const { out, calls } = await run(ONE, realFind(center));
+  assert.equal(out.status, '失敗');
+  assert.match(out.result, /抓不到 \.89 文件「資產管理\/IP資產使用者功能\/IP配發申請\.md」：文件 77 回 500/);
+  assert.equal(calls.docSrc, undefined);
+  assert.equal(closed, 1);
+});
+
+test('.89 抓到：存在流程指定的資料夾、文件圖用抓下來那份', async () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'live-'));
+  const center = async () => ({ tree: TREE, fetchDoc: async (id) => (id === 77 ? '# IP配發申請（.89 最新）' : ''), close: async () => {} });
+  const { calls } = await run(ONE, realFind(center, outDir));
+  const saved = path.join(outDir, '資產管理', 'IP資產使用者功能', 'IP配發申請.md');
+  assert.equal(calls.docSrc, saved);
+  assert.equal(fs.readFileSync(saved, 'utf8'), '# IP配發申請（.89 最新）');
+  assert.ok(!/文件中心_Markdown文件/.test(calls.docSrc));
+  fs.rmSync(outDir, { recursive: true, force: true });
+});
+
+test('.89 樹沒有這頁的文件：完成、沒東西可比', async () => {
+  const center = async () => ({ tree: { children: [] }, fetchDoc: async () => '', close: async () => {} });
+  const { out } = await run(ONE, realFind(center));
+  assert.equal(out.status, '完成');
+  assert.match(out.result, /\.89 文件中心找不到這頁的文件/);
 });
 
 test('拍畫面失敗：工單失敗、不叫 AI', async () => {
