@@ -64,9 +64,9 @@ test('一頁：判斷 AI 只問一次、圖是文件圖＋畫面圖；判文件�
   assert.ok(calls.card.includes('--who=使用者') && calls.card.some((a) => /草稿可以發佈嗎/.test(a)));
   assert.equal(calls.drafts.length, 0);
   assert.equal(out.status, '等人決定');
-  assert.match(out.result, /草稿已寫好：.*；等你核對：問題卡 QC-9/);
+  assert.match(out.result, /草稿已寫好：.*；等你核對：問題 QC-9/);
   assert.match(out.result, /AI 2 次/);
-  assert.match(calls.update.at(-1).progress, /等問題卡 QC-9/);
+  assert.match(calls.update.at(-1).progress, /等問題 QC-9/);
   // 發佈資料：問題卡答「可以發佈」時 doc_publish.mjs 照這份發佈（文件中心路徑＝文件相對路徑去 .md）
   assert.equal(calls.publish.page, '資產管理/IP資產使用者功能/IP配發申請');
   assert.equal(calls.publish.draft, calls.draftFile);
@@ -125,7 +125,7 @@ test('問題卡開不了：草稿照樣存、等人決定、結果寫原因', as
   const { out, calls } = await run(ONE, { openCard: () => { throw new Error('Notion 500'); } });
   assert.ok(calls.draftFile);
   assert.equal(out.status, '等人決定');
-  assert.match(out.result, /草稿已寫好：.*問題卡開不了：Notion 500/);
+  assert.match(out.result, /草稿已寫好：.*問題開不了：Notion 500/);
 });
 
 test('AI 草稿沒照格式回：再問一次，還是不行 → 不存檔、不開卡、結果請人寫', async () => {

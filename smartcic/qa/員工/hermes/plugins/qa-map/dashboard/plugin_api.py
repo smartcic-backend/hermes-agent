@@ -629,7 +629,7 @@ async def todo_answer(id: str = "", choice: str = "", note: str = ""):
     # note 放寬到 1500 字（11-27）：彈窗跟 AI 談出來的結論放備註，200 字放不下
     if not _re.fullmatch(r"QC-\d+", id) or not choice or not _arg_ok(choice) \
             or len(note) > 1500 or _re.search(r"[\x00-\x1f]", note):
-        return {"error": "問題卡編號或答案不對"}
+        return {"error": "問題編號或答案不對"}
     return await asyncio.to_thread(_todo_do, ["answer", f"--id={id}", f"--choice={choice}", *([f"--note={note}"] if note else [])])
 
 

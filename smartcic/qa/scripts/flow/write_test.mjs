@@ -99,7 +99,7 @@ export function promptFor(s, { fix } = {}) {
     '- 檔案：tests/_agents_trial/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
     '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/check_generated_tests.mjs <檔> 要過。',
     '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
-    '- 不要 commit、不要 push、不要改 Notion、不要開問題卡：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
+    '- 不要 commit、不要 push、不要改 Notion、不要開問題：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
     `工單：${j.工單 || ''}`,
     `背景：\n${j.背景 || ''}`,
@@ -109,9 +109,9 @@ export function promptFor(s, { fix } = {}) {
     '照上面的 skill（write-flow-test）寫這張單的 API 版＋畫面版測試，並在 .89 實測、拿環境鎖、--workers=1 跑綠、跑機械檢查。',
     '跟 skill 不同的地方（以這裡為準）：',
     '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。規格或業務規則查得到就照著寫；「預期結果」查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
-    `- 這張單如果有已回答的問題卡（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；新流程的規格整理好後寫進 系統知識/業務流程/<模組>.md。`,
+    `- 這張單如果有已回答的問題（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；新流程的規格整理好後寫進 系統知識/業務流程/<模組>.md。`,
     `- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`,
-    '- 不要 commit、不要 push、不要改工單（scripts/job.mjs）、不要開問題卡：流程會做。',
+    '- 不要 commit、不要 push、不要改工單（scripts/job.mjs）、不要開問題：流程會做。',
     '- 不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
     ...(editOf(j).length ? [
@@ -210,7 +210,7 @@ export const defaultDeps = {
 // 11-26 使用者：辦公室看 log 一片空白（AI 寫 9 分鐘沒半個字、畫面還說在「開問題卡」）→ 每步開始印一行到 <id>.log，
 // 格式「[步驟] 名稱 開始 HH:MM」＝plugin_api.py 的 _STEP_RE，辦公室靠這行知道現在真的在哪一步（askHuman 是分支，不能往下一格推）；
 // AI 步驟每分鐘印一次「進行中」，看得出它還活著
-export const STEP_WHAT = { readJob: '讀工單', write: 'AI 寫兩版測試', askHuman: '開問題卡', check: '機械檢查＋跑測試', fix: 'AI 修紅的', commit: 'commit 進 repo', close: '回寫工單' };
+export const STEP_WHAT = { readJob: '讀工單', write: 'AI 寫兩版測試', askHuman: '開問題', check: '機械檢查＋跑測試', fix: 'AI 修紅的', commit: 'commit 進 repo', close: '回寫工單' };
 const hhmm = () => new Date().toTimeString().slice(0, 5);
 
 function logged(name, fn, logDir) {
@@ -276,8 +276,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     try {
       card = d.questionCard([`--type=規則`, `--question=${a.問題}`, `--why=寫測試工單 ${s.job?.工單 || s.jobId}：預期結果沒有來源`, `--blocks=這張寫測試工單`,
         `--options=${opts.join('|')}`, `--fallback=${a.建議 || '先不寫這張測試，等你回答'}`, '--who=使用者', `--module=${s.module}`, ...(pageOf(s.job) ? [`--page=${pageOf(s.job)}`] : []), `--key=寫測試:${s.jobId}`, '--role=業務流程員']);
-    } catch (e) { card = `開問題卡失敗：${e.message}`; }
-    return { status: '等人決定', card, result: `要先問你：${a.問題}｜問題卡：${card || '—'}｜辦公室會跳出對話框跟 AI 談（最近結果這列「跟 AI 談」），送出結論後自動重跑` };
+    } catch (e) { card = `開問題失敗：${e.message}`; }
+    return { status: '等人決定', card, result: `要先問你：${a.問題}｜問題：${card || '—'}｜辦公室會跳出對話框跟 AI 談（最近結果這列「跟 AI 談」），送出結論後自動重跑` };
   }
 
   async function check(s) {

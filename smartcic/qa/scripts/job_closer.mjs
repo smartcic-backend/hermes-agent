@@ -38,9 +38,9 @@ function reviveFlows() {
       spawnSync(process.execPath, ['scripts/question_card.mjs', 'open', '--type=判斷', '--who=使用者', `--key=flow-stuck:${id}`,
         `--question=工單「${j.工單}」的固定流程斷了 ${n} 次，重啟也沒跑完，要怎麼處理？`, `--why=看 state/flows/${id}.log、${id}.jsonl`,
         `--blocks=工單 ${id}`, '--fallback=先不處理', '--options=再跑一次|不做了'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
-      spawnSync(process.execPath, ['scripts/job.mjs', 'update', `--id=${id}`, '--status=等人決定', `--progress=固定流程斷了 ${n} 次，已開問題卡`], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+      spawnSync(process.execPath, ['scripts/job.mjs', 'update', `--id=${id}`, '--status=等人決定', `--progress=固定流程斷了 ${n} 次，已開問題`], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     } });
-    if (act === 'restarted' || act === 'gaveup') console.log(`[${stamp()}] 工單「${j.工單}」固定流程${act === 'restarted' ? '斷了 → 已重啟（從斷點接續）' : '重啟 2 次還斷 → 等人決定、已開問題卡'}`);
+    if (act === 'restarted' || act === 'gaveup') console.log(`[${stamp()}] 工單「${j.工單}」固定流程${act === 'restarted' ? '斷了 → 已重啟（從斷點接續）' : '重啟 2 次還斷 → 等人決定、已開問題'}`);
   }
 }
 

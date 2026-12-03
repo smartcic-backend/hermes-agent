@@ -95,8 +95,8 @@ def notify_gave_up(c) -> None:
         node("scripts/question_card.mjs", "open", "--type=判斷", "--who=使用者", f"--key=flow-stuck:{job}",
              f"--question=工單 {job} 的固定流程斷了 {n} 次（看板卡 {t.id}），重啟也沒跑完，要怎麼處理？",
              f"--why=看 state/flows/{job}.log、{job}.jsonl", f"--blocks=工單 {job}", "--fallback=先不處理", "--options=再跑一次|不做了")
-        node("scripts/job.mjs", "update", f"--id={job}", "--status=等人決定", f"--progress=固定流程斷了 {n} 次，已開問題卡（看板卡 {t.id}）")
-        log(f"工單 {job} 斷了 {n} 次，看板已停住 → 開問題卡、等人決定")
+        node("scripts/job.mjs", "update", f"--id={job}", "--status=等人決定", f"--progress=固定流程斷了 {n} 次，已開問題（看板卡 {t.id}）")
+        log(f"工單 {job} 斷了 {n} 次，看板已停住 → 開問題、等人決定")
         done.add(t.id)
     NOTIFIED.parent.mkdir(parents=True, exist_ok=True)
     NOTIFIED.write_text(json.dumps(sorted(done)), encoding="utf-8")

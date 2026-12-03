@@ -49,7 +49,7 @@ test('jobs：只列活著、還沒收尾的；步驟照 log 的「[步驟] 開�
   assert.equal(j.eta, 3);
   assert.equal(typeof j.since, 'number');
   assert.deepEqual(j.cards.map((c) => `${c.what}:${c.raw}`),
-    ['讀工單:done', 'AI 寫兩版測試:done', '開問題卡:skipped', '機械檢查＋跑測試:running', 'AI 修紅的:todo', 'commit 進 repo:todo', '回寫工單:todo']);
+    ['讀工單:done', 'AI 寫兩版測試:done', '開問題:skipped', '機械檢查＋跑測試:running', 'AI 修紅的:todo', 'commit 進 repo:todo', '回寫工單:todo']);
   assert.equal(j.live.text, '正在跑第 2 支');
   assert.equal(j.live.step.name, '機械檢查＋跑測試');
 });

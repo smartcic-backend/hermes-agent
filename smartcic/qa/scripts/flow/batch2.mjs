@@ -144,8 +144,8 @@ const wholeModule = {
         `--question=要測整個${mods.join('、') || '模組'}，但 .89 沒寫已重置。要先重置 .89 再跑一輪嗎？`,
         '--why=整個模組要灌種子、探索會寫資料，沒重置可能跟現有資料打架（使用者 11-17：沒重置就擋下來問）',
         `--blocks=工單 ${s.jobId}`, '--fallback=先不跑', '--options=重置後跑一輪（在開始測試勾 .89 已重置重開）|不跑']);
-    } catch (e) { return { job: j, rule: '測試整個模組', status: '失敗', result: `沒寫 .89 已重置，沒跑；開問題卡失敗：${e.message}` }; }
-    return { job: j, rule: '測試整個模組', status: '等人決定', result: `沒寫 .89 已重置，沒跑；已開問題卡：${line}` };
+    } catch (e) { return { job: j, rule: '測試整個模組', status: '失敗', result: `沒寫 .89 已重置，沒跑；開問題失敗：${e.message}` }; }
+    return { job: j, rule: '測試整個模組', status: '等人決定', result: `沒寫 .89 已重置，沒跑；已開問題：${line}` };
   },
   close(s, d) { return finish(d, s, s.status || '等人決定', [s.result]); },
 };

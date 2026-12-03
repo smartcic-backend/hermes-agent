@@ -527,8 +527,8 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
         `--question=${s.module} › ${s.doc.name} 的文件草稿可以發佈嗎？（比對文件 AI 找到 ${v.差異.length} 處要改，草稿已寫好）`,
         `--why=比對文件工單 ${s.jobId}：草稿 ${rel(file)}；報告 ${s.reportFile}`, `--blocks=比對文件工單 ${s.jobId}`,
         '--options=可以發佈|要改（寫在備註）|不用改', '--fallback=不發佈，草稿留著', `--key=doc-draft-${s.jobId}`]);
-    } catch (e) { return { draftFile: rel(file), draftNote: `草稿已寫好：${rel(file)}，但問題卡開不了：${e.message.slice(0, 120)}`, aiCalls: calls }; }
-    return { draftFile: rel(file), card, draftNote: `草稿已寫好：${rel(file)}（換了 ${used.size} 張圖）${probeNote ? `；${probeNote}` : ''}；等你核對：問題卡 ${card}`, aiCalls: calls };
+    } catch (e) { return { draftFile: rel(file), draftNote: `草稿已寫好：${rel(file)}，但問題開不了：${e.message.slice(0, 120)}`, aiCalls: calls }; }
+    return { draftFile: rel(file), card, draftNote: `草稿已寫好：${rel(file)}（換了 ${used.size} 張圖）${probeNote ? `；${probeNote}` : ''}；等你核對：問題 ${card}`, aiCalls: calls };
   }
 
   async function close(s) {
@@ -550,7 +550,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
       ...(s.draftNote ? [s.draftNote] : []),
       `報告：${s.reportFile}${s.imgDir ? `；截圖 ${s.imgDir}` : ''}；AI ${s.aiCalls} 次`,
     ].join('\n');
-    d.updateJob(s.jobId, { status, result, progress: `固定流程（比對文件）做完：${status}${s.card ? `；等問題卡 ${s.card}` : ''}` });
+    d.updateJob(s.jobId, { status, result, progress: `固定流程（比對文件）做完：${status}${s.card ? `；等問題 ${s.card}` : ''}` });
     return { status, result };
   }
 

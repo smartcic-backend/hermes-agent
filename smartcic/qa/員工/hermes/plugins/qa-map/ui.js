@@ -783,7 +783,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     已核對: '送出後：自動開「補重現測試」工單，AI 寫重現測試', '待發 issue': '送出後：自動發 GitHub issue（有開的話）', 待問開發: '送出後：等你問開發', 待問前端: '送出後：等你問前端',
     待倒資料重測: '送出後：倒資料後再重測', 結案: '送出後：這筆結案，不再追'
   }
-  // 11-26：拿掉「交總管」（按了只是改回待接單，跟重跑一樣）
+  // 11-26：拿掉轉交的按鈕（按了只是改回待接單，跟重跑一樣）
   const JOB_DO = { 重跑: 'retry', 不做了: 'drop' }
   const JOB_HINT = { 重跑: '', 不做了: '工單改成退回' }
 
@@ -816,7 +816,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   }
 
   // 上方三個切換：數字＋說明；有待辦＝亮、沒有＝安靜
-  // big：缺陷用大格（11-17 使用者：錯誤要比給人確認的問題卡醒目）
+  // big：缺陷用大格（11-17 使用者：錯誤要比給人確認的問題醒目）
   function Tile({ label, value, sub, tone, active, onClick, big }) {
     return jsxs('button', {
       type: 'button', onClick,
@@ -1051,7 +1051,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         .finally(() => { s.pending = false; chatSave() })
     }
     const oneLine = (x) => String(x || '').replace(/\s*\n+\s*/g, '；').trim().slice(0, 1500)
-    // 送出：答案寫進問題卡，寫測試的卡會自動從頭重跑；成功才清掉這段對話
+    // 送出：答案寫進問題，寫測試的卡會自動從頭重跑；成功才清掉這段對話
     const submit = (choice, note) => a.run('answer', `/todo-answer?${qs({ id: qc, choice, note: oneLine(note) })}`, (r) => {
       delete chatStore[key]; chatSave(); onDone(r.rerun ? `已回答 ${qc}，已從頭重跑` : `已回答 ${qc}`); onClose()
     })
@@ -1190,7 +1190,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const report = () => markSeen() || a.run('report', `/flow-report?id=${j.id}`, (r) => { setNote(r.folder ? '已開報告' : `報告：通過 ${r.passed}・失敗 ${r.failed}`); if (!r.opened) ctx.os.openExternal(r.url) })
     const failed = () => a.run('failed', `/job-open?${qs({ type: 'failed', job: j.id })}`, (r) => { setNote(`已開「${r.title}」：${r.started}`); onDone() })
     const rerun = () => a.run('rerun', `/flow-rerun?id=${j.id}`, () => { setNote('已從頭重跑，辦公室「進行中」看進度'); onDone() })
-    // 等人決定＋結果裡有問題卡編號：這列直接回答（11-24 使用者：決策的地方沒地方輸入）；寫測試的卡送出後腳本自動重跑
+    // 等人決定＋結果裡有問題編號：這列直接回答（11-24 使用者：決策的地方沒地方輸入）；寫測試的卡送出後腳本自動重跑
     // 11-27：原本寫成 /QC-d+/（少了反斜線），從 11-24 起這格永遠不出現
     const qc = j.status === '等人決定' ? (String(j.result || '').match(/QC-\d+/) || [])[0] : ''
     // 寫測試做到一半要問你 → 彈窗跟 AI 談（第一次看到自動跳一次）
@@ -1357,7 +1357,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [headed, setHeaded] = usePersist('headed', false)
     // D5（12-01）：Hermes 在沒有螢幕的伺服器上（外掛 QA_OPEN_MODE=web）不能開瀏覽器視窗 → 藏起「看畫面」，開單端也會忽略
     const noScreen = !!cat.data?.headless
-    // 寫測試（11-20 使用者）：Hermes 叫不到 Claude → 開「等人決定」的單，給一行指令貼到自己電腦的 Claude Code
+    // 寫測試（11-20 使用者）：辦公室開單，Hermes 固定流程 write_test.mjs 叫 AI 寫
     // 寫測試選的模組記住（11-25 使用者：切到比對文件再回來，模組跳回第一個、對話像不見了）
     const [wmod, setWmod] = usePersist('wmod', '')
     const [wflow, setWflow] = useState('')
@@ -1426,7 +1426,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       if (rounds.length && busyMods.length) w.push(`現在 ${[...new Set(busyMods)].join('、')} 正在跑，${rounds.map((p) => p.module).join('、')} 會跟它同時跑（不同模組不互相干擾）。`)
       // 寫測試：送出前一定先看一次 AI 會照什麼寫（11-25 使用者）
       if (tab === 'write' && editing) w.push('送出前確認，AI 只改這條流程的測試（改 API 版還是畫面版它判斷）：', `流程：${wflows.find((f) => f.key === wed)?.label || wed}`, `要改什麼：${wneed.trim()}`, `改完的預期結果：${wexp.trim()}`, ...((chatOf(chatKey(wm.module, wed)).imgs || []).length ? [`附圖 ${chatOf(chatKey(wm.module, wed)).imgs.length} 張（也會放進工單）`] : []))
-      else if (tab === 'write') w.push('送出前確認，AI 會照這份寫 API＋畫面版：', `模組：${wm.module}${wpages.length ? ` › ${wpages.join('、')}` : '（沒選頁面）'}`, `要測什麼：${wneed.trim()}`, `預期結果：${wexp.trim()}`, ...(wpages.length ? [] : ['沒選頁面：AI 會自己從描述找頁，找不到就開問題卡。']))
+      else if (tab === 'write') w.push('送出前確認，AI 會照這份寫 API＋畫面版：', `模組：${wm.module}${wpages.length ? ` › ${wpages.join('、')}` : '（沒選頁面）'}`, `要測什麼：${wneed.trim()}`, `預期結果：${wexp.trim()}`, ...(wpages.length ? [] : ['沒選頁面：AI 會自己從描述找頁，找不到會在工單上問你。']))
       if (tab === 'test' && picked.filter((m) => m.startsWith('IPAM')).length > 1) w.push('IPAM 固網和行網不能同時寫，會一個接一個跑。')
       return w
     }
@@ -1533,7 +1533,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             editing && !wed ? jsx('div', { key: 'chat', style: { ...muted, fontSize: 12 }, children: '先選要改的流程' }) : jsx(WriteChat, { key: 'chat', ctx, module: wm?.module || '', pages: editing ? [] : wpages, edit: wed, onNeed: (n) => { setWneed(n ? n.要測什麼 : ''); setWexp(n ? n.預期結果 : ''); if (n && !wpages.length && n.頁面.length) setWpages(n.頁面) }, onOpen: submit, opening: a.busy === 'go', sent: wsent }),
             ok ? jsx('div', { key: 'wok', style: { fontSize: 12, color: TONE.ok }, children: `✓ ${ok}` }) : null,
             jsx(Msg, { key: 'wmsg', msg: a.msg }),
-            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: editing ? '開單後 AI（Claude）判斷要改 API 版還是畫面版、只改這條流程的測試，上 .89 跑；綠了 commit 進 repo（AI 不自動推，由人推）。AI 判斷是規格寫錯會在工單上問你。最多 30 分' : '開單後 AI（Claude）照業務流程規格寫 API＋畫面版、上 .89 跑；兩版都綠 commit 進 repo（AI 不自動推，由人推）。預期結果查不到會在工單上問你。最多 30 分' })
+            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: editing ? '開單後 AI（Claude）判斷要改 API 版還是畫面版、只改這條流程的測試，上 .89 跑；綠了 commit 進 repo（由人推上 GitHub）。AI 判斷是規格寫錯會在工單上問你。最多 30 分' : '開單後 AI（Claude）照業務流程規格寫 API＋畫面版、上 .89 跑；兩版都綠 commit 進 repo（由人推上 GitHub）。預期結果查不到會在工單上問你。最多 30 分' })
           ] : null
 
     // 主頁（bare）：左＝① 測試類型 ② 設定；右＝預計建立＋開始鈕（Figma 563:14903）
@@ -2127,7 +2127,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   }
   // Hermes 更新中／更新卡在一半（11-26 使用者：更新中就整個系統中間跳彈窗擋住，不要等到寫測試才撞到「AI 沒回答」）。
   // 判斷在 scripts/flow/hermes_update.mjs；查不到（外掛忙、出錯）就不擋，退回原本的行為。更新好了自動消失
-  // 怎麼修由 hermes_update.mjs 依平台給（Windows 工作排程器／Linux 容器），畫面不寫死
+  // 怎麼修由 hermes_update.mjs 依平台給（Windows 本機／Linux 容器），畫面不寫死
   function UpdateGate({ ctx }) {
     const q = useQuery({ ...Q, queryKey: ['qa-map', 'hermes-update'], queryFn: () => ctx.rest('/hermes-update', REST), refetchInterval: (x) => (x.state.data?.state && x.state.data.state !== 'ok' ? 5_000 : 15_000) })
     const s = q.data?.state

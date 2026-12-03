@@ -59,7 +59,7 @@ export function docPublish({ jobId, choice, note = '', dry = false }, d = defaul
   }
   if (!/^可以發佈/.test(choice)) {
     try { d.save?.(jobId, { ...p, humanEdit: true }); } catch { /* 記不了：之後發佈會因雜湊不符停下，人再看 */ }
-    d.updateJob(jobId, { status: '等人決定', progress: `固定流程（比對文件）：草稿要改——${note || '（沒寫備註）'}；改好 ${rel(p.draft)} 後在問題卡答「可以發佈」` });
+    d.updateJob(jobId, { status: '等人決定', progress: `固定流程（比對文件）：草稿要改——${note || '（沒寫備註）'}；改好 ${rel(p.draft)} 後在問題答「可以發佈」` });
     return { code: 0, msg: `${head}：要改，工單等人改草稿` };
   }
   // 發的一定是這張單自己寫的草稿（11-27 P11）：檔名要帶這張單的工單後 6 碼；內容雜湊要跟寫出時一樣（人答過「要改」的除外）

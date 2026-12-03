@@ -242,11 +242,11 @@ const check = (b, deps) => {
   return m;
 };
 
-// write（辦公室「寫測試」）：11-24 起配「寫測試」規則、走固定流程 write_test.mjs（AI 寫、兩版綠自動 push main）
+// write（辦公室「寫測試」）：11-24 起配「寫測試」規則、走固定流程 write_test.mjs（AI 寫、兩版綠 commit、由人推）
 export function buildWrite(o, { cat = catalog() } = {}) {
   // 補重現測試（11-25，辦公室已發 issue 列的按鈕）：need＝「補重現測試:<缺陷 32 碼>|<頁面>|<問題>」，module 可以空（不動 plugin_api.py 參數白名單）
   const rp = String(o.need || '').match(/^補重現測試[:：]([0-9a-f]{32})\|([^|]*)\|([\s\S]*)$/);
-  if (rp) return { title: `補重現測試：${o.module || '—'} › ${rp[2] || '—'} ${rp[3]}`.slice(0, 90), background: `缺陷：${rp[1]}\n固定流程（補重現測試）：AI 照缺陷員第 8 步寫 tests/_agents_trial/_缺陷重現/，綠了自動 push main、Notion 重測方式寫這支`, module: o.module || '', page: rp[2], expect: '補重現測試' };
+  if (rp) return { title: `補重現測試：${o.module || '—'} › ${rp[2] || '—'} ${rp[3]}`.slice(0, 90), background: `缺陷：${rp[1]}\n固定流程（補重現測試）：AI 照缺陷員第 8 步寫 tests/_agents_trial/_缺陷重現/，綠了 commit（由人推）、Notion 重測方式寫這支`, module: o.module || '', page: rp[2], expect: '補重現測試' };
   const mod = cat.find((m) => m.module === o.module);
   if (!mod) throw new Error(`模組「${o.module}」不在清單`);
   const need = (o.need || '').trim();
@@ -261,13 +261,13 @@ export function buildWrite(o, { cat = catalog() } = {}) {
     for (const ed of eds) if (!/^tests\/.+\.spec\.ts$/.test(ed) || ed.includes('..') || !fs.existsSync(path.join(ROOT, ed))) throw new Error(`要改的測試不在：${ed}`);
     if (!need) throw new Error('說一下哪裡錯、應該怎樣');
     const name = path.basename(eds[0]).replace(/(\.(api|flow))?\.spec\.ts$/, '');
-    return { title: `寫測試：${o.module} 改 ${name}`.slice(0, 90), background: [`要改的測試：${eds.join('、')}`, `需求（哪裡錯、應該怎樣）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 判斷改哪支，跑綠自動 push main、回寫這張工單'].join('\n'), module: o.module, expect: '寫測試', imgs };
+    return { title: `寫測試：${o.module} 改 ${name}`.slice(0, 90), background: [`要改的測試：${eds.join('、')}`, `需求（哪裡錯、應該怎樣）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 判斷改哪支，跑綠 commit（由人推）、回寫這張工單'].join('\n'), module: o.module, expect: '寫測試', imgs };
   }
   const fl = o.flow ? (mod.todo || []).find((x) => x.name === o.flow) : null;
   if (o.flow && !fl) throw new Error(`「${o.flow}」不在還沒寫完的流程裡`);
   if (!fl && !need) throw new Error('挑一條流程，或描述業務流程');
   const what = fl ? `${fl.code ? fl.code + ' ' : ''}${fl.name}` : `新流程：${need.split('\n')[0].slice(0, 40)}`;
-  const background = [fl ? `規格：系統知識/業務流程/${o.module.startsWith('IPAM') ? 'IPAM' : o.module}.md ${fl.code || fl.name}；缺：${fl.need.join('＋')}版` : `需求（使用者描述的業務流程，還沒進規格）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 照 write-flow-test 寫，兩版都綠自動 push main、回寫這張工單'].join('\n');
+  const background = [fl ? `規格：系統知識/業務流程/${o.module.startsWith('IPAM') ? 'IPAM' : o.module}.md ${fl.code || fl.name}；缺：${fl.need.join('＋')}版` : `需求（使用者描述的業務流程，還沒進規格）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 照 write-flow-test 寫，兩版都綠 commit（由人推）、回寫這張工單'].join('\n');
   return { title: `寫測試：${o.module} ${what}`.slice(0, 90), background, module: o.module, expect: '寫測試', imgs };
 }
 
