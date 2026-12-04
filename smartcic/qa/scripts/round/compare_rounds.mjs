@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { paths } from '../lib/paths.mjs';
+import { findTest } from '../lib/test_path.mjs';
 
 const cur = process.argv[2];
 if (!cur || !fs.existsSync(cur)) { console.error('用法：node scripts/round/compare_rounds.mjs <這一輪資料夾> [上一輪資料夾]'); process.exit(1); }
@@ -21,7 +22,9 @@ function load(dir) {
       if (t.projectName && t.projectName !== 'agents-trial') continue; // 登入 setup 不算
       const r = t.results.at(-1) || {};
       const error = (r.error?.message || '').replace(/\x1b\[[0-9;]*m/g, '').split('\n').find((l) => l.trim())?.trim().slice(0, 120) || '';
-      out.set(`${sp.file} › ${[...titles, sp.title].join(' › ')}`, { status: t.status, error });
+      // sp.file 相對 tests/；舊輪次的路徑（測試搬家、改名前）照檔名換成現在的（lib/test_path.mjs），新舊輪才對得上
+      const file = (findTest(`tests/${sp.file}`) || `tests/${sp.file}`).replace(/^tests\//, '');
+      out.set(`${file} › ${[...titles, sp.title].join(' › ')}`, { status: t.status, error });
     }
     for (const c of s.suites || []) walk(c, [...titles, c.title]);
   };

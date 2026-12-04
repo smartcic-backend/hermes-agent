@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { errorSig, failureKey, judgeRetest, loadKnown, retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { findTest } from '../lib/test_path.mjs';
 
 const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -24,10 +25,11 @@ if (BODY == null) summaryOut('沒跑：要帶 --body=<工單背景>', 2);
 const body = BODY;
 
 const job = body.match(/工單[：:]\s*([0-9a-f]{32})/)?.[1] || '';
-const test = retestPath(body); // 「tests/…。跑完回寫」「tests/…｜手動：原文」只取測試路徑（known_failures.mjs，有單元測試）
+const recorded = retestPath(body);
+const test = findTest(recorded); // 舊路徑（測試搬家、改名）照檔名找，見 lib/test_path.mjs； 「tests/…。跑完回寫」「tests/…｜手動：原文」只取測試路徑（known_failures.mjs，有單元測試）
 const bugId = body.match(/bug_verify\.mjs --id=([0-9a-f]{32})/)?.[1] || body.match(/頁面[：:]\s*\S*?([0-9a-f]{32})/)?.[1];
 const pageName = body.match(/頁面名稱[：:]\s*([^；;\n]+)/)?.[1]?.trim() || '';
-if (!test || !fs.existsSync(path.join(ROOT, test))) summaryOut(`沒跑：卡片的重測方式不是存在的測試路徑（${test || '沒寫'}），請人用 page_check 手動重測`, 2);
+if (!test || !fs.existsSync(path.join(ROOT, test))) summaryOut(`沒跑：卡片的重測方式不是存在的測試路徑（${recorded || '沒寫'}），請人用 page_check 手動重測`, 2);
 if (!bugId) summaryOut('沒跑：卡片裡找不到缺陷頁 id', 2);
 
 const writes = /\/_(api|flow)\//.test(test);

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { findTest } from '../lib/test_path.mjs';
 
 loadEnv();
 export const DONE = 'Done';
@@ -69,8 +70,8 @@ export function merge({ issues, bugs, prev = {}, me, repo, project = PROJECT, ar
 
 // 這筆要跑哪支測試：「重測方式」裡第一個存在的 tests/… 檔（寫「手動」「探索即測試…」＝沒有重現測試）
 export function testOf(bug, root = ROOT) {
-  const t = retestPath(`重測方式：${bug.重測方式 || ''}`);
-  return t && fs.existsSync(path.join(root, t)) ? t : '';
+  const t = findTest(retestPath(`重測方式：${bug.重測方式 || ''}`), { root }); // 舊路徑照檔名找（lib/test_path.mjs）
+  return t && fs.existsSync(path.join(root, t.replace(/:\d+$/, ''))) ? t : '';
 }
 
 // 還沒重測的看板 Done：沒有重測紀錄、或最後一次重測早於變成 Done 的時間、或上次沒真的驗到

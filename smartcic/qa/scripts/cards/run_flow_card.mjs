@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { hermesBin } from '../lib/hermes_paths.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { findTest } from '../lib/test_path.mjs';
 
 const HERMES = hermesBin();
 // 測試資料夾（中文）→ 模組代碼（例：資產管理 → assetsmanager）
@@ -45,7 +46,8 @@ if (card) {
 // 測試路徑：tests/ 開頭、到空白或標點為止；只留真的存在的
 const extractTests = (s) => [...new Set((s.match(/tests\/[^\s`'"，、。；（）()\]]+/g) || []).map((p) => p.replace(/[.,:;]+$/, '')))]
   // 可帶行號（tests/…spec.ts:206＝只跑那一個測試；辦公室選單一流程開的單會這樣寫，11-18 實測沒跑）：檢查存在時去掉行號，跑的時候保留
-  .filter((p) => fs.existsSync(path.join(ROOT, p.replace(/:\d+$/, ''))));
+  // 舊路徑（測試搬家、改名）照檔名找（lib/test_path.mjs）；找不到的丟掉
+  .map((p) => findTest(p)).filter(Boolean);
 
 // 若內文有明確「測試：...」行，優先用該行；否則搜尋全文
 const explicitMatch = text.match(/(?:^|\n)\s*測試[：:]\s*(.+)/);
