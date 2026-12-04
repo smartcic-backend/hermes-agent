@@ -1,7 +1,7 @@
 {
   "說明": "QA 的 Hermes profile（12-02 起只有一個 qa；以前一個員工一個）。AI 只在固定流程（LangGraph）的節點被叫，規則在 skills/<skill>/SKILL.md，由 scripts/flow/ask_ai.mjs 放在問題前面。預設工具只留判斷用的（不給終端機、讀寫檔），寫測試、看圖的節點呼叫時自己帶 toolsets。node hermes/setup.mjs 讀這份。",
   "模型": {
-    "說明": "11-24 改用 Claude 訂閱（外掛 claude-subscription-directsdk-experimental，每個 profile 要 hermes -p <p> plugins install claude-subscription-directsdk＋enable，並設 claude_config_dir=~/.claude）；改模型改這裡再跑 setup.mjs",
+    "說明": "11-24 改用 Claude 訂閱（外掛 claude-subscription-directsdk-experimental，setup.mjs 自動裝在 qa profile；伺服器上登入用 qa profile .env 的 CLAUDE_CODE_OAUTH_TOKEN（claude setup-token 產生），Windows 本機用 claude_config_dir=~/.claude）；改模型改這裡再跑 setup.mjs",
     "default": "sonnet",
     "provider": "claude-subscription-directsdk-experimental",
     "approval": {

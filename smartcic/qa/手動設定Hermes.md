@@ -33,7 +33,13 @@ hermes -p qa plugins install claude-subscription-directsdk
 hermes -p qa plugins enable claude-subscription-directsdk
 ```
 
-`hermes/profile.json` 的說明還寫了要設 `claude_config_dir=~/.claude`，設定方式照外掛的說明。
+外掛透過容器裡的 Claude Code 命令列跑 AI，所以還要：
+
+1. **Claude Code 命令列**：`npm install -g --prefix "$HOME/.npm-global" @anthropic-ai/claude-code`（`setup.sh` 第 4 步會自動裝）。
+2. **登入**：在有瀏覽器的電腦跑 `claude setup-token`，把印出的 token 設成 `qa` profile 的 `CLAUDE_CODE_OAUTH_TOKEN`（見第 10 節）。
+   只有 `qa` 用這個登入；容器裡別的 profile 不受影響。
+
+`claude_config_dir`（指定登入資料夾）是 Windows 本機用的，容器用上面的 token，不用設。
 
 | | |
 |---|---|
@@ -154,7 +160,7 @@ cd /opt/data/qa && node hermes/setup.mjs --plugins-only
 
 | | |
 |---|---|
-| 畫面 | **Keys** 頁，左上角選 `qa` → 最下面「自訂 key」加：`TEST_USERNAME`、`TEST_PASSWORD`（登入 .89 的帳密）、`QA_PASSWORD`（qa_ 小帳號的密碼）、`NOTION_TOKEN`（Bug Tracker 的 integration token） |
+| 畫面 | **Keys** 頁，左上角選 `qa` → 最下面「自訂 key」加：`TEST_USERNAME`、`TEST_PASSWORD`（登入 .89 的帳密）、`QA_PASSWORD`（qa_ 小帳號的密碼）、`NOTION_TOKEN`（Bug Tracker 的 integration token）、`CLAUDE_CODE_OAUTH_TOKEN`（Claude 訂閱登入，見第 2 節） |
 | 指令 | `hermes -p qa config set TEST_USERNAME <值>`（其他 3 個同樣寫法） |
 | 確認 | `bash /opt/data/qa/setup.sh` 第 5 步印「機密齊全」 |
 

@@ -107,22 +107,16 @@ for (const s of STAFF) {
     }
   }
 
-  // 12-04：Claude 訂閱外掛（模型 provider 靠它）只裝在 QA 的 profile；要先裝好，下面設 model.provider 才找得到
+  // 12-04：Claude 訂閱外掛（模型 provider 靠它）只裝在 QA 的 profile；要先裝好，下面設 model.provider 才找得到。
+  // 目錄名是外掛 manifest 的名字 claude-subscription-directsdk-experimental（目錄上的名字沒有 -experimental）；
+  // 它是 model-provider，Hermes 直接載入，不用加進 plugins.enabled。登入：qa profile .env 的 CLAUDE_CODE_OAUTH_TOKEN（setup.sh 第 5 步檢查）
   if (MODEL?.provider?.startsWith('claude-subscription-directsdk')) {
     const sdk = 'claude-subscription-directsdk';
-    if (!home || !fs.existsSync(path.join(home, 'plugins', sdk))) {
-      console.log(`  安裝外掛 ${sdk}`);
-      if (!DRY) {
-        const r = hermes(['-p', s.profile, 'plugins', 'install', sdk, '--enable']);
-        if (!r.ok) { console.log(`  ✗ 裝不起來 ${sdk}：${r.out}`); failed++; }
-      }
-    } else {
-      const en = DRY ? { ok: true, out: sdk } : hermes(['-p', s.profile, 'config', 'get', 'plugins.enabled']);
-      if (!(en.ok && en.out.includes(sdk))) {
-        console.log(`  啟用外掛 ${sdk}`);
-        const r = hermes(['-p', s.profile, 'plugins', 'enable', sdk]);
-        if (!r.ok) { console.log(`  ✗ 啟用 ${sdk}：${r.out}`); failed++; }
-      }
+    const have = home && ['claude-subscription-directsdk-experimental', sdk].some((d) => fs.existsSync(path.join(home, 'plugins', d)));
+    console.log(`  外掛 ${sdk} ${have ? '已裝' : '安裝'}`);
+    if (!have && !DRY) {
+      const r = hermes(['-p', s.profile, 'plugins', 'install', sdk, '--enable']);
+      if (!r.ok) { console.log(`  ✗ 裝不起來 ${sdk}：${r.out}`); failed++; }
     }
   }
 
