@@ -104,7 +104,7 @@ export async function captureDocShot(
   } finally {
     await removeHighlights?.();
   }
-  // 同時存這張圖的 aria，給 scripts/doc_check.mjs 比對文件用（切開關才出現的欄位探索看不到，截圖這裡有）
+  // 同時存這張圖的 aria，給 scripts/doc/doc_check.mjs 比對文件用（切開關才出現的欄位探索看不到，截圖這裡有）
   const aria = await ('mainFrame' in target ? target.locator('body') : target).ariaSnapshot({ timeout: 5000 }).catch(() => '');
   // 文字檔一樣不留人名：「帳號(姓名)」換成〔人名〕
   if (aria) fs.writeFileSync(filePath.replace(/\.png$/, '.aria.yaml'), aria.replace(/[A-Za-z][\w.-]{2,}\s*[(（][^)）\n]*[)）]+/g, '〔人名〕').replace(/(By[A-Za-z0-9]+_)[A-Za-z][A-Za-z.]+(\s*:)/g, '$1〔人名〕$2'), 'utf-8');

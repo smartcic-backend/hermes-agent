@@ -13,12 +13,12 @@ import { writeMeta, writeStatus } from './local_status.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadKnown } from '../known_failures.mjs';
-import { matchJob } from '../dispatch_table.mjs';
+import { loadKnown } from '../lib/known_failures.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
 import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
 import { ensureFresh, defaultDeps as updateDeps } from './update_doc.mjs';
 import { RETEST, onlyGrep } from './catalog.mjs';
-import { MODULE_CODE } from '../module_pages.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ensureSeeds } from './seed_step.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT } from '../lib/paths.mjs';
@@ -31,7 +31,7 @@ const firstLine = (r) => (r.stdout || r.stderr || '').trim().split('\n')[0];
 
 export const defaultDeps = {
   showJob(id) {
-    const r = node('scripts/job.mjs', ['show', `--id=${id}`, '--json']);
+    const r = node('scripts/jobs/job.mjs', ['show', `--id=${id}`, '--json']);
     if (r.status) throw new Error(`讀不到工單 ${id}：${(r.stderr || r.stdout).trim()}`);
     return JSON.parse(r.stdout);
   },
@@ -39,7 +39,7 @@ export const defaultDeps = {
     writeStatus(id, f); // 本機先寫：畫面「進行中」讀這份，不等 Notion（11-17）
     const args = ['update', `--id=${id}`];
     for (const [k, v] of Object.entries(f)) if (v != null) args.push(`--${k}=${v}`);
-    const r = node('scripts/job.mjs', args);
+    const r = node('scripts/jobs/job.mjs', args);
     if (r.status) throw new Error(`工單回寫失敗：${(r.stderr || r.stdout).trim()}`);
   },
   matchJob,
@@ -61,14 +61,14 @@ export const defaultDeps = {
   // 確認畫面推「這張單用到哪些頁」用（freshScope）：模組的頁（同 update_doc 的 modulePages）、測試檔內文
   modulePages: (m) => updateDeps.modulePages(m),
   readTest: (t) => fs.readFileSync(path.join(ROOT, t), 'utf8'),
-  bugVerify(args) { const r = node('scripts/bug_verify.mjs', args); return { status: r.status, line: firstLine(r) }; },
+  bugVerify(args) { const r = node('scripts/notion/bug_verify.mjs', args); return { status: r.status, line: firstLine(r) }; },
   // ai_status：員工列顯示「正在做第幾步」；做完 done（11-13 第 5 步：固定流程沒有看板卡，辦公室看不到誰在做）
   report(step, s, phase) {
     const role = '業務流程員';
     const task = `${s.job?.工單 || s.jobId}（固定流程）`;
-    if (phase === 'done') node('scripts/ai_status.mjs', ['done', `--role=${role}`, `--note=${task}：${s.status || '完成'}`]);
-    else if (step === 'readJob') node('scripts/ai_status.mjs', ['start', `--role=${role}`, `--task=${task}`, `--total=${ORDER.length}`]);
-    if (phase !== 'done') node('scripts/ai_status.mjs', ['step', `--role=${role}`, `--n=${ORDER.indexOf(step) + 1}`, `--name=${STEPS[step]}`, `--total=${ORDER.length}`]);
+    if (phase === 'done') node('scripts/office/ai_status.mjs', ['done', `--role=${role}`, `--note=${task}：${s.status || '完成'}`]);
+    else if (step === 'readJob') node('scripts/office/ai_status.mjs', ['start', `--role=${role}`, `--task=${task}`, `--total=${ORDER.length}`]);
+    if (phase !== 'done') node('scripts/office/ai_status.mjs', ['step', `--role=${role}`, `--n=${ORDER.indexOf(step) + 1}`, `--name=${STEPS[step]}`, `--total=${ORDER.length}`]);
   },
 };
 

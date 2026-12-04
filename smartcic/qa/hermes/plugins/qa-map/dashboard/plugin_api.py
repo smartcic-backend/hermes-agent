@@ -72,7 +72,7 @@ def _is_hermes_tools(d):
 
 
 def _qa_profile_env():
-    """qa profile 自己的 .env（12-03：機密在 Hermes 網頁 Keys 頁選 qa 設）；Windows 不用（回 None）。跟 scripts/hermes_paths.mjs 同一套。"""
+    """qa profile 自己的 .env（12-03：機密在 Hermes 網頁 Keys 頁選 qa 設）；Windows 不用（回 None）。跟 scripts/lib/hermes_paths.mjs 同一套。"""
     if os.name == "nt":
         return None
     home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
@@ -256,10 +256,10 @@ ROUTES = {
     "jobs-progress": dict(args=[F + "office_view.mjs", "jobs"], ttl=4),
     "dashboard": dict(args=[F + "office_panels.mjs", "dashboard"], ttl=20, timeout=120),
     "recent-jobs": dict(args=[O, "recent-jobs"], ttl=3),
-    "todo": dict(args=["scripts/todo_actions.mjs", "list"], ttl=30, timeout=90),
-    "round": dict(args=["scripts/dashboard_data.mjs", "round", ("--id={id}", "id")], params={"id": (TXT, False)}, ttl=10, timeout=90),
-    "env-status": dict(args=["scripts/env_lock.mjs", "status", "--json"], ttl=10, timeout=20),
-    "env-clear": dict(args=["scripts/env_lock.mjs", "clear-stale"], forget=("env-status",), timeout=30),
+    "todo": dict(args=["scripts/jobs/todo_actions.mjs", "list"], ttl=30, timeout=90),
+    "round": dict(args=["scripts/office/dashboard_data.mjs", "round", ("--id={id}", "id")], params={"id": (TXT, False)}, ttl=10, timeout=90),
+    "env-status": dict(args=["scripts/jobs/env_lock.mjs", "status", "--json"], ttl=10, timeout=20),
+    "env-clear": dict(args=["scripts/jobs/env_lock.mjs", "clear-stale"], forget=("env-status",), timeout=30),
     "env-target": dict(args=[O, "env-target", ("--url={url}", "url")], params={"url": (_txt(300), False)}, timeout=120),
     "env-cred": dict(args=[O, "env-cred", ("--user={user}", "user"), ("--password={password}", "password")],
                      params={"user": (TXT, False), "password": (TXT, False)}, err="帳密不能有換行", timeout=150),
@@ -277,12 +277,12 @@ ROUTES = {
     "todo-bug-detail": dict(args=[O, "bug-detail", "--id={id}"], params={"id": (JOB, True)}, err="缺陷 id 不對", ttl=60),
     "bug-trace": dict(args=[O, "bug-traces", "--id={id}"], params={"id": (JOB, True)}, err="缺陷 id 不對", deliver="traces", timeout=320),
     "issue-adopt": dict(args=[O, "issue-adopt", "--n={n}"], params={"n": (NUM, True)}, err="issue 號碼不對", forget=("todo",), timeout=240),
-    "todo-answer": dict(args=["scripts/todo_actions.mjs", "answer", "--id={id}", "--choice={choice}", ("--note={note}", "note")],
+    "todo-answer": dict(args=["scripts/jobs/todo_actions.mjs", "answer", "--id={id}", "--choice={choice}", ("--note={note}", "note")],
                         params={"id": (lambda v: v if re.fullmatch(r"QC-\d+", v) else None, True), "choice": (TXT, True), "note": (_txt(1500), False)},
                         err="問題編號或答案不對", forget=TODO_DONE, timeout=150),
-    "todo-bug": dict(args=["scripts/todo_actions.mjs", "check-bug", "--id={id}", "--to={to}"], params={"id": (JOB, True), "to": (TXT, True)},
+    "todo-bug": dict(args=["scripts/jobs/todo_actions.mjs", "check-bug", "--id={id}", "--to={to}"], params={"id": (JOB, True), "to": (TXT, True)},
                      err="缺陷 id 不對", forget=TODO_DONE, timeout=150),
-    "todo-job": dict(args=["scripts/todo_actions.mjs", "job", "--id={id}", "--do={do}"], params={"id": (JOB, True), "do": (ONE("retry", "chief", "drop"), True)},
+    "todo-job": dict(args=["scripts/jobs/todo_actions.mjs", "job", "--id={id}", "--do={do}"], params={"id": (JOB, True), "do": (ONE("retry", "chief", "drop"), True)},
                      err="工單 id 或動作不對", forget=TODO_DONE, timeout=150),
     "bg": dict(args=[O, "{key}"], params={"key": (ONE("health", "preflight"), True)}, err="不認得的檢查", mode="poll", timeout=150),
     "write-image": dict(args=[O, "write-image"], stdin=True, timeout=30),

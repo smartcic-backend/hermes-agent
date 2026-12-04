@@ -1,5 +1,5 @@
 // 資產管理 › 查詢篩選：空環境＋種子資料的「精確答案」檢查（一筆不多、一筆不少）
-// 前提：先跑 node scripts/seed_asset.mjs。種子網段 10.99.1.0/28 只有種子腳本會動，答案是確定的：
+// 前提：先跑 node scripts/seed/seed_asset.mjs。種子網段 10.99.1.0/28 只有種子腳本會動，答案是確定的：
 //   .5 .7 .8 .9 .10 .11 .12 已配發；.6 回收已核可 → 未配發
 //   一級維運：admin＝.5 .7 .8 .10；qa_no_ipam＝.9（變更已核可）.11 .12
 //   二級維運 qa_no_ipam：.8 .9 .10
@@ -10,7 +10,7 @@ import { Api, AM, PATH, ADMIN, EMP } from './_lib';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-// 種子單號記錄（scripts/seed_asset.mjs 寫）。工作目錄會被切到這個資料夾，用絕對路徑
+// 種子單號記錄（scripts/seed/seed_asset.mjs 寫）。工作目錄會被切到這個資料夾，用絕對路徑
 let rec: any = null;
 try { rec = JSON.parse(readFileSync(resolve(__dirname, '../../../../state/seed_asset.json'), 'utf8')); } catch {}
 
@@ -21,7 +21,7 @@ const at = (...n: number[]) => n.map((x) => NET + x);
 test.beforeEach(async ({ page }) => {
   const api = await Api.as(page);
   const seg = ((await api.get(`${AM}network-segment/?page=1&size=200`, PATH.網段管理)).json?.results ?? []).find((s: any) => s.Network === NET + '0');
-  test.skip(!seg, `沒有種子網段 ${NET}0/28：先跑 node scripts/seed_asset.mjs`);
+  test.skip(!seg, `沒有種子網段 ${NET}0/28：先跑 node scripts/seed/seed_asset.mjs`);
 });
 
 test('IP資產指派/回收：配發狀態篩選', async ({ page }) => {

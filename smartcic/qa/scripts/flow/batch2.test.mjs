@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { buildRetest } from './retest.mjs';
 import { exploreFailures, handoffFailures, testsTouching, promotePom, VARIANTS } from './batch2.mjs';
-import { matchJob } from '../dispatch_table.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
 
 const JOB = 'b'.repeat(32);
 const BUG = 'c'.repeat(32);

@@ -1,6 +1,6 @@
 // 系統設定 › 帳號管理：畫面版篩選（每頁獨立，11-26 試點）。
 // 這頁一次載入全部帳號、在前端篩（頁面物件 listApi 是 null），沒有後端版可對照，畫面版就是唯一的檢查。
-// 篩選值用系統設定種子帳號（scripts/seed_basicsetting.mjs：qa_no_ipam，顯示名稱 QA沒有IPAM，角色 twmuser）。只讀。
+// 篩選值用系統設定種子帳號（scripts/seed/seed_basicsetting.mjs：qa_no_ipam，顯示名稱 QA沒有IPAM，角色 twmuser）。只讀。
 import { test } from '@playwright/test';
 import { 帳號管理設定 as cfg } from '../../../../../pom/pages/帳號管理頁';
 import { type 欄位, 逐欄檢查, 不存在檢查, 畫面沒有的欄位, 要跑, 勾選檢查, 無標題下拉檢查 } from '../_lib';

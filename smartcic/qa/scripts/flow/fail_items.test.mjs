@@ -9,10 +9,10 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { classify, render } from './fail_items.mjs';
-import { findKnown, recordKnown, summarizeReport, findSig } from '../known_failures.mjs';
-import { applyAnswer } from '../defect_card.mjs';
+import { findKnown, recordKnown, summarizeReport, findSig } from '../lib/known_failures.mjs';
+import { applyAnswer } from '../jobs/defect_card.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { ROOT } from '../lib/paths.mjs';
 const BUG = '41b74f4b404281d9962dcc192aaf4b8f';
 // 11-27 worker 1 的重跑失敗單（state/flows/42574f4b40428103a4c5e331215d8e35_run.json）原樣
 const F06 = 'F06 IP回收：畫面申請 → 畫面核可，申請中 IP 仍已配發，核可後未配發、一級維運清空、單子在回收完成（_agents_trial/_flow/資產管理/F06_IP回收.flow.spec.ts:11）';
@@ -88,7 +88,7 @@ test('B：固定流程回寫還在（--failed、沒 --test）→ 假 Notion 下 
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const code = await new Promise((ok) => {
-    const c = spawn(process.execPath, [path.join(ROOT, 'scripts', 'bug_verify.mjs'), `--id=${BUG}`, '--result=還在', '--if-open', `--failed=${F23}`],
+    const c = spawn(process.execPath, [path.join(ROOT, 'scripts', 'notion', 'bug_verify.mjs'), `--id=${BUG}`, '--result=還在', '--if-open', `--failed=${F23}`],
       { windowsHide: true, cwd: tmp, env: { ...process.env, NOTION_TOKEN: 'fake', NOTION_API_BASE: base, QA_STATE_ROOT: tmp }, stdio: 'ignore' });
     c.on('exit', ok);
   });

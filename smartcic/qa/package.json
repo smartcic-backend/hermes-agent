@@ -4,11 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test && node scripts/build-report.js",
-    "report:build": "node scripts/build-report.js",
-    "fix:apply": "node scripts/apply-fix.js",
-    "guide": "node scripts/run-guided.js",
-    "record": "node scripts/record.js",
+    "test": "playwright test && node scripts/legacy/build-report.js",
+    "report:build": "node scripts/legacy/build-report.js",
+    "fix:apply": "node scripts/legacy/apply-fix.js",
+    "guide": "node scripts/legacy/run-guided.js",
+    "record": "node scripts/legacy/record.js",
     "test:unit": "node --test \"scripts/**/*.test.mjs\"",
     "check:layout": "node scripts/check_layout.mjs"
   },

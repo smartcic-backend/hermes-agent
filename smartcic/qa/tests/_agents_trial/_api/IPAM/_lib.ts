@@ -4,8 +4,8 @@
 //   - 在頁面裡用 fetch 打（trace 才錄得到請求／回應內容，出錯時當證據）
 //   - 登入用 Node 的 fetch 換 token（fixtures 會把頁面送出的登入帳密改寫成 .env 的 admin）
 // IPAM 特有：後端限流門檻很低（2026-10-14 實測），每次請求先隔 1.5 秒，回 429／throttled 就照它說的秒數等完再試
-// （同 scripts/seed_ipam.mjs）。這是應付限流，不是等畫面。
-// 請求格式：scripts/seed_ipam.mjs（前端實際送的）＋ API 文件 state/materials/2026-11-03/_api-schema/ipamapi.yaml。
+// （同 scripts/seed/seed_ipam.mjs）。這是應付限流，不是等畫面。
+// 請求格式：scripts/seed/seed_ipam.mjs（前端實際送的）＋ API 文件 state/materials/2026-11-03/_api-schema/ipamapi.yaml。
 // 資料：種子見 系統知識/業務流程/IPAM.md 第 1 節；自己建的備註一律 QA-API- 開頭，測完釋回／刪除。
 import { type Page } from '@playwright/test';
 

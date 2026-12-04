@@ -18,6 +18,8 @@ const PROJ = new RegExp(String.raw`(?<![\w./-])((?:scripts|config|hermes|pom|tes
 const REL = /(?:from\s+|import\(\s*|require\(\s*|new URL\(\s*)['"](\.\.?\/[^'"]+)['"]/g;
 const SEG = /['"]scripts['"]\s*,\s*((?:['"][^'"]+['"]\s*,\s*)*['"][^'"]+\.\w+['"])/g;
 const HELP = /paths\.(scripts|config)\(\s*((?:['"][^'"]+['"]\s*,?\s*)+)\)/g;
+// 同層：path.join(HERE／__dirname／path.dirname(fileURLToPath(import.meta.url)), 'x.mjs')（12-04 搬檔時漏過這種）
+const SIB = /path\.(?:join|resolve)\(\s*(?:HERE|__dirname|path\.dirname\(fileURLToPath\(import\.meta\.url\)\))\s*,\s*((?:['"][^'"]+['"]\s*,?\s*)+)\)/g;
 
 export function files(root = ROOT) {
   return execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
@@ -38,9 +40,11 @@ export function scan(root = ROOT) {
         for (const m of line.matchAll(REL)) if (/\.\w+$/.test(m[1])) refs.push(path.relative(root, path.resolve(root, path.dirname(f), m[1])).replace(/\\/g, '/'));
         for (const m of line.matchAll(SEG)) refs.push(['scripts', ...segs(m[1])].join('/'));
         for (const m of line.matchAll(HELP)) refs.push([m[1], ...segs(m[2])].join('/'));
+        for (const m of line.matchAll(SIB)) { const p = segs(m[1]); if (/\.\w+$/.test(p.at(-1))) refs.push(path.relative(root, path.resolve(root, path.dirname(f), ...p)).replace(/\\/g, '/')); }
       }
       for (const r of new Set(refs)) {
         if (/[<>$*]|\bx\.mjs$|\ba\.spec|\.\.\./.test(r)) continue; // 範例、樣板、萬用字元
+        if (/^(state|reports|playwright|test-results|封存|文件草稿)\/|\/\.auth\//.test(r)) continue; // 執行時才有的檔（不進 git）
         if (!fs.existsSync(path.join(root, r))) bad.push(`${f}:${i + 1}  ${r}`);
       }
     });

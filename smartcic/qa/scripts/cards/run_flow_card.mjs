@@ -8,10 +8,10 @@
 // 卡片內文：寫出測試路徑（tests/... 開頭，一支檔或一個資料夾，可多個）；「模組代碼：xxx」可省略，會照測試資料夾推斷。
 // 結束碼：0＝測試有跑完（不管紅綠，紅的交缺陷員）；2＝卡片格式不對或測試沒跑起來（訊息說缺什麼）。
 import { spawnSync } from 'node:child_process';
-import { errorSig, findKnown, loadKnown, summarizeReport } from '../known_failures.mjs';
+import { errorSig, findKnown, loadKnown, summarizeReport } from '../lib/known_failures.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { hermesBin } from '../hermes_paths.mjs';
+import { hermesBin } from '../lib/hermes_paths.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const HERMES = hermesBin();
@@ -60,7 +60,7 @@ const scope = arg('scope') || text.match(/模組代碼[：:]\s*([A-Za-z]+)/)?.[1
 if (!scope) fail(`看不出模組代碼（測試跨了 ${[...folders].join('、') || '不認得的資料夾'}）；卡片請寫「模組代碼：<代碼>」`);
 
 // trace 只留失敗的；例外：含 test.fail() 的檔（缺陷重現），缺陷還在＝「如預期失敗」，Playwright 算通過、retain-on-failure 會丟掉 trace
-// → 照舊全錄（還在要有證據；同 scripts/retest_run.mjs）
+// → 照舊全錄（還在要有證據；同 scripts/round/retest_run.mjs）
 const srcOf = (p) => {
   const f = path.join(ROOT, p.replace(/:\d+$/, ''));
   try {
@@ -73,7 +73,7 @@ const out = `test-results/card_${card || 'manual'}_${Date.now()}`;
 const json = path.join(out, 'results.json');
 console.log(`[run-flow-card] 模組 ${scope}｜${tests.join('、')}`);
 const run = spawnSync(process.execPath, [
-  'scripts/run_locked.mjs', `--scope=${scope}`, `--purpose=業務流程員 ${card || '手動'}`,
+  'scripts/jobs/run_locked.mjs', `--scope=${scope}`, `--purpose=業務流程員 ${card || '手動'}`,
   // trace 只留失敗的：--trace=on 讓 22_報表排程批量刪除 從 18 秒變 4.3 分，寫測試流程的 AI 跑兩支就撞終端機 600 秒（11-26）
   // --env=K=V 照帶給 run_locked（篩選測試的 FILTER_PAGES、FILTER_MODULE，11-18）
   '--env=API_MONITOR_ENABLED=false', ...process.argv.slice(2).filter((a) => a.startsWith('--env=')), `--env=PLAYWRIGHT_JSON_OUTPUT_NAME=${json}`,
@@ -93,14 +93,14 @@ const rep = JSON.parse(fs.readFileSync(file, 'utf8'));
 const st = rep.stats || {};
 // failed／failedSig 同順序（錯誤特徵，比對已知缺陷用）；11-24 使用者：登入（setup）不算進通過、略過照原因分組
 // 11-27 契約乙 D：test.fail 如預期失敗（斷言不符）＝已知缺陷還在 → knownStill，不算通過；測試記的「待人判斷」→ observations
-// （判斷邏輯在 scripts/known_failures.mjs summarizeReport，有單元測試）
+// （判斷邏輯在 scripts/lib/known_failures.mjs summarizeReport，有單元測試）
 const { failed, failedSig, knownStill, observations, passed, skipReasons } = summarizeReport(rep);
 // 已知缺陷還在要回寫 Notion，得先知道是哪一筆：對照表沒有的，用 test.fail 說明裡的 Notion 標題去 Bug Tracker 找「標題完全一樣」的那筆
 if (knownStill.length) {
   const known = loadKnown();
   const need = knownStill.filter((x) => x.note && !findKnown(known, x.line) && !Object.values(known).some((e) => e.title === x.note));
   if (need.length) {
-    const r = spawnSync(process.execPath, ['scripts/bug_tracker.mjs', 'search', `--q=${[...new Set(need.map((x) => x.note))].join('|')}`, '--json'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+    const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'search', `--q=${[...new Set(need.map((x) => x.note))].join('|')}`, '--json'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     let rows = [];
     try { rows = JSON.parse(r.stdout); } catch { /* 讀不到 Notion：不回寫，結果會寫「沒對到 Notion 那筆」 */ }
     for (const x of need) { const hit = rows.find((b) => b.title === x.note); if (hit) x.bug = { id: String(hit.id).replace(/-/g, ''), title: hit.title }; }
@@ -123,7 +123,7 @@ const summary = [
   `報告：${json}${failed.length || knownStill.length ? `；trace 在 ${out}/` : ''}`, // 只留失敗的 trace：全綠時資料夾裡沒有 trace，不寫
 ].join('\n');
 
-// 有失敗：寫一份交接檔，由 scripts/job_closer.mjs 開卡給缺陷員（11-11 自測11、12：靠業務流程員記得，一次開了一次沒開；
+// 有失敗：寫一份交接檔，由 scripts/jobs/job_closer.mjs 開卡給缺陷員（11-11 自測11、12：靠業務流程員記得，一次開了一次沒開；
 // 自測13：Hermes 不准員工環境裡的程式用 CLI 開卡，所以交給跑在 Hermes 外面的 job_closer）。
 let defectNote = '';
 if (failed.length && card) {

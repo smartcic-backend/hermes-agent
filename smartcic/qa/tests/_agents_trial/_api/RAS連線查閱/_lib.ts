@@ -1,4 +1,4 @@
-// RAS連線查閱 測試共用：批量刪除三頁的建資料、讀回（欄位照 scripts/seed_vpnaudit.mjs，種子 11-04 跑過）。
+// RAS連線查閱 測試共用：批量刪除三頁的建資料、讀回（欄位照 scripts/seed/seed_vpnaudit.mjs，種子 11-04 跑過）。
 // 不碰種子（qa-seed-token-*、〔QA-SEED〕開頭的關鍵字與排程），只動自己建、帶 mark 的資料。
 import { expect } from '@playwright/test';
 import type { Api } from '../資產管理/_lib';
@@ -42,7 +42,7 @@ export const RAS_CASES: RasCase[] = [
 export async function ownerId(api: Api): Promise<number> {
   const r = await api.call('GET', '/authcoreapi/user/?page=1&size=50&search=qa_ipam_mobile', undefined, '/tokenmanager', APP);
   const u = (r.json?.results ?? r.json ?? []).find((x: any) => x.username === 'qa_ipam_mobile');
-  expect(u, '找不到種子帳號 qa_ipam_mobile（先跑 node scripts/seed_basicsetting.mjs）').toBeTruthy();
+  expect(u, '找不到種子帳號 qa_ipam_mobile（先跑 node scripts/seed/seed_basicsetting.mjs）').toBeTruthy();
   return u.id;
 }
 

@@ -3,7 +3,7 @@
 // 規格：系統知識/業務流程/資產管理.md F16（10/08 手動實測正常；使用者 11-20 要補）。
 // 〔實測 11-20 probe〕IP 篩選後按「匯出」直接下載「IP資產明細變更.xlsx」（只有目前清單那幾列，前端產檔、沒打 API）；
 //   欄位：id、ip、Hostname、作業系統、一級維運、二級維運、系統名稱、系統用途、防毒軟體、機房位置、功能。
-//   「匯入」直接跳選檔視窗。改檔用 python openpyxl（同 scripts/make_import_xlsx.py）。
+//   「匯入」直接跳選檔視窗。改檔用 python openpyxl（同 scripts/seed/make_import_xlsx.py）。
 import { test, expect } from '../../../fixtures';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';

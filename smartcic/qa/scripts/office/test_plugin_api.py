@@ -4,6 +4,7 @@
 # 舊版預設取 git 的 2c1c2cf（改之前最後一版）；QA_OLD_PLUGIN_API 可指定別的檔。
 import importlib.util
 import json
+import re
 import os
 import subprocess
 import sys
@@ -63,6 +64,18 @@ SAME = [  # 只轉送的入口：舊新兩版送給 node 的指令、回應都�
 ]
 
 
+# 12-04 scripts/ 根目錄的檔搬進子資料夾（scripts/todo_actions.mjs → scripts/jobs/todo_actions.mjs）：
+# 舊版叫的是舊路徑，比較時兩邊都只看「scripts/ 底下的檔名」；scripts/flow/ 這種本來就在子資料夾的照常比
+def _moved(x):
+    if isinstance(x, str):
+        return re.sub(r"^scripts/(?:lib|jobs|notion|github|explore|pom-gen|seed|round|doc|office|debug|legacy)/", "scripts/", x)
+    if isinstance(x, list):
+        return [_moved(v) for v in x]
+    if isinstance(x, dict):
+        return {k: _moved(v) for k, v in x.items()}
+    return x
+
+
 class SameAsOld(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -75,8 +88,8 @@ class SameAsOld(unittest.TestCase):
             with self.subTest(url=url):
                 o0, n0 = len(self.old_calls), len(self.new_calls)
                 ro, rn = self.old.get(url).json(), self.new.get(url).json()
-                self.assertEqual(rn, ro)
-                self.assertEqual(self.new_calls[n0:], self.old_calls[o0:])
+                self.assertEqual(_moved(rn), _moved(ro))
+                self.assertEqual(_moved(self.new_calls[n0:]), _moved(self.old_calls[o0:]))
 
 
 class Whitelist(unittest.TestCase):

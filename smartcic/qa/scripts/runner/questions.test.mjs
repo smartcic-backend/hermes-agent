@@ -1,4 +1,4 @@
-// 問題（取代 Notion 問題卡）在看板：QA_QUEUE=kanban 時 scripts/question_card.mjs 改走看板。暫存 HERMES_HOME，不碰 Notion。
+// 問題（取代 Notion 問題卡）在看板：QA_QUEUE=kanban 時 scripts/jobs/question_card.mjs 改走看板。暫存 HERMES_HOME，不碰 Notion。
 //   node --test scripts/runner/questions.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -8,15 +8,15 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { hermesPython } from './kanban.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-q-'));
 const env = { ...process.env, HERMES_HOME: path.join(tmp, 'hermes'), QA_QUEUE: 'kanban', QA_BOARD: 'qa', PYTHONIOENCODING: 'utf-8', NOTION_TOKEN: '' };
 const sh = (script, ...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', script), ...a], { encoding: 'utf8', env, cwd: ROOT, timeout: 60_000 });
-const qc = (...a) => { const r = sh('question_card.mjs', ...a, '--json'); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+const qc = (...a) => { const r = sh('jobs/question_card.mjs', ...a, '--json'); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
 const py = (code) => spawnSync(hermesPython(), ['-I', '-c', `import sys; sys.path.insert(0, ${JSON.stringify(HERE)})\nimport kanban_adapter as ka\nc = ka.conn()\n${code}`], { encoding: 'utf8', env, timeout: 60_000 });
-const newJob = (title) => sh('job.mjs', 'open', `--title=${title}`).stdout.replace(/-/g, '').match(/[0-9a-f]{32}/)[0];
+const newJob = (title) => sh('jobs/job.mjs', 'open', `--title=${title}`).stdout.replace(/-/g, '').match(/[0-9a-f]{32}/)[0];
 const ask = (job, extra = []) => qc('open', '--type=規則', '--question=預期結果是什麼？', `--why=寫測試工單 ${job}：預期結果沒有來源`, `--blocks=這張寫測試工單 ${job}`,
   '--options=照畫面|照規格', '--fallback=先不寫', `--key=寫測試:${job}`, ...extra);
 
@@ -48,7 +48,7 @@ test('人在看板留言＝回答（list 已回答、answer 是留言內容）',
 test('CLI answer：記答案、卡停住的話 unblock（runner 會再認領）', () => {
   const job = newJob('寫測試：IP配發許可');
   const q = ask(job).card;
-  sh('job.mjs', 'update', `--id=${job}`, '--status=等人決定', '--result=要先問你');
+  sh('jobs/job.mjs', 'update', `--id=${job}`, '--status=等人決定', '--result=要先問你');
   assert.match(py(`print(ka.kb.get_task(c, ${JSON.stringify(q.card)}).status)`).stdout, /blocked/);
   const a = qc('answer', `--id=${q.id}`, '--choice=照畫面', '--note=先照畫面寫');
   assert.equal(a.status, '已回答');
@@ -89,6 +89,6 @@ test('獨立的【問題】卡：回答或不用了 → 卡收掉（done），�
 test('close＝不用了；參數不對照舊擋', () => {
   const q = ask(newJob('寫測試：網段')).card;
   assert.equal(qc('close', `--id=${q.id}`).status, '不用了');
-  assert.equal(sh('question_card.mjs', 'open', '--type=亂填', '--question=x').status, 2);
-  assert.equal(sh('question_card.mjs', 'answer', '--id=QC-999999', '--choice=x').status, 3);
+  assert.equal(sh('jobs/question_card.mjs', 'open', '--type=亂填', '--question=x').status, 2);
+  assert.equal(sh('jobs/question_card.mjs', 'answer', '--id=QC-999999', '--choice=x').status, 3);
 });

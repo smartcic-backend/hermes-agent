@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hermesHome } from '../hermes_paths.mjs';
+import { hermesHome } from '../lib/hermes_paths.mjs';
 
 // 怎麼修看平台：Windows 本機（桌面版＋HermesDashboard 排程）vs Linux 伺服器容器（12-03：.112 的 hermes 容器沒有工作排程器）
 export const FIX_STEPS = process.platform === 'win32'

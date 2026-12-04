@@ -12,11 +12,11 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { jobFromStdout } from '../job_schema.mjs';
+import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { flowDir, flowPath } from './flow_dir.mjs';
 import { FLOWS } from './flow_steps.mjs';
-import { liveness, readPidFile } from '../proc_id.mjs';
-import { hermesBin, hermesHome } from '../hermes_paths.mjs';
+import { liveness, readPidFile } from '../lib/proc_id.mjs';
+import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
 import { queueMode } from '../runner/kanban.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
@@ -218,7 +218,7 @@ function localFlows(titles = {}) {
   const rows = [];
   for (const pf of pids) {
     const id = pf.slice(0, -4);
-    // 程序要是 node、而且是當初那支（開機識別、啟動時間對得上，見 scripts/proc_id.mjs）
+    // 程序要是 node、而且是當初那支（開機識別、啟動時間對得上，見 scripts/lib/proc_id.mjs）
     const rec = readPidFile(flowPath(pf));
     if (!rec || liveness(rec, { alive: (p) => alive.has(p), imageOf: () => null }) !== 'alive') continue;
     const meta = readJson(flowPath(`${id}.meta.json`)), st = readJson(flowPath(`${id}.status.json`));
@@ -253,7 +253,7 @@ export function cached(name, ttlSec, fn) {
 }
 
 function notionRunning() {
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'job.mjs'), 'list', '--status=處理中', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 25000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), 'list', '--status=處理中', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 25000 });
   if (r.status) throw new Error((r.stderr || r.stdout || '').trim().slice(0, 200));
   const rows = JSON.parse(r.stdout || '[]');
   rows.forEach((j) => jobFromStdout(JSON.stringify(j))); // 格式不對就丟錯（見 job_schema.mjs）

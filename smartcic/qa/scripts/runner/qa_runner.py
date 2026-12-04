@@ -11,7 +11,7 @@
      同時最多 QA_RUNNER_MAX 張（預設 4；寫入衝突由環境鎖管）。
 同一台／同一份 state 只能有一支 runner：開跑時拿 state/flows/qa_runner.lock（裡面是 pid），另一支在跑就直接結束。
 多台共用 Notion 時只在一台開（.env 的 QA_RUNNER=on 由啟動排程判斷，這支不管）。
-.env 的 QA_ACCEPT_JOBS=0（搬伺服器轉換期，規則同 scripts/host_role.mjs）：runner 照跑但每輪什麼都不做，拿掉就恢復。
+.env 的 QA_ACCEPT_JOBS=0（搬伺服器轉換期，規則同 scripts/lib/host_role.mjs）：runner 照跑但每輪什麼都不做，拿掉就恢復。
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def spawn(job: str, card: str, lock: str) -> subprocess.Popen:
     kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
     p = subprocess.Popen([NODE, RUN_JOB, f"--job={job}", f"--card={card}", f"--lock={lock}"],
                          cwd=str(ROOT), stdout=out, stderr=out, stdin=subprocess.DEVNULL, **kw)
-    # pid 檔由 run_job 開跑時自己寫（scripts/proc_id.mjs 的格式，含開機識別、程式名稱；Python 這邊不重寫一份）
+    # pid 檔由 run_job 開跑時自己寫（scripts/lib/proc_id.mjs 的格式，含開機識別、程式名稱；Python 這邊不重寫一份）
     return p
 
 
@@ -92,10 +92,10 @@ def notify_gave_up(c) -> None:
                     f.write(" ".join(a) + "\n")
                 return
             subprocess.run([NODE, *a], cwd=str(ROOT), capture_output=True, timeout=120)
-        node("scripts/question_card.mjs", "open", "--type=判斷", "--who=使用者", f"--key=flow-stuck:{job}",
+        node("scripts/jobs/question_card.mjs", "open", "--type=判斷", "--who=使用者", f"--key=flow-stuck:{job}",
              f"--question=工單 {job} 的固定流程斷了 {n} 次（看板卡 {t.id}），重啟也沒跑完，要怎麼處理？",
              f"--why=看 state/flows/{job}.log、{job}.jsonl", f"--blocks=工單 {job}", "--fallback=先不處理", "--options=再跑一次|不做了")
-        node("scripts/job.mjs", "update", f"--id={job}", "--status=等人決定", f"--progress=固定流程斷了 {n} 次，已開問題（看板卡 {t.id}）")
+        node("scripts/jobs/job.mjs", "update", f"--id={job}", "--status=等人決定", f"--progress=固定流程斷了 {n} 次，已開問題（看板卡 {t.id}）")
         log(f"工單 {job} 斷了 {n} 次，看板已停住 → 開問題、等人決定")
         done.add(t.id)
     NOTIFIED.parent.mkdir(parents=True, exist_ok=True)
@@ -103,7 +103,7 @@ def notify_gave_up(c) -> None:
 
 
 def accepts_jobs() -> bool:
-    """這台接不接單（D1，規則同 scripts/host_role.mjs）：QA_ACCEPT_JOBS=0/false/no/off＝不接。環境變數優先，沒有就讀 .env。
+    """這台接不接單（D1，規則同 scripts/lib/host_role.mjs）：QA_ACCEPT_JOBS=0/false/no/off＝不接。環境變數優先，沒有就讀 .env。
     每輪重讀：改 .env 不用重開 runner。"""
     v = os.environ.get("QA_ACCEPT_JOBS")
     if v is None:

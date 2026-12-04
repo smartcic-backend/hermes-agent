@@ -44,7 +44,7 @@ function defaultRun(root) {
     fs.mkdirSync(path.dirname(log), { recursive: true });
     const fd = fs.openSync(log, 'w');
     try {
-      const args = ['scripts/run_locked.mjs', `--purpose=種子（${item.name}，篩選前補齊）`, ...(item.scope ? [`--scope=${item.scope}`] : []), '--', process.execPath, ...item.cmd];
+      const args = ['scripts/jobs/run_locked.mjs', `--purpose=種子（${item.name}，篩選前補齊）`, ...(item.scope ? [`--scope=${item.scope}`] : []), '--', process.execPath, ...item.cmd];
       const r = spawnSync(process.execPath, args, { cwd: root, windowsHide: true, stdio: ['ignore', fd, fd], timeout: 30 * 60 * 1000 });
       return r.status ?? 1;
     } finally { fs.closeSync(fd); }

@@ -20,7 +20,7 @@ const pyStr = (x) => (x === null || x === undefined ? 'None' : x === true ? 'Tru
 
 // ---- 共用資料 ----
 function data(...args) {
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'dashboard_data.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 90_000, maxBuffer: 1 << 26 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'office', 'dashboard_data.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 90_000, maxBuffer: 1 << 26 });
   try { const o = JSON.parse(String(r.stdout || '').trim().split('\n').pop()); if (o && typeof o === 'object' && !Array.isArray(o)) return o; } catch { /* 下面回錯 */ }
   return { error: (r.stderr || r.stdout || `結束碼 ${r.status}`).slice(-300) };
 }

@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildIssueRetest, parseJudge, promptFor } from './issue_retest.mjs';
-import { issueNumbers, merge, pending, testOf } from '../issue_watch.mjs';
-import { matchJob } from '../dispatch_table.mjs';
+import { issueNumbers, merge, pending, testOf } from '../github/issue_watch.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
 import { build } from './open_job.mjs';
 
 const REAL = 'tests/_agents_trial/_缺陷重現/匯入問題重現.spec.ts'; // 專案裡真的有的重現測試
@@ -54,7 +54,7 @@ test('merge：自己開、Notion 沒連到的 issue 也列（bug＝null），不
 });
 
 test('sameTitle：人改過空白、引號照樣對得到', async () => {
-  const { sameTitle } = await import('../bug_issue.mjs');
+  const { sameTitle } = await import('../github/bug_issue.mjs');
   assert.ok(sameTitle('fix:  bug 修正- 系統設定 › 帳號管理：篩選面板 "關鍵字" 沒有作用', 'fix:  bug 修正- 系統設定 › 帳號管理：篩選面板關鍵字沒有作用'));
   assert.ok(!sameTitle('fix:  bug 修正- 系統設定 › 帳號管理：匯出只有目前這一頁', 'fix:  bug 修正- 系統設定 › 帳號管理：篩選面板關鍵字沒有作用'));
 });
@@ -75,7 +75,7 @@ test('pending：上次沒真的驗到（環境問題、這輪沒測到、對不�
 test('testOf：重測方式寫存在的 tests/… 才算；手動、探索、檔案不在都不算', () => {
   assert.equal(testOf({ 重測方式: `${REAL}（帳號數要超過一頁）` }), REAL);
   assert.equal(testOf({ 重測方式: '手動' }), '');
-  assert.equal(testOf({ 重測方式: '探索即測試（scripts/explore.mjs 資產管理 › IP清除使用）' }), '');
+  assert.equal(testOf({ 重測方式: '探索即測試（scripts/explore/explore.mjs 資產管理 › IP清除使用）' }), '');
   assert.equal(testOf({ 重測方式: 'tests/不存在/x.spec.ts' }), '');
 });
 
@@ -169,7 +169,7 @@ test('open_job：更版重新比對／再測一次都配到「Issue 重測」', 
 });
 
 test('parseIssueTitle：人寫的 issue 標題拆成 模組／頁面／問題（補建 Notion 缺陷用）', async () => {
-  const { parseIssueTitle } = await import('../bug_tracker.mjs');
+  const { parseIssueTitle } = await import('../notion/bug_tracker.mjs');
   const M = ['資產管理', '弱點管理', '系統設定'];
   assert.deepEqual(parseIssueTitle('fix:  bug 修正- 系統設定 › 帳號管理：篩選面板 "關鍵字" 沒有作用', M), { module: '系統設定', page: '帳號管理', problem: '篩選面板 "關鍵字" 沒有作用' });
   assert.deepEqual(parseIssueTitle('fix:  bug 修正-  弱點管理/資產弱點查詢 : 表格標頭修改', M), { module: '弱點管理', page: '資產弱點查詢', problem: '表格標頭修改' });

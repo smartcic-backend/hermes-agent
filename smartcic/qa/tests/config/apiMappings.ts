@@ -43,7 +43,7 @@ export type ApiMapping = {
  * assetsmanagerapi 資產管理、fwauditapi FW規則檢視），只認 /esmanageapi/ 會讓
  * 其他模組自己的業務 API 完全不在監控範圍內、白白漏掉一大半。這裡改成「網址
  * path 的第一段是不是以 api 結尾」的通用判斷，不用每挖到一個新模組就手動加一條
- * 前綴字串——跟 scripts/selector-rules.json 那份「規則檔會隨時間長大」的精神相反，
+ * 前綴字串——跟 config/selector-rules.json 那份「規則檔會隨時間長大」的精神相反，
  * 這裡刻意選一個不用長大的判斷方式。
  */
 export function isBusinessApiUrl(url: string): boolean {

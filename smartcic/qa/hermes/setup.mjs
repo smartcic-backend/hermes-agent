@@ -10,11 +10,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hermesBin, hermesHome } from '../scripts/hermes_paths.mjs';
+import { hermesBin, hermesHome } from '../scripts/lib/hermes_paths.mjs';
+import { ROOT as REPO_ROOT } from '../scripts/lib/paths.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // 磁碟機代號統一大寫：從 VS Code 終端機跑時是 c:\，別處是 C:\，寫進 plugin_api.py 的路徑不同 → 健康檢查一直報「跟 repo 不一致」（11-13）
-const ROOT = path.resolve(HERE, '..').replace(/^[a-z]:/, (d) => d.toUpperCase());
+const ROOT = REPO_ROOT.replace(/^[a-z]:/, (d) => d.toUpperCase());
 const ROOT_FWD = ROOT.replace(/\\/g, '/');
 const DRY = process.argv.includes('--dry-run');
 const { profiles: STAFF, 模型: MODEL } = JSON.parse(fs.readFileSync(path.join(HERE, 'profile.json'), 'utf8'));
@@ -73,7 +74,7 @@ const settings = (s) => [
     // 跟 playwright.config.ts 一樣先載入 fixtures 攔截邏輯（CLAUDE.md 已知的坑 3）
     // PLAYWRIGHT_BROWSERS_PATH 要寫進來：Hermes 開 MCP 只傳 PATH／HOME 等白名單環境變數，不寫的話容器裡找不到 setup.sh 裝的 Chromium
     env: {
-      NODE_OPTIONS: '--require ./scripts/alias-fixtures.cjs', PW_MCP_SESSION: '1',
+      NODE_OPTIONS: '--require ./scripts/lib/alias-fixtures.cjs', PW_MCP_SESSION: '1',
       ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? { PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH } : {}),
     },
     timeout: 900,
@@ -86,7 +87,7 @@ let failed = 0;
 const health = (args) => {
   if (DRY || process.argv.includes('--no-health')) return 0;
   console.log('\n── 健康檢查');
-  return spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hermes_health.mjs'), ...args], { stdio: 'inherit', windowsHide: true }).status || 0;
+  return spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'office', 'hermes_health.mjs'), ...args], { stdio: 'inherit', windowsHide: true }).status || 0;
 };
 if (process.argv.includes('--plugins-only')) {
   console.log('\n── 外掛');

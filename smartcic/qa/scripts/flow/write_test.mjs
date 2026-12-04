@@ -14,10 +14,10 @@ import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
 import { defaultDeps as base, ROOT } from './retest.mjs';
 import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { logExtra } from './flow_log.mjs';
-import { MODULE_CODE } from '../module_pages.mjs';
-import { withLockSync } from '../file_lock.mjs';
-import { git as gitRun } from '../git_sync.mjs';
-import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../host_role.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
+import { withLockSync } from '../lib/file_lock.mjs';
+import { git as gitRun } from '../github/git_sync.mjs';
+import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
 
 export const WRITE_RULES = ['寫測試', '補重現測試'];
 // 補重現測試（11-25 使用者：已發 issue 沒有重現測試的，按鈕補一支，之後能「再測一次」）：同一條流程，提示換成缺陷員第 8 步，綠了把路徑寫進 Notion「重測方式」
@@ -95,9 +95,9 @@ export function promptFor(s, { fix } = {}) {
     '你在固定流程裡自動執行（沒有人在旁邊，不能當面問人）。',
     `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
     '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
-    `- 先讀缺陷內容：node scripts/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
+    `- 先讀缺陷內容：node scripts/jobs/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
     '- 檔案：tests/_agents_trial/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
-    '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/check_generated_tests.mjs <檔> 要過。',
+    '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
     '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
     '- 不要 commit、不要 push、不要改 Notion、不要開問題：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
@@ -109,10 +109,10 @@ export function promptFor(s, { fix } = {}) {
     '照上面的 skill（write-flow-test）寫這張單的 API 版＋畫面版測試，並在 .89 實測、拿環境鎖、--workers=1 跑綠、跑機械檢查。',
     '跟 skill 不同的地方（以這裡為準）：',
     '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。預期結果的來源只有：.89 文件中心操作說明、已回答的問題（question_card.mjs）、既有測試；查得到就照著寫，查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
-    `- 這張單如果有已回答的問題（node scripts/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；答案寫進測試的 expect()，不另寫 md。`,
+    `- 這張單如果有已回答的問題（node scripts/jobs/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；答案寫進測試的 expect()，不另寫 md。`,
     '- 每支測試第一行（IPAM 合檔寫在那個 test(...) 上一行）寫流程檔頭：// 流程：<名稱>｜代號：<F01/P01，沒有寫 —>｜頁面：<頁名>、<頁名>（API 版、畫面版寫同樣的名稱與代號；IPAM 的檔、或不在 _api/<模組>/、_flow/<模組>/ 底下的檔，一定要再加 ｜模組：<模組全名>（例：｜模組：IPAM固網管理、IPAM行動網路管理），不然辦公室清單看不到；辦公室「業務流程」分頁靠這行，格式見 scripts/flow/flows.mjs）。',
     `- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`,
-    '- 不要 commit、不要 push、不要改工單（scripts/job.mjs）、不要開問題：流程會做。',
+    '- 不要 commit、不要 push、不要改工單（scripts/jobs/job.mjs）、不要開問題：流程會做。',
     '- 不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
     ...(editOf(j).length ? [
@@ -148,13 +148,13 @@ export const defaultDeps = {
   // 11-27：原本寫 base.questionCard，但 retest.mjs 的 defaultDeps 沒有這個函式（單元測試都塞假的，所以沒抓到）
   // → 正式跑時 AI 一說「預期結果沒有來源」就是「開問題卡失敗：d.questionCard is not a function」，人看不到卡也答不了。回卡號（QC-n）
   questionCard(args) {
-    const r = spawnSync(process.execPath, ['scripts/question_card.mjs', 'open', ...args, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    const r = spawnSync(process.execPath, ['scripts/jobs/question_card.mjs', 'open', ...args, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
     if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0].slice(0, 200));
     return JSON.parse(r.stdout).card.id;
   },
   ask: (profile, prompt, o) => askAI(profile, prompt, { maxTurns: 400, toolsets: 'terminal,file,playwright-test,skills,todo', cwd: ROOT, skill: 'write-flow-test', ...o }),
   check(tests) {
-    const r = spawnSync(process.execPath, ['scripts/check_generated_tests.mjs', ...tests], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    const r = spawnSync(process.execPath, ['scripts/pom-gen/check_generated_tests.mjs', ...tests], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
     // 過了就不帶訊息（11-26：「靜態檢查：0 個錯誤」被串進沒過的理由裡，看起來像它也沒過）
     return { ok: r.status === 0, note: r.status === 0 ? '' : (r.stdout || r.stderr || '').trim().split('\n').filter((l) => /錯|error/i.test(l)).slice(0, 5).join('；') };
   },
@@ -203,7 +203,7 @@ export const defaultDeps = {
   mtime(f) { try { return fs.statSync(path.join(ROOT, f)).mtimeMs; } catch { return 0; } },
   // 重現測試綠＝缺陷還在：最後驗證寫「還在」、重測方式加這支測試（bug_verify --retest）
   setRetest(id, test) {
-    const r = spawnSync(process.execPath, ['scripts/bug_verify.mjs', `--id=${id}`, '--result=還在', `--retest=${test}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    const r = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${id}`, '--result=還在', `--retest=${test}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
     if (r.status) throw new Error((r.stdout + r.stderr).trim().split('\n').pop());
   },
 };

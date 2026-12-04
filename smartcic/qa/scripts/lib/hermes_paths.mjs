@@ -1,0 +1,27 @@
+// Hermes 在哪（D8，12-01）：以前十幾支腳本各自寫死 %LOCALAPPDATA%\hermes\bin\hermes.exe，搬到 Linux 伺服器全部找不到。
+//   hermesBin()  ：HERMES_BIN → Windows 的 %LOCALAPPDATA%\hermes\bin\hermes.exe（有這個檔才用）→ PATH 上的 hermes
+//   hermesHome() ：HERMES_HOME（Hermes 自己也認這個變數）→ Windows 的 %LOCALAPPDATA%\hermes → ~/.hermes
+// 這台有兩份 Hermes 程式、一份資料（CLAUDE.md 11-26）：腳本叫的是 AppData 的命令列版，所以 Windows 預設不變。
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const win = () => process.platform === 'win32' && process.env.LOCALAPPDATA;
+
+export function hermesHome() {
+  if (process.env.HERMES_HOME) return process.env.HERMES_HOME;
+  if (win()) return path.join(process.env.LOCALAPPDATA, 'hermes');
+  return path.join(os.homedir(), '.hermes');
+}
+
+// QA 機密 .env 的位置：實作搬到 lib/env.cjs（12-04），這裡轉出口、舊的 import 照用
+export { qaProfileEnvPath } from './env.mjs';
+
+export function hermesBin() {
+  if (process.env.HERMES_BIN) return process.env.HERMES_BIN;
+  if (win()) {
+    const exe = path.join(process.env.LOCALAPPDATA, 'hermes', 'bin', 'hermes.exe');
+    if (fs.existsSync(exe)) return exe;
+  }
+  return process.platform === 'win32' ? 'hermes.exe' : 'hermes';
+}

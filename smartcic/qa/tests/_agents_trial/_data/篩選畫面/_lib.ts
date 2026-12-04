@@ -70,7 +70,7 @@ export async function 等畫面穩定(p: ListPage) {
 }
 
 /**
- * 有記單號的種子（state/seed_asset.json，scripts/seed_asset.mjs 寫）：用單號向後端拿整筆，給逐欄測試挑篩選值。
+ * 有記單號的種子（state/seed_asset.json，scripts/seed/seed_asset.mjs 寫）：用單號向後端拿整筆，給逐欄測試挑篩選值。
  * 找不到＝種子沒建／被重置：回 null，測試紅（要補種子），不退回拿表格第一列（那樣驗不到種子）。
  */
 export async function 種子資料(cfg: ListPageConfig, 頁籤: string, 單號參數: string, baseURL: string): Promise<Record<string, unknown> | null> {
@@ -142,7 +142,7 @@ export async function 逐欄檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
  */
 export async function 種子單檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?: string; 欄位: string } & Omit<種子單欄位, '種類'>, baseURL: string) {
   const seed = await 種子資料(cfg, o.頁籤 ?? '', o.單號參數, baseURL);
-  expect(seed, `「${o.頁籤 ?? '本頁'}」的種子不見了：跑 node scripts/seed_asset.mjs 補種子`).toBeTruthy();
+  expect(seed, `「${o.頁籤 ?? '本頁'}」的種子不見了：跑 node scripts/seed/seed_asset.mjs 補種子`).toBeTruthy();
   const 值 = 種子值(seed!, o.參數);
   const 單號 = 種子值(seed!, o.單號參數);
   expect(值, `「${o.頁籤 ?? '本頁'}」種子的「${o.欄位}」（${o.參數} → ${lookupOf(o.參數).field}）是空的：種子要補這欄，或 pom/參數_API文件補.json 的 _回應欄位 寫錯`).not.toBe('');
@@ -433,7 +433,7 @@ export async function 取值(page: Page, cfg: ListPageConfig, 頁籤: string | u
   return 值;
 }
 
-/** 一頁的寫法：每個頁籤列出每個篩選欄位對哪一欄（或為什麼畫面測不了）；產生器 scripts/gen_filter_specs.mjs 依實測產生，可以直接手改 */
+/** 一頁的寫法：每個頁籤列出每個篩選欄位對哪一欄（或為什麼畫面測不了）；產生器 scripts/pom-gen/gen_filter_specs.mjs 依實測產生，可以直接手改 */
 export type 頁設定 = {
   頁籤: Record<string, Record<string, 欄位>>;
   /** 拿來測「不存在的值」的文字欄位（沒有文字欄位的頁不給） */
@@ -442,10 +442,10 @@ export type 頁設定 = {
   未測欄位?: Record<string, string>;
 };
 
-// 需要外部資料的頁（scripts/seed_external_pages.txt）：跟共用模板同一份
+// 需要外部資料的頁（config/seed_external_pages.txt）：跟共用模板同一份
 const EXTERNAL = (() => {
   try {
-    return fs.readFileSync(path.resolve(__dirname, '../../../../scripts/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
+    return fs.readFileSync(path.resolve(__dirname, '../../../../config/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
       .filter((l) => l && !l.startsWith('#')).map((l) => { const [pg, ...rest] = l.split(/\s+/); const s = rest.join(' '); const mm = s.match(/^(.*?)\s*需要外部資料[：:]\s*(.+)$/); return { page: pg, tab: mm?.[1]?.trim() || '', why: mm?.[2] || s }; });
   } catch { return []; }
 })();

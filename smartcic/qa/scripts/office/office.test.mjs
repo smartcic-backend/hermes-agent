@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { recentRows, overlayLocal, writeImage, envCred, envTarget, putEnvFile, putEnv, webMode } from './office.mjs';
-import { qaProfileEnvPath } from '../hermes_paths.mjs';
+import { qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'office-'));
 

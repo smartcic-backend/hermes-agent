@@ -17,7 +17,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 
 ## 1. 收需求：先找到預期結果的來源（擋模糊）
 
-1. grep 既有測試的檔頭（`// 流程：`）、`_lib.ts`、`pom/lib/`，可能已經有人寫過；查已回答的問題：`node scripts/question_card.mjs list --status=已回答 --json`。
+1. grep 既有測試的檔頭（`// 流程：`）、`_lib.ts`、`pom/lib/`，可能已經有人寫過；查已回答的問題：`node scripts/jobs/question_card.mjs list --status=已回答 --json`。
 2. 寫程式前，這 5 項都要有來源（.89 文件中心操作說明、已回答的問題、既有測試）：
 
    | 項目 | 例 |
@@ -30,19 +30,19 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 
 3. 預期結果查不到來源：
    - **不寫程式**，也不寫成 md 文件。
-   - 開問題（`scripts/question_card.mjs`，看板模式開在看板上）問使用者，題目要單獨看得懂（白話寫是哪件事，附建議答案）。
+   - 開問題（`scripts/jobs/question_card.mjs`，看板模式開在看板上）問使用者，題目要單獨看得懂（白話寫是哪件事，附建議答案）。
    - 回覆後答案直接寫進測試的 `expect()`（檔頭註解寫「問題 <key> 使用者 <日期> 回答」），才往下做。
    - 能在 .89 實測確認的事自己確認，不問人；但「業務上應該怎樣」只問人。
 
 ## 1.5 開工前檢查（11-20）
 
 1. **模組第一次寫流程測試**（`tests/_agents_trial/_api/<模組>/` 不存在）：建 `_api/<模組>/`、`_flow/<模組>/`；`_lib.ts` 照最像的模組抄（小模組看 `_api/系統設定/_lib.ts`），只改 API 前綴、App 標頭、這模組要的建／清資料動作；這個模組的檔案放哪、前置清理、限流照 `skills/write-flow-test/產腳本規則.md` 那一節（沒有就照資產管理那節補一節）。
-2. **經過的每一頁都要有頁面物件**（`pom/models/<頁名>.json`）：沒有就先 `node scripts/gen_pom.mjs --page="<網址>" --name=<頁名>`（Git Bash 加 `MSYS_NO_PATHCONV=1`），產出的定位器在 .89 實點確認，不憑畫面自己發明。新頁不在 `系統知識/索引.md` 的，跑 `node scripts/build_knowledge_index.mjs` 更新。
+2. **經過的每一頁都要有頁面物件**（`pom/models/<頁名>.json`）：沒有就先 `node scripts/pom-gen/gen_pom.mjs --page="<網址>" --name=<頁名>`（Git Bash 加 `MSYS_NO_PATHCONV=1`），產出的定位器在 .89 實點確認，不憑畫面自己發明。新頁不在 `系統知識/索引.md` 的，跑 `node scripts/doc/build_knowledge_index.mjs` 更新。
 
 ## 2. 先看範本與零件
 
 - 同模組最像的既有測試當範本：`tests/_agents_trial/_api/<模組>/`、`tests/_agents_trial/_flow/<模組>/`
-- API：`_lib.ts` 的 `Api`、`_endpoints.json`、`node scripts/api_fields.mjs <資源> <模組>`、.89 的 `/<模組>api/schema/`
+- API：`_lib.ts` 的 `Api`、`_endpoints.json`、`node scripts/pom-gen/api_fields.mjs <資源> <模組>`、.89 的 `/<模組>api/schema/`
 - 畫面：`pom/pages/`（定位器）、`pom/lib/`（共用動作）
 - 規則（都在 `skills/write-flow-test/`）：`AI產生測試規則.md`（產測試的機械規則）、`測試分層策略.md`（五層各測什麼、斷言不綁資料版本）、`產腳本規則.md`、`各模組的坑.md`
 
@@ -69,7 +69,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 ## 5. 跑、檢查、記錄（Done gate）
 
 1. 跑：`node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>"`（自己拿鎖；不要自己組 run_locked／playwright 指令，也不要用 `-g`／路徑片段篩選：中文路徑和括號會被當正規表示式、對不到）。試驗用的檔不要留在 `tests/`、`pom/`、`scripts/`，用完刪掉——固定流程會用 git status 擋「新增了沒列在檔案的檔」，並對這張單的測試＋新增的 spec 跑 `--list`，語法錯就不推。固定流程裡跑要加 `--handoff-out=<流程給的路徑>`：最後一版兩支一起跑綠（不用 `--grep`），流程就沿用這份結果、不重跑。紅了先看 trace（`npx playwright trace`），再判斷是測試寫錯還是系統問題；系統問題交缺陷員，不改斷言去配合。
-2. 機械檢查：`node scripts/check_generated_tests.mjs <API 版> <畫面版>`（帶這次的檔名；不帶會掃整個 tests/_agents_trial，89 秒 vs 1 秒），沒有 [錯]。
+2. 機械檢查：`node scripts/pom-gen/check_generated_tests.mjs <API 版> <畫面版>`（帶這次的檔名；不帶會掃整個 tests/_agents_trial，89 秒 vs 1 秒），沒有 [錯]。
 3. 確認沒刪斷言：`git diff` 看既有測試檔，原有的 `expect` 都還在。
 4. 記錄：檔頭有寫就好，辦公室「業務流程」分頁從檔頭算，不用另外改文件。
 5. 交回給使用者：一行一項——模組 › 頁面、兩個檔名、通過／失敗數、問過哪些〔問〕。
@@ -79,7 +79,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 一筆 Notion 缺陷配一支重現測試，不是兩版：
 - 檔案：`tests/_agents_trial/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts`。
 - 斷言寫**正確行為**，標 `test.fail()`，註解寫 Notion 缺陷標題：缺陷還在＝綠（如預期失敗）、修好＝紅（提示結案、拿掉標記）。
-- 重現步驟照缺陷內容（`node scripts/todo_actions.mjs bug --id=<缺陷>`）走，不要自己猜情境。
+- 重現步驟照缺陷內容（`node scripts/jobs/todo_actions.mjs bug --id=<缺陷>`）走，不要自己猜情境。
 - 只查詢的優先；要寫資料用 `QA-` 標記、測完清掉。打 API 用 `_api/<模組>/_lib.ts`；畫面動作用 `pom/lib/`，沒有就補。
-- 照 `skills/write-flow-test/AI產生測試規則.md`：不寫死 IP、不自己登入、不用 `nth()`；`node scripts/check_generated_tests.mjs <檔>` 要過。
+- 照 `skills/write-flow-test/AI產生測試規則.md`：不寫死 IP、不自己登入、不用 `nth()`；`node scripts/pom-gen/check_generated_tests.mjs <檔>` 要過。
 - `--project=agents-trial --workers=1` 在 .89 跑。

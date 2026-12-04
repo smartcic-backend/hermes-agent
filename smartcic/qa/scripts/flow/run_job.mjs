@@ -21,8 +21,8 @@ import { buildUpdateDoc, UPDATE_RULES } from './update_doc.mjs';
 import { buildWriteTest, WRITE_RULES } from './write_test.mjs';
 import { buildIssueRetest, ISSUE_RULES } from './issue_retest.mjs';
 import { kanban, startKeepalive } from '../runner/kanban.mjs';
-import { writePidFile } from '../proc_id.mjs';
-import { syncMain } from '../git_sync.mjs';
+import { writePidFile } from '../lib/proc_id.mjs';
+import { syncMain } from '../github/git_sync.mjs';
 
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const jobId = (arg('job') || '').replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
@@ -44,7 +44,7 @@ const dir = flowDir();
 const deps = process.env.FLOW_DEPS ? (await import(pathToFileURL(process.env.FLOW_DEPS).href)).default : undefined;
 fs.mkdirSync(dir, { recursive: true });
 
-// 拉 GitHub main 改在 scripts/flow/start.mjs 的 startFlow 做（D3，12-01）：只在沒有別的流程在跑時拉，見 scripts/git_sync.mjs
+// 拉 GitHub main 改在 scripts/flow/start.mjs 的 startFlow 做（D3，12-01）：只在沒有別的流程在跑時拉，見 scripts/github/git_sync.mjs
 // 看板模式（qa_runner 帶 --card 開進來）不經 startFlow → 這兩件在這裡做：pid 檔照 proc_id 格式寫（辦公室、job_closer、git_sync 判斷死活用）、拉 main
 if (card) {
   writePidFile(path.join(dir, `${jobId}.pid`), process.pid, { image: path.basename(process.execPath).toLowerCase() });
@@ -89,7 +89,7 @@ const before = await graph.getState(config);
 // 寫測試一次一張（D3）：兩張同時寫，彼此新增的測試檔會被對方當成「AI 多改的檔」擋掉，commit 也會撞。已經跑完的不用排
 let releaseWrite = () => {};
 if (flow === 'write' && !deps && !(before.values?.status && !before.next?.length)) {
-  const { waitLock } = await import('../file_lock.mjs');
+  const { waitLock } = await import('../lib/file_lock.mjs');
   releaseWrite = await waitLock('write-test', { purpose: `寫測試工單 ${jobId}`, onWait: (h) => console.log(`[run_job] 排隊中：另一張寫測試工單在跑（PID ${h?.pid ?? '?'}，${h?.purpose || ''}），等它做完再開始`) });
 }
 let out;

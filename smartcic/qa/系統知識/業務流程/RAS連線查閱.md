@@ -1,7 +1,7 @@
 # RAS連線查閱 › 業務流程（AI 產測試腳本用）
 
 > 規則、檔案位置、跑法同 `資產管理.md` 第 0 節。正確結果來源：`../業務規則/RAS連線查閱.md`。
-> 資料：全空環境靠 `node scripts/seed_vpnaudit.mjs`（Token `qa-seed-token-01/02`、停用的 Splunk 關鍵字與排程）；連線紀錄沒資料。
+> 資料：全空環境靠 `node scripts/seed/seed_vpnaudit.mjs`（Token `qa-seed-token-01/02`、停用的 Splunk 關鍵字與排程）；連線紀錄沒資料。
 > **這個模組幾乎沒有業務流程**：資料都來自 RAS、Splunk（.89 連不到），其他是單頁的設定。只有下面三條要照規則判斷，其餘交給探索即測試。
 
 **網址**：`/vpnaudit/#` ＋ `/tokenmanager`（RAS Token 管理）、`/vpnTokenSchedule`（RAS Token 同步排程）、`/splunkpersearch`（Splunk 關鍵字設定）。

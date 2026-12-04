@@ -38,12 +38,12 @@ export function reportTarget(jid, n) {
     }
     if (d && fs.existsSync(path.join(ROOT, d))) {
       const html = path.join(ROOT, d, '報告.html');
-      if (!fs.existsSync(html)) node(['scripts/round_report.mjs', `--dir=${d}`]); // 舊的輪次沒有就當場補
-      return fs.existsSync(html) ? { html, anchor: '' } : { error: `報告產生失敗：node scripts/round_report.mjs --dir=${d}` };
+      if (!fs.existsSync(html)) node(['scripts/round/round_report.mjs', `--dir=${d}`]); // 舊的輪次沒有就當場補
+      return fs.existsSync(html) ? { html, anchor: '' } : { error: `報告產生失敗：node scripts/round/round_report.mjs --dir=${d}` };
     }
     // 已更版一頁、探索幾頁…沒有測試結果檔：工單結果＋提到的 .md 收成一頁（11-18）
     if (fs.existsSync(flowPath(`${jid}.status.json`))) {
-      node(['scripts/round_report.mjs', `--job=${jid}`]);
+      node(['scripts/round/round_report.mjs', `--job=${jid}`]);
       const html = flowPath(`${jid}_work`, '報告.html');
       if (fs.existsSync(html)) return { html, anchor: '' };
     }
@@ -52,8 +52,8 @@ export function reportTarget(jid, n) {
   const html = path.join(r.trace, '報告.html');
   // 11-26 以前產的報告沒有錨點：要跳到某條、報告裡卻沒有那個 id → 重產一次
   const stale = anchor && fs.existsSync(html) && !fs.readFileSync(html, 'utf8').includes(`id="${anchor}"`);
-  if (!fs.existsSync(html) || stale) node(['scripts/round_report.mjs', `--dir=${r.trace}`, '--flow']);
-  return fs.existsSync(html) ? { html, anchor, passed: r.passed, failed: r.failed } : { error: `報告產生失敗：node scripts/round_report.mjs --dir=${r.trace} --flow` };
+  if (!fs.existsSync(html) || stale) node(['scripts/round/round_report.mjs', `--dir=${r.trace}`, '--flow']);
+  return fs.existsSync(html) ? { html, anchor, passed: r.passed, failed: r.failed } : { error: `報告產生失敗：node scripts/round/round_report.mjs --dir=${r.trace} --flow` };
 }
 
 /** 失敗測試的 trace.zip：帶 n＝只那一條；不帶＝每支失敗一個（最多 5 個） */

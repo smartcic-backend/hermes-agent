@@ -10,9 +10,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { hermesPython } from './kanban.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-runner-'));
 const home = path.join(tmp, 'hermes');
 const deps = path.join(tmp, 'deps.mjs');
@@ -131,8 +131,8 @@ test('一直斷 → 收回 2 次後 Hermes 停住（gave_up）→ 開問題卡�
   runnerOnce(x);
   runnerOnce(x);
   const lines = fs.readFileSync(notify, 'utf8').trim().split('\n');
-  assert.equal(lines.filter((l) => l.startsWith('scripts/question_card.mjs')).length, 1, lines.join('\n'));
-  assert.match(lines.join('\n'), new RegExp(`scripts/job.mjs update --id=${job} --status=等人決定`));
+  assert.equal(lines.filter((l) => l.startsWith('scripts/jobs/question_card.mjs')).length, 1, lines.join('\n'));
+  assert.match(lines.join('\n'), new RegExp(`scripts/jobs/job.mjs update --id=${job} --status=等人決定`));
 });
 
 test('流程跑完停住（等人決定）不算「斷太多次」，不開問題卡', () => {

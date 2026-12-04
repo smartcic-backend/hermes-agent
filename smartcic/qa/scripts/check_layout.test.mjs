@@ -15,7 +15,7 @@ test('沒有新的路徑／設定檔違規（舊的記在 check_layout.baseline.
 
 test('規則抓得到典型寫法、不誤抓註解', () => {
   const t = (r, s) => RULES[r].re.test(s);
-  assert.ok(t('own-root', "const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');"));
+  assert.ok(t('own-root', "const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');")); // layout-ok: 規則本身的測試範例
   assert.ok(t('state-literal', "path.join(ROOT, 'state', 'flows')"));
   assert.ok(t('state-literal', "'state/known_failures.json'"));
   assert.ok(!t('state-literal', "const s = state.flows;"));

@@ -1,4 +1,4 @@
-// IPAM 儀表板冒煙測試（2026-10-14，手寫）。前提：已跑 node scripts/seed_ipam.mjs。
+// IPAM 儀表板冒煙測試（2026-10-14，手寫）。前提：已跑 node scripts/seed/seed_ipam.mjs。
 // 只檢查「打得開、區塊讀得到、種子 Pool 出現在 Top 表格」；不驗數字（/24 單位問題待開發確認）。
 import { test, expect } from '@playwright/test';
 import { IPAM固網儀表板, IPAM行網儀表板 } from '../../../pom/pages/IPAM儀表板頁';

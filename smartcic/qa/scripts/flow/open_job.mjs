@@ -24,11 +24,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { catalog, hasCodeTitle } from './catalog.mjs';
-import { matchJob } from '../dispatch_table.mjs';
-import { MODULE_CODE } from '../module_pages.mjs';
-import { jobFromStdout } from '../job_schema.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
+import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { startFlow } from './start.mjs';
-import { acceptsJobs, headless, NOT_ACCEPTING } from '../host_role.mjs';
+import { acceptsJobs, headless, NOT_ACCEPTING } from '../lib/host_role.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 
@@ -42,7 +42,7 @@ const originOf = (job) => {
   const id = String(job || '').replace(/-/g, '');
   let module = '';
   try { module = JSON.parse(fs.readFileSync(path.join(flowDir(), `${id}.meta.json`), 'utf8')).module || ''; } catch {}
-  const r = spawnSync(process.execPath, ['scripts/job.mjs', 'show', `--id=${id}`, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 60000 });
+  const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'show', `--id=${id}`, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 60000 });
   let j = null;
   try { j = r.status ? null : JSON.parse(r.stdout); } catch {}
   return j ? { module: (j.模組 || [])[0] || module, background: j.背景 || '' } : { module, background: null };
@@ -218,7 +218,7 @@ export function buildFilter(o, { cat = catalog(), models = filterPages() } = {})
 
 // 其他類型交給 notion_watch → scripts/flow/intake.mjs（配不到固定流程＝等人決定）；馬上查一次，不用等 60 秒
 function wakeWatch() {
-  const p = spawn(process.execPath, ['scripts/notion_watch.mjs', '--once', '--wake'], { cwd: ROOT, detached: true, windowsHide: true, stdio: 'ignore' });
+  const p = spawn(process.execPath, ['scripts/notion/notion_watch.mjs', '--once', '--wake'], { cwd: ROOT, detached: true, windowsHide: true, stdio: 'ignore' });
   p.unref();
 }
 
@@ -226,13 +226,13 @@ class OpenFail extends Error {} // 開單本身失敗（Notion）→ 結束碼 1
 
 // 開 Notion 工單，回 32 碼 id
 function openJob(b) {
-  const r = spawnSync(process.execPath, ['scripts/job.mjs', 'open', `--title=${b.title}`, '--kind=其他', `--module=${b.module}`, ...(b.page ? [`--page=${b.page}`] : []), ...(b.background ? [`--background=${b.background}`] : []), ...(b.status ? [`--status=${b.status}`] : []), '--by=辦公室按鈕', '--source=人工點測試', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'open', `--title=${b.title}`, '--kind=其他', `--module=${b.module}`, ...(b.page ? [`--page=${b.page}`] : []), ...(b.background ? [`--background=${b.background}`] : []), ...(b.status ? [`--status=${b.status}`] : []), '--by=辦公室按鈕', '--source=人工點測試', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
   if (r.status) throw new OpenFail(`開工單失敗：${(r.stderr || r.stdout || '').trim().slice(0, 200)}`);
   try { return jobFromStdout(r.stdout).id; } catch (e) { throw new OpenFail(`開工單失敗：${e.message}`); }
 }
 
 function addShots(id, files) {
-  const r = spawnSync(process.execPath, ['scripts/bug_tracker.mjs', 'shots', `--id=${id}`, `--shots=${files.join(',')}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'shots', `--id=${id}`, `--shots=${files.join(',')}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
   if (r.status) throw new Error(`圖放進 Notion 失敗：${(r.stderr || r.stdout || '').trim().split('\n').pop()}`);
 }
 

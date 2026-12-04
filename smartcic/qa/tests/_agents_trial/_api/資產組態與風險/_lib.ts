@@ -33,7 +33,7 @@ export async function 清排程(api: Api, prefix: string) {
 export async function 建範本(api: Api, name: string, active = true): Promise<number> {
   expect(name.startsWith('QA-FLOW'), '只能建 QA-FLOW 開頭的範本').toBe(true);
   const seed = (await gcb(api, 'GET', `${TPL}?page=1&size=500`, undefined, PAGE.範本)).json?.results?.find((x: any) => x.name === 'QA-SEED 組態範本');
-  expect(seed, '找不到種子範本「QA-SEED 組態範本」：先跑 node scripts/seed_gcb.mjs').toBeTruthy();
+  expect(seed, '找不到種子範本「QA-SEED 組態範本」：先跑 node scripts/seed/seed_gcb.mjs').toBeTruthy();
   const r = await gcb(api, 'POST', TPL, { name, gcb_type_code: seed.gcb_type_code, product_name: seed.product_name, gcb_ids: seed.gcb_ids, gcb_names: seed.gcb_names, description: name, is_active: active }, PAGE.範本);
   expect(r.status, `建範本 ${name}：${r.text.slice(0, 300)}`).toBe(201);
   return r.json.id;

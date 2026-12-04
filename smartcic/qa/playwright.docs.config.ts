@@ -16,7 +16,7 @@ loadEnv(); // server.env → .env → qa profile .env（見 scripts/lib/env.mjs�
  *    污染 Dashboard 首頁「當次執行結果」看板。主設定檔那邊已經用 testIgnore
  *    排除了 tests/_docs-capture/，這裡再單獨接手執行。
  * 2. 但腳本檔案還是刻意放在 tests/ 目錄底下（tests/_docs-capture/...），
- *    是因為 scripts/alias-fixtures.cjs 的攔截邏輯（錄製腳本裡寫死的 IP/帳密
+ *    是因為 scripts/lib/alias-fixtures.cjs 的攔截邏輯（錄製腳本裡寫死的 IP/帳密
  *    自動改寫成 .env 目前的值、Element UI 穩定性修正等）判斷式只看檔案路徑
  *    是不是在 tests/ 底下，不管是被哪一份設定檔載入執行——放在 tests/ 之外的話
  *    這些穩定性修正就完全不會套用，錄製腳本會需要整個重寫。
@@ -26,7 +26,7 @@ loadEnv(); // server.env → .env → qa profile .env（見 scripts/lib/env.mjs�
  *   npx playwright test --config=playwright.docs.config.ts --workers=1
  */
 process.env.NODE_OPTIONS =
-  `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, 'scripts', 'alias-fixtures.cjs')}`.trim();
+  `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, 'scripts', 'lib', 'alias-fixtures.cjs')}`.trim();
 
 const { TEST_BASE_URL, TEST_USERNAME, TEST_PASSWORD } = process.env;
 if (!TEST_BASE_URL || !TEST_USERNAME || !TEST_PASSWORD) {

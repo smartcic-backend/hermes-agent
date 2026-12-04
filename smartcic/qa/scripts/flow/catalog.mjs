@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MODULE_CODE } from '../module_pages.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 // 重測只認這兩個（派工對照表「重測功能」的比對：重測(資產管理|IPAM)的<功能>）；IPAM 固網／行網的測試同一個資料夾
@@ -54,10 +54,10 @@ const EXTRA_PAGES = {
     { name: 'IPAM行網TWNIC Pool管理', url: '/ipamMobile/#/twnicpool/mobile', doc: 'TWNIC Pool/行動網路.md' }],
 };
 
-// 探索不碰的頁（scripts/explore_exclude.txt 的 exclude）：清單照列、標原因，辦公室灰掉不能選（11-18 使用者）
+// 探索不碰的頁（config/explore_exclude.txt 的 exclude）：清單照列、標原因，辦公室灰掉不能選（11-18 使用者）
 function excludeRules(root) {
   try {
-    return fs.readFileSync(path.join(root, 'scripts', 'explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
+    return fs.readFileSync(path.join(root, 'config', 'explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
       .filter((l) => l.startsWith('exclude ')).map((l) => { const [, frag, ...why] = l.split(/\s+/); return { frag, why: why.join(' ') }; });
   } catch { return []; }
 }
@@ -79,7 +79,7 @@ export function catalog(root = ROOT) {
     // 模組本身有頁面物件才補（測試用的假專案沒有 IPAM，不該冒出來）
     const pages = (found.length ? [...found, ...(EXTRA_PAGES[module] || [])] : found)
       .map((p) => { const why = skipOf(p.url); return why ? { ...p, skip: why } : p; })
-      // 照畫面導覽列順序（state/nav_order.json，scripts/nav_order.mjs 產；11-18 使用者）；導覽列沒有的放後面、照名字
+      // 照畫面導覽列順序（state/nav_order.json，scripts/explore/nav_order.mjs 產；11-18 使用者）；導覽列沒有的放後面、照名字
       .sort((a, b) => navPos(nav, code, a.url) - navPos(nav, code, b.url) || a.name.localeCompare(b.name, 'zh-Hant'));
     const folder = RETEST[module];
     const features = [];

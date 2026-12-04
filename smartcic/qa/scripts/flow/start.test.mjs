@@ -67,7 +67,7 @@ test('reportOf：讀 _run.json 給絕對路徑；沒跑過回 null', async () =>
 });
 
 test('重開機後的舊 pid 檔：PID 剛好有人在用也不算在跑（D2）；別台主機寫的當在跑、不重開', async () => {
-  const { pidRecord } = await import('../proc_id.mjs');
+  const { pidRecord } = await import('../lib/proc_id.mjs');
   const id = 'e'.repeat(32);
   const f = path.join(tmp, `${id}.pid`);
   const rec = pidRecord(process.pid);

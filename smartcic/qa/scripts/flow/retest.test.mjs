@@ -149,12 +149,12 @@ test('不是篩選的工單不補種子', async () => {
 
 test('「找不到種子資料」＝環境問題：不交 AI、不建單，其他新失敗照常判', async () => {
   const noSeed = '篩選 › 資產管理 › 網段管理：種子精確（tests/_agents_trial/_data/篩選.api.spec.ts:105）';
-  const { deps, calls } = filterFakes({ failed: [noSeed], sigs: ['「網段管理 › 全部」找不到種子資料，也沒寫在 scripts/seed_external_pages.txt：要補種子 expect(received).toBeGreaterThan(expected)'] });
+  const { deps, calls } = filterFakes({ failed: [noSeed], sigs: ['「網段管理 › 全部」找不到種子資料，也沒寫在 config/seed_external_pages.txt：要補種子 expect(received).toBeGreaterThan(expected)'] });
   const { out } = await run(deps);
   assert.equal(out.aiCalls, 0);
   assert.equal(calls.apply.length, 0);
   assert.match(calls.update.at(-1).result, /環境：種子沒建好/);
-  const two = filterFakes({ failed: [noSeed, LINE], sigs: ['「X › Y」後端找不到種子，也沒寫在 scripts/seed_external_pages.txt', SIG] });
+  const two = filterFakes({ failed: [noSeed, LINE], sigs: ['「X › Y」後端找不到種子，也沒寫在 config/seed_external_pages.txt', SIG] });
   await run(two.deps);
   assert.match(two.calls.update.at(-1).result, /^⚠ 1 條新失敗要看/, '另一個新失敗照樣列出來');
 });

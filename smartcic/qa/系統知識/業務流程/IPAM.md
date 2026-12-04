@@ -41,7 +41,7 @@
 
 **帳號**：`admin`。（`qa_ipam_fixed`、`qa_ipam_mobile`、`qa_no_ipam` 是權限用，權限先跳過。）
 
-**種子**（重置後先 `node scripts/seed_syscode.mjs`，再 `node scripts/seed_ipam.mjs`）：
+**種子**（重置後先 `node scripts/seed/seed_syscode.mjs`，再 `node scripts/seed/seed_ipam.mjs`）：
 
 | 資料 | 內容 |
 |---|---|

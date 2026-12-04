@@ -6,13 +6,14 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paths } from '../lib/paths.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ADAPTER = path.join(HERE, 'kanban_adapter.py');
 // 環境變數沒設就讀專案根目錄 .env 的 QA_QUEUE（辦公室按鈕、接單（flow/intake.mjs）、job_closer 都走同一個開關）
 function fromDotenv(key) {
   try {
-    const line = fs.readFileSync(path.join(HERE, '..', '..', '.env'), 'utf8').split(/\r?\n/).find((l) => l.trim().startsWith(`${key}=`));
+    const line = fs.readFileSync(paths.root('.env'), 'utf8').split(/\r?\n/).find((l) => l.trim().startsWith(`${key}=`));
     return line ? line.split('=').slice(1).join('=').trim().replace(/^["']|["']$/g, '') : '';
   } catch { return ''; }
 }

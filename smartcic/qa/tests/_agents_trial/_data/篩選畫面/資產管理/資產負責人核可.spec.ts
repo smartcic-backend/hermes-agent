@@ -1,6 +1,6 @@
 // 資產管理 › 資產負責人核可：畫面版篩選（每頁獨立，11-26 試點）。
 // 篩選欄位 → 表格欄的對應是 11-25 在 .89 逐頁籤讀表頭確認的，不靠名稱猜；表頭變了測試會紅（不會悄悄跳過）。
-// 篩選值用種子（state/seed_asset.json 記的單號，scripts/seed_asset.mjs 建），只讀、不按會寫入的按鈕。
+// 篩選值用種子（state/seed_asset.json 記的單號，scripts/seed/seed_asset.mjs 建），只讀、不按會寫入的按鈕。
 import { test, expect } from '@playwright/test';
 import { 資產負責人核可設定 as cfg } from '../../../../../pom/pages/資產負責人核可頁';
 import { type 欄位, 種子資料, 種子值, 逐欄檢查, 種子單檢查, 日期檢查, 不存在檢查, 畫面沒有的欄位, 要跑 } from '../_lib';
@@ -41,7 +41,7 @@ if (要跑('資產負責人核可')) test.describe('資產負責人核可（畫�
       const 種類 = f.種類 as '文字' | '下拉';
       test(`${頁籤} × ${名稱}`, async ({ page }, testInfo) => {
         const seed = await 種子資料(cfg, 頁籤, cfg.textFields!['申請序號']!, String(testInfo.project.use.baseURL));
-        expect(seed, `「${頁籤}」的種子不見了：跑 node scripts/seed_asset.mjs 補種子`).toBeTruthy();
+        expect(seed, `「${頁籤}」的種子不見了：跑 node scripts/seed/seed_asset.mjs 補種子`).toBeTruthy();
         const 參數 = (cfg.textFields?.[名稱] ?? cfg.selectFields?.[名稱])!;
         const 值 = 種子值(seed!, 參數);
         expect(值, `「${頁籤}」種子的「${名稱}」（${參數}）是空的：種子要補這欄`).not.toBe('');

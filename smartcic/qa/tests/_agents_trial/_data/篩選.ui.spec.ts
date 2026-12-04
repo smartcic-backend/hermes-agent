@@ -73,7 +73,7 @@ const SEED_MARKS = ['QA-SEED', 'qa-seed', 'QA-IPAM', 'qa_', '10.99.1.', '203.0.1
 const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|10.99.1.|203.0.113.|198.51.100.|192.0.2.|2001:db8|CMGA01|SRMGA0|UPFA01|"username":"qa_/i;
 const EXTERNAL = (() => {
   try {
-    return fs.readFileSync(path.resolve(__dirname, '../../../scripts/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
+    return fs.readFileSync(path.resolve(__dirname, '../../../config/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
       .filter((l) => l && !l.startsWith('#')).map((l) => { const [pg, ...rest] = l.split(/\s+/); const s = rest.join(' '); const mm = s.match(/^(.*?)\s*需要外部資料[：:]\s*(.+)$/); return { page: pg, tab: mm?.[1]?.trim() || '', why: mm?.[2] || s }; });
   } catch { return []; }
 })();
@@ -143,7 +143,7 @@ function columnOf(heads: string[], label: string): string {
 // 開跑前檢查（11-24 使用者：篩選也要像業務流程一樣先檢查環境）：每頁籤先用後端打一次列表 API，
 // 回錯誤（例：資產弱點查詢的弱掃表 .89 不存在、回 500）或 0 筆就整組跳過並寫原因，不再每支開頁等 120 秒逾時。
 // 每個 worker 每頁籤只查一次。查詢本身連不上（網路／登入）不跳過，照常跑讓真的錯浮出來。
-// 需要外部資料的頁（scripts/seed_external_pages.txt，11-24 使用者）：一定先查有沒有資料——有資料照跑；
+// 需要外部資料的頁（config/seed_external_pages.txt，11-24 使用者）：一定先查有沒有資料——有資料照跑；
 //   0 筆、查詢回任何錯誤（含頁面物件沒記 POST body 時的 405）、或頁面物件沒有列表 API 查不了 → 整組跳過，原因寫「需要外部資料」
 //   （11-24 資產弱點查詢：表不存在，但檢查打出 405 沒被認成錯誤，11 支每支開頁等 120 秒，最後交 AI）
 const PRE = new Map<string, Promise<string>>();
@@ -300,7 +300,7 @@ for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(
           const status = tab === '(本頁)' ? '' : String((m.config.tabs as any)?.[tab] ?? '');
           const base: Record<string, string> = status && m.config.statusParam ? { [m.config.statusParam]: status } : {};
           const seeds = await findSeedsApi(api, m, base);
-          expect(seeds.length, `「${m.name} › ${tab}」後端找不到種子，也沒寫在 scripts/seed_external_pages.txt：要補種子，或寫「需要外部資料」的原因`).toBeGreaterThan(0);
+          expect(seeds.length, `「${m.name} › ${tab}」後端找不到種子，也沒寫在 config/seed_external_pages.txt：要補種子，或寫「需要外部資料」的原因`).toBeGreaterThan(0);
           const p = new ListPage(page, m.config);
           await p.開啟();
           if (tab !== '(本頁)') await p.切換分頁(tab);

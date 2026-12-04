@@ -1,0 +1,128 @@
+[
+  {
+    "id": "bare-tbody-to-el-table-tbody",
+    "description": "把裸的 locator('tbody') 改成 locator('.el-table tbody')。2026-09-11 實測踩過的 bug（tests/資產管理/IP資產管理者功能/編輯資料/04_作業系統管理.spec.ts）：裸 tbody 原本以為靠 HTML 結構（一個 table 只有一個 tbody）保證唯一，但這個系統有些畫面背景藏著日期選擇器（el-date-picker），就算沒被點開也可能已經掛載在 DOM 裡，它內部的日曆格子也是用 <table><tbody> 畫的，跟真正的資料表格一起被裸 tbody 掃到，撞成 2 個元素、丟出 strict mode violation。這個問題不只發生在 paragraph-assertion-to-tbody 這條規則的改寫結果上——實測發現使用者用 Playwright 錄製視窗的「Assert text」功能直接點表格斷言，工具本身有時候也會直接產生裸 locator('tbody')，不是只有這條 postprocess 規則才會生出這個 pattern。所以另外獨立設一條規則，不管 locator('tbody') 是怎麼跑出來的（錄製產生或其他規則改寫產生）都一律攔截改寫，避免這個已知會撞名的 pattern漏網。改成 .el-table tbody：鎖定 Element UI 資料表格專用的 .el-table 外層 class（這個系統全站表格都是這個 class，跟 el-table__row、el-table__cell、el-table_N_column_M 等既有規則用的是同一套 Element UI BEM 命名），不會被日期選擇器或其他非 el-table 的表格狀元件影響。就算目標容器其實不是 Element UI 表格，最壞結果是比對到 0 個元素、斷言清楚失敗，不會悄悄產生錯誤但看似通過的結果。",
+    "type": "regex-replace",
+    "pattern": "locator\\((['\"])tbody\\1\\)",
+    "replace": "locator('.el-table tbody')",
+    "flags": "g"
+  },
+  {
+    "id": "strip-dynamic-class-token",
+    "description": "locator() 字串裡帶雜湊/隨機碼的 class 片段（例如 .css-1a2b3c、.ts-8f3a2）拿掉，只留下穩定的 class。範例 pattern 是猜的，請用實際錄到的動態 class 命名規則校正。",
+    "type": "regex-replace",
+    "pattern": "\\.(css|ts|jsx|sc)-[a-zA-Z0-9]{4,}",
+    "replace": "",
+    "flags": "g"
+  },
+  {
+    "id": "hardcoded-date-to-regex",
+    "description": "getByText 裡寫死的 YYYY-MM-DD 日期字串換成正則，避免換日期資料就找不到",
+    "type": "regex-replace",
+    "pattern": "getByText\\(['\"](\\d{4}-\\d{2}-\\d{2})['\"]\\)",
+    "replace": "getByText(/\\d{4}-\\d{2}-\\d{2}/)",
+    "flags": "g"
+  },
+  {
+    "id": "flag-suspicious-accessible-name",
+    "description": "accessible name 裡帶 3 位數以上數字（疑似流水號/序號），無法自動判斷該用哪個屬性當 selector，只標記交人工複查，不亂猜著自動改",
+    "type": "flag-only",
+    "pattern": "getByRole\\(['\"][a-zA-Z]+['\"],\\s*\\{\\s*name:\\s*['\"][^'\"]*\\d{3,}[^'\"]*['\"]",
+    "flags": "",
+    "comment": "// TODO(selector-rules): accessible name 帶疑似流水號，請人工確認這個 selector 換資料後還穩不穩"
+  },
+  {
+    "id": "flag-nth-locator",
+    "description": ".nth(數字) 這種用固定索引挑元素的寫法，資料量一變就可能挑錯，只標記交人工判斷這個索引是不是真的有意義",
+    "type": "flag-only",
+    "pattern": "\\.nth\\(\\d+\\)",
+    "flags": "",
+    "comment": "// TODO(selector-rules): 用固定索引 .nth() 選取，資料量變動時可能失效，請確認索引是否必要"
+  },
+  {
+    "id": "flag-highcharts-nth-click",
+    "description": "點擊 Highcharts 圖表元素（.highcharts-point / .highcharts-3d-front 等）又用固定索引 .nth() 挑，是這個專案已經實測過兩次的已知模式（tests/FW規則檢視_新/07_防火牆盤點統計.spec.ts、tests/資產組態與風險/資產組態與風險.spec.ts）：這種點擊通常是錄製當下滑鼠划過圖表留下的雜訊，對後續步驟沒有真正因果關係，值得人工瞄一眼判斷能不能整段換成只等圖表渲染出來、不真的點。2026-08-19 補充實測：這類點擊會不穩定，根因其實是**背景圖層攔截點擊**（連畫面上最高的長條都會被攔），不是索引本身選錯元素——這點改用 [[highcharts-nth-click-force]] 這條 regex-replace 處理（讓點擊繞過攔截，穩定成功），跟「這次點擊是不是雜訊、要不要整段刪掉」是兩件互相獨立的事，這條 flag 只保留「值得人工判斷因果關係」這一半語意，不再暗示點擊本身一定會失敗。",
+    "type": "flag-only",
+    "pattern": "\\.locator\\(['\"]\\.highcharts-[a-zA-Z0-9-]+['\"]\\)\\.nth\\(\\d+\\)\\.click\\(\\)",
+    "flags": "",
+    "comment": "// TODO(selector-rules): 圖表固定索引點擊，請人工確認這次點擊對後續步驟是否真的有因果關係（很多時候只是錄製當下滑鼠划過去的雜訊，可以直接刪掉）；已自動套用 force:true 避免背景圖層攔截，這裡只需要判斷「要不要留」，不用擔心「點不點得到」"
+  },
+  {
+    "id": "highcharts-nth-click-force",
+    "description": "Highcharts 圖表元素用固定索引 .nth().click() 點擊時，經常被畫面上疊加的其他圖層（tooltip、圖例、3D 透視的相鄰扇區）攔截，導致 Playwright 逾時判定成 flaky——2026-08-19 實測驗證：連畫面上最高、視覺上完全沒有東西擋住的長條都會被攔截，換句話說根因不是索引選錯元素（那是另一個獨立問題，見 flag-highcharts-nth-click），而是 Highcharts 這種 SVG 疊圖天生的圖層攔截問題。改用 { force: true } 略過 Playwright 內建的『目標元素必須可視、未被遮擋』的 actionability check，實測直接穩定成功，不需要更複雜的重試或等待邏輯。升級成自動改寫（不只標記）：force:true 不會改變點擊的目標元素，只是不再檢查它有沒有被遮擋，語意上跟原本『codegen 錄到我點了這個元素』完全一致，不存在『猜錯目標』的風險——跟 strip-el-table-dynamic-column 同一個安全等級。規則順序務必排在 flag-highcharts-nth-click 之後：flag 規則要比對到原始的『.click()』（不含 force）才能正確加註解，這條規則接著把 .click() 改寫成 .click({ force: true }) 不影響前一條已經加好的註解文字。",
+    "type": "regex-replace",
+    "pattern": "(\\.locator\\(['\"]\\.highcharts-[a-zA-Z0-9-]+['\"]\\)\\.nth\\(\\d+\\))\\.click\\(\\)",
+    "replace": "$1.click({ force: true })",
+    "flags": "g"
+  },
+  {
+    "id": "flag-css-nth-child",
+    "description": "locator() 字串裡用 CSS 的 :nth-child(數字) 挑元素（這個專案受測系統是 Element UI，class 大多是 .el-button/.btns 這種語意穩定的名稱，不是雜湊 class，真正常見的脆弱寫法是這種結構性排序索引），畫面結構一變順序就可能跑掉，只標記交人工判斷",
+    "type": "flag-only",
+    "pattern": ":nth-child\\(\\d+\\)",
+    "flags": "",
+    "comment": "// TODO(selector-rules): CSS :nth-child() 用結構順序選取，畫面排版一變可能選錯，請確認是否必要"
+  },
+  {
+    "id": "strip-el-table-dynamic-column",
+    "description": "Element UI 表格自動編號的 class（例如 .el-table_14_column_91），其中表格實例編號（_14_）每次重新渲染都會換，但欄位編號（column_91）是固定的。將其改寫為 [class*=\"column_91\"]，既不怕表格重繪，又絕對不會點偏到隔壁欄！",
+    "type": "regex-replace",
+    "pattern": "\\.el-table_\\d+_(column_\\d+)",
+    "replace": "[class*=\"$1\"]",
+    "flags": "g"
+  },
+  {
+    "id": "flag-el-id-dynamic",
+    "description": "Element UI 元件自動產生的 id（例如 #el-id-2873-475），每次頁面重新渲染就會換掉整組數字——2026-08-18 實測案例（tests/FW規則檢視/06_防火牆Rule盤點.spec.ts）：codegen 找不到這個 select 的 accessible name（它只有 placeholder 文字「負責人」，沒有真正的 label），退而用了這種不穩定的 id，錄完沒多久這個 id 就已經失效。跟 .el-table_N_column_M 同樣是 Element UI 自動編號的根因，但這是 id 屬性、不是 class，整個 id 都是雜湊沒有可以安全拿掉、保留其餘部分的做法（不像 class 那條拿掉一段還有其餘結構可用），沒辦法直接規則自動改寫成什麼，只能標記交人工去畫面上找這個元件實際的穩定語意（例如可見的 placeholder/文字內容）另外寫 selector。",
+    "type": "flag-only",
+    "pattern": "#el-id-\\d+-\\d+",
+    "flags": "",
+    "comment": "// TODO(selector-rules): Element UI 自動產生的 id，重新渲染就會換，請改用畫面上可見的文字/語意重寫這個 selector"
+  },
+  {
+    "id": "login-account-field-i18n",
+    "description": "登入頁帳號欄位的 accessible name 會因為 i18n 翻譯狀態不同，時而顯示英文（Account/ACCOUNT）、時而顯示中文（帳號）——2026-08-18 實測發現（原本錄的是英文 ACCOUNT，重新連線時卻變成中文「請填入帳號」導致 60 秒逾時登入失敗），根因不是 selector 寫錯，是同一個欄位本身就有兩種合法狀態。改成同時接受兩種語言是安全的自動改寫，跟「寫死日期換成正則」同等級——不會改變比對到的目標，只是把涵蓋範圍從一種語言擴大到兩種都算對。大小寫不用特別處理，Playwright 預設比對本來就不分大小寫。",
+    "type": "regex-replace",
+    "pattern": "getByRole\\(['\"]textbox['\"],\\s*\\{\\s*name:\\s*['\"](Account|ACCOUNT)['\"]\\s*\\}\\)",
+    "replace": "getByRole('textbox', { name: /Account|帳號/i })",
+    "flags": "g"
+  },
+  {
+    "id": "login-password-field-i18n",
+    "description": "跟 login-account-field-i18n 同一個根因，登入頁密碼欄位的 accessible name 一樣會在英文（Password/PASSWORD）跟中文（密碼）之間切換。",
+    "type": "regex-replace",
+    "pattern": "getByRole\\(['\"]textbox['\"],\\s*\\{\\s*name:\\s*['\"](Password|PASSWORD)['\"]\\s*\\}\\)",
+    "replace": "getByRole('textbox', { name: /Password|密碼/i })",
+    "flags": "g"
+  },
+  {
+    "id": "flag-tooltip-description-locator",
+    "description": "getByRole 用 description 篩選——這個受測系統的圖示按鈕（Element UI）沒有可見文字，codegen 退而求其次抓 tooltip 當 description，但 tooltip 是懶載入的：按鈕在被滑鼠 hover 過一次以前完全沒有 aria-describedby。2026-09-09 實測案例（tests/test-3.spec.ts、tests/資產管理/IP資產使用者功能/編輯資料/IP配發申請許可新增資料合併.spec.ts，都是清單裡的「編輯」圖示按鈕）：全新畫面、沒人 hover 過時用 description 比對會抓到 0 個元素，click() 卡住等到逾時；如果測試跑到這裡之前滑鼠路徑剛好經過其他列，那幾列的 tooltip 又會被意外觸發，變成比對到 2 個以上、跳 strict mode violation——同一個根因，卻會表現成「卡住」或「撞名」兩種看起來不相關的失敗，且每次跑結果可能不一樣。同一天後續已經在 tests/fixtures.ts 補上對應機制：只要先用 getByRole('row', {...}) scope 到列，底下再接的 .getByRole('button', { description }) 會自動改用即時 hover 比對 tooltip 文字，不用管 CSS class 或按鈕順序。下面的 row-scope-insert 規則會在偵測到安全的識別文字時自動幫你插入這層 scope；沒偵測到才會留下這則 TODO，交人工去畫面上核對申請序號等識別欄位、手動補上 getByRole('row', { name: /識別欄位/ }) 這一層。",
+    "type": "flag-only",
+    "pattern": "getByRole\\(['\"][a-zA-Z]+['\"],\\s*\\{[^}]*\\bdescription:",
+    "flags": "",
+    "comment": "// TODO(selector-rules): description 篩選靠懶載入的 tooltip，沒被 hover 過會抓不到而卡住逾時，撞到清單其他列時比對數量還會忽多忽少；請補上 getByRole('row', { name: /識別欄位/ }) 這層 scope（fixtures.ts 會自動接手用 hover 比對 tooltip，不用管 class 或按鈕順序）"
+  },
+  {
+    "id": "row-scope-insert",
+    "description": "跟 flag-tooltip-description-locator 同一個根因，但這條規則會嘗試自動修好，不只標記。判斷邏輯需要看「前一行」的內容（往前最多兩行找一個 getByText('...').click() 這種純文字點擊，當作這一列的識別字），跟其他規則逐行比對的模型不一樣，實際比對/插入邏輯寫在 scripts/legacy/postprocess-selectors.js 的 findRowIdentifier／applyRowScopeInsertion，這裡的 pattern/flags 欄位純粹是文件用途、不會被拿去執行。2026-09-09 跟使用者一起定案：只有「找到安全的識別字候選（不含正則特殊字元）」才會自動插入 page.getByRole('row', { name: /識別字/ })，插入的是新增一層 scope、不刪除任何原本的行，就算判斷錯了也只會讓那一列找不到、清楚失敗，不會悄悄產生錯誤但看似通過的結果；找不到安全候選就完全不介入，退回 flag-tooltip-description-locator 只標記 TODO 交人工判斷。",
+    "type": "row-scope-insert",
+    "pattern": "",
+    "flags": ""
+  },
+  {
+    "id": "truncate-name-to-prefix-regex",
+    "description": "跟 flag-suspicious-accessible-name 同一個根因（accessible name 帶疑似流水號，例如「ip申請核可-A20260909-」這種日期序號，隔天序號就換了，寫死會找不到），但這條規則會嘗試自動修好，不只標記。2026-09-10 實測案例：tests/test-19.spec.ts 的「配發完成」後自動彈出的核可確認對話框，標題帶著當下產生的申請序號。手動修法一直都是「保留數字前面穩定的中文/固定文字，數字那段換成不管內容的正則」，這件事可以安全自動化：找字串裡第一段連續 3 碼以上的數字（跟 flag-suspicious-accessible-name 同一個門檻），切在那裡，前面留著當正則前綴（例如「ip申請核可-」或「ip申請核可-A」），後面全部丟掉不管。實際比對/截斷邏輯寫在 scripts/legacy/postprocess-selectors.js 的 applyNamePrefixTruncation，這裡的 pattern/flags 欄位純粹是文件用途、不會被拿去執行。前綴截斷後少於 2 個字元代表剩下的辨識度不夠，這種不安全，不自動改、退回只標記 TODO 交人工判斷；就算前綴判斷得不夠精確（比預期寬鬆），最壞結果也只是比對到多個元素、跳出清楚的 strict mode violation，不會悄悄點錯東西。",
+    "type": "truncate-name-to-prefix-regex",
+    "pattern": "",
+    "flags": ""
+  },
+  {
+    "id": "paragraph-assertion-to-tbody",
+    "description": "getByRole('paragraph') 緊接著 .toContainText(...) 的斷言寫法，在清單有多筆資料時會撞名——每一列的申請說明等文字欄位常常都是 <p>（accessible role=paragraph），同一個 getByLabel(...) 範圍裡有幾列資料就有幾個段落，全部比對到、丟出 strict mode violation。2026-09-10 實測案例：tests/test-17.spec.ts、tests/test-18.spec.ts 等多支。跟使用者討論定案：不要靠「先用畫面篩選面板把清單縮到剩一筆」當根本解，因為篩選狀態是綁在特定分頁/面板自己的搜尋框上，換到另一個標籤（例如從「申請中」換到提交動作後才跳出來的「申請退回」新結果畫面）不會帶過去，沒辦法一體適用到每一處撞名。改成把 getByRole('paragraph') 換成 locator('.el-table tbody')。2026-09-11 實測踩過的 bug（tests/資產管理/IP資產管理者功能/編輯資料/04_作業系統管理.spec.ts）：原本改寫成裸的 locator('tbody')，理由是「一個 table 只有一個 tbody，結構保證唯一」——這句話本身沒錯，但漏了「畫面上可能不只一個 table」：這個系統有些畫面背景藏著日期選擇器（el-date-picker），就算沒被點開也可能已經掛載在 DOM 裡，它內部的日曆格子也是用 <table><tbody> 畫的，一樣會被裸 tbody 掃到，撞成 2 個元素。改成 locator('.el-table tbody')，鎖定 Element UI 資料表格專用的 .el-table 外層 class（這個系統全站表格都是這個 class，跟 el-table__row、el-table__cell、el-table_N_column_M 等既有規則用的是同一套 Element UI BEM 命名），不會被日期選擇器或其他非 el-table 的表格狀元件影響。只有緊接著 .toContainText( 的 getByRole('paragraph') 才會被改寫（用 lookahead 確保），避免誤改到畫面上其他跟這種斷言無關、單純用這個角色做別的事的地方。就算目標容器其實不是 Element UI 表格，最壞結果是比對到 0 個元素、斷言清楚失敗，不會悄悄產生錯誤但看似通過的結果，風險等級比照 truncate-name-to-prefix-regex。純粹是單行 regex-replace，不需要像 row-scope-insert 那樣看前後行的邏輯，套用既有的逐行規則機制即可執行，不用額外寫函式。",
+    "type": "regex-replace",
+    "pattern": "getByRole\\((['\"])paragraph\\1\\)(?=\\s*\\)\\.toContainText\\()",
+    "replace": "locator('.el-table tbody')",
+    "flags": "g"
+  }
+]

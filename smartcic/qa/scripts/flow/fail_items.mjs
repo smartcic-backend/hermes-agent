@@ -10,8 +10,8 @@ import { flowDir } from './flow_dir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { failureKey, findKnown, loadKnown, sameKnown } from '../known_failures.mjs';
-import { findTrace, parseLine } from '../trace_digest.mjs';
+import { failureKey, findKnown, loadKnown, sameKnown } from '../lib/known_failures.mjs';
+import { findTrace, parseLine } from '../lib/trace_digest.mjs';
 import { ROOT } from '../lib/paths.mjs';
 export { ROOT };
 

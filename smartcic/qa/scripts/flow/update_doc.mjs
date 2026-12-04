@@ -17,7 +17,7 @@ import path from 'node:path';
 import { defaultDeps as docDeps, judgePages } from './doc_compare.mjs';
 import { promotePom, runScript, testsTouching } from './batch2.mjs';
 import { catalog } from './catalog.mjs';
-import { MODULE_CODE as MC } from '../module_pages.mjs';
+import { MODULE_CODE as MC } from '../round/module_pages.mjs';
 import { runTag, uniqueRun, updatePaths } from '../lib/update_paths.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -61,7 +61,7 @@ export const defaultDeps = {
     const day = new Date().toLocaleDateString('sv-SE'); // update_page_check 用本機日期
     const run = uniqueRun(ROOT, day, runTag({ code: code || urls[0]?.split('/')[1], job: jobId }));
     const p = updatePaths(day, run);
-    const r = runScript(process.execPath, ['scripts/update_page_check.mjs', `--page=${urls.join(',')}`, `--job=${jobId}`, `--run=${run}`], path.join(dir, 'update_page_check.log'), { timeout: Math.max(30, urls.length * 3) * 60e3 });
+    const r = runScript(process.execPath, ['scripts/explore/update_page_check.mjs', `--page=${urls.join(',')}`, `--job=${jobId}`, `--run=${run}`], path.join(dir, 'update_page_check.log'), { timeout: Math.max(30, urls.length * 3) * 60e3 });
     const line = (r.text.match(/^SUMMARY: (.*)$/m) || [])[1] || '';
     const snap = path.join(ROOT, p.snap);
     fixIndex(snap, urls);
@@ -74,15 +74,15 @@ export const defaultDeps = {
   testsTouching,
   // 拿模組鎖（同生同死：持有者＝這支流程程序），回放鎖的函式；拿不到丟錯（11-27 P20）
   lock(code, purpose) {
-    const r = spawnSync(process.execPath, ['scripts/env_lock.mjs', 'acquire', `--scope=${code}`, `--purpose=${purpose}`, `--pid=${process.pid}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
+    const r = spawnSync(process.execPath, ['scripts/jobs/env_lock.mjs', 'acquire', `--scope=${code}`, `--purpose=${purpose}`, `--pid=${process.pid}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
     const token = (r.stdout || '').trim().split(/\r?\n/).pop();
     if (r.status || !token) throw new Error(`沒拿到 ${code} 的模組鎖（結束碼 ${r.status}）：${(r.stderr || '').trim().split('\n').pop()}`);
-    return () => spawnSync(process.execPath, ['scripts/env_lock.mjs', 'release', `--token=${token}`], { cwd: ROOT, windowsHide: true, stdio: 'ignore' });
+    return () => spawnSync(process.execPath, ['scripts/jobs/env_lock.mjs', 'release', `--token=${token}`], { cwd: ROOT, windowsHide: true, stdio: 'ignore' });
   },
   report(step, s, phase) {
     const task = `${s.job?.工單 || s.jobId}（固定流程）`;
     const n = ORDER.indexOf(step) + 1;
-    const node = (args) => runScript(process.execPath, ['scripts/ai_status.mjs', ...args], flowPath('_ai_status.log'), { timeout: 60e3 });
+    const node = (args) => runScript(process.execPath, ['scripts/office/ai_status.mjs', ...args], flowPath('_ai_status.log'), { timeout: 60e3 });
     if (phase === 'done') node(['done', '--role=探索員', `--note=${task}：${s.status || '完成'}`]);
     else {
       if (step === 'readJob') node(['start', '--role=探索員', `--task=${task}`, `--total=${ORDER.length}`]);

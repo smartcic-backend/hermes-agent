@@ -4,7 +4,7 @@
 只用標準函式庫，誰的 Python 都能跑（容器裡用 HERMES_PYTHON）。
 
   python -I scripts/runner/kanban_backup.py                      備份一次就結束
-  python -I scripts/runner/kanban_backup.py --every=86400        每天一次、一直跑（scripts/daemons.mjs 顧）
+  python -I scripts/runner/kanban_backup.py --every=86400        每天一次、一直跑（scripts/jobs/daemons.mjs 顧）
 
 環境變數：
   HERMES_HOME        看板在 <HERMES_HOME>/kanban/boards/<QA_BOARD>/kanban.db（QA_BOARD 預設 qa）

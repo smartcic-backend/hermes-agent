@@ -4,7 +4,7 @@ import type { Locator, Page, Response } from '@playwright/test';
  * 「列表型頁面」共用的 Page Object 邏輯（分頁籤＋進階篩選＋表格＋列操作＋彈窗）。
  *
  * 分工：容易出錯的邏輯（等待、讀表格、篩選）只在這裡手寫一次、驗證一次；
- * 每一頁的差異（網址、API、分頁對應、欄位、列操作）由 scripts/gen_pom.mjs 產生成設定，
+ * 每一頁的差異（網址、API、分頁對應、欄位、列操作）由 scripts/pom-gen/gen_pom.mjs 產生成設定，
  * 放在 pom/pages/<頁名>.ts。這裡不放任何 expect——斷言只寫在測試裡。
  *
  * 2026-10-02 在 IP配發申請 頁實際觀察到、這裡依此實作的行為：
@@ -798,7 +798,7 @@ export class ListPage {
     await done;
   }
 
-  /** 列表上方（.mainContent 裡、不在視窗／浮層／表格／分頁列）的元件；跟 scripts/gen_pom.mjs 的 topXpath 同一條，順序才對得上 */
+  /** 列表上方（.mainContent 裡、不在視窗／浮層／表格／分頁列）的元件；跟 scripts/pom-gen/gen_pom.mjs 的 topXpath 同一條，順序才對得上 */
   protected 頁面上方(cls: string): Locator {
     const has = (c: string) => `contains(concat(' ',normalize-space(@class),' '),' ${c} ')`;
     return this.page.locator(`xpath=//*[${has(cls)} and ancestor::*[${has('mainContent')}] and not(ancestor::*[contains(@class,'el-dialog') or contains(@class,'el-popper') or contains(@class,'el-table') or contains(@class,'el-pagination') or contains(@class,'el-overlay')])]`).filter({ visible: true });

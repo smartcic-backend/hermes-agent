@@ -9,9 +9,9 @@ import { flowDir } from './flow_dir.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { errorSig } from '../known_failures.mjs';
-import { jobFromStdout } from '../job_schema.mjs';
-import { MODULE_CODE } from '../module_pages.mjs';
+import { errorSig } from '../lib/known_failures.mjs';
+import { jobFromStdout } from '../jobs/job_schema.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -124,7 +124,7 @@ const explore = {
 };
 // headed＝辦公室勾「看畫面」（11-18 使用者：探索也要能看畫面）
 function defaultExplore(code, url, out, headed) {
-  const r = runScript(process.execPath, ['scripts/explore.mjs', `--module=${code}`, `--only=${url.split(',').map((u) => u.split('#')[1]).join(',')}`, '--redo=all', `--out=${out}`, ...(headed ? ['--headed'] : [])], `${out}.log`);
+  const r = runScript(process.execPath, ['scripts/explore/explore.mjs', `--module=${code}`, `--only=${url.split(',').map((u) => u.split('#')[1]).join(',')}`, '--redo=all', `--out=${out}`, ...(headed ? ['--headed'] : [])], `${out}.log`);
   let md = '';
   try { md = fs.readFileSync(path.join(out, '結果.md'), 'utf8'); } catch { /* 沒產出 */ }
   return { status: r.status, md };
@@ -149,7 +149,7 @@ const wholeModule = {
   close(s, d) { return finish(d, s, s.status || '等人決定', [s.result]); },
 };
 function defaultQuestion(args) {
-  const r = spawnSync(process.execPath, ['scripts/question_card.mjs', 'open', ...args], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
+  const r = spawnSync(process.execPath, ['scripts/jobs/question_card.mjs', 'open', ...args], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
   // 開卡失敗（欄位不合格、Notion 寫不進去）要讓流程知道，不能當成問過了（11-17 第一次實跑：--type 填錯卻回報已開問題卡）
   if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0]);
   return (r.stdout || '').trim().split('\n')[0];
@@ -237,10 +237,10 @@ const round = {
   },
 };
 function defaultRound(body, handoff, log) {
-  return runScript(process.execPath, ['scripts/round_result_card.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
+  return runScript(process.execPath, ['scripts/round/round_result_card.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
 }
 function defaultDraftJob({ title, module, background }) {
-  const r = spawnSync(process.execPath, ['scripts/job.mjs', 'open', `--title=${title}`, '--kind=寫文件', ...(module ? [`--module=${module}`] : []), `--background=${background}`, '--by=固定流程', '--json', '--source=人工點測試'], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
+  const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'open', `--title=${title}`, '--kind=寫文件', ...(module ? [`--module=${module}`] : []), `--background=${background}`, '--by=固定流程', '--json', '--source=人工點測試'], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
   if (r.status) throw new Error((r.stderr || r.stdout || '').trim().slice(0, 200));
   const { id } = jobFromStdout(r.stdout);
   return id;
@@ -282,7 +282,7 @@ const bugRetest = {
   },
 };
 function defaultBugRetest(body, handoff, log) {
-  return runScript(process.execPath, ['scripts/retest_run.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
+  return runScript(process.execPath, ['scripts/round/retest_run.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
 }
 
 // ---------- 已更版一頁（不叫 AI）----------

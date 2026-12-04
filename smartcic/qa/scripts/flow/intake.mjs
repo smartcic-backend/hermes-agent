@@ -10,14 +10,14 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { jobFromStdout } from '../job_schema.mjs';
+import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { ROOT } from '../lib/paths.mjs';
 
 const node = (script, args) => spawnSync(process.execPath, [path.join('scripts', script), ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8' });
 export const NO_RULE = '配不到固定流程（scripts/flow/工單分流規則.json）：請用辦公室開單，或照規則的寫法改標題（例：重測資產管理的網段、寫測試：…、比對文件：…）重開';
 
 {
-  const { acceptsJobs, NOT_ACCEPTING } = await import('../host_role.mjs');
+  const { acceptsJobs, NOT_ACCEPTING } = await import('../lib/host_role.mjs');
   if (!acceptsJobs()) { console.log(`[接單] ${NOT_ACCEPTING}`); process.exit(0); }
 }
 const raw = JSON.parse(fs.readFileSync(process.env.AI_JOBS_FILE, 'utf8'));
@@ -41,8 +41,8 @@ const all = events.map((e) => {
   const context = `${e.source}「${e.title}」狀態改了 → ${e.kind}。頁面：${e.url}${e.page ? `；頁面名稱：${e.page}` : ''}${e.test ? `；重測方式：${e.test}` : ''}`
     + (e.answer ? `。答案：${e.answer}` : '') + (e.blocks ? `；原本卡住的事：${e.blocks}` : '')
     + (e.source === 'Bug Tracker' && e.kind === '跑重現測試'
-      ? `。跑完回寫 Notion：node scripts/bug_verify.mjs --id=${e.pageId.replace(/-/g, '')} --result=<測試全過填 已修好；有失敗填 還在> --trace=<trace 資料夾>（不要填這輪沒測到）` : '');
-  const r = node('job.mjs', ['open', `--title=${title}`, '--kind=其他', ...(e.module ? [`--module=${e.module}`] : []),
+      ? `。跑完回寫 Notion：node scripts/notion/bug_verify.mjs --id=${e.pageId.replace(/-/g, '')} --result=<測試全過填 已修好；有失敗填 還在> --trace=<trace 資料夾>（不要填這輪沒測到）` : '');
+  const r = node('jobs/job.mjs', ['open', `--title=${title}`, '--kind=其他', ...(e.module ? [`--module=${e.module}`] : []),
     ...(e.page ? [`--page=${e.page}`] : []), `--background=${context}`, '--by=notion_watch', '--json']);
   let id = null;
   try { if (!r.status) id = jobFromStdout(r.stdout).id; } catch { /* 格式不對＝開不成 */ }
@@ -59,10 +59,10 @@ const all = events.map((e) => {
   }
 }
 
-const { matchJob } = await import('../dispatch_table.mjs');
+const { matchJob } = await import('../jobs/dispatch_table.mjs');
 for (const j of all) {
   const id = j.pageId.replace(/-/g, '');
-  const r = node('job.mjs', ['update', `--id=${j.pageId}`, '--status=處理中', '--progress=已接單，查分流規則']);
+  const r = node('jobs/job.mjs', ['update', `--id=${j.pageId}`, '--status=處理中', '--progress=已接單，查分流規則']);
   if (r.status) console.warn(`[接單] 工單改處理中失敗：${j.title}\n${r.stderr || r.stdout}`);
   let m;
   try { m = matchJob(j); } catch (e) { m = { rule: null, why: `分流規則讀不了：${e.message}` }; }
@@ -70,13 +70,13 @@ for (const j of all) {
     try {
       const { startFlow } = await import('./start.mjs');
       const pid = startFlow(id);
-      node('job.mjs', ['update', `--id=${j.pageId}`, `--progress=派工方式：固定流程（${m.rule}）；流程啟動中${pid ? `（pid ${pid}）` : '（已在跑）'}`]);
+      node('jobs/job.mjs', ['update', `--id=${j.pageId}`, `--progress=派工方式：固定流程（${m.rule}）；流程啟動中${pid ? `（pid ${pid}）` : '（已在跑）'}`]);
       console.log(`[接單] ${j.title}：規則「${m.rule}」走固定流程（log：state/flows/${id}.log）`);
       continue;
     } catch (e) { m = { rule: null, why: `固定流程啟動失敗：${e.message}` }; }
   }
   const why = m.rule ? NO_RULE : `${m.why ? `${m.why}；` : ''}${NO_RULE}`;
-  node('job.mjs', ['update', `--id=${j.pageId}`, '--status=等人決定', `--progress=${why}`, `--result=${why}`]);
+  node('jobs/job.mjs', ['update', `--id=${j.pageId}`, '--status=等人決定', `--progress=${why}`, `--result=${why}`]);
   console.warn(`[接單] ${j.title}：${why}`);
 }
 process.exit(0);

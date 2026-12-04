@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { hermesUpdateState, BLOCKED_BY_UPDATE, HOW_TO_FIX } from './hermes_update.mjs';
-import { hermesBin } from '../hermes_paths.mjs';
+import { hermesBin } from '../lib/hermes_paths.mjs';
 import { kanban, queueMode } from '../runner/kanban.mjs';
 import { paths } from '../lib/paths.mjs';
 

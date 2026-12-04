@@ -47,8 +47,8 @@ log="state/cron-$task.log"
 
 case "$task" in
   runner) cmd=(env QA_NODE="$(command -v node)" "$py" -X utf8 -I scripts/runner/qa_runner.py --once) ;;
-  notion) cmd=(node scripts/notion_watch.mjs --once --wake) ;;
-  chores) cmd=(node scripts/job_closer.mjs --once) ;;
+  notion) cmd=(node scripts/notion/notion_watch.mjs --once --wake) ;;
+  chores) cmd=(node scripts/jobs/job_closer.mjs --once) ;;
   backup) cmd=("$py" -X utf8 -I scripts/runner/kanban_backup.py) ;;
   *) echo "QA 排程：不認得的工作「$task」（runner|notion|chores|backup）"; exit 2 ;;
 esac

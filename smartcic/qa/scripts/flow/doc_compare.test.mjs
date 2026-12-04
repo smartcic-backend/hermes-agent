@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildDocCompare, judgePages, parseVerdict, aiPrompt, extractDraft, routeVerdict, probeQuestions, PROBE_MAX_Q, AI_MAX, defaultDeps } from './doc_compare.mjs';
-import { matchJob } from '../dispatch_table.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
 
 const PAGE = '/assetsmanager/#/assetsManager/userIpAllotment/apply';
 const ONE = { 工單: '比對文件：資產管理 › IP配發申請', 背景: `只比對文件、不改文件；只比這一頁：\n資產管理 › IP配發申請（${PAGE}）` };

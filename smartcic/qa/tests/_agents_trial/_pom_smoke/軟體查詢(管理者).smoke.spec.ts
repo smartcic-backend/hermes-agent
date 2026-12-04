@@ -1,4 +1,4 @@
-// 由 scripts/gen_pom.mjs 產生：軟體查詢_管理者_頁 的冒煙測試，每個唯讀方法實際跑一次，確認 Page Object 在正式環境能用。
+// 由 scripts/pom-gen/gen_pom.mjs 產生：軟體查詢_管理者_頁 的冒煙測試，每個唯讀方法實際跑一次，確認 Page Object 在正式環境能用。
 // 只檢查「方法能執行、讀得到值」，不檢查業務對錯（那是正式測試的事）。不點任何會寫入的按鈕。
 // 沒測的篩選欄位（錄製沒看過 API 參數）：CPE對應狀態
 import { test, expect } from '@playwright/test';

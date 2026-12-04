@@ -16,7 +16,7 @@ import { chromium, type FullConfig } from '@playwright/test';
  * 用網址 hash 直接跳到目標頁面（見 tests/_docs-capture/ 底下各腳本的寫法）。
  * 批次跑的文件頁面越多，省下的登入/首頁載入次數就越多。
  *
- * 注意：這支檔案刻意放在 tests/ 目錄之外——scripts/alias-fixtures.cjs 只攔截
+ * 注意：這支檔案刻意放在 tests/ 目錄之外——scripts/lib/alias-fixtures.cjs 只攔截
  * tests/ 底下檔案對 '@playwright/test' 的 import（見該檔案註解），這裡需要
  * 直接拿到真正的 chromium 啟動器，不能被攔截導去 tests/fixtures.ts
  * （fixtures.ts 沒有 export chromium，導去那裡會直接 import 失敗）。

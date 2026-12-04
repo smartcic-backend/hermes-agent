@@ -487,7 +487,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     })
   }
 
-  // ---- 要你處理（11-13：在辦公室直接處理，不用跳 Notion）：資料 /todo（scripts/todo_actions.mjs list），動作 /todo-answer、/todo-bug、/todo-job ----
+  // ---- 要你處理（11-13：在辦公室直接處理，不用跳 Notion）：資料 /todo（scripts/jobs/todo_actions.mjs list），動作 /todo-answer、/todo-bug、/todo-job ----
   // 決定卡的「詳細」（D39：Notion 原表平常不露出）
   function NotionFold({ ctx, url, children }) {
     const [open, setOpen] = useState(false)
@@ -568,7 +568,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   }
 
   // 追蹤中：按了「待發 issue」之後——等腳本發（待發 issue）→ 已發 issue＋連結；bug_issue.mjs 沒開時一直停在待發
-  // 11-24 使用者：已發的只列自己開的 issue（scripts/issue_watch.mjs 每 5 分鐘讀看板），每列顯示看板欄位＋Issue 重測結果；
+  // 11-24 使用者：已發的只列自己開的 issue（scripts/github/issue_watch.mjs 每 5 分鐘讀看板），每列顯示看板欄位＋Issue 重測結果；
   //   「重新比對」＝看板 Done 還沒重測的全部開一張 Issue 重測工單（scripts/flow/issue_retest.mjs），「再測一次」＝只測那筆。結果只顯示在這裡，Notion 狀態由人改
   // 11-27 使用者：確認過的會在看板上 Archive → 另一個顏色，不算待重測
   const BOARD_COLOR = { Done: '#C5E2CB', 'Done(未部屬)': '#A9CBE0', Archived: '#B9A9D9' }

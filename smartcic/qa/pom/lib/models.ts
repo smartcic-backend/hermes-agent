@@ -4,7 +4,7 @@ import type { ListPageConfig } from './ListPage';
 import { paths } from '../../scripts/lib/paths.cjs';
 
 /**
- * 讀 pom/models/*.json（scripts/gen_pom.mjs 產生的頁面模型），給資料驅動測試用：
+ * 讀 pom/models/*.json（scripts/pom-gen/gen_pom.mjs 產生的頁面模型），給資料驅動測試用：
  * 新增一頁的模型，通用測試就自動涵蓋那一頁，不用另外寫測試。
  */
 

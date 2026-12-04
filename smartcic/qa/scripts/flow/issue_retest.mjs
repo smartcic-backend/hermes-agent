@@ -16,7 +16,7 @@ import path from 'node:path';
 import { defaultDeps as base, ROOT } from './retest.mjs';
 import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { runScript } from './batch2.mjs';
-import { pending, readJson, retestFile, testOf, watch, watchFile } from '../issue_watch.mjs';
+import { pending, readJson, retestFile, testOf, watch, watchFile } from '../github/issue_watch.mjs';
 import { stepNames } from './flow_steps.mjs';
 export { testOf };
 
@@ -68,7 +68,7 @@ export const defaultDeps = {
   writeRetest(data) { const f = retestFile(); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(data, null, 1), 'utf8'); },
   // 一筆跑一次 retest_run --no-notion；回 RESULT_JSON 那行的物件（沒有＝沒跑起來）
   retestOne(body, log) {
-    const r = runScript(process.execPath, ['scripts/retest_run.mjs', `--body=${body}`, '--no-notion'], log);
+    const r = runScript(process.execPath, ['scripts/round/retest_run.mjs', `--body=${body}`, '--no-notion'], log);
     const line = r.text.split('\n').find((l) => l.startsWith('RESULT_JSON:'));
     const summary = (r.text.split('===== 卡片 summary（照抄）=====')[1] || r.text).trim().split('\n')[0] || '';
     return line ? JSON.parse(line.slice('RESULT_JSON:'.length)) : { verdict: '這輪沒測到', failed: [], report: '', error: summary.slice(0, 200) };

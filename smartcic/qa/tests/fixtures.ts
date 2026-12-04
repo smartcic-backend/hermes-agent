@@ -1,5 +1,5 @@
 // 用解析過的絕對路徑 import 真正的 @playwright/test，不要用裸的套件名稱字串——
-// 因為 scripts/alias-fixtures.cjs 會把 tests/ 底下任何檔案對 '@playwright/test' 的
+// 因為 scripts/lib/alias-fixtures.cjs 會把 tests/ 底下任何檔案對 '@playwright/test' 的
 // 引用都導來這支檔案，如果這裡也用同一個裸字串，會被自己的別名機制繞回自己，
 // 造成循環引用、base 變成 undefined。改用絕對路徑就不會撞到那個別名判斷。
 import path from 'node:path';
@@ -1127,11 +1127,11 @@ export const test = base.extend<TestOptions>({
     await use();
   }, { auto: true }],
 
-  // 2026-11-11：會寫資料的測試（_api／_flow 資料夾）一定要經 scripts/run_locked.mjs 或 run_round.ps1 拿環境鎖再跑，
+  // 2026-11-11：會寫資料的測試（_api／_flow 資料夾）一定要經 scripts/jobs/run_locked.mjs 或 run_round.ps1 拿環境鎖再跑，
   // 兩者都會設 QA_ENV_LOCK。沒設就直接失敗：共用同一個 admin 帳號、同一台 .89，沒拿鎖平行寫會互相干擾（CLAUDE.md、D14）。
   requireLockForWrites: [async ({}, use, testInfo) => {
     if (/[\\/]_(api|flow)[\\/]/.test(testInfo.file) && !process.env.QA_ENV_LOCK) {
-      throw new Error('寫資料的測試要拿環境鎖再跑：node scripts/run_locked.mjs --scope=<模組代碼> --purpose="…" -- npx playwright test <路徑> --workers=1');
+      throw new Error('寫資料的測試要拿環境鎖再跑：node scripts/jobs/run_locked.mjs --scope=<模組代碼> --purpose="…" -- npx playwright test <路徑> --workers=1');
     }
     await use();
   }, { auto: true }],
@@ -1276,7 +1276,7 @@ export const test = base.extend<TestOptions>({
 });
 
 // SOFT_ASSERT=1：給「重置環境後資料筆數變了、要一次看完所有差異」用的開關。
-// 錄製腳本拿到的 expect 就是這裡匯出的這一個（見 scripts/alias-fixtures.cjs），所以
+// 錄製腳本拿到的 expect 就是這裡匯出的這一個（見 scripts/lib/alias-fixtures.cjs），所以
 // 只要在這裡換成 soft 版本，85 支腳本一個字都不用改：斷言失敗不會中止，會繼續跑完，
 // 最後一次列出全部「預期 / 實際」差異，不用修一個、重跑一次、再看到下一個。
 // 注意：

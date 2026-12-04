@@ -30,14 +30,14 @@ export const defaultDeps = {
     return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')) : null;
   },
   publish(args) {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', '_publish_doc.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 5 * 60e3 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'doc', '_publish_doc.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', timeout: 5 * 60e3 });
     return { status: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}` };
   },
   updateJob(id, f) {
     writeStatus(id, f);
     const args = ['update', `--id=${id}`];
     for (const [k, v] of Object.entries(f)) if (v != null) args.push(`--${k}=${v}`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'job.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });
     if (r.status) throw new Error(`工單回寫失敗：${(r.stderr || r.stdout).trim()}`);
   },
 };

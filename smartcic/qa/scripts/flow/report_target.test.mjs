@@ -6,7 +6,7 @@ import test, { after } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { attachTarget, bundle } from './report_target.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { ROOT } from '../lib/paths.mjs';
 // 圖要在專案裡才會內嵌：暫存資料夾放 state/ 底下（不進版控）
 const dir = fs.mkdtempSync(path.join(ROOT, 'state', '_rt_test_'));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));

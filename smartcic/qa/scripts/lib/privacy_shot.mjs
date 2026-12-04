@@ -1,4 +1,4 @@
-// 文件截圖打人名、帳號／主機／IP 馬賽克（唯一一份）：tests/_docs-capture/doc-capture.ts 和 scripts/doc_ai_shots.mjs（比對文件）共用。
+// 文件截圖打人名、帳號／主機／IP 馬賽克（唯一一份）：tests/_docs-capture/doc-capture.ts 和 scripts/doc/doc_ai_shots.mjs（比對文件）共用。
 // 11-24 從 doc-capture.ts 搬出來：比對文件的截圖會進草稿、發佈到文件中心，之前沒遮人名。
 /**
  * 文件截圖的個資處理（使用者 2026-10-08：「有人名的地方要馬賽克」）。

@@ -33,7 +33,7 @@ const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|10.99.1.|203.0.113.|198.51.100.|192.0.2
 // 建不出種子的頁（資料來自外部系統）：一行「<頁網址> [頁籤] 需要外部資料：原因」，頁籤省略＝整頁
 const EXTERNAL = (() => {
   try {
-    return fs.readFileSync(path.resolve(__dirname, '../../../scripts/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
+    return fs.readFileSync(path.resolve(__dirname, '../../../config/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
       .filter((l) => l && !l.startsWith('#')).map((l) => { const [pg, ...rest] = l.split(/\s+/); const s = rest.join(' '); const m = s.match(/^(.*?)\s*需要外部資料[：:]\s*(.+)$/); return { page: pg, tab: m?.[1]?.trim() || '', why: m?.[2] || s }; });
   } catch { return []; }
 })();
@@ -57,7 +57,7 @@ for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(
     });
     test.afterAll(async () => api?.dispose());
 
-    // 需要外部資料的頁（scripts/seed_external_pages.txt，11-24 使用者）：先查有沒有資料——有資料照跑；
+    // 需要外部資料的頁（config/seed_external_pages.txt，11-24 使用者）：先查有沒有資料——有資料照跑；
     // 0 筆或查詢回任何錯誤（含頁面物件沒記 POST body 時的 405）→ 這頁籤所有測試跳過，原因寫「需要外部資料」。其他頁照舊
     const extCheck = new Map<string, Promise<string>>();
     test.beforeEach(async ({}, testInfo) => {
@@ -76,7 +76,7 @@ for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(
 
     // ── 種子精確檢查（契約_篩選用種子精確檢查.md，11-18 使用者：篩選要用種子；不能自己建的寫「需要外部資料」）──
     // 每個頁籤先找出種子（任一 contains 篩選欄位用種子標記篩），再用種子自己的值篩：同頁籤該出現的種子一筆不少、別頁籤的種子不混進來。
-    // 找不到種子的頁籤：scripts/seed_external_pages.txt 有寫原因＝顯示「需要外部資料」；沒寫＝紅（逼人補種子或補原因）
+    // 找不到種子的頁籤：config/seed_external_pages.txt 有寫原因＝顯示「需要外部資料」；沒寫＝紅（逼人補種子或補原因）
     const seedsByTab = new Map<string, Record<string, unknown>[]>();
     const findSeeds = async (status: string) => {
       const key = status || '';
@@ -135,7 +135,7 @@ for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(
         if (!seeds.length) {
           const why = externalReason(m.config.path, tab);
           test.skip(!!why, `需要外部資料：${why}`);
-          expect(seeds.length, `「${m.name} › ${tab}」找不到種子資料，也沒寫在 scripts/seed_external_pages.txt：要補種子，或寫「需要外部資料」的原因`).toBeGreaterThan(0);
+          expect(seeds.length, `「${m.name} › ${tab}」找不到種子資料，也沒寫在 config/seed_external_pages.txt：要補種子，或寫「需要外部資料」的原因`).toBeGreaterThan(0);
         }
         const base: Record<string, string> = status && m.config.statusParam ? { [m.config.statusParam]: status } : {};
         const mine = new Set(seeds.map((r) => String(r.id)));

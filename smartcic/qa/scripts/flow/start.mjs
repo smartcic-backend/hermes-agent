@@ -9,9 +9,9 @@
 // QA_QUEUE=kanban（契約_統一用Hermes看板.md）：startFlow 只在 Hermes「qa」看板排一張工單卡，由 scripts/runner/qa_runner.py 認領、開 run_job；
 // 同一張工單排兩次只會有一張卡、斷了由 Hermes 收回再認領、停掉＝block 那張卡。沒設＝舊做法（這裡直接開 run_job、看 pid 檔）。
 import { flowDir } from './flow_dir.mjs';
-import { liveness, readPidFile, writePidFile } from '../proc_id.mjs';
-import { syncMain } from '../git_sync.mjs';
-import { acceptsJobs, NOT_ACCEPTING } from '../host_role.mjs';
+import { liveness, readPidFile, writePidFile } from '../lib/proc_id.mjs';
+import { syncMain } from '../github/git_sync.mjs';
+import { acceptsJobs, NOT_ACCEPTING } from '../lib/host_role.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +30,7 @@ function localPid(id) {
   return rec && liveness(rec, { image: 'node' }) === 'alive' ? rec.pid : null;
 }
 
-// pid 檔格式見 scripts/proc_id.mjs（D2）：重開機、容器重建後 PID 被重用都認得出是死的；
+// pid 檔格式見 scripts/lib/proc_id.mjs（D2）：重開機、容器重建後 PID 被重用都認得出是死的；
 // 別台主機寫的當成在跑——寧可不接回，也不要同一張單跑兩次。kanban 模式看卡片狀態
 export function isRunning(jobId) {
   if (viaKanban()) return ['ready', 'running', 'todo'].includes(kanban('find', { job: idOf(jobId) }).status);
@@ -159,7 +159,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   } else if (argv.includes('--stop')) {
     const ok = stopFlow(id);
     // 流程被砍、來不及回報：辦公室員工列會一直停在「第 2/7 步」→ 代它回報做完（11-13 實測）
-    if (ok) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'ai_status.mjs'), 'done', '--role=業務流程員', '--note=固定流程人工停止'], { cwd: ROOT, windowsHide: true, timeout: 15000 });
+    if (ok) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'office', 'ai_status.mjs'), 'done', '--role=業務流程員', '--note=固定流程人工停止'], { cwd: ROOT, windowsHide: true, timeout: 15000 });
     // 結果寫停在哪：做完的步驟（jsonl）＋停掉前的進度＋做到一半的檔案在哪（11-18 使用者：停掉要有紀錄）
     let where = '';
     try {
@@ -167,7 +167,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       const st = JSON.parse(fs.readFileSync(path.join(dir(), `${idOf(id)}.status.json`), 'utf8'));
       where = `；停掉前進度：${st.progress || '—'}；做完的步驟：${steps.join('→') || '還沒有'}；做到一半的檔案：state/flows/${idOf(id)}_work`;
     } catch { /* 沒紀錄就只寫人工停止 */ }
-    if (ok) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'job.mjs'), 'update', `--id=${id}`, '--status=失敗', `--result=人工停止（辦公室「停掉」按鈕）${where}`, '--progress=固定流程：人工停止'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
+    if (ok) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), 'update', `--id=${id}`, '--status=失敗', `--result=人工停止（辦公室「停掉」按鈕）${where}`, '--progress=固定流程：人工停止'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
     console.log(ok ? '已停掉，工單改「失敗」（人工停止）' : '這張工單的固定流程沒在跑');
     process.exit(ok ? 0 : 1);
   } else {

@@ -72,7 +72,7 @@ async function 取得授權(p: Page): Promise<string> {
 const B = process.env.TEST_BASE_URL!.replace(/\/$/, '');
 /**
  * 打 IPAM API（準備／清理用）。後端限流門檻很低：每次先隔 1.5 秒；回 429 就照後端說的秒數等完再重試
- * （跟 scripts/seed_ipam.mjs 同一套做法）。這是應付限流，不是等畫面。
+ * （跟 scripts/seed/seed_ipam.mjs 同一套做法）。這是應付限流，不是等畫面。
  */
 async function 呼叫API(auth: string, method: string, path: string, body?: unknown) {
   for (let i = 0; i < 5; i++) {

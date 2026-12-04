@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { build, buildTest, buildDocCheck, open } from './open_job.mjs';
 import { catalog, featureOf } from './catalog.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { ROOT } from '../lib/paths.mjs';
 const CAT = [
   { module: '資產管理', code: 'assetsmanager', retest: true, features: ['網段'], pages: [{ name: '機房地點管理', url: '/assetsmanager/#/datacenter' }] },
   { module: '弱點管理', code: 'vuln', retest: false, features: [], pages: [{ name: '弱點清單', url: '/vuln/#/list' }] },
@@ -239,7 +239,7 @@ test('寫測試：改既有測試＋圖 → 配寫測試、背景帶路徑與圖
 // 篩選畫面版每頁獨立（D46）：工單背景要帶模組資料夾，派工解析得出來（檔名有空白、括號，所以帶資料夾不逐檔）
 test('篩選工單：畫面版帶 篩選畫面/<模組> 資料夾、API 版不帶；派工認得這個路徑', async () => {
   const { buildFilter, FILTER_UI_DIR } = await import('./open_job.mjs');
-  const { matchJob } = await import('../dispatch_table.mjs');
+  const { matchJob } = await import('../jobs/dispatch_table.mjs');
   const cat = [{ module: '資產管理', code: 'assetsmanager', pages: [{ name: 'IP配發申請', url: '/assetsmanager/#/x' }] }];
   const models = [{ name: 'IP配發申請', url: '/assetsmanager/#/x' }];
   const [ui] = buildFilter({ modules: ['資產管理'], pages: ['IP配發申請'], kind: 'flow' }, { cat, models });

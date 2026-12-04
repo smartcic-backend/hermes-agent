@@ -1,4 +1,4 @@
-// 由 scripts/gen_pom.mjs 產生（2026-10-14）。要改請改資料或產生器再重產，不要手改這個檔。
+// 由 scripts/pom-gen/gen_pom.mjs 產生（2026-10-14）。要改請改資料或產生器再重產，不要手改這個檔。
 // 來源：錄製腳本 0 支、探索結果 有、實際打開頁面驗證 有。
 // 需要人確認的項目見 pom/review/IPAM行動網路配發.md。這裡沒有任何 expect——斷言只寫在測試裡。
 import type { Page } from '@playwright/test';

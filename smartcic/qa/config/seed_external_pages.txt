@@ -1,0 +1,27 @@
+# 種子建不出資料的頁（資料來自外部系統，.89 連不到）。篩選測試的「種子精確」遇到這些頁籤顯示「需要外部資料：原因」，不算失敗。
+# 格式：<頁網址> [頁籤] 需要外部資料：原因　（頁籤省略＝整頁所有頁籤）
+# 契約：專案管理/契約_篩選用種子精確檢查.md（11-18 使用者：不能自己建的資料就要寫需要外部資料）
+
+# 資產組態與風險：讀 AssetAgent 盤點資料（assets-inspect-data/agg-query），API 文件沒有寫入盤點資料的 API（系統知識/業務規則/資產組態與風險.md 第③類）
+/gcb/#/assetsCve 需要外部資料：AssetAgent 盤點資料（CVE）
+/gcb/#/CPE 需要外部資料：AssetAgent 盤點資料（CPE）
+/gcb/#/assetsCpe 需要外部資料：AssetAgent 盤點資料（CPE）
+/gcb/#/assetRiskSearch 需要外部資料：AssetAgent 盤點資料（CVE）
+/gcb/#/assetsIp 需要外部資料：AssetAgent 盤點資料（IP）
+/gcb/#/KBID 需要外部資料：AssetAgent 盤點資料（KBID）
+/gcb/#/assetWeaknessList 需要外部資料：AssetAgent 盤點資料（修補表＝主機＋軟體指紋＋CVE）
+/gcb/#/compareCheck 需要外部資料：AssetAgent 盤點結果（範本×Agent 盤點）
+/gcb/#/orgManage 需要外部資料：表格是選中機關的設備，設備來自 AssetAgent（機關本身種子有建，在左側卡片）
+# 弱點管理：掃描結果要 Rapid7（scripts/seed/seed_vms.mjs 檔頭）
+/vms/#/weaknessQuery 需要外部資料：Rapid7 掃描結果
+/vms/#/assetWeakness 需要外部資料：Rapid7 弱掃彙整表 vul-byuser-last（.89 不存在，查詢回 500）
+# RAS連線查閱：連線資料要 RAS／Splunk（scripts/seed/seed_vpnaudit.mjs 檔頭）
+/vpnaudit/#/apiaudit 需要外部資料：RAS／Splunk 連線紀錄
+/vpnaudit/#/vpnlog 需要外部資料：RAS／Splunk 連線紀錄
+# 資產管理：讀 AssetAgent 盤點資料（assets-inspect-data），種子建不出（11-20 篩選種子精確第一次全跑）
+/assetsmanager/#/twmadmin/TwmRevoke 需要外部資料：AssetAgent 盤點資料（assets-inspect-data/agg-query）
+/assetsmanager/#/securitySearch 需要外部資料：AssetAgent 盤點資料（assets-inspect-data/agg-query）
+/assetsmanager/#/software/twm 需要外部資料：AssetAgent 盤點資料（軟體指紋 software-query）
+/assetsmanager/#/software 需要外部資料：AssetAgent 盤點資料（軟體指紋 agg-query）
+# 資產管理：序號是 SNMP 掃實體設備來的，.89 連不到設備
+/assetsmanager/#/topology/serialNumber 需要外部資料：SNMP 掃描設備序號（snmp/serial_number）

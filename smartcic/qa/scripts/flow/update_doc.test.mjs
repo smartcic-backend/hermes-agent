@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { MemorySaver } from '@langchain/langgraph';
 import { buildUpdateDoc, parsePageSummary, snapName } from './update_doc.mjs';
-import { matchJob } from '../dispatch_table.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
 
 const A = '/gcb/#/orgManage', B = '/gcb/#/patch', C = '/gcb/#/cpe';
 const PAGES = [{ name: '機關總覽管理', url: A }, { name: '資產弱點修補', url: B }, { name: '資產CPE查詢', url: C }];

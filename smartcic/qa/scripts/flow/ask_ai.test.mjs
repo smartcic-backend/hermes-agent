@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { skillText, withSkill } from './ask_ai.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { ROOT } from '../lib/paths.mjs';
 
 test('skillText：去掉 frontmatter；找不到 skill 直接丟錯', () => {
   const t = skillText('analyze-failure');
@@ -22,7 +22,7 @@ test('withSkill：skill 在前、原問題在後；沒給 skill 原樣回', () =
 });
 
 test('每個 AI 節點用到的 skill 都存在（寫錯名字跑到一半才爆）', () => {
-  const files = ['scripts/flow/analyze_fail.mjs', 'scripts/flow/issue_retest.mjs', 'scripts/flow/doc_compare.mjs', 'scripts/flow/write_chat.mjs', 'scripts/flow/write_test.mjs', 'scripts/doc_probe.mjs'];
+  const files = ['scripts/flow/analyze_fail.mjs', 'scripts/flow/issue_retest.mjs', 'scripts/flow/doc_compare.mjs', 'scripts/flow/write_chat.mjs', 'scripts/flow/write_test.mjs', 'scripts/doc/doc_probe.mjs'];
   const used = new Set();
   for (const f of files) for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/skill: '([\w-]+)'/g)) used.add(m[1]);
   assert.deepEqual([...used].sort(), ['analyze-failure', 'compare-doc', 'retest-issue', 'write-chat', 'write-flow-test']);

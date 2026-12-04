@@ -24,7 +24,7 @@ CLI（每個指令印一行 JSON；結束碼 0＝成功、1＝沒成功／沒卡
   python kanban_adapter.py show      --card=<id>
   python kanban_adapter.py ask       --profile=<p> --body-file=<檔> [--title=…] [--from-card=…] [--timeout=秒] [--workdir=…]
   python kanban_adapter.py cancel    --card=<id> [--reason=…]
-工單本體（scripts/job.mjs 在 QA_QUEUE=kanban 時用）：
+工單本體（scripts/jobs/job.mjs 在 QA_QUEUE=kanban 時用）：
   python kanban_adapter.py job-open   --title=… [--kind=…] [--module=…] [--page=…] [--background=…] [--source=…] [--by=…] [--status=待接單|等人決定]
   python kanban_adapter.py job-show   --job=<id>
   python kanban_adapter.py job-update --job=<id> [--status=…] [--progress=…] [--result=…] [--owner=…]
@@ -156,7 +156,7 @@ def enqueue(c, job: str, title: str = "") -> dict:
     return {**card_json(kb.get_task(c, card)), "created": True}
 
 
-# ---- 工單本體（契約_只用Hermes看板.md）：工單＝看板卡，scripts/job.mjs 在 QA_QUEUE=kanban 時改走這裡 ----
+# ---- 工單本體（契約_只用Hermes看板.md）：工單＝看板卡，scripts/jobs/job.mjs 在 QA_QUEUE=kanban 時改走這裡 ----
 # 卡片內文開頭幾行是欄位（`工單：<32 碼 id>`、`要做什麼：…`、`模組：…`、`頁面：…`、`來源：…`），其餘是背景。
 # 進度、中途的結果、狀態用留言記（作者 qa），卡片狀態由 run_job 收尾（complete／block）決定。
 FIELDS = ("要做什麼", "模組", "頁面", "來源", "派工者")
@@ -305,7 +305,7 @@ def adopt(c) -> list:
     return did
 
 
-# ---- 問題（取代 Notion 問題卡；scripts/question_card.mjs 在 QA_QUEUE=kanban 時改走這裡）----
+# ---- 問題（取代 Notion 問題卡；scripts/jobs/question_card.mjs 在 QA_QUEUE=kanban 時改走這裡）----
 # 問題＝工單卡上一則作者 qa-question 的留言（第一行「問題：…」，後面幾行是欄位）；卡號 QC-<留言 id>。
 # 回答＝這則問題之後第一則「人」的留言（作者不是 qa 開頭、不是員工 profile）；人在看板留言＋unblock 就是回答。
 # 找不到工單的問題（舊的探索、發 issue…）開一張 blocked 的【問題】卡掛著。

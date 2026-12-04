@@ -14,7 +14,7 @@ const TEMPLATE = {
   資產指派: path.join(ROOT, 'tests/_共用附件/匯入範本/資產指派_官方範本.xlsx'), // IPAddress、Hostname、一級維運、二級維運
   資產變更: path.join(ROOT, 'tests/_共用附件/匯入範本/資產變更_官方範本.xlsx'), // IPAddress、一級維運、二級維運
 };
-// 用種子網段的 IP（scripts/seed_asset.mjs），環境重置後也有。以前寫死 10.0.0.5／61.31.81.2，重置後不存在（2026-10-27）
+// 用種子網段的 IP（scripts/seed/seed_asset.mjs），環境重置後也有。以前寫死 10.0.0.5／61.31.81.2，重置後不存在（2026-10-27）
 // API 測試只拿 192.0.2.100～.249，這兩顆不會被搶
 const UNASSIGNED_IP = '192.0.2.250'; // 種子刻意留成未配發
 const ASSIGNED_IP = '192.0.2.251'; // 種子指派：一級 admin、二級 qa_no_ipam
@@ -22,7 +22,7 @@ const ASSIGNED_IP = '192.0.2.251'; // 種子指派：一級 admin、二級 qa_no
 function makeFile(kind: keyof typeof TEMPLATE, name: string, rows: string[][]): string {
   fs.mkdirSync(test.info().outputDir, { recursive: true });
   const out = path.join(test.info().outputDir, name);
-  execFileSync('python', [path.join(ROOT, 'scripts/make_import_xlsx.py'), TEMPLATE[kind], out, JSON.stringify(rows)]);
+  execFileSync('python', [path.join(ROOT, 'scripts/seed/make_import_xlsx.py'), TEMPLATE[kind], out, JSON.stringify(rows)]);
   return out;
 }
 
@@ -121,7 +121,7 @@ test('資產變更：已配發的 IP 匯入變更維運人員，結果正確；�
   test.skip(before === null, `${ASSIGNED_IP} 不是已配發，無法測變更`);
   test.info().annotations.push({ type: '原始值', description: JSON.stringify(before) });
   // 改成跟原本不同的帳號，才看得出有沒有改到
-  // 用種子建的 QA 帳號（scripts/seed_basicsetting.mjs）；以前用 secondadmin，重置後沒有這個帳號
+  // 用種子建的 QA 帳號（scripts/seed/seed_basicsetting.mjs）；以前用 secondadmin，重置後沒有這個帳號
   const qaUser = account(before!.first) === 'admin' ? 'qa_ipam_mobile' : 'admin';
   try {
     await test.step(`匯入變更（一級／二級維運 → ${qaUser}）`, async () => {

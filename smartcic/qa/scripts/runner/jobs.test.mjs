@@ -1,4 +1,4 @@
-// 工單本體在看板（QA_QUEUE=kanban 時 scripts/job.mjs 改走看板）：暫存 HERMES_HOME，不碰 Notion。
+// 工單本體在看板（QA_QUEUE=kanban 時 scripts/jobs/job.mjs 改走看板）：暫存 HERMES_HOME，不碰 Notion。
 //   node --test scripts/runner/jobs.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -8,12 +8,12 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { hermesPython } from './kanban.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-jobs-'));
 const env = { ...process.env, HERMES_HOME: path.join(tmp, 'hermes'), QA_QUEUE: 'kanban', QA_BOARD: 'qa', PYTHONIOENCODING: 'utf-8', NOTION_TOKEN: '' };
-const job = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'job.mjs'), ...a], { encoding: 'utf8', env, cwd: ROOT, timeout: 60_000 });
+const job = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), ...a], { encoding: 'utf8', env, cwd: ROOT, timeout: 60_000 });
 const json = (...a) => { const r = job(...a, '--json'); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
 const py = (code) => spawnSync(hermesPython(), ['-I', '-c', `import sys; sys.path.insert(0, ${JSON.stringify(HERE)})\nimport kanban_adapter as ka\nc = ka.conn()\n${code}`], { encoding: 'utf8', env, timeout: 60_000 });
 const idOf = (out) => out.replace(/-/g, '').match(/[0-9a-f]{32}/)[0];
@@ -33,7 +33,7 @@ test('open → show → list：欄位跟 Notion 版一樣，不需要 NOTION_TOK
 });
 
 test('open／show／update／list 的 --json 都符合 job_schema（呼叫端用 jobFromStdout 讀）', async () => {
-  const { checkJob, jobFromStdout } = await import('../job_schema.mjs');
+  const { checkJob, jobFromStdout } = await import('../jobs/job_schema.mjs');
   const o = job('open', '--title=重測資產管理的機房', '--kind=其他', '--module=資產管理', '--json');
   assert.equal(o.status, 0, o.stderr);
   const j = jobFromStdout(o.stdout); // 格式不對會丟錯

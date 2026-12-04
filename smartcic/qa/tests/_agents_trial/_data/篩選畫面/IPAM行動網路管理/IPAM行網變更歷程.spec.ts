@@ -1,5 +1,5 @@
 // IPAM行動網路管理 › IPAM行網變更歷程：畫面版篩選（每頁獨立）。
-// 由 scripts/gen_filter_specs.mjs 依 2026-11-26 在 .89 的實測產生（state/filter_probe/IPAM行網變更歷程.json），可以直接手改；
+// 由 scripts/pom-gen/gen_filter_specs.mjs 依 2026-11-26 在 .89 的實測產生（state/filter_probe/IPAM行網變更歷程.json），可以直接手改；
 // 重產（--force）會蓋掉手改，改過的頁不要加 --force。每個頁籤 × 欄位對哪一欄是實際篩過看出來的，表頭對不上會紅、不會悄悄跳過。
 // 篩選值執行時挑（後端種子列優先，前端篩選頁用表格的值），只讀、不按會寫入的按鈕。
 import { IPAM行網變更歷程設定 as cfg } from '../../../../../pom/pages/IPAM行網變更歷程頁';

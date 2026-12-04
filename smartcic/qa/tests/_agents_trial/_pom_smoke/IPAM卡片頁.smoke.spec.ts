@@ -1,5 +1,5 @@
 // IPAM 卡片式頁面冒煙測試（2026-10-14，手寫：gen_pom 不處理卡片版型）。
-// 前提：已跑 node scripts/seed_ipam.mjs（空環境的種子資料）。斷言用種子資料的「存在」與「搜尋結果都符合」，
+// 前提：已跑 node scripts/seed/seed_ipam.mjs（空環境的種子資料）。斷言用種子資料的「存在」與「搜尋結果都符合」，
 // 不寫死總數（環境裡可能還有別人建的 Pool）。
 // 只讀：開頁、切頁籤、切 IPv4／IPv6、搜尋；不按新增、編輯。
 import { test, expect } from '@playwright/test';

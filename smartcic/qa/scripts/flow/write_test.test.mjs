@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildWriteTest, defaultDeps, parseAnswer, promptFor, COMMIT_OK } from './write_test.mjs';
-import { matchJob } from '../dispatch_table.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
 import { ROOT } from './retest.mjs';
 
 // 用專案裡真的存在的測試檔當 AI「寫好的」檔（check 會看檔案在不在）

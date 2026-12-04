@@ -4,7 +4,7 @@ import type { Download, Locator, Page } from '@playwright/test';
  * 「圖表型頁面」共用的 Page Object 邏輯（資產分析類：資產使用率、部門資產統計、Agent部署率…）。
  *
  * 跟 ListPage 一樣的分工：共用邏輯只在這裡寫一次；每一頁的差異（網址、資料 API、下拉、下載按鈕）
- * 由 scripts/gen_chart_pom.mjs 產生成設定。這裡不放任何 expect。
+ * 由 scripts/pom-gen/gen_chart_pom.mjs 產生成設定。這裡不放任何 expect。
  *
  * 操作說明裡這類頁面共通的功能（2026-10-05 從功能清單整理）：
  *   部門查閱＝點長條往下鑽到子部門；圖表縮放＝在繪圖區拖曳框選；圖表功能選單＝右上角選單；

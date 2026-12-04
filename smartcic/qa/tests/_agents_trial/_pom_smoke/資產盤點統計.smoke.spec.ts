@@ -1,4 +1,4 @@
-// 由 scripts/gen_chart_pom.mjs 產生：資產盤點統計頁 的冒煙測試，每個唯讀操作實際跑一次，確認 Page Object 在正式環境能用。
+// 由 scripts/pom-gen/gen_chart_pom.mjs 產生：資產盤點統計頁 的冒煙測試，每個唯讀操作實際跑一次，確認 Page Object 在正式環境能用。
 // 只檢查「操作做得到、讀得到值」，不檢查數字對錯。寄送郵件／郵件通知設定會寄信或改設定，不測。
 import { test, expect } from '@playwright/test';
 import { 資產盤點統計頁 } from '../../../pom/pages/資產盤點統計頁';

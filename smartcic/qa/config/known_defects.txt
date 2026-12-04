@@ -1,0 +1,7 @@
+# 已知缺陷／優化：Notion「資產管理 Bug Tracker」已經有單的線索（材料包缺陷線索分類用，scripts/round/classify_findings.mjs 讀）
+# 每輪探索還會碰到，但已經回報過，不再算「要看」、不判失敗；結果.md 列「已知（Notion 有單）」讓人知道還沒修。
+# 只放 Notion 確定有單的，最後一欄附連結；Notion 那筆結案（已修好）就刪掉這行，下一輪又出現才看得到。
+#
+# 格式同 known_env_limits.txt：<頁（網址，* = 任何頁）> | <API 路徑片段（* = 任何 API）> | <狀態碼或「訊息:<字串>」> | <原因> | <Notion 連結、誰哪天確認>
+
+/gcb/#/assetRiskSearch | * | 訊息:TypeError: Cannot read properties of undefined (reading 'id') | CVE 字典查無資料時詳細資訊視窗全白、前端 TypeError（優化，QC-10） | https://app.notion.com/p/40f74f4b4042817bbdbdea5670334561 使用者 11-05

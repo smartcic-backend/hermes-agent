@@ -17,11 +17,11 @@ import { writeMeta, writeStatus } from './local_status.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { matchJob } from '../dispatch_table.mjs';
-import { MODULE_CODE } from '../module_pages.mjs';
+import { matchJob } from '../jobs/dispatch_table.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
-import { fetchPageDoc } from '../fetch_doc_center.mjs';
-import { jobFromStdout } from '../job_schema.mjs';
+import { fetchPageDoc } from '../doc/fetch_doc_center.mjs';
+import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -48,7 +48,7 @@ const node = (script, args) => spawnSync(process.execPath, [script, ...args], { 
 
 export const defaultDeps = {
   showJob(id) {
-    const r = node('scripts/job.mjs', ['show', `--id=${id}`, '--json']);
+    const r = node('scripts/jobs/job.mjs', ['show', `--id=${id}`, '--json']);
     if (r.status) throw new Error(`讀不到工單 ${id}：${(r.stderr || r.stdout).trim()}`);
     return JSON.parse(r.stdout);
   },
@@ -56,14 +56,14 @@ export const defaultDeps = {
     writeStatus(id, f); // 本機先寫：畫面「進行中」讀這份，不等 Notion（11-17）
     const args = ['update', `--id=${id}`];
     for (const [k, v] of Object.entries(f)) if (v != null) args.push(`--${k}=${v}`);
-    const r = node('scripts/job.mjs', args);
+    const r = node('scripts/jobs/job.mjs', args);
     if (r.status) throw new Error(`工單回寫失敗：${(r.stderr || r.stdout).trim()}`);
   },
   matchJob,
   // 拍整頁快照（唯讀：只開頁、等資料載完）；工單指定頁＝只拍那幾頁，沒指定＝整個模組（11-24 使用者：只比 1 頁卻拍 44 頁）
   snapshot(dir, code, log, pages = []) {
     fs.rmSync(dir, { recursive: true, force: true });
-    const r = runTo('scripts/page_snapshot.mjs', [dir, `--only=${pages.length ? pages.join(',') : code}`], log, 30 * 60e3);
+    const r = runTo('scripts/explore/page_snapshot.mjs', [dir, `--only=${pages.length ? pages.join(',') : code}`], log, 30 * 60e3);
     const n = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.yaml')).length : 0;
     if (!n) throw new Error(`快照沒拍到（結束碼 ${r.status}）：${tail(log)}`);
     return n;
@@ -73,24 +73,24 @@ export const defaultDeps = {
   // 已更版流程（update_doc.mjs）用
   async sources() {
     const latest = (dir, re) => { try { return fs.readdirSync(dir).filter((f) => re.test(f)).sort().at(-1); } catch { return undefined; } };
-    const docs = await (await import('../fetch_doc_center.mjs')).ensureAllDocs();
+    const docs = await (await import('../doc/fetch_doc_center.mjs')).ensureAllDocs();
     const before = latest(paths.state('page-snapshots'), /^\d{4}-\d{2}-\d{2}$/);
     // 相對專案根（state/page-snapshots/<日期>）：當 doc_check 的參數、也記在工單裡，寫法跟以前一樣
     return { docs, before: before ? paths.rel(paths.state('page-snapshots', before)) : '' };
   },
   docCheck(snap, out, src = {}) {
     const extra = [...(src.docs ? [`--docs=${src.docs}`] : []), ...(src.before ? [`--before-snap=${src.before}`] : [])];
-    const r = runTo('scripts/doc_check.mjs', ['--all', '--json', `--snap=${snap}`, ...extra], out, 10 * 60e3, errOf(out));
+    const r = runTo('scripts/doc/doc_check.mjs', ['--all', '--json', `--snap=${snap}`, ...extra], out, 10 * 60e3, errOf(out));
     if (r.status) throw new Error(`doc_check 失敗：${tail(errOf(out)) || tail(out)}`);
     return JSON.parse(fs.readFileSync(out, 'utf8'));
   },
   selection(inFile, snap, code, out) {
-    const r = runTo('scripts/doc_check_selection.mjs', [`--in=${inFile}`, `--snap=${snap}`, `--only=${code}`], out, 10 * 60e3, errOf(out));
+    const r = runTo('scripts/doc/doc_check_selection.mjs', [`--in=${inFile}`, `--snap=${snap}`, `--only=${code}`], out, 10 * 60e3, errOf(out));
     if (r.status) throw new Error(`doc_check_selection 失敗：${tail(errOf(out)) || tail(out)}`);
     return JSON.parse(fs.readFileSync(out, 'utf8'));
   },
   verifyLive(inFile, out, log) {
-    const r = runTo('scripts/doc_verify_live.mjs', [`--in=${inFile}`, `--out=${out}`], log, 60 * 60e3);
+    const r = runTo('scripts/doc/doc_verify_live.mjs', [`--in=${inFile}`, `--out=${out}`], log, 60 * 60e3);
     if (!fs.existsSync(out)) throw new Error(`doc_verify_live 沒產出結果（結束碼 ${r.status}）：${tail(log)}`);
     return JSON.parse(fs.readFileSync(out, 'utf8'));
   },
@@ -100,11 +100,11 @@ export const defaultDeps = {
   writeReport(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, 'utf8'); },
   saveImage(src, dest) { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(src, dest); },
   openDraftJob({ title, module, background }) {
-    const r = node('scripts/job.mjs', ['open', `--title=${title}`, '--kind=寫文件', `--module=${module}`, `--background=${background}`, '--by=固定流程（比對文件）', '--source=人工點測試', '--json']);
+    const r = node('scripts/jobs/job.mjs', ['open', `--title=${title}`, '--kind=寫文件', `--module=${module}`, `--background=${background}`, '--by=固定流程（比對文件）', '--source=人工點測試', '--json']);
     if (r.status) throw new Error(`開草稿工單失敗：${(r.stderr || r.stdout || '').trim().slice(0, 200)}`);
     const { id } = jobFromStdout(r.stdout); // 不從網址抓 id：標題段有數字會黏在 id 前面（11-13 踩過）
     // 叫醒 notion_watch 馬上派（不用等 5 分鐘）
-    spawnSync(process.execPath, ['scripts/notion_watch.mjs', '--once', '--wake'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
+    spawnSync(process.execPath, ['scripts/notion/notion_watch.mjs', '--once', '--wake'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
     return id;
   },
   // 這頁對哪份操作說明：比對那一頁時才從 .89 抓（照 .89 文件樹對頁、只抓那一份，存 state/doc-center-live/<今天>/）→ { mod, name, page, rel, src }。
@@ -113,24 +113,24 @@ export const defaultDeps = {
   async findDoc(page) {
     return fetchPageDoc(page, { ...(this.docCenter ? { open: this.docCenter } : {}), ...(this.docOut ? { outDir: this.docOut } : {}) });
   },
-  // 現在畫面截圖（scripts/doc_ai_shots.mjs，唯讀）→ [{ file, what }]，file 是絕對路徑
+  // 現在畫面截圖（scripts/doc/doc_ai_shots.mjs，唯讀）→ [{ file, what }]，file 是絕對路徑
   shots(page, dir, log) {
-    const r = runTo('scripts/doc_ai_shots.mjs', [`--page=${page}`, `--out=${dir}`], log, 10 * 60e3);
+    const r = runTo('scripts/doc/doc_ai_shots.mjs', [`--page=${page}`, `--out=${dir}`], log, 10 * 60e3);
     let list = []; try { list = JSON.parse(fs.readFileSync(path.join(dir, 'shots.json'), 'utf8')); } catch { /* 沒拍到 */ }
     if (!list.length) throw new Error(`畫面沒拍到（結束碼 ${r.status}）：${tail(log)}`);
     return list.map((x) => ({ ...x, file: path.join(dir, x.file) }));
   },
-  // 文件圖＋文字（scripts/doc_ai_images.mjs）→ { text, images: [{ label, file, heading }], dropped }
+  // 文件圖＋文字（scripts/doc/doc_ai_images.mjs）→ { text, images: [{ label, file, heading }], dropped }
   docImages(src, dir, log) {
-    const r = runTo('scripts/doc_ai_images.mjs', [`--doc=${src}`, `--out=${dir}`], log, 10 * 60e3);
+    const r = runTo('scripts/doc/doc_ai_images.mjs', [`--doc=${src}`, `--out=${dir}`], log, 10 * 60e3);
     if (r.status) throw new Error(`文件圖整理失敗：${tail(log)}`);
     const j = JSON.parse(fs.readFileSync(path.join(dir, 'images.json'), 'utf8'));
     return { text: fs.readFileSync(path.join(dir, 'doc.md'), 'utf8'), images: j.images.map((x) => ({ ...x, file: path.join(dir, x.file) })), dropped: j.dropped || [] };
   },
-  // 草稿的〔待確認〕：AI 自己上 .89 查一題（scripts/doc_probe.mjs，唯讀）→ { 結果, 答, 圖: [{ file, what }], aiCalls }
+  // 草稿的〔待確認〕：AI 自己上 .89 查一題（scripts/doc/doc_probe.mjs，唯讀）→ { 結果, 答, 圖: [{ file, what }], aiCalls }
   // steps：最多幾步（每步 AI 最多 2 次），由流程依剩下的 AI 額度算（11-27 契約戊）
   probe(page, question, dir, log, { steps = PROBE_STEPS } = {}) {
-    runTo('scripts/doc_probe.mjs', [`--page=${page}`, `--question=${question}`, `--out=${dir}`, `--steps=${steps}`], log, 30 * 60e3);
+    runTo('scripts/doc/doc_probe.mjs', [`--page=${page}`, `--question=${question}`, `--out=${dir}`, `--steps=${steps}`], log, 30 * 60e3);
     try { return JSON.parse(fs.readFileSync(path.join(dir, 'result.json'), 'utf8')); }
     catch { return { 結果: '查不到', 答: `查證腳本沒跑完：${tail(log)}`, 圖: [], aiCalls: 0 }; }
   },
@@ -147,19 +147,19 @@ export const defaultDeps = {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
   },
-  // 問題卡（scripts/question_card.mjs open --json）→ 卡號
+  // 問題卡（scripts/jobs/question_card.mjs open --json）→ 卡號
   openCard(args) {
-    const r = node('scripts/question_card.mjs', ['open', ...args, '--json']);
+    const r = node('scripts/jobs/question_card.mjs', ['open', ...args, '--json']);
     if (r.status) throw new Error((r.stderr || r.stdout || '').trim().slice(0, 200));
     return JSON.parse(r.stdout).card.id;
   },
   report(step, s, phase) {
     const task = `${s.job?.工單 || s.jobId}（固定流程）`;
     const n = DOC_ORDER.indexOf(step) + 1;
-    if (phase === 'done') node('scripts/ai_status.mjs', ['done', '--role=文件員', `--note=${task}：${s.status || '完成'}`]);
+    if (phase === 'done') node('scripts/office/ai_status.mjs', ['done', '--role=文件員', `--note=${task}：${s.status || '完成'}`]);
     else {
-      if (step === 'readJob') node('scripts/ai_status.mjs', ['start', '--role=文件員', `--task=${task}`, `--total=${DOC_ORDER.length}`]);
-      node('scripts/ai_status.mjs', ['step', '--role=文件員', `--n=${n}`, `--name=${DOC_STEPS[step]}`, `--total=${DOC_ORDER.length}`]);
+      if (step === 'readJob') node('scripts/office/ai_status.mjs', ['start', '--role=文件員', `--task=${task}`, `--total=${DOC_ORDER.length}`]);
+      node('scripts/office/ai_status.mjs', ['step', '--role=文件員', `--n=${n}`, `--name=${DOC_STEPS[step]}`, `--total=${DOC_ORDER.length}`]);
     }
   },
 };
@@ -518,7 +518,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     }
     for (const l of used) { const f = `比對_${tag}_${l}.png`; try { d.saveImage(path.join(dir, f), path.join(pv, f)); } catch { /* 同上 */ } }
     d.saveText(path.join(pv, `${s.doc.name}_預覽.md`), preview);
-    // 原文（報告「草稿 vs 文件中心原文」左右對照用，scripts/round_report.mjs 讀）
+    // 原文（報告「草稿 vs 文件中心原文」左右對照用，scripts/round/round_report.mjs 讀）
     d.saveText(path.join(pv, `${s.doc.name}_原文.md`), d.readDoc(s.doc.src));
     // 發佈要的資料（問題卡答「可以發佈」→ scripts/flow/doc_publish.mjs 讀這份發佈；11-24）。
     // draft＝這張單自己的草稿（檔名帶工單後 6 碼）；draftHash＝寫出時的內容雜湊，發佈前比對，不符就不發（11-27 P11：同頁同天第二張不能讓第一張發出別人的草稿）

@@ -39,13 +39,26 @@ smartcic/qa/
 │   ├── setup.mjs              # 建 qa profile、裝外掛
 │   ├── plugins/qa-map/        # 辦公室外掛（看板）
 │   └── profile.json           # qa profile 預設設定
+├── config/                     # 不機密的資料檔（探索清單、已知缺陷、種子答案、selector-rules…），用 paths.config() 拿
 ├── scripts/
-│   ├── lib/paths.cjs          # 檔案放哪：全專案唯一決定的地方（.mjs 是 ESM 出口）
-│   ├── lib/env.cjs            # 讀設定檔：server.env → .env → qa profile .env
-│   ├── check_layout.mjs       # 護欄：擋寫死路徑、自己讀 .env（見下方「寫程式的規矩」）
+│   ├── lib/                   # 共用底層：paths.cjs（檔案放哪，唯一決定處）、env.cjs（讀設定檔）、檔案鎖、登入、費用控管…
+│   ├── jobs/                  # 工單、問題卡、缺陷卡、環境鎖、常駐程式（daemons）
+│   ├── flow/                  # 固定流程（LangGraph）：開單、跑測、重測、文件比對…
+│   ├── runner/                # 看板 runner（qa_runner.py、kanban adapter／備份）
 │   ├── cron/qa-cron.sh        # 4 個排程的主邏輯
-│   ├── trace_store.mjs        # Trace 上傳 GitHub、下載備份
-│   └── ...
+│   ├── cards/                 # 流程卡執行
+│   ├── round/                 # 每輪測試：跑輪、彙總、比對、報告
+│   ├── explore/               # 頁面探索、快照、爬 aria／對話框
+│   ├── pom-gen/               # 產生 POM、filter 測試、覆蓋率檢查
+│   ├── seed/                  # 造測試資料（各模組 seed）
+│   ├── doc/                   # 操作手冊：截圖、比對、發佈、文件中心
+│   ├── notion/                # Notion Bug Tracker 同步、回寫
+│   ├── github/                # Issue、git 同步、Trace 上傳 GitHub（trace_store.mjs）
+│   ├── office/                # 辦公室看板資料、AI 狀態、健康檢查
+│   ├── debug/                 # 一次性除錯工具
+│   ├── legacy/                # 舊錄製工具（不再維護）
+│   ├── check_layout.mjs       # 護欄：擋寫死路徑、自己讀 .env（見下方「寫程式的規矩」）
+│   └── check_refs.mjs         # 引用檢查：程式、skills、文件寫到的檔案路徑要存在
 ├── skills/                     # Hermes AI skills（flow 指南）
 ├── pom/                        # Page Object Model（測試頁面操作）
 ├── tests/                      # Playwright 測試程式
@@ -53,7 +66,7 @@ smartcic/qa/
 ├── reports/                    # 每輪報告；位置可用 QA_REPORTS_DIR 換
 └── 系統知識/、文件草稿/       # 知識庫、自動產出的資料
 
-git 管理：code、skills、scripts；state、reports 不入 git。
+git 管理：code、skills、scripts、config；state、reports 不入 git。
 ```
 
 ## 主要命令
@@ -68,6 +81,7 @@ git 管理：code、skills、scripts；state、reports 不入 git。
 | **開發測試** | `npx playwright test` |
 | **單元測試**（程式本身） | `npm run test:unit` |
 | **檢查路徑／設定寫法** | `npm run check:layout` |
+| **引用檢查**（搬檔、改名後） | `node scripts/check_refs.mjs` |
 
 ## 寫程式的規矩（路徑、設定）
 
@@ -95,12 +109,22 @@ import { ROOT, paths } from '../scripts/lib/paths.cjs';
 | 專案根目錄 | `ROOT`、`paths.root(...)` |
 | state／flows／cache | `paths.state(...)`、`paths.flows(...)`、`paths.cache(...)` |
 | 報告 | `paths.reports(day, ...)` |
+| 不機密的資料檔（config/） | `paths.config('known_defects.txt')` |
 | 其他專案內資料夾 | `paths.pom()`、`paths.tests()`、`paths.knowledge()`（系統知識）、`paths.results()`、`paths.scripts()` |
 
 - **設定檔讀的順序**（後面蓋前面）：`server.env`（只有 Linux）→ `.env`（本機）→ qa profile 的 `.env`（伺服器機密）。呼叫端已經放進環境變數的（cron、外掛、單元測試）不會被蓋掉。
 - **換位置的環境變數**：`QA_STATE_DIR`、`QA_REPORTS_DIR`（單元測試指到暫存資料夾、伺服器可指到 volume）。舊的 `QA_STATE_ROOT`、`FLOW_STATE_DIR`、`QA_CACHE_DIR` 還認，新程式不要再用。
 - **護欄**：`scripts/check_layout.test.mjs`（`npm run test:unit` 會跑）擋新寫的違規：自己算根目錄、寫死 `state/`／`reports/`、自己讀 `.env`、靠 `process.cwd()`、寫死某台機器的路徑。還沒改完的舊檔記在 `scripts/check_layout.baseline.json`，只能變少；改好一支就跑 `node scripts/check_layout.mjs --update`。
 - 真的需要例外（例：使用者在命令列給的相對路徑，要照目前資料夾解）：在那行後面加 `// layout-ok: 原因`。
+
+**新程式放哪個資料夾**：`scripts/` 根目錄不要再放新程式（只留 `check_layout.mjs`、`check_refs.mjs` 兩支護欄），照用途放子資料夾：
+- 共用底層（路徑、設定、鎖、登入、費用…）→ `lib/`；工單／問題卡／缺陷卡／環境鎖／常駐程式 → `jobs/`
+- 固定流程 → `flow/`；看板 runner → `runner/`；排程 → `cron/`；流程卡 → `cards/`
+- 探索 → `explore/`；產 POM → `pom-gen/`；造資料 → `seed/`；每輪測試 → `round/`；操作手冊 → `doc/`；辦公室看板 → `office/`
+- 外部服務 → `notion/`、`github/`；一次性除錯 → `debug/`
+- 資料檔（清單、規則、答案）放專案根的 `config/`，不要放 `scripts/`。
+
+搬檔或改名後跑 `node scripts/check_refs.mjs`，確認程式、skills、文件裡寫到的路徑都還找得到。
 
 ## Trace Viewer
 

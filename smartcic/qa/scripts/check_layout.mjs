@@ -14,7 +14,7 @@ export const BASELINE = path.join(ROOT, 'scripts', 'check_layout.baseline.json')
 // 每條規則：哪種寫法不行、該改成什麼
 export const RULES = {
   'own-root': {
-    re: /fileURLToPath\(import\.meta\.url\)\)?\s*,\s*['"]\.\.\/?|fileURLToPath\(new URL\(['"]\.\.?\/?['"],\s*import\.meta\.url\)\)\s*,\s*['"]\.\.|path\.resolve\(\s*__dirname\s*,\s*['"]\.\.['"]/,
+    re: /fileURLToPath\(import\.meta\.url\)\)?\s*,\s*['"]\.\.\/?|fileURLToPath\(new URL\(['"]\.\.?\/?['"],\s*import\.meta\.url\)\)\s*,\s*['"]\.\.|path\.resolve\(\s*(?:__dirname|HERE)\s*,\s*['"]\.\.['"]|path\.join\(\s*(?:__dirname|HERE)\s*,\s*['"]\.\.['"]/,
     fix: "自己算專案根目錄 → import { ROOT, paths } from 'scripts/lib/paths.mjs'",
   },
   'state-literal': {
@@ -42,7 +42,7 @@ export function codeFiles(root = ROOT) {
   const out = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', 'scripts', 'hermes', 'pom/lib', 'pom/recipes',
     'tests/fixtures.ts', 'tests/filter-discovery.cjs', 'tests/state-map.cjs', 'tests/config', 'playwright.config.ts', 'playwright.docs.config.ts', 'playwright.docs.global-setup.ts', 'tools'],
   { cwd: root, encoding: 'utf8' });
-  return out.split('\n').filter((f) => /\.(mjs|cjs|js|ts)$/.test(f) && !/\.test\.mjs$/.test(f) && !f.includes('/dist/') && !ALLOW.has(f) && fs.existsSync(path.join(root, f)));
+  return out.split('\n').filter((f) => /\.(mjs|cjs|js|ts)$/.test(f) && !f.includes('/dist/') && !ALLOW.has(f) && fs.existsSync(path.join(root, f)));
 }
 
 // 只看程式碼：整行註解跳過，免得說明文字被當違規；真的需要的（例：使用者給的相對路徑要照 cwd 解）在該行加 // layout-ok: 原因
@@ -52,7 +52,9 @@ export function scan(root = ROOT) {
   const found = {};
   for (const f of codeFiles(root)) {
     const lines = codeLines(fs.readFileSync(path.join(root, f), 'utf8'));
-    const hit = Object.keys(RULES).filter((r) => lines.some((l) => RULES[r].re.test(l)));
+    // 單元測試會用暫存資料夾、cwd，只檢查「自己算根目錄」（搬資料夾時層數一變就壞，12-04 搬 scripts 時踩過）
+    const rules = /\.test\.mjs$/.test(f) ? ['own-root'] : Object.keys(RULES);
+    const hit = rules.filter((r) => lines.some((l) => RULES[r].re.test(l)));
     if (hit.length) found[f] = hit;
   }
   return found;

@@ -1,6 +1,6 @@
 // 匯出／下載檢查：每頁實際按匯出、下載檔案，檢查檔案本身（2026-10-08，B20「.csv 其實是 xlsx」漏掉後補的）。
 // 唯讀：只按匯出／下載；有「寄送」的選項一律不選，不寄信。
-// 每個檔案檢查（scripts/inspect_download.py）：
+// 每個檔案檢查（scripts/debug/inspect_download.py）：
 //   1. 副檔名和真實格式一致（B20 這類）
 //   2. CSV 是 UTF-8 而且有 BOM（沒 BOM 的 UTF-8 CSV 用 Excel 打開中文會亂碼）
 //   3. 有資料的頁面：檔案要有表頭、有資料
@@ -57,7 +57,7 @@ const clean = (s: string) => s.replace(/[-]/g, '').replace(/\s+/g, ' ').tr
 
 type Info = { ext: string; real: string; extMatches: boolean; bom?: boolean; encoding?: string; headers?: string[]; rows?: number; sheets?: string[]; size: number };
 const inspect = (file: string): Info =>
-  JSON.parse(execFileSync('python', ['-I', path.join(ROOT, 'scripts/inspect_download.py'), file], { encoding: 'utf8' }));
+  JSON.parse(execFileSync('python', ['-I', path.join(ROOT, 'scripts/debug/inspect_download.py'), file], { encoding: 'utf8' }));
 
 async function screenInfo(page: Page) {
   const text = await page.locator('.mainContent').innerText().catch(() => '');

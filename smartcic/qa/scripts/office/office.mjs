@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { catalog } from '../flow/catalog.mjs';
 import { tail, flowLogs, cached } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
-import { hermesBin, qaProfileEnvPath } from '../hermes_paths.mjs';
+import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
@@ -69,7 +69,7 @@ export function putEnv(pairs, { env = process.env, platform = process.platform, 
   }
 }
 
-const locked = () => (runJson('scripts/env_lock.mjs', ['status', '--json'], 20_000).locks || []).length > 0;
+const locked = () => (runJson('scripts/jobs/env_lock.mjs', ['status', '--json'], 20_000).locks || []).length > 0;
 const TARGET_RE = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/?$/;
 
 export function envTarget({ url } = {}, deps = {}) {
@@ -116,15 +116,15 @@ export function writeImage({ name = '', b64 = '' } = {}, dir = paths.state('writ
 // ---- 缺陷 ----
 export function issueAdopt(n) {
   if (!/^\d+$/.test(String(n || ''))) return { error: 'issue 號碼不對' };
-  const r = runJson('scripts/bug_tracker.mjs', ['from-issue', `--issue=${n}`, '--json'], 90_000);
-  if (r.ok || r.exists) run('scripts/issue_watch.mjs', [], 120_000);
+  const r = runJson('scripts/notion/bug_tracker.mjs', ['from-issue', `--issue=${n}`, '--json'], 90_000);
+  if (r.ok || r.exists) run('scripts/github/issue_watch.mjs', [], 120_000);
   if (r.exists) r.error = `已經有缺陷連到 #${n}：${r.title}`;
   return r;
 }
 
 const absOf = (t) => (path.isAbsolute(t) ? t : path.join(ROOT, t));
 export function bugDetail(id) {
-  const r = runJson('scripts/todo_actions.mjs', ['bug', `--id=${id}`], 60_000);
+  const r = runJson('scripts/jobs/todo_actions.mjs', ['bug', `--id=${id}`], 60_000);
   const t = String(r.trace || '').trim();
   if (t && !r.error) r.traceUri = !/^https?:/.test(t) && fs.existsSync(absOf(t)) ? pathToFileURL(absOf(t)).href : '';
   return r;
@@ -136,7 +136,7 @@ export function bugTraces(id) {
   if (!t) return { error: d.error || '這筆缺陷沒記 trace' };
   // 11-25 起 trace 存 GitHub Release：先用 gh 抓回 state/trace_cache/ 再開（私人 repo 瀏覽器只能下載）
   if (/^https?:/.test(t)) {
-    const r = runJson('scripts/trace_store.mjs', ['fetch', t], 300_000);
+    const r = runJson('scripts/github/trace_store.mjs', ['fetch', t], 300_000);
     if (r.error || !(r.files || []).length) return { error: r.error || 'GitHub 上找不到這筆的 trace' };
     return { traces: r.files };
   }
@@ -192,7 +192,7 @@ export function recentJobs() {
   let rows;
   try {
     rows = cached('recent_jobs', 30, () => {
-      const { code, out, err } = run('scripts/job.mjs', ['list', '--status=all', '--json'], 40_000);
+      const { code, out, err } = run('scripts/jobs/job.mjs', ['list', '--status=all', '--json'], 40_000);
       if (code) throw new Error((err || out).slice(0, 200));
       return recentRows(JSON.parse(out || '[]'));
     });
@@ -203,7 +203,7 @@ export function recentJobs() {
 
 // ---- 背景檢查（/bg）----
 export function health() {
-  const { code, out, err } = run('scripts/hermes_health.mjs', ['--quick'], 120_000);
+  const { code, out, err } = run('scripts/office/hermes_health.mjs', ['--quick'], 120_000);
   const items = [];
   for (const line of out.split('\n')) {
     const m = line.match(/^(✅|❌) (.+?)｜(.*?)（[\d.]+ 秒）$/);
@@ -214,7 +214,7 @@ export function health() {
   return items.length ? { ok: code === 0, items, at } : { error: (err || out).slice(-300), at };
 }
 export function preflight() {
-  const { code, out, err } = run('scripts/check_seed_state.mjs', [], 90_000);
+  const { code, out, err } = run('scripts/seed/check_seed_state.mjs', [], 90_000);
   const lines = `${out}\n${err}`.split('\n').filter((l) => l.trim()).slice(-8);
   const verdict = { 0: '種子一致，可以跑', 1: '種子被改過：業務流程會標環境不符，要先重置再跑一輪', 2: '查不了（登入失敗或沒有種子）' }[code] || `結束碼 ${code}`;
   return { ok: code === 0, verdict, lines, at: Date.now() / 1000 };

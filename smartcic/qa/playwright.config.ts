@@ -12,12 +12,12 @@ loadEnv(); // server.env → .env → qa profile .env（見 scripts/lib/env.mjs�
 
 /**
  * 讓錄製腳本連 import 那行都不用改：透過 NODE_OPTIONS 在每個 worker process 啟動時
- * 自動載入 scripts/alias-fixtures.cjs，把 tests/ 底下任何檔案對 '@playwright/test' 的
+ * 自動載入 scripts/lib/alias-fixtures.cjs，把 tests/ 底下任何檔案對 '@playwright/test' 的
  * import 偷偷導去 tests/fixtures.ts。這裡設定的 NODE_OPTIONS 會被之後由這個主 process
  * 產生的 worker process 繼承（Node 預設子行程繼承環境變數）。細節見那支檔案的註解。
  */
 process.env.NODE_OPTIONS =
-  `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, 'scripts', 'alias-fixtures.cjs')}`.trim();
+  `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, 'scripts', 'lib', 'alias-fixtures.cjs')}`.trim();
 
 /**
  * 統一從 .env 讀取 baseURL 與帳密，缺任何一個就在載入設定檔當下直接失敗，
