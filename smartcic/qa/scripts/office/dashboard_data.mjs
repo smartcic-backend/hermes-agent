@@ -108,7 +108,7 @@ async function questions() {
 }
 
 // ---- 頁面（pom/models）----
-const TESTS = path.join(ROOT, 'tests', '_agents_trial');
+const TESTS = path.join(ROOT, 'tests', 'specs');
 const MODULE_BY_PATH = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理', gcb: '資產組態與風險', vms: '弱點管理', fwaudit: 'FW規則檢視', vpnaudit: 'RAS連線查閱', basicsetting: '系統設定' };
 function pages() {
   const models = path.join(ROOT, 'pom', 'models');

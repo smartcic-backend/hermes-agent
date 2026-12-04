@@ -87,7 +87,7 @@ export function distrustAiRun(prev, tests, files, mtimeOf) {
 }
 
 // 只 commit 這些地方的檔（AI 可能順手動到別的，不推）
-export const COMMIT_OK = /^(tests\/_agents_trial\/|pom\/lib\/)/;
+export const COMMIT_OK = /^(tests\/specs\/|pom\/lib\/)/;
 
 export function promptFor(s, { fix } = {}) {
   const j = s.job || {};
@@ -96,7 +96,7 @@ export function promptFor(s, { fix } = {}) {
     `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
     '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
     `- 先讀缺陷內容：node scripts/jobs/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
-    '- 檔案：tests/_agents_trial/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
+    '- 檔案：tests/specs/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
     '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
     '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
     '- 不要 commit、不要 push、不要改 Notion、不要開問題：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
@@ -128,7 +128,7 @@ export function promptFor(s, { fix } = {}) {
   const tail = [
     '',
     '最後只回一個 JSON（放在回覆最後）：',
-    '- 寫好了：{"測試":["tests/_agents_trial/_api/…spec.ts","tests/_agents_trial/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/）"],"說明":"一句話：測什麼、預期結果的來源"}',
+    '- 寫好了：{"測試":["tests/specs/_api/…spec.ts","tests/specs/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/）"],"說明":"一句話：測什麼、預期結果的來源"}',
     '- 預期結果沒有來源、要問人：{"問題":"白話、單獨看得懂的問題","選項":["選項1","選項2"],"建議":"你建議選哪個、為什麼"}',
   ];
   if (!fix) return [...head, ...tail].join('\n');

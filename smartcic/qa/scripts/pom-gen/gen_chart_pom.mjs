@@ -12,7 +12,7 @@
  * 輸入：pom/_chart_pages.tsv（網址<TAB>頁名[<TAB>期間]）
  *   期間＝進頁面後要先選的期間選項文字（例如「第1季(1Q)」），人提供的前提，產生器不猜
  *   （2026-10-13 弱點管理 › 資產弱點Dashboard：預設本季無資料，使用者說要先點第一季）
- * 輸出：pom/models/charts/<頁名>.json、pom/pages/<頁名>頁.ts、tests/_agents_trial/_pom_smoke/<頁名>.smoke.spec.ts
+ * 輸出：pom/models/charts/<頁名>.json、pom/pages/<頁名>頁.ts、tests/specs/_pom_smoke/<頁名>.smoke.spec.ts
  *   （模型放 charts/ 子資料夾：後端篩選測試讀 pom/models/*.json，圖表頁不該被當成列表頁）
  * 用法：node scripts/pom-gen/gen_chart_pom.mjs [--only=頁名]
  */
@@ -160,7 +160,7 @@ export class ${ID}頁 extends ChartPage {
       expect(d.suggestedFilename()).not.toBe('');
     });`);
   fs.writeFileSync(
-    path.join(ROOT, 'tests', '_agents_trial', '_pom_smoke', `${base}.smoke.spec.ts`),
+    path.join(ROOT, 'tests', 'specs', '_pom_smoke', `${base}.smoke.spec.ts`),
     `// 由 scripts/pom-gen/gen_chart_pom.mjs 產生：${ID}頁 的冒煙測試，每個唯讀操作實際跑一次，確認 Page Object 在正式環境能用。
 // 只檢查「操作做得到、讀得到值」，不檢查數字對錯。寄送郵件／郵件通知設定會寄信或改設定，不測。
 import { test, expect } from '@playwright/test';

@@ -73,7 +73,7 @@ const testFiles = [];
     if (fs.statSync(p).isDirectory()) walk(p);
     else if (f.endsWith('.ts')) testFiles.push([p.split(path.sep).join('/'), f, fs.readFileSync(p, 'utf8')]);
   }
-})(path.join('tests', '_agents_trial'));
+})(path.join('tests', 'specs'));
 
 function build(mod, r) {
   const items = [...structure(r.aria || '').items.values()];

@@ -15,7 +15,7 @@
  * 加 --run 時，再用正式環境（--project=agents-trial，含 fixtures 與登入狀態）實際跑一次。
  *
  * 用法（專案根目錄執行）：
- *   node scripts/pom-gen/check_generated_tests.mjs [目錄或測試檔…，預設 tests/_agents_trial] [--run]
+ *   node scripts/pom-gen/check_generated_tests.mjs [目錄或測試檔…，預設 tests/specs] [--run]
  * 結束代碼：有任何 [錯] 或 --run 有失敗 → 1；否則 0。
  */
 
@@ -27,7 +27,7 @@ const args = process.argv.slice(2);
 const RUN = args.includes('--run');
 // 可以給多個路徑，檔案或資料夾都行（流程 write_test.mjs 會直接丟測試檔路徑進來，11-25 修）
 const TARGETS = args.filter((a) => !a.startsWith('--'));
-if (!TARGETS.length) TARGETS.push('tests/_agents_trial');
+if (!TARGETS.length) TARGETS.push('tests/specs');
 const DIR = TARGETS.join(' ');
 const SKIP = /(^|[\\/])(seed\.spec\.ts|auth\.setup\.ts)$/;
 

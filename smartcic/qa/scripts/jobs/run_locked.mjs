@@ -2,7 +2,7 @@
 // 鎖綁這支 node 自己的 PID：不用 Git Bash 的 /proc/$$/winpid，PowerShell、Git Bash、Hermes 的終端機都能用；
 // 中途被砍，鎖會被當殘留接手。分開下 acquire／release 時，鎖會綁到已經結束的 shell，等於沒鎖（11-05 踩過）。
 //
-//   node scripts/jobs/run_locked.mjs --scope=assetsmanager --purpose="業務流程 04_網段" -- npx playwright test "tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts" --project=agents-trial --workers=1
+//   node scripts/jobs/run_locked.mjs --scope=assetsmanager --purpose="業務流程 04_網段" -- npx playwright test "tests/specs/_api/資產管理/04_網段.api.spec.ts" --project=agents-trial --workers=1
 //   node scripts/jobs/run_locked.mjs --purpose=種子 -- node scripts/seed/seed_asset.mjs        （不帶 --scope＝整台鎖）
 //   --env=API_MONITOR_ENABLED=false（可重複）：給指令加環境變數，PowerShell 也能用（不用 bash 的 K=V 前綴寫法）
 //

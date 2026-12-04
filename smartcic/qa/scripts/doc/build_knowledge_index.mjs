@@ -12,7 +12,7 @@
  *   - state/aria-snapshots/*.yaml：左側選單的「名稱 → 網址」
  *   - state/doc-center-live/<日期>/：.89 文件中心抓下來的操作說明（依頁名比對檔名；最新那天，或 DOC_DIR 指定；
  *     沒有就先跑 node scripts/doc/fetch_doc_center.mjs。12-03 起不再用 9 月的本機副本）
- *   - state/filter-discovery/*.jsonl：哪些人工錄製腳本實際在這頁操作過（排除 tests/_agents_trial/ 的 AI 測試）
+ *   - state/filter-discovery/*.jsonl：哪些人工錄製腳本實際在這頁操作過（排除 tests/specs/ 的 AI 測試）
  *   - state/deep-explore/*.json：自動探索的結果
  *   - pom/pages/、pom/models/、pom/review/：Page Object 與審核單
  *
@@ -100,7 +100,7 @@ function loadRecordedUse() {
       if (!line.trim()) continue;
       try {
         const ev = JSON.parse(line);
-        if (ev.type === 'navigate' || /^tests\/_agents_trial\//.test(ev.spec || '')) continue;
+        if (ev.type === 'navigate' || /^tests\/(?:_agents_trial|specs)\//.test(ev.spec || '')) continue;
         // 只算「在這頁真的操作過」：填欄位、打開篩選框，或點頁面內容裡的按鈕觸發的 API。
         // 點左側選單、登入按鈕造成的 API（例如登入後首頁自動載入）只是「經過」，不算——
         // 否則登入後的首頁會被算成每支腳本都操作過（2026-10-02 實際算錯過）。

@@ -105,9 +105,9 @@
     "業務規則": "系統知識/業務規則/資產管理.md",
     "頁面物件": "pom/pages/IP資產批次變更頁.ts",
     "測試": [
-      "tests/_agents_trial/_doc_probe/資產管理_文件對畫面.spec.ts",
-      "tests/_agents_trial/_flow/資產管理/F15_批次變更_Excel.flow.spec.ts",
-      "tests/_agents_trial/_pom_smoke/IP資產批次變更.smoke.spec.ts"
+      "tests/specs/_doc_probe/資產管理_文件對畫面.spec.ts",
+      "tests/specs/_flow/資產管理/F15_批次變更_Excel.flow.spec.ts",
+      "tests/specs/_pom_smoke/IP資產批次變更.smoke.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },

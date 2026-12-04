@@ -28,7 +28,7 @@ test('catalog：頁面照網址分模組、只有能重測的模組有功能、�
     fs.mkdirSync(path.join(root, 'pom', 'models'), { recursive: true });
     fs.writeFileSync(path.join(root, 'pom', 'models', 'a.json'), JSON.stringify({ name: '機房地點管理', page: '/assetsmanager/#/datacenter' }));
     fs.writeFileSync(path.join(root, 'pom', 'models', 'bad.json'), '{壞掉');
-    const api = path.join(root, 'tests', '_agents_trial', '_api', '資產管理');
+    const api = path.join(root, 'tests', 'specs', '_api', '資產管理');
     fs.mkdirSync(api, { recursive: true });
     for (const f of ['01_網段_新增.api.spec.ts', '02_網段_刪除.api.spec.ts', '_lib.spec.ts', 'README.md']) fs.writeFileSync(path.join(api, f), '');
     const c = catalog(root);
@@ -56,7 +56,7 @@ test('build：擋掉不合理的輸入', () => {
 test('build failed：從上次結果取失敗的測試檔，不在了的濾掉', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fail-'));
   try {
-    const dir = path.join(root, 'tests', '_agents_trial', '_api', '資產管理');
+    const dir = path.join(root, 'tests', 'specs', '_api', '資產管理');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, '04_網段.api.spec.ts'), '');
     const report = () => ({ scope: 'assetsmanager', failed: [
@@ -65,7 +65,7 @@ test('build failed：從上次結果取失敗的測試檔，不在了的濾掉',
       '自測（_agents_trial/_api/資產管理/99_已刪.api.spec.ts:1）',
     ] });
     const b = build({ type: 'failed', job: 'x' }, { cat: CAT, report, root, origin: () => ({ module: '資產管理', background: '' }) });
-    assert.equal(b.background, '只重跑上次失敗的測試：tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts');
+    assert.equal(b.background, '只重跑上次失敗的測試：tests/specs/_api/資產管理/04_網段.api.spec.ts');
     assert.equal(b.module, '資產管理');
     assert.throws(() => build({ type: 'failed', job: 'x' }, { cat: CAT, report: () => ({ failed: ['自測（_agents_trial/_api/資產管理/99_已刪.api.spec.ts:1）'] }), root, origin: () => ({}) }), /已經不在了/);
     assert.throws(() => build({ type: 'failed', job: 'x' }, { cat: CAT, report: () => ({ failed: [] }), root, origin: () => ({}) }), /沒有失敗/);
@@ -166,7 +166,7 @@ test('真對照表：每個模組跑一輪 → 跑一輪', () => {
 });
 
 test('真對照表：只重跑失敗 → 指定測試路徑', () => {
-  const dir = path.join(ROOT, 'tests', '_agents_trial', '_api', '資產管理');
+  const dir = path.join(ROOT, 'tests', 'specs', '_api', '資產管理');
   const f = fs.readdirSync(dir).find((x) => x.endsWith('.spec.ts') && !x.startsWith('_'));
   const r = open({ type: 'failed', job: 'x', dry: true }, { ...noOpen, report: () => ({ scope: 'assetsmanager', failed: [`t（_agents_trial/_api/資產管理/${f}:1）`] }), origin: () => ({ module: '資產管理', background: '' }) });
   assert.equal(r.rule, '指定測試路徑');
@@ -179,11 +179,11 @@ test('真對照表：篩選工單重跑失敗 → 帶模組代碼、篩選頁，
     `y（_agents_trial/_data/篩選.ui.spec.ts:9）`,
   ];
   const report = () => ({ scope: 'vms', failed });
-  const bg = '測試：tests/_agents_trial/_data/篩選.api.spec.ts tests/_agents_trial/_data/篩選.ui.spec.ts\n模組代碼：vms\n篩選頁：弱點清單、資產弱點查詢\n看畫面：是';
+  const bg = '測試：tests/specs/_data/篩選.api.spec.ts tests/specs/_data/篩選.ui.spec.ts\n模組代碼：vms\n篩選頁：弱點清單、資產弱點查詢\n看畫面：是';
   const r = open({ type: 'failed', job: 'x', dry: true }, { ...noOpen, report, origin: () => ({ module: '弱點管理', background: bg }) });
   assert.equal(r.rule, '指定測試路徑');
   assert.equal(r.module, '弱點管理');
-  assert.equal(r.background, '只重跑上次失敗的測試：tests/_agents_trial/_data/篩選.api.spec.ts tests/_agents_trial/_data/篩選.ui.spec.ts\n模組代碼：vms\n篩選頁：弱點清單、資產弱點查詢\n看畫面：是');
+  assert.equal(r.background, '只重跑上次失敗的測試：tests/specs/_data/篩選.api.spec.ts tests/specs/_data/篩選.ui.spec.ts\n模組代碼：vms\n篩選頁：弱點清單、資產弱點查詢\n看畫面：是');
   // 原工單沒記模組 → 用結果的 scope 反查
   assert.equal(open({ type: 'failed', job: 'x', dry: true }, { ...noOpen, report, origin: () => ({ module: '', background: bg }) }).module, '弱點管理');
   // 讀不到背景、背景沒模組代碼 → 不開（不然會跑全部模組）
@@ -194,20 +194,20 @@ test('真對照表：篩選工單重跑失敗 → 帶模組代碼、篩選頁，
 test('重跑失敗：路徑有空白或括號改帶資料夾、版本行不帶', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fail-'));
   try {
-    const dir = path.join(root, 'tests', '_agents_trial', '_data', '篩選畫面', '資產管理');
+    const dir = path.join(root, 'tests', 'specs', '_data', '篩選畫面', '資產管理');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'IP 配發(申請).ui.spec.ts'), '');
     const report = () => ({ scope: 'assetsmanager', failed: ['z（_agents_trial/_data/篩選畫面/資產管理/IP 配發(申請).ui.spec.ts:4）'] });
     const b = build({ type: 'failed', job: 'x' }, { report, root, origin: () => ({ module: '資產管理', background: '版本：畫面版\n模組代碼：assetsmanager\n只跑：F20' }) });
-    assert.equal(b.background, '只重跑上次失敗的測試：tests/_agents_trial/_data/篩選畫面/資產管理\n模組代碼：assetsmanager\n只跑：F20');
+    assert.equal(b.background, '只重跑上次失敗的測試：tests/specs/_data/篩選畫面/資產管理\n模組代碼：assetsmanager\n只跑：F20');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
 // 改既有測試＋帶圖（11-25）：真對照表要配到「寫測試」（背景有測試路徑也不能配到「指定測試路徑」）
 test('寫測試：改既有測試＋圖 → 配寫測試、背景帶路徑與圖、圖放進 Notion 工單', () => {
-  const dir = path.join(ROOT, 'tests', '_agents_trial', '_flow');
+  const dir = path.join(ROOT, 'tests', 'specs', '_flow');
   const f = fs.readdirSync(dir, { recursive: true }).map(String).find((x) => x.endsWith('.spec.ts')).split(path.sep).join('/');
-  const ed = `tests/_agents_trial/_flow/${f}`;
+  const ed = `tests/specs/_flow/${f}`;
   const imgDir = path.join(ROOT, 'state', 'write_images');
   fs.mkdirSync(imgDir, { recursive: true });
   const img = 'unit-test-0000.png';
@@ -225,8 +225,8 @@ test('寫測試：改既有測試＋圖 → 配寫測試、背景帶路徑與圖
     assert.match(d.background, new RegExp(`要改的測試：${ed.replace(/[.()]/g, '\$&')}`));
     assert.match(d.background, /圖：state\/write_images\/unit-test-0000\.png/);
     // 一條流程兩支（API 版｜畫面版）：背景用、分隔，派工一樣配寫測試
-    const adir = path.join(ROOT, 'tests', '_agents_trial', '_api');
-    const a = `tests/_agents_trial/_api/${fs.readdirSync(adir, { recursive: true }).map(String).find((x) => x.endsWith('.spec.ts')).split(path.sep).join('/')}`;
+    const adir = path.join(ROOT, 'tests', 'specs', '_api');
+    const a = `tests/specs/_api/${fs.readdirSync(adir, { recursive: true }).map(String).find((x) => x.endsWith('.spec.ts')).split(path.sep).join('/')}`;
     const two = open({ type: 'write', module: '系統設定', edit: `${a}|${ed}`, need: 'x', dry: true }, { cat });
     assert.equal(two.rule, '寫測試');
     assert.ok(two.background.includes(`要改的測試：${a}、${ed}`));
@@ -277,9 +277,9 @@ function flowRoot(files) {
   for (const [f, src] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), src); }
   return root;
 }
-const A01 = 'tests/_agents_trial/_api/資產管理/01_配發.api.spec.ts';
-const FV = 'tests/_agents_trial/_flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts';
-const F01V = 'tests/_agents_trial/_flow/資產管理/F01_IP配發.flow.spec.ts';
+const A01 = 'tests/specs/_api/資產管理/01_配發.api.spec.ts';
+const FV = 'tests/specs/_flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts';
+const F01V = 'tests/specs/_flow/資產管理/F01_IP配發.flow.spec.ts';
 const flowCat = (flows) => [{ module: '資產管理', code: 'assetsmanager', retest: true, features: [], pages: [], flows }];
 
 test('業務流程：F02 API 版 → 背景有只跑：F02', () => {
@@ -321,8 +321,8 @@ test('業務流程：某檔沒有代碼 → 那支整檔跑（背景寫明）、
     const c = build({ type: 'retest', module: '資產管理', flow: 'IP配發：申請 → 核可', kind: 'flow' }, { cat, root });
     assert.doesNotMatch(c.background, /只跑/);
     // 行號限定的路徑（IPAM 畫面版 檔:行）：不篩標題，但不算整檔、不警告
-    const L = 'tests/_agents_trial/_flow/IPAM固網流程.spec.ts';
-    const A1 = 'tests/_agents_trial/_api/IPAM/01_固網.api.spec.ts';
+    const L = 'tests/specs/_flow/IPAM固網流程.spec.ts';
+    const A1 = 'tests/specs/_api/IPAM/01_固網.api.spec.ts';
     for (const [f, src] of [[L, "test('I1建Pool：x', () => {});\n"], [A1, "test('P01 建 Pool', () => {});\ntest('P02 配發', () => {});\n"]]) {
       fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), src);
     }
@@ -336,7 +336,7 @@ test('業務流程：某檔沒有代碼 → 那支整檔跑（背景寫明）、
 
 test('onlyGrep：代碼前後可接全形斜線（F03／F04）、不篩標題的檔用檔名放行；hasCodeTitle 認組字標題', async () => {
   const { onlyGrep, hasCodeTitle } = await import('./catalog.mjs');
-  const re = new RegExp(onlyGrep('F04', ['tests/_agents_trial/_api/資產管理/01_配發.api.spec.ts', 'tests/_agents_trial/_flow/IPAM固網流程.spec.ts:206']));
+  const re = new RegExp(onlyGrep('F04', ['tests/specs/_api/資產管理/01_配發.api.spec.ts', 'tests/specs/_flow/IPAM固網流程.spec.ts:206']));
   assert.ok(re.test('agents-trial _flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts IP配發 F03／F04 IP配發：畫面抽單'));
   assert.ok(re.test('agents-trial _api/資產管理/x.api.spec.ts F04 抽單後重新申請'));
   assert.ok(re.test('agents-trial _api\\資產管理\\01_配發.api.spec.ts 申請 → 退回'));

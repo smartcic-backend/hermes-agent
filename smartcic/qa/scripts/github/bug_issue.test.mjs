@@ -89,7 +89,7 @@ const page = (id, status, next = '', types = ['功能邏輯']) => ({
     類型: { type: 'multi_select', multi_select: types.map((name) => ({ name })) },
     核對結果: rt('1. 開機房 2. 按匯出｜預期：檔案能開｜實際：打不開｜後端（API 回 500）'),
     下一步: rt(next),
-    對應測試: rt('tests/_agents_trial/_api/資產管理/11_補齊.api.spec.ts › 機房'),
+    對應測試: rt('tests/specs/_api/資產管理/11_補齊.api.spec.ts › 機房'),
     'trace 資料夾': rt('test-results/card_t_x/'),
   },
 });

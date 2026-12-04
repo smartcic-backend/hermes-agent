@@ -17,7 +17,7 @@ test('parseHeader：名稱、代號、頁面、模組、不用；— 當沒有',
 test('flowsOf：API／畫面版合成一條、IPAM 合檔指到 test 那一行、模組照資料夾或檔頭、need 看「不用」', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-'));
   const w = (p, s) => { fs.mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); fs.writeFileSync(path.join(root, p), s); };
-  const T = 'tests/_agents_trial';
+  const T = 'tests/specs';
   w(`${T}/_api/資產管理/01_配發.api.spec.ts`, '// 流程：IP配發｜代號：F01｜頁面：IP配發申請\nimport x from "y";\n');
   w(`${T}/_flow/資產管理/F01_配發.flow.spec.ts`, '// 說明\r\n// 流程：IP配發｜代號：F01｜頁面：IP配發許可\r\nimport x from "y";\r\n');
   w(`${T}/_flow/資產管理/F16_匯出.flow.spec.ts`, '// 流程：匯出｜代號：F16｜頁面：IP配發申請｜不用：API\n');

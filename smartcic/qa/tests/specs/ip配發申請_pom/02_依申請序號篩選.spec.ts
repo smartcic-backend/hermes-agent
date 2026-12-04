@@ -1,5 +1,5 @@
 // spec: IP配發申請 - 查詢與篩選（POM）
-// seed: tests/_agents_trial/auth.setup.ts
+// seed: tests/specs/auth.setup.ts
 //
 // READ-ONLY test: do not click 送出/核可/儲存/刪除/退回/確認配發/新增/匯出/上傳,
 // and do not log out — another automated job may be using the same admin account.

@@ -102,7 +102,7 @@ before(async () => {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'todo-'));
   fs.mkdirSync(path.join(state, 'state'));
   const it = (n, id, board, 重測方式 = '') => ({ number: n, url: `https://github.com/o/r/issues/${n}`, state: 'OPEN', board, boardSince: '2026-11-20T00:00:00Z', bug: { id, url: `https://notion.test/${id}`, 標題: `缺陷${n}`, 模組: '資產管理', 頁面: '網段管理', 重測方式 } });
-  fs.writeFileSync(path.join(state, 'state', 'issue_watch.json'), JSON.stringify({ updated: '2026-11-24T00:00:00Z', me: 'me', items: [it(43, hex(15), 'Done', 'tests/_agents_trial/_缺陷重現/匯入問題重現.spec.ts'), it(42, hex(13), 'Done')] }));
+  fs.writeFileSync(path.join(state, 'state', 'issue_watch.json'), JSON.stringify({ updated: '2026-11-24T00:00:00Z', me: 'me', items: [it(43, hex(15), 'Done', 'tests/specs/_缺陷重現/匯入問題重現.spec.ts'), it(42, hex(13), 'Done')] }));
   fs.writeFileSync(path.join(state, 'state', 'issue_retest.json'), JSON.stringify({ [hex(15)]: { at: '2026-11-23T00:00:00Z', verdict: '已修好' } }));
   env = { ...process.env, QA_STATE_ROOT: state, NOTION_TOKEN: 'test-token', NOTION_API_BASE: `http://127.0.0.1:${server.address().port}`, QUESTION_CARD_DB: 'qc-db', JOB_DB: 'job-db', BUG_TRACKER_DB: 'bug-db', NOTION_RETRY_MS: '10' };
 });

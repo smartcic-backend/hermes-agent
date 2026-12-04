@@ -23,5 +23,5 @@
 ## 驗收
 
 ```
-npx playwright test --project=agents-trial tests/_agents_trial/_pom_smoke/IPAM行網SD私有網路配發.smoke.spec.ts --workers=1
+npx playwright test --project=agents-trial tests/specs/_pom_smoke/IPAM行網SD私有網路配發.smoke.spec.ts --workers=1
 ```

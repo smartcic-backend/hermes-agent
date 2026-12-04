@@ -88,9 +88,9 @@
     "業務規則": "系統知識/業務規則/資產管理.md",
     "頁面物件": "pom/pages/部門資產統計頁.ts",
     "測試": [
-      "tests/_agents_trial/_flow/資產管理/F32_統計頁.flow.spec.ts",
-      "tests/_agents_trial/_pom_smoke/部門資產統計.smoke.spec.ts",
-      "tests/_agents_trial/_匯出/匯出檢查.spec.ts"
+      "tests/specs/_flow/資產管理/F32_統計頁.flow.spec.ts",
+      "tests/specs/_pom_smoke/部門資產統計.smoke.spec.ts",
+      "tests/specs/_匯出/匯出檢查.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },

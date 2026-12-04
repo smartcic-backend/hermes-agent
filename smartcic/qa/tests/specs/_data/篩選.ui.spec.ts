@@ -167,7 +167,7 @@ function precheck(m: ReturnType<typeof loadPageModels>[number], tab: string, bas
   return PRE.get(key)!;
 }
 
-// 有自己獨立 spec 的頁（tests/_agents_trial/_data/篩選畫面/<模組>/<頁名>.spec.ts，11-26 試點）：
+// 有自己獨立 spec 的頁（tests/specs/_data/篩選畫面/<模組>/<頁名>.spec.ts，11-26 試點）：
 // 逐欄位、不存在的值由那支測（欄位對應明寫，不猜）；這裡只留種子精確
 const OWN = new Set((() => {
   const out: string[] = [];

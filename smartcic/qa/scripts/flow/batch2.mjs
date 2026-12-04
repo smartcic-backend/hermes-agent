@@ -286,7 +286,7 @@ function defaultBugRetest(body, handoff, log) {
 }
 
 // ---------- 已更版一頁（不叫 AI）----------
-// 可能受影響的業務流程測試：tests/_agents_trial/_api、_flow 裡寫到這頁網址（#/ 後那段）或頁名的檔
+// 可能受影響的業務流程測試：tests/specs/_api、_flow 裡寫到這頁網址（#/ 後那段）或頁名的檔
 export function testsTouching(hash, pageName, root = ROOT) {
   const out = [];
   const walk = (dir) => {
@@ -300,7 +300,7 @@ export function testsTouching(hash, pageName, root = ROOT) {
       }
     }
   };
-  for (const k of ['_api', '_flow']) walk(path.join(root, 'tests', '_agents_trial', k));
+  for (const k of ['_api', '_flow']) walk(path.join(root, 'tests', 'specs', k));
   return out.sort();
 }
 // 換上重產的頁面物件（11-20 使用者：流程要自己做完，不靠文件提醒人；舊版備份、新版直接換上，同 11-03 決定）

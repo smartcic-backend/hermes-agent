@@ -1,6 +1,6 @@
 // 資產管理 › 業務流程後端 API 覆蓋率：讀測試 trace 實際打到的 API，對照前端程式碼逆推的清單。
 // 用法：node scripts/pom-gen/api_coverage.mjs [test-results 資料夾，預設今天的] > 報告.md
-// 分母：tests/_agents_trial/_api/資產管理/_endpoints.json（前端會呼叫的 API）
+// 分母：tests/specs/_api/資產管理/_endpoints.json（前端會呼叫的 API）
 // 分類：測試檔 07_* 算「異常輸入」、08_* 算「權限」，其他算「正常流程」。只要打到就算覆蓋（不管回應幾號）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import AdmZip from 'adm-zip';
 
 const today = new Date().toLocaleDateString('sv-SE');
 const root = process.argv[2] ?? `test-results/${today}`;
-const inv = JSON.parse(fs.readFileSync('tests/_agents_trial/_api/資產管理/_endpoints.json', 'utf8')).endpoints;
+const inv = JSON.parse(fs.readFileSync('tests/specs/_api/資產管理/_endpoints.json', 'utf8')).endpoints;
 
 // 前端清單的路徑（含 :id）轉成比對用的正規式
 const toRe = (p) => new RegExp('^' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:id/g, '[^/]+') + '$');
@@ -31,7 +31,7 @@ for (const d of dirs) {
       if (!s?.request?.url) continue;
       const u = new URL(s.request.url);
       const m = s.request.method;
-      for (const r of rules) if (r.method === m && r.re.test(u.pathname)) { r.hit[kind].add(d.replace(/^_agents_trial-_api-資產管理-/, '').slice(0, 40)); r.statuses.add(s.response?.status); }
+      for (const r of rules) if (r.method === m && r.re.test(u.pathname)) { r.hit[kind].add(d.replace(/^(?:_agents_trial|specs)-_api-資產管理-/, '').slice(0, 40)); r.statuses.add(s.response?.status); }
     }
   }
 }

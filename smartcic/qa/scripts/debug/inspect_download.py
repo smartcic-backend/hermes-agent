@@ -1,6 +1,6 @@
 """檢查一個下載檔：真實格式、副檔名對不對、CSV 編碼／BOM、表頭、資料筆數。輸出一行 JSON。
 用法：python scripts/debug/inspect_download.py <檔案>
-給 tests/_agents_trial/_匯出/匯出檢查.spec.ts 用（2026-10-08，B20「.csv 其實是 xlsx」之後補的檢查）。
+給 tests/specs/_匯出/匯出檢查.spec.ts 用（2026-10-08，B20「.csv 其實是 xlsx」之後補的檢查）。
 """
 import csv
 import io

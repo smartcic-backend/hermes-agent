@@ -11,7 +11,7 @@
 
 | 項目 | IPAM 的規則 |
 |---|---|
-| 檔案 | 畫面版加進 `tests/_agents_trial/_flow/IPAM固網流程.spec.ts`、`IPAM行網流程.spec.ts`（已有共用小工具：`表單`、`欄位`、`選`、`填`、`取得授權`、`建呼叫`）；API 版放 `tests/_agents_trial/_api/IPAM/NN_<流程>.api.spec.ts`（共用 `_lib.ts`，11-05 起） |
+| 檔案 | 畫面版加進 `tests/specs/_flow/IPAM固網流程.spec.ts`、`IPAM行網流程.spec.ts`（已有共用小工具：`表單`、`欄位`、`選`、`填`、`取得授權`、`建呼叫`）；API 版放 `tests/specs/_api/IPAM/NN_<流程>.api.spec.ts`（共用 `_lib.ts`，11-05 起） |
 | 前置、清理 | 用 API（`取得授權(page)` 拿畫面的 token，`建呼叫(token)` 打 API）；開頭先刪上次殘留（用網段或備註找） |
 | 資料 | 只用文件專用網段；備註 `QA-FLOW-<流程>`；**不要動種子資料**（停用、配滿的 Pool 被改掉，別的測試會壞） |
 | 限流 | 後端短時間打太多會回「Request was throttled」約 5 分鐘：每支測試之間不要狂打 API、`workers=1` |

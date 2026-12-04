@@ -13,7 +13,7 @@
  *   pom/models/<頁名>.json          合併後的頁面模型（每一項標來源、有沒有實測過）
  *   pom/pages/<頁名>頁.ts            Page Object（只有設定＋型別，邏輯在 pom/lib/ListPage.ts）
  *   pom/review/<頁名>.md             人工審核單：只列需要人判斷的項目
- *   tests/_agents_trial/_pom_smoke/<頁名>.smoke.spec.ts   冒煙測試：每個唯讀方法實際跑一次
+ *   tests/specs/_pom_smoke/<頁名>.smoke.spec.ts   冒煙測試：每個唯讀方法實際跑一次
  *
  * 用法（專案根目錄；Git Bash 加 MSYS_NO_PATHCONV=1）：
  *   node scripts/pom-gen/gen_pom.mjs --page="/assetsmanager/#/assetsManager/userIpAllotment/apply" --name=IP配發申請 [--no-probe]
@@ -47,7 +47,7 @@ if (!PAGE || !NAME) {
 const OUT_ROOT = getArg('out-root') ? path.resolve(getArg('out-root')) : null;
 const DIR = OUT_ROOT
   ? { models: path.join(OUT_ROOT, 'models'), pages: path.join(OUT_ROOT, 'pages'), review: path.join(OUT_ROOT, 'review'), smoke: path.join(OUT_ROOT, 'smoke') }
-  : { models: path.join(ROOT, 'pom', 'models'), pages: path.join(ROOT, 'pom', 'pages'), review: path.join(ROOT, 'pom', 'review'), smoke: path.join(ROOT, 'tests', '_agents_trial', '_pom_smoke') };
+  : { models: path.join(ROOT, 'pom', 'models'), pages: path.join(ROOT, 'pom', 'pages'), review: path.join(ROOT, 'pom', 'review'), smoke: path.join(ROOT, 'tests', 'specs', '_pom_smoke') };
 const importPath = (from, to) => { const r = path.relative(from, to).split(path.sep).join('/'); return r.startsWith('.') ? r : `./${r}`; };
 const routeOf = (url) => {
   try {
@@ -68,9 +68,9 @@ function loadRecorded() {
       if (!line.trim()) continue;
       try {
         const ev = JSON.parse(line);
-        // 只算人工錄製的腳本：tests/_agents_trial/ 是 AI 產的測試（記錄器預設開啟，它們跑的時候
+        // 只算人工錄製的腳本：tests/specs/ 是 AI 產的測試（記錄器預設開啟，它們跑的時候
         // 也會被記下來），不能當成「人真的這樣操作過」的高可信度來源
-        if (routeOf(ev.url) === ROUTE && !/^tests\/_agents_trial\//.test(ev.spec || '')) events.push(ev);
+        if (routeOf(ev.url) === ROUTE && !/^tests\/(?:_agents_trial|specs)\//.test(ev.spec || '')) events.push(ev);
       } catch {}
     }
   }
@@ -828,7 +828,7 @@ const dlg = Object.entries(model.dialogs);
 lines.push('', '## 視窗（新增／編輯／核可，探索走到的，合併所有材料包）', '');
 if (!dlg.length) lines.push('（探索沒走到任何有標題的視窗）');
 for (const [t, d] of dlg) lines.push(`- 「${t}」（${d.openedBy.join(' → ')}${d.wrote ? '，送出過' : ''}）：欄位 ${d.fields.map((f) => `${f.name}〔${f.kind || f.role}${f.required ? '、必填' : ''}〕`).join('、') || '（沒有抓到欄位）'}；按鈕 ${d.buttons.join('、') || '（無）'}；來源 \`${d.source}\``);
-lines.push('', '## 驗收', '', '```', `npx playwright test --project=agents-trial tests/_agents_trial/_pom_smoke/${fileBase}.smoke.spec.ts --workers=1`, '```', '');
+lines.push('', '## 驗收', '', '```', `npx playwright test --project=agents-trial tests/specs/_pom_smoke/${fileBase}.smoke.spec.ts --workers=1`, '```', '');
 fs.writeFileSync(path.join(DIR.review, `${fileBase}.md`), lines.join('\n'), 'utf8');
 
 // 冒煙測試：只跑唯讀方法；每個分頁、每個欄位、每個「檢視/下載」類列操作各跑一次

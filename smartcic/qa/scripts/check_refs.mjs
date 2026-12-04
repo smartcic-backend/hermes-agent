@@ -45,6 +45,7 @@ export function scan(root = ROOT) {
       for (const r of new Set(refs)) {
         if (/[<>$*]|\bx\.mjs$|\ba\.spec|\.\.\./.test(r)) continue; // 範例、樣板、萬用字元
         if (/^(state|reports|playwright|test-results|封存|文件草稿)\/|\/\.auth\//.test(r)) continue; // 執行時才有的檔（不進 git）
+        if (/^tests\/_agents_trial\//.test(r)) continue; // 12-04 改名前的舊路徑：故意留（舊紀錄、lib/test_path.mjs 的備援測試）
         if (!fs.existsSync(path.join(root, r))) bad.push(`${f}:${i + 1}  ${r}`);
       }
     });

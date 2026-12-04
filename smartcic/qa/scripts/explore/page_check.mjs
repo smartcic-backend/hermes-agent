@@ -24,7 +24,7 @@ if (!url || (!text && !absent)) {
 const out = path.join('test-results', `page_check_${Date.now()}`);
 const json = path.join(out, 'results.json');
 spawnSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', [
-  'playwright', 'test', 'tests/_agents_trial/_工具/page_check.spec.ts', '--project=agents-trial', '--workers=1',
+  'playwright', 'test', 'tests/specs/_工具/page_check.spec.ts', '--project=agents-trial', '--workers=1',
   '--reporter=json', `--output=${out}`,
 ], { windowsHide: true,
   cwd: ROOT, shell: process.platform === 'win32', encoding: 'utf8',

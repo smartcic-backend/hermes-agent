@@ -2,8 +2,8 @@
 // 每頁 × 每個頁籤：表頭、總筆數、篩選面板所有欄位（文字／下拉／勾選／日期…）、下拉選項；
 // 每個文字／下拉欄位實際篩一次，記下哪幾欄的每一列都包含篩選值（＝這個欄位對到的表格欄）。
 // 只在 FILTER_PROBE=1 時跑（不會混進每輪測試）。結果寫 state/filter_probe/<頁名>.json。
-//   FILTER_PROBE=1 FILTER_IPAM=skip npx playwright test --project=agents-trial tests/_agents_trial/_probe --workers=5
-//   FILTER_PROBE=1 FILTER_IPAM=only npx playwright test --project=agents-trial tests/_agents_trial/_probe --workers=1（IPAM 有限流）
+//   FILTER_PROBE=1 FILTER_IPAM=skip npx playwright test --project=agents-trial tests/specs/_probe --workers=5
+//   FILTER_PROBE=1 FILTER_IPAM=only npx playwright test --project=agents-trial tests/specs/_probe --workers=1（IPAM 有限流）
 //   只跑某幾頁：FILTER_PAGES=IP配發申請、帳號管理
 //   只補日期（11-26）：FILTER_PROBE_KIND=日期 → 不重篩文字／下拉，日期結果併進原本的 <頁名>.json（頁籤.<頁籤>.日期）
 import { test, type Page } from '@playwright/test';

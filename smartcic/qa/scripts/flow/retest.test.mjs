@@ -10,7 +10,7 @@ import { buildRetest } from './retest.mjs';
 import { seedPlan, ensureSeeds } from './seed_step.mjs';
 
 const JOB = 'a'.repeat(32);
-const LINE = '【系統自測M1】資產管理 › 網段管理 種子網段的位置（tests/_agents_trial/_api/資產管理/04b_網段_自測新失敗.api.spec.ts:4）';
+const LINE = '【系統自測M1】資產管理 › 網段管理 種子網段的位置（tests/specs/_api/資產管理/04b_網段_自測新失敗.api.spec.ts:4）';
 const SIG = 'Expected: "M1自測機房" Received: "QA01"';
 const OK = '{"失敗":1,"類別":"第6類","動作":"建單","標題":"資產管理_網段管理_種子網段位置不符","類型":"功能邏輯","前後端":"後端","說明":"預期 M1自測機房，實際 QA01"}';
 
@@ -20,7 +20,7 @@ function fakes({ rule = '重測功能', failed = [LINE], sigs = [SIG], known = {
     showJob: () => ({ 工單: '重測資產管理的網段', 背景: '', 頁面: '' }),
     updateJob: (id, f) => calls.update.push(f),
     ensureFresh: (m) => { calls.fresh = [...(calls.fresh || []), m]; return { note: `${m}：假` }; },
-    matchJob: () => (rule ? { rule, steps: [`業務流程員|重測資產管理的網段|tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts`] } : { rule: null, why: '對照表沒有配到，交總管' }),
+    matchJob: () => (rule ? { rule, steps: [`業務流程員|重測資產管理的網段|tests/specs/_api/資產管理/04_網段.api.spec.ts`] } : { rule: null, why: '對照表沒有配到，交總管' }),
     runTests: (tests) => { calls.run++; return { tests, scope: 'assetsmanager', passed: 3, skipped: 0, failed, failedSig: sigs, trace: 'test-results/x', report: 'test-results/x/results.json' }; },
     loadKnown: () => known,
     bugVerify: (a) => { calls.verify.push(a); return { status: 0, line: 'ok' }; },
@@ -123,7 +123,7 @@ test('0 支測試（No tests found）→ 不叫 AI、不建單、等人決定', 
 });
 
 // ---------- 篩選測試開跑前補種子（11-24）----------
-const FILTER = 'tests/_agents_trial/_data/篩選.api.spec.ts';
+const FILTER = 'tests/specs/_data/篩選.api.spec.ts';
 function filterFakes(o = {}) {
   const f = fakes({ rule: '指定測試路徑', ...o });
   f.deps.showJob = () => ({ 工單: '篩選：資產管理（API 版）', 背景: `測試：${FILTER}\n模組代碼：assetsmanager\n篩選頁：網段管理`, 頁面: '' });
@@ -148,7 +148,7 @@ test('不是篩選的工單不補種子', async () => {
 });
 
 test('「找不到種子資料」＝環境問題：不交 AI、不建單，其他新失敗照常判', async () => {
-  const noSeed = '篩選 › 資產管理 › 網段管理：種子精確（tests/_agents_trial/_data/篩選.api.spec.ts:105）';
+  const noSeed = '篩選 › 資產管理 › 網段管理：種子精確（tests/specs/_data/篩選.api.spec.ts:105）';
   const { deps, calls } = filterFakes({ failed: [noSeed], sigs: ['「網段管理 › 全部」找不到種子資料，也沒寫在 config/seed_external_pages.txt：要補種子 expect(received).toBeGreaterThan(expected)'] });
   const { out } = await run(deps);
   assert.equal(out.aiCalls, 0);
@@ -200,7 +200,7 @@ test('全部略過：明講沒測到、列略過原因，不寫成「沒有失�
 // 業務流程「只跑」（11-27 契約甲）：以前只認 F 開頭（IPAM P01 背景有只跑卻整檔跑）、沒代碼標題的檔會被 grep 整支濾掉
 test('只跑：P01＋不篩標題 → grep 認 P 代碼、放行不篩標題的檔；舊背景「只跑：F33」照舊', async () => {
   for (const [bg, ok, no] of [
-    ['只跑：P01\n不篩標題：tests/_agents_trial/_flow/IPAM固網流程.spec.ts:206', ['x _api/IPAM/01_固網.api.spec.ts P01 建 Pool', 'x _flow/IPAM固網流程.spec.ts I1建Pool：y'], ['x _api/IPAM/01_固網.api.spec.ts P02 配發']],
+    ['只跑：P01\n不篩標題：tests/specs/_flow/IPAM固網流程.spec.ts:206', ['x _api/IPAM/01_固網.api.spec.ts P01 建 Pool', 'x _flow/IPAM固網流程.spec.ts I1建Pool：y'], ['x _api/IPAM/01_固網.api.spec.ts P02 配發']],
     ['只跑：F33', ['x a.spec.ts F33 部門資產統計：寄信'], ['x a.spec.ts F34 申請逾期']],
   ]) {
     const { deps } = fakes({ failed: [] });
@@ -221,23 +221,23 @@ const pagesOf = (m) => ({ 資產管理: AM, IPAM固網管理: IPF, IPAM行動網
 test('freshScope：畫面版從測試檔推出用到的頁；推不出＝整模組並寫原因；IPAM 另一邊沒碰到就不拍', async () => {
   const { freshScope } = await import('./retest.mjs');
   const files = {
-    'tests/_agents_trial/_flow/資產管理/01_網段.flow.spec.ts': "await page.goto('/assetsmanager/#/subnet'); // 機房地點管理 也會開",
-    'tests/_agents_trial/_flow/資產管理/09_只用lib.flow.spec.ts': "import { 開 } from './_lib';",
-    'tests/_agents_trial/_flow/IPAM/01.flow.spec.ts': "goto('/ipamFixed/#/fixedHistory')",
+    'tests/specs/_flow/資產管理/01_網段.flow.spec.ts': "await page.goto('/assetsmanager/#/subnet'); // 機房地點管理 也會開",
+    'tests/specs/_flow/資產管理/09_只用lib.flow.spec.ts': "import { 開 } from './_lib';",
+    'tests/specs/_flow/IPAM/01.flow.spec.ts': "goto('/ipamFixed/#/fixedHistory')",
   };
   const o = { modulePages: pagesOf, readTest: (t) => files[t] ?? '' };
-  assert.deepEqual(freshScope({ tests: ['tests/_agents_trial/_flow/資產管理/01_網段.flow.spec.ts'] }, undefined, o),
+  assert.deepEqual(freshScope({ tests: ['tests/specs/_flow/資產管理/01_網段.flow.spec.ts'] }, undefined, o),
     [{ module: '資產管理', pages: ['/assetsmanager/#/subnet', '/assetsmanager/#/room'], why: '' }]);
-  const none = freshScope({ tests: ['tests/_agents_trial/_flow/資產管理/09_只用lib.flow.spec.ts'] }, undefined, o);
+  const none = freshScope({ tests: ['tests/specs/_flow/資產管理/09_只用lib.flow.spec.ts'] }, undefined, o);
   assert.deepEqual(none, [{ module: '資產管理', pages: null, why: '推不出用到哪些頁，整模組重拍' }]);
-  assert.deepEqual(freshScope({ tests: ['tests/_agents_trial/_flow/IPAM/01.flow.spec.ts'] }, undefined, o), [{ module: 'IPAM固網管理', pages: ['/ipamFixed/#/fixedHistory'], why: '' }]);
+  assert.deepEqual(freshScope({ tests: ['tests/specs/_flow/IPAM/01.flow.spec.ts'] }, undefined, o), [{ module: 'IPAM固網管理', pages: ['/ipamFixed/#/fixedHistory'], why: '' }]);
   // 篩選：背景的篩選頁對到網址；對不到就整模組
   const job = { 工單: '篩選：資產管理（畫面版）', 背景: '模組代碼：assetsmanager\n篩選頁：機房地點管理、IP配發申請' };
-  assert.deepEqual(freshScope({ tests: ['tests/_agents_trial/_data/篩選.ui.spec.ts'], job }, undefined, o), [{ module: '資產管理', pages: ['/assetsmanager/#/room', '/assetsmanager/#/ipApply'], why: '' }]);
-  const bad = freshScope({ tests: ['tests/_agents_trial/_data/篩選.ui.spec.ts'], job: { ...job, 背景: '篩選頁：沒這頁' } }, undefined, o);
+  assert.deepEqual(freshScope({ tests: ['tests/specs/_data/篩選.ui.spec.ts'], job }, undefined, o), [{ module: '資產管理', pages: ['/assetsmanager/#/room', '/assetsmanager/#/ipApply'], why: '' }]);
+  const bad = freshScope({ tests: ['tests/specs/_data/篩選.ui.spec.ts'], job: { ...job, 背景: '篩選頁：沒這頁' } }, undefined, o);
   assert.equal(bad[0].pages, null);
   assert.match(bad[0].why, /篩選頁對不到網址：沒這頁.*整模組重拍/);
-  assert.match(freshScope({ tests: ['tests/_agents_trial/_data/篩選.ui.spec.ts'], job: { 工單: '篩選：資產管理' } }, undefined, o)[0].why, /篩選沒選頁/);
+  assert.match(freshScope({ tests: ['tests/specs/_data/篩選.ui.spec.ts'], job: { 工單: '篩選：資產管理' } }, undefined, o)[0].why, /篩選沒選頁/);
   // 跑一輪：整模組
   assert.deepEqual(freshScope({ extra: { codes: ['assetsmanager'] } }, '跑一輪', o), [{ module: '資產管理', pages: null, why: '' }]);
 });
@@ -245,12 +245,12 @@ test('freshScope：畫面版從測試檔推出用到的頁；推不出＝整模�
 test('重測：確認畫面把推出的頁交給 ensureFresh；推不出時 note 寫「整模組重拍」', async () => {
   const { deps, calls } = fakes();
   const got = [];
-  const files = { 'tests/_agents_trial/_flow/資產管理/01_網段.flow.spec.ts': "goto('/assetsmanager/#/subnet')", 'tests/_agents_trial/_flow/資產管理/09.flow.spec.ts': '' };
+  const files = { 'tests/specs/_flow/資產管理/01_網段.flow.spec.ts': "goto('/assetsmanager/#/subnet')", 'tests/specs/_flow/資產管理/09.flow.spec.ts': '' };
   const mk = (test) => ({ ...deps, modulePages: pagesOf, readTest: (t) => files[t] ?? '', ensureFresh: (m, o) => { got.push([m, o]); return { note: `${m}：假` }; },
     matchJob: () => ({ rule: '重測功能', steps: [`業務流程員|x|${test}`] }), runTests: (tests) => { calls.run++; return { tests, passed: 1, failed: [], failedSig: [], trace: 't', report: 'r' }; } });
-  await run(mk('tests/_agents_trial/_flow/資產管理/01_網段.flow.spec.ts'));
+  await run(mk('tests/specs/_flow/資產管理/01_網段.flow.spec.ts'));
   assert.deepEqual(got[0], ['資產管理', { force: false, pages: ['/assetsmanager/#/subnet'] }]);
-  await run(mk('tests/_agents_trial/_flow/資產管理/09.flow.spec.ts'));
+  await run(mk('tests/specs/_flow/資產管理/09.flow.spec.ts'));
   assert.deepEqual(got[1], ['資產管理', { force: false }]);
   assert.match(calls.update.at(-1).result, /推不出用到哪些頁，整模組重拍/);
 });

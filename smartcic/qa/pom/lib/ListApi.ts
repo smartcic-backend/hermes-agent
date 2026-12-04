@@ -5,7 +5,7 @@ import { request, type APIRequestContext } from '@playwright/test';
  * 直接打列表查詢 API（後端測試用，不開瀏覽器）。
  *
  * 認證：這套系統的 API 不只看 cookie，要帶 `authorization: Basic <JWT>` 和 `x-csrftoken`，
- * 兩個值都存在瀏覽器 localStorage（access_token、csrftoken）。tests/_agents_trial/auth.setup.ts
+ * 兩個值都存在瀏覽器 localStorage（access_token、csrftoken）。tests/specs/auth.setup.ts
  * 存下的登入狀態檔本來就包含 localStorage，這裡直接從那個檔拿，不另外登入。
  * 回應格式：{ page: { size, totalPages, totalResources }, results: [...] }（2026-10-02 實測）。
  */

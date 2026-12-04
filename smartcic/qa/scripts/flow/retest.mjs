@@ -86,7 +86,7 @@ export const STEPS = stepNames('重測／業務流程');  // 步驟表只有一�
 const ORDER = ['readJob', 'fresh', 'seed', 'runTests', 'checkKnown', 'close'];
 
 // 主線的工單結果（純函式）：AI 分析做完一條也用這支重寫結果（analyze_fail.mjs）
-const dirsOf = (tests) => [...new Set(tests.map((t) => path.posix.dirname(String(t).replace(/\\/g, '/')).replace(/^tests\/(_agents_trial\/)?/, '')))];
+const dirsOf = (tests) => [...new Set(tests.map((t) => path.posix.dirname(String(t).replace(/\\/g, '/')).replace(/^tests\/((?:_agents_trial|specs)\/)?/, '')))];
 export function renderMain(s, ai = {}) {
   const dirs = dirsOf(s.tests || []);
   return render(s, ai, { head: [`跑了 ${s.tests.length} 支測試檔：${dirs.slice(0, 3).join('、')}${dirs.length > 3 ? ` 等 ${dirs.length} 個資料夾` : ''}（規則「${s.rule}」）`] });
@@ -143,9 +143,9 @@ export function freshModules(s, variantLabel) {
   if (variantLabel) return [];
   const out = new Set();
   for (const t of s.tests || []) {
-    const folder = t.match(/_agents_trial\/_flow\/([^/]+)\//)?.[1];
+    const folder = t.match(/(?:_agents_trial|specs)\/_flow\/([^/]+)\//)?.[1];
     if (folder) for (const [m, f] of Object.entries(RETEST)) if (f === folder && MODULE_CODE[m]) out.add(m);
-    if (/_agents_trial\/_data\//.test(t)) {
+    if (/(?:_agents_trial|specs)\/_data\//.test(t)) {
       const j = s.job || {};
       for (const m of Object.keys(MODULE_CODE)) if ((j.模組 || []).includes(m) || String(j.工單 || '').includes(m)) out.add(m);
     }
@@ -167,8 +167,8 @@ export function freshScope(s, variantLabel, { modulePages, readTest } = {}) {
   const rows = mods.map((module) => {
     let all = [];
     try { all = modulePages(module) || []; } catch { /* 讀不到清單 → 整模組 */ }
-    const flowT = tests.filter((t) => { const f = t.match(/_agents_trial\/_flow\/([^/]+)\//)?.[1]; return f && RETEST[module] === f; });
-    const dataT = tests.filter((t) => /_agents_trial\/_data\//.test(t));
+    const flowT = tests.filter((t) => { const f = t.match(/(?:_agents_trial|specs)\/_flow\/([^/]+)\//)?.[1]; return f && RETEST[module] === f; });
+    const dataT = tests.filter((t) => /(?:_agents_trial|specs)\/_data\//.test(t));
     const hit = new Set();
     let unknown = '';
     if (flowT.length) for (const p of all) { const hash = p.url.split('#')[1]; if (flowT.some((t) => (hash && text[t].includes(hash)) || (p.name && text[t].includes(p.name)))) hit.add(p.url); }

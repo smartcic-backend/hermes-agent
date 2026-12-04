@@ -52,7 +52,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl'))) {
     if (!line.trim()) continue;
     try {
       const ev = JSON.parse(line);
-      if (/^tests\/_agents_trial\//.test(ev.spec || '')) continue;
+      if (/^tests\/(?:_agents_trial|specs)\//.test(ev.spec || '')) continue;
       (byRoute[routeOf(ev.url)] ||= []).push(ev);
     } catch {}
   }

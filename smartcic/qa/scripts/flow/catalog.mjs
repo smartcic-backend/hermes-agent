@@ -8,7 +8,7 @@ import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 // 重測只認這兩個（派工對照表「重測功能」的比對：重測(資產管理|IPAM)的<功能>）；IPAM 固網／行網的測試同一個資料夾
-// 模組 → 測試資料夾名（tests/_agents_trial/_api|_flow/<資料夾>）。資料夾還沒有的模組：寫測試頁籤照樣能選，第一次寫時 Claude 建資料夾＋_lib.ts（11-20）
+// 模組 → 測試資料夾名（tests/specs/_api|_flow/<資料夾>）。資料夾還沒有的模組：寫測試頁籤照樣能選，第一次寫時 Claude 建資料夾＋_lib.ts（11-20）
 export const RETEST = { 資產管理: '資產管理', IPAM固網管理: 'IPAM', IPAM行動網路管理: 'IPAM', 系統設定: '系統設定', RAS連線查閱: 'RAS連線查閱', 弱點管理: '弱點管理', FW規則檢視: 'FW規則檢視', 資產組態與風險: '資產組態與風險' };
 
 // 檔名 → 功能關鍵字：去掉編號前綴（01_、F20_、F02-F12_）和 .api/.flow.spec.ts；關鍵字要是檔名的一段，dispatch_table 用 includes 找檔
@@ -86,7 +86,7 @@ export function catalog(root = ROOT) {
     const kinds = {}; // 功能 → ['api','flow']（11-17：畫面標 API／畫面版）
     if (folder) {
       for (const kind of ['_api', '_flow']) {
-        const dir = path.join(root, 'tests', '_agents_trial', kind, folder);
+        const dir = path.join(root, 'tests', 'specs', kind, folder);
         if (!fs.existsSync(dir)) continue;
         for (const f of fs.readdirSync(dir).sort()) if (f.endsWith('.spec.ts') && !f.startsWith('_')) {
           const k = featureOf(f); features.push(k);
@@ -94,7 +94,7 @@ export function catalog(root = ROOT) {
         }
       }
     }
-    const hasTests = !!folder && ['_api', '_flow'].some((k) => fs.existsSync(path.join(root, 'tests', '_agents_trial', k, folder)));
+    const hasTests = !!folder && ['_api', '_flow'].some((k) => fs.existsSync(path.join(root, 'tests', 'specs', k, folder)));
     return { module, code, retest: hasTests, features: [...new Set(features.filter(Boolean))], kinds, flows: hasTests ? flowsOf(module, root, pages.map((p) => p.name)) : [], todo: folder ? flowsOf(module, root, [], { all: true }).filter((f) => f.need.length).map(({ name, code, need }) => ({ name, code, need })) : [], pages };
   }).filter((m) => m.pages.length || m.features.length);
 }

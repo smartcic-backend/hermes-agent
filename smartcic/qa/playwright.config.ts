@@ -136,21 +136,21 @@ export default defineConfig<TestOptions>({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      // AI 產生的試驗測試（tests/_agents_trial/）由下面兩個 project 負責，這裡排除，
+      // AI 產生的試驗測試（tests/specs/）由下面兩個 project 負責，這裡排除，
       // 避免 Dashboard 跑全部腳本時把它們用「沒有登入狀態」的方式也跑一次。
-      testIgnore: /_agents_trial[\\/]/,
+      testIgnore: /[\\/]tests[\\/]specs[\\/]/,
     },
 
     // ── Playwright Test Agents 比較試驗（feature/playwright-agents-trial）──
     // agents-setup 只登入一次存登入狀態，agents-trial 的測試直接沿用，測試檔不用寫登入。
     {
       name: 'agents-setup',
-      testMatch: /_agents_trial[\\/]auth\.setup\.ts/,
+      testMatch: /[\\/]tests[\\/]specs[\\/]auth\.setup\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'agents-trial',
-      testMatch: /_agents_trial[\\/].+\.spec\.ts/,
+      testMatch: /[\\/]tests[\\/]specs[\\/].+\.spec\.ts/,
       dependencies: ['agents-setup'],
       // 絕對路徑：測試執行時工作目錄會被切到測試檔所在資料夾（autoChdirToTestFile），相對路徑會找錯地方
       use: { ...devices['Desktop Chrome'], storageState: path.join(__dirname, 'playwright', '.auth', 'agents-admin.json') },

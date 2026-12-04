@@ -73,7 +73,7 @@ function fakes({ state, answers = [OK()], known = {}, ai = {} } = {}) {
   return { d, calls };
 }
 const RUN = { failed: [L1, L2], failedSig: [S1, S2], passed: 47, trace: 'test-results/x', report: 'r.json', scope: 'assetsmanager' };
-const STATE = { rule: '指定測試路徑', tests: ['tests/_agents_trial/_flow/資產管理/F06_IP回收.flow.spec.ts'], run: RUN, items: classify(RUN, {}), verified: {}, status: '等人決定' };
+const STATE = { rule: '指定測試路徑', tests: ['tests/specs/_flow/資產管理/F06_IP回收.flow.spec.ts'], run: RUN, items: classify(RUN, {}), verified: {}, status: '等人決定' };
 
 test('AI 分析一條：只交那一條（位置對）、問一次、代建單、記下來、重寫工單結果（還有一條沒分析＝等人決定）', async () => {
   const { d, calls } = fakes({ state: STATE });

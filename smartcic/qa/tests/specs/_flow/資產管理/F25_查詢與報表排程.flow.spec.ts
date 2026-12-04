@@ -1,7 +1,7 @@
 // 流程：查詢與報表 → 報表排程管理｜代號：F25｜頁面：查詢與報表
 // F25 資產管理 › 查詢與報表 → 報表排程管理（畫面版）。API 版在 _api/資產管理/19_查詢與報表排程.api.spec.ts。
 // 規格：系統知識/業務流程/資產管理.md F25：設條件（Hostname＝自己那顆）→ 新增報表 → 報表排程管理 搜名稱 → 暫停 → 啟動 → 複製（新的一筆、原本的不變）→ 刪除。
-// 搜尋條件的點法同 tests/_agents_trial/查詢與報表/Hostname篩選.spec.ts；報表排程管理的列操作、視窗用頁面物件。
+// 搜尋條件的點法同 tests/specs/查詢與報表/Hostname篩選.spec.ts；報表排程管理的列操作、視窗用頁面物件。
 // 前置（指派一顆、Hostname 帶 mark）與兜底清理用 API。
 import { test, expect, type Page } from '../../../fixtures';
 import { Api, ADMIN, mark } from '../../_api/資產管理/_lib';

@@ -11,7 +11,7 @@
 - **Read the page's context first**: open `系統知識/索引.md`, find the target page row, and read its 操作說明
   (manual) and the answered questions (`node scripts/jobs/question_card.mjs list --status=已回答`). Business rules found in
   neither must NOT be guessed — open a question (`scripts/jobs/question_card.mjs`) instead.
-- **Seed**: `seedFile: tests/_agents_trial/auth.setup.ts` with `project: agents-setup` (logs in once from `.env`
+- **Seed**: `seedFile: tests/specs/auth.setup.ts` with `project: agents-setup` (logs in once from `.env`
   and saves the login state).
 - **URLs: relative paths only**, e.g. `/assetsmanager/#/assetsManager/userIpAllotment/apply`. Never write `http://...`
   or an IP address — `baseURL` comes from `.env` (`TEST_BASE_URL`).
@@ -31,7 +31,7 @@
 
 ## Planner only
 
-- Plans go to `系統知識/測試計畫/` (old plans archived in `封存/specs/`); planned test files under `tests/_agents_trial/<page>/`.
+- Plans go to `系統知識/測試計畫/` (old plans archived in `封存/specs/`); planned test files under `tests/specs/<page>/`.
 - For every step that reloads data (確認 / 搜尋 / 清除 / tab switch / 關閉此標籤), note which network request it fires
   (use `browser_network_requests`) so the generator can wait for that response.
 
@@ -45,6 +45,6 @@
   after any action that reloads data, wait for the query response (`page.waitForResponse(...)` started *before* the
   click) or use a web-first assertion (`toHaveText`, `expect.poll`) before reading text/counts. Never call
   `innerText()` / `textContent()` right after such a click. No `waitForTimeout`.
-- Write generated tests under `tests/_agents_trial/<page>/`.
+- Write generated tests under `tests/specs/<page>/`.
 - "Verified in the browser" is not done: your MCP browser can still differ from the real runner. The caller will run
   `node scripts/pom-gen/check_generated_tests.mjs --run`; only a passing result counts.

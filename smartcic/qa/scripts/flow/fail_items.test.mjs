@@ -164,7 +164,7 @@ test('固定流程：F23 特徵空 → 判已知、回寫還在；test.fail 已�
       showJob: () => ({ 工單: '重跑失敗', 背景: '', 頁面: '' }),
       updateJob: (id, f) => calls.update.push(f),
       ensureFresh: () => ({ note: '' }),
-      matchJob: () => ({ rule: '指定測試路徑', steps: ['業務流程員|x|tests/_agents_trial/_api/資產管理/01_配發.api.spec.ts'] }),
+      matchJob: () => ({ rule: '指定測試路徑', steps: ['業務流程員|x|tests/specs/_api/資產管理/01_配發.api.spec.ts'] }),
       runTests: () => ({ scope: 'assetsmanager', skipped: 0, trace: 'test-results/x', report: 'r.json', ...runOut }),
       loadKnown: () => known,
       bugVerify: (a) => { calls.verify.push(a); return { status: 0, line: 'ok' }; },

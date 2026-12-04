@@ -116,14 +116,14 @@ test('跑一輪：run_round 沒跑完 → 失敗、不叫 AI', async () => {
 });
 
 test('缺陷已修重測：全過 → 不叫 AI（retest_run 自己回寫已修好）', async () => {
-  const job = { 工單: '跑重現測試：網段', 背景: `重測方式：tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts\nbug_verify.mjs --id=${BUG}` };
+  const job = { 工單: '跑重現測試：網段', 背景: `重測方式：tests/specs/_api/資產管理/04_網段.api.spec.ts\nbug_verify.mjs --id=${BUG}` };
   const { out, calls } = await go('缺陷已修重測', job, { deps: { bugRetest: () => ({ status: 0, text: '\n===== 卡片 summary（照抄）=====\n重測 x：整支通過 3、失敗 0 → 最後驗證＝已修好。報告：r.json' }) } });
   assert.equal(out.status, '完成');
   assert.equal(calls.ask, 0);
 });
 
 test('缺陷已修重測：失敗 → 不叫 AI、等人決定（判環境問題改在 AI 分析做，見 analyze_fail.test.mjs）', async () => {
-  const job = { 工單: '跑重現測試：網段', 背景: `重測方式：tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts
+  const job = { 工單: '跑重現測試：網段', 背景: `重測方式：tests/specs/_api/資產管理/04_網段.api.spec.ts
 bug_verify.mjs --id=${BUG}` };
   const bugRetest = (body, handoff) => {
     fs.mkdirSync(handoff, { recursive: true });
@@ -224,11 +224,11 @@ test('小工具：讀探索結果、交接檔、找寫到這頁的測試', () =>
   assert.deepEqual(exploreFailures(MD_FAIL).failed, ['探索即測試 資產管理 › 網段管理']);
   assert.deepEqual(handoffFailures({ body: '失敗特徵：a（f:1）｜sig1\n失敗特徵：b（f:2）｜sig2' }), { failed: ['a（f:1）', 'b（f:2）'], failedSig: ['sig1', 'sig2'] });
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'touch-'));
-  const d = path.join(root, 'tests', '_agents_trial', '_flow', '資產管理');
+  const d = path.join(root, 'tests', 'specs', '_flow', '資產管理');
   fs.mkdirSync(d, { recursive: true });
   fs.writeFileSync(path.join(d, '01_網段.flow.spec.ts'), "page.goto('/assetsmanager/#/subnet')");
   fs.writeFileSync(path.join(d, '02_別的.flow.spec.ts'), "page.goto('/assetsmanager/#/other')");
-  assert.deepEqual(testsTouching('/subnet', '', root), ['tests/_agents_trial/_flow/資產管理/01_網段.flow.spec.ts']);
+  assert.deepEqual(testsTouching('/subnet', '', root), ['tests/specs/_flow/資產管理/01_網段.flow.spec.ts']);
 });
 
 test('換上頁面物件：import 改回 ../lib/、新版沒抓到的篩選參數沿用舊版', async () => {

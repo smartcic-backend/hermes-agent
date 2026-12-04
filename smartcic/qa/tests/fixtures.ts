@@ -433,7 +433,7 @@ async function handleApiResponse(response: Response, page: Page, state: ApiMonit
   const url = response.url();
   if (!isBusinessApiUrl(url)) return;
   if (API_URL_IGNORE_PATTERNS.some((p) => url.includes(p))) return;
-  // API 測試（tests/_agents_trial/_api/**/_lib.ts）自己打的請求：故意送錯內容、沒權限、不存在的單號，
+  // API 測試（tests/specs/_api/**/_lib.ts）自己打的請求：故意送錯內容、沒權限、不存在的單號，
   // 狀態碼由測試自己斷言；監控再判一次會把「應該被擋的 403/404」當失敗（2026-11-03 06／07／08 共 7 支假失敗）。
   // 畫面自己發的請求不帶這個標頭，照常監控。
   if (response.request().headers()['x-qa-api-test']) return;

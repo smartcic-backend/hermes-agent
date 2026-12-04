@@ -120,8 +120,8 @@
     "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": "pom/pages/資產CPE查詢頁.ts",
     "測試": [
-      "tests/_agents_trial/_pom_smoke/資產CPE查詢.smoke.spec.ts",
-      "tests/_agents_trial/_匯出/匯出檢查.spec.ts"
+      "tests/specs/_pom_smoke/資產CPE查詢.smoke.spec.ts",
+      "tests/specs/_匯出/匯出檢查.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },

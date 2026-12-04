@@ -30,7 +30,7 @@ function fake(job, over = {}) {
     docCheck: () => ROWS,
     selection: () => [],
     verifyLive: () => { calls.verify++; return [{ page: B, still: ['全部修補'], found: [] }, { page: C, still: ['舊按鈕'], found: [] }]; },
-    testsTouching: (hash) => (hash === '/patch' ? ['tests/_agents_trial/_flow/資產組態與風險/V01.flow.spec.ts'] : []),
+    testsTouching: (hash) => (hash === '/patch' ? ['tests/specs/_flow/資產組態與風險/V01.flow.spec.ts'] : []),
     writeReport: (f, t) => { calls.report = t; },
     report: () => {},
     lock: (code) => { calls.lock = [...(calls.lock || []), `鎖 ${code}`]; return () => calls.lock.push('放'); },
@@ -170,10 +170,10 @@ test('確認畫面拿模組鎖（P20）：拍和換頁面物件都在鎖裡、�
 
 test('哪些單要先確認畫面：畫面版、篩選、跑一輪要；API 版、探索不用', async () => {
   const { freshModules } = await import('./retest.mjs');
-  assert.deepEqual(freshModules({ tests: ['tests/_agents_trial/_flow/資產管理/01.flow.spec.ts'] }), ['資產管理']);
-  assert.deepEqual(freshModules({ tests: ['tests/_agents_trial/_api/資產管理/01.api.spec.ts'] }), []);
-  assert.deepEqual(freshModules({ tests: ['tests/_agents_trial/_flow/IPAM/01.flow.spec.ts'] }), ['IPAM固網管理', 'IPAM行動網路管理']);
-  assert.deepEqual(freshModules({ tests: ['tests/_agents_trial/_data/篩選.api.spec.ts'], job: { 工單: '篩選：弱點管理（API 版）' } }), ['弱點管理']);
+  assert.deepEqual(freshModules({ tests: ['tests/specs/_flow/資產管理/01.flow.spec.ts'] }), ['資產管理']);
+  assert.deepEqual(freshModules({ tests: ['tests/specs/_api/資產管理/01.api.spec.ts'] }), []);
+  assert.deepEqual(freshModules({ tests: ['tests/specs/_flow/IPAM/01.flow.spec.ts'] }), ['IPAM固網管理', 'IPAM行動網路管理']);
+  assert.deepEqual(freshModules({ tests: ['tests/specs/_data/篩選.api.spec.ts'], job: { 工單: '篩選：弱點管理（API 版）' } }), ['弱點管理']);
   assert.deepEqual(freshModules({ extra: { codes: ['gcb'] } }, '跑一輪'), ['資產組態與風險']);
   assert.deepEqual(freshModules({}, '探索幾頁'), []);
 });

@@ -30,6 +30,7 @@ import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { startFlow } from './start.mjs';
 import { acceptsJobs, headless, NOT_ACCEPTING } from '../lib/host_role.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { findTest } from '../lib/test_path.mjs';
 
 
 /** 回 { title, background, module, expect }；expect＝預期配到的規則（null＝配不到、等人決定，例：探索） */
@@ -111,10 +112,10 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
       : { title: `探索：${o.module} › ${pg.name}`, background: `只探索 ${where}，只做唯讀`, module: o.module, page: pg.name, expect: null };
   }
   if (o.type === 'failed') {
-    // 失敗行：「標題（_agents_trial/_api/資產管理/04b_….spec.ts:5）」→ tests/_agents_trial/…
+    // 失敗行：「標題（specs/_api/資產管理/04b_….spec.ts:5）」→ tests/specs/…（12-04 以前的報告是 _agents_trial/…，照檔名找到現在的檔）
     const run = report(o.job);
     if (!run) throw new Error('那張工單還沒有測試結果');
-    const files = [...new Set((run.failed || []).map((l) => l.match(/（([^（）]*\.spec\.ts):\d+）\s*$/)?.[1]).filter(Boolean).map((f) => `tests/${f.replace(/\\/g, '/').replace(/^tests\//, '')}`))];
+    const files = [...new Set((run.failed || []).map((l) => l.match(/（([^（）]*\.spec\.ts):\d+）\s*$/)?.[1]).filter(Boolean).map((f) => `tests/${f.replace(/\\/g, '/').replace(/^tests\//, '')}`).map((f) => findTest(f, { root }) || f))]; // 舊報告的路徑照檔名找（lib/test_path.mjs）
     if (!files.length) throw new Error('那張工單沒有失敗的測試');
     // 自測檔、改名的檔跑完就不在了；派工對照表也只認存在的路徑
     const gone = files.filter((f) => !fs.existsSync(path.join(root, f)));
@@ -125,7 +126,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
     // P18（11-27）：模組照原工單（以前只會填資產管理／IPAM固網管理）；背景照抄模組代碼、篩選頁、看畫面、只跑
     // （篩選測試沒模組代碼＝推不出鎖、FILTER_MODULE 沒給會跑全部模組）
     const org = origin(o.job) || {};
-    const isData = paths.some((f) => /_agents_trial\/_data\//.test(f));
+    const isData = paths.some((f) => /(?:_agents_trial|specs)\/_data\//.test(f));
     if (isData && org.background == null) throw new Error('讀不到原工單的背景（模組代碼／篩選頁），篩選測試不能重跑；稍後再按一次');
     const carry = CARRY.map((re) => (org.background || '').match(re)?.[0]?.trim()).filter(Boolean);
     const byScope = Object.entries(MODULE_CODE).find(([, c]) => c === run.scope)?.[0] || '';
@@ -181,12 +182,12 @@ export function buildDocCheck(o, { cat = catalog() } = {}) {
 ${name} › ${p.name}（${p.url}）`, module: name, page: p.name, expect: '比對文件' }];
 }
 
-// filter（辦公室「篩選」頁籤，11-18 使用者）：一個模組一張，跑 tests/_agents_trial/_data/篩選.api.spec.ts（不開瀏覽器、只讀），
+// filter（辦公室「篩選」頁籤，11-18 使用者）：一個模組一張，跑 tests/specs/_data/篩選.api.spec.ts（不開瀏覽器、只讀），
 // 背景寫模組代碼＋篩選頁 → 固定流程「指定測試路徑」，retest.mjs 轉成 FILTER_MODULE／FILTER_PAGES。
 // 只有有頁面物件的頁測得了（測試讀 pom/models）；選了沒有的頁＝說清楚、不開
-export const FILTER_SPEC = 'tests/_agents_trial/_data/篩選.api.spec.ts';
-export const FILTER_UI_SPEC = 'tests/_agents_trial/_data/篩選.ui.spec.ts';
-export const FILTER_UI_DIR = (module) => `tests/_agents_trial/_data/篩選畫面/${module}`;
+export const FILTER_SPEC = 'tests/specs/_data/篩選.api.spec.ts';
+export const FILTER_UI_SPEC = 'tests/specs/_data/篩選.ui.spec.ts';
+export const FILTER_UI_DIR = (module) => `tests/specs/_data/篩選畫面/${module}`;
 export function filterPages(root = ROOT) {
   return fs.readdirSync(path.join(root, 'pom', 'models')).filter((f) => f.endsWith('.json'))
     .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'pom', 'models', f), 'utf8')); } catch { return null; } })
@@ -246,7 +247,7 @@ const check = (b, deps) => {
 export function buildWrite(o, { cat = catalog() } = {}) {
   // 補重現測試（11-25，辦公室已發 issue 列的按鈕）：need＝「補重現測試:<缺陷 32 碼>|<頁面>|<問題>」，module 可以空（不動 plugin_api.py 參數白名單）
   const rp = String(o.need || '').match(/^補重現測試[:：]([0-9a-f]{32})\|([^|]*)\|([\s\S]*)$/);
-  if (rp) return { title: `補重現測試：${o.module || '—'} › ${rp[2] || '—'} ${rp[3]}`.slice(0, 90), background: `缺陷：${rp[1]}\n固定流程（補重現測試）：AI 照缺陷員第 8 步寫 tests/_agents_trial/_缺陷重現/，綠了 commit（由人推）、Notion 重測方式寫這支`, module: o.module || '', page: rp[2], expect: '補重現測試' };
+  if (rp) return { title: `補重現測試：${o.module || '—'} › ${rp[2] || '—'} ${rp[3]}`.slice(0, 90), background: `缺陷：${rp[1]}\n固定流程（補重現測試）：AI 照缺陷員第 8 步寫 tests/specs/_缺陷重現/，綠了 commit（由人推）、Notion 重測方式寫這支`, module: o.module || '', page: rp[2], expect: '補重現測試' };
   const mod = cat.find((m) => m.module === o.module);
   if (!mod) throw new Error(`模組「${o.module}」不在清單`);
   const need = (o.need || '').trim();

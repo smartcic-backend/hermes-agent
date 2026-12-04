@@ -62,6 +62,9 @@ smartcic/qa/
 ├── skills/                     # Hermes AI skills（flow 指南）
 ├── pom/                        # Page Object Model（測試頁面操作）
 ├── tests/                      # Playwright 測試程式
+│   ├── specs/                 # 正式測試（_api、_flow、_data、_pom_smoke、_缺陷重現…）；12-04 以前叫 _agents_trial
+│   ├── _docs-capture/         # 文件截圖
+│   └── _共用附件/             # 上傳用的檔案
 ├── state/                      # 執行時狀態（trace、快照、流程紀錄…）；位置可用 QA_STATE_DIR 換
 ├── reports/                    # 每輪報告；位置可用 QA_REPORTS_DIR 換
 └── 系統知識/、文件草稿/       # 知識庫、自動產出的資料

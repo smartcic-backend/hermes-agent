@@ -64,7 +64,7 @@ else {
   log(r.s === 200, `網段 ${NET}.0/28`, r);
   for (let i = 0; i < 30 && !(await ipRow(`${NET}.10`)); i++) await sleep(2000);
 }
-// 192.0.2.0/24：tests/_agents_trial/_api/資產管理 的共用網段（_lib.ts 的 SEED_NET，取 .100～.249 用）。
+// 192.0.2.0/24：tests/specs/_api/資產管理 的共用網段（_lib.ts 的 SEED_NET，取 .100～.249 用）。
 // 2026-10-20 前沒有腳本建它，環境重置後 API 測試 26 支卡在「可用 IP 不夠」，補進種子。
 if (segs.some((s) => s.Network === '192.0.2.0')) log(true, '網段 192.0.2.0/24（已存在）');
 else {

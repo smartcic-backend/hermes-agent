@@ -1,5 +1,5 @@
-// 畫面版篩選「每頁獨立」產生器（11-26）：讀 state/filter_probe/<頁名>.json（tests/_agents_trial/_probe/篩選對應.spec.ts 實測結果），
-// 每頁寫一支 tests/_agents_trial/_data/篩選畫面/<模組>/<頁名>.spec.ts：每個頁籤 × 篩選欄位對哪一欄明寫；
+// 畫面版篩選「每頁獨立」產生器（11-26）：讀 state/filter_probe/<頁名>.json（tests/specs/_probe/篩選對應.spec.ts 實測結果），
+// 每頁寫一支 tests/specs/_data/篩選畫面/<模組>/<頁名>.spec.ts：每個頁籤 × 篩選欄位對哪一欄明寫；
 // 對不上的寫原因（不悄悄跳過），並列進 state/filter_probe/_產生報告.md 給人／AI 看。
 //   node scripts/pom-gen/gen_filter_specs.mjs            已有的檔不覆蓋（手改過的試點頁、人修過的）
 //   node scripts/pom-gen/gen_filter_specs.mjs --force    全部重產
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const PROBE = paths.state('filter_probe');
-const OUT = path.join(ROOT, 'tests', '_agents_trial', '_data', '篩選畫面');
+const OUT = path.join(ROOT, 'tests', 'specs', '_data', '篩選畫面');
 const PAGES = path.join(ROOT, 'pom', 'pages');
 const MODELS = path.join(ROOT, 'pom', 'models');
 const FORCE = process.argv.includes('--force');

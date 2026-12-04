@@ -3,8 +3,8 @@
   "規則": [
     {
       "名稱": "指定測試路徑",
-      "例子": "重測資產管理網段：tests/_agents_trial/_api/資產管理/04_網段.api.spec.ts",
-      "比對": "tests/_agents_trial/_(api|flow|data)/",
+      "例子": "重測資產管理網段：tests/specs/_api/資產管理/04_網段.api.spec.ts",
+      "比對": "tests/specs/_(api|flow|data)/",
       "排除": "更版(?!比對/)|跑重現測試|已修|要改的測試",
       "類型": "路徑",
       "引擎": "固定流程",
@@ -17,7 +17,7 @@
       "排除": "tests/|更版|完整一輪|跑一輪|重置",
       "類型": "關鍵字",
       "引擎": "固定流程",
-      "說明": "業務流程員跑 tests/_agents_trial/_api|_flow/<模組資料夾>/ 底下檔名含<功能>的 .spec.ts（全帶，不挑）；一支都找不到就等人決定",
+      "說明": "業務流程員跑 tests/specs/_api|_flow/<模組資料夾>/ 底下檔名含<功能>的 .spec.ts（全帶，不挑）；一支都找不到就等人決定",
       "派工": ["業務流程員|重測<模組>的<功能>|<路徑>"]
     },
     {
@@ -71,7 +71,7 @@
       "比對": "^補重現測試[：:]",
       "類型": "原樣",
       "引擎": "固定流程",
-      "說明": "辦公室「已發 issue」列的「補重現測試」（11-25 使用者）：scripts/flow/write_test.mjs 叫 AI 照缺陷員第 8 步寫 tests/_agents_trial/_缺陷重現/（test.fail()）→ 機械檢查＋跑 → 綠了 commit（由人推）、Notion 重測方式寫這支（bug_verify --retest）；重現不出來開問題",
+      "說明": "辦公室「已發 issue」列的「補重現測試」（11-25 使用者）：scripts/flow/write_test.mjs 叫 AI 照缺陷員第 8 步寫 tests/specs/_缺陷重現/（test.fail()）→ 機械檢查＋跑 → 綠了 commit（由人推）、Notion 重測方式寫這支（bug_verify --retest）；重現不出來開問題",
       "派工": ["缺陷員|<標題>"]
     },
     {

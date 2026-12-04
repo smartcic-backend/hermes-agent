@@ -10,7 +10,7 @@ import { matchJob } from '../jobs/dispatch_table.mjs';
 import { ROOT } from './retest.mjs';
 
 // 用專案裡真的存在的測試檔當 AI「寫好的」檔（check 會看檔案在不在）
-const T = ['tests/_agents_trial/_api', 'tests/_agents_trial/_flow'].map((d) => {
+const T = ['tests/specs/_api', 'tests/specs/_flow'].map((d) => {
   const dir = path.join(ROOT, d);
   const f = fs.readdirSync(dir, { recursive: true }).map(String).find((x) => x.endsWith('.spec.ts'));
   return `${d}/${f.replace(/\\/g, '/')}`;
@@ -126,11 +126,11 @@ test('AI 多留試驗檔：不推、修的時候 AI 看得到是哪個檔；開�
   let n = 0;
   const { out, calls } = await run({
     // 第 1 次（readJob 基準）：使用者本機在改的 tests/a.spec.ts；之後 AI 多了 _probe
-    gitChanged: () => (++n === 1 ? ['tests/a.spec.ts'] : ['tests/a.spec.ts', ...T, 'tests/_agents_trial/_probe_丙.flow.spec.ts']),
+    gitChanged: () => (++n === 1 ? ['tests/a.spec.ts'] : ['tests/a.spec.ts', ...T, 'tests/specs/_probe_丙.flow.spec.ts']),
   });
   assert.equal(out.status, '等人決定');
   assert.equal(calls.commit, null);
-  assert.match(calls.ask[1], /多改了沒列在「檔案」的檔：tests\/_agents_trial\/_probe_丙\.flow\.spec\.ts/);
+  assert.match(calls.ask[1], /多改了沒列在「檔案」的檔：tests\/specs\/_probe_丙\.flow\.spec\.ts/);
   assert.doesNotMatch(calls.ask[1], /tests\/a\.spec\.ts/);
 });
 
@@ -188,12 +188,12 @@ test('11-26：別的 session 中途改了既有檔（scripts/flow/write_test.mjs
   let n = 0, listed;
   const { out, calls } = await run({
     // 基準乾淨；之後 tracked 的 write_test.mjs 被改（別人）、AI 多留一支新 spec
-    gitChanged: ({ untracked } = {}) => (++n === 1 ? [] : untracked ? [...T, 'tests/_agents_trial/_probe.spec.ts'] : [...T, 'scripts/flow/write_test.mjs', 'tests/_agents_trial/_probe.spec.ts']),
+    gitChanged: ({ untracked } = {}) => (++n === 1 ? [] : untracked ? [...T, 'tests/specs/_probe.spec.ts'] : [...T, 'scripts/flow/write_test.mjs', 'tests/specs/_probe.spec.ts']),
     listAll: (files) => { listed = files; return { ok: true, note: '' }; },
   });
   assert.doesNotMatch(calls.ask[1] || '', /write_test\.mjs/);
-  assert.match(calls.ask[1], /多改了沒列在「檔案」的檔：tests\/_agents_trial\/_probe\.spec\.ts/);
-  assert.deepEqual(listed, [...T, 'tests/_agents_trial/_probe.spec.ts']);
+  assert.match(calls.ask[1], /多改了沒列在「檔案」的檔：tests\/specs\/_probe\.spec\.ts/);
+  assert.deepEqual(listed, [...T, 'tests/specs/_probe.spec.ts']);
   assert.equal(out.status, '等人決定');
 });
 
@@ -227,7 +227,7 @@ test('改既有測試：動到別支測試 → 不推', async () => {
   const { out, calls } = await run({
     showJob: () => EDIT_JOB,
     ask: async () => ({ text: `{"測試":${JSON.stringify([T[1]])},"檔案":[],"說明":"x"}` }),
-    gitChanged: () => (++n === 1 ? [] : [T[1], 'tests/_agents_trial/_flow/別支.flow.spec.ts']),
+    gitChanged: () => (++n === 1 ? [] : [T[1], 'tests/specs/_flow/別支.flow.spec.ts']),
   });
   assert.equal(out.status, '等人決定');
   assert.equal(calls.commit, null);
@@ -285,7 +285,7 @@ test('不是寫測試的工單：不收、不動工單', async () => {
 
 test('parseAnswer：取最後一個合格 JSON；路徑要是 tests/ 底下的 spec', () => {
   assert.equal(parseAnswer('{"測試":["a.ts"]}'), null);
-  assert.deepEqual(parseAnswer('x {"a":1} 最後 {"測試":["tests\\\\_agents_trial\\\\_api\\\\a.api.spec.ts"],"說明":"s"}').測試, ['tests/_agents_trial/_api/a.api.spec.ts']);
+  assert.deepEqual(parseAnswer('x {"a":1} 最後 {"測試":["tests\\\\specs\\\\_api\\\\a.api.spec.ts"],"說明":"s"}').測試, ['tests/specs/_api/a.api.spec.ts']);
   assert.equal(parseAnswer('{"問題":"q"}').問題, 'q');
   assert.equal(parseAnswer('沒有'), null);
 });

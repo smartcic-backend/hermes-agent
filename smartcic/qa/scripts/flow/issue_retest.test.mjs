@@ -10,7 +10,7 @@ import { issueNumbers, merge, pending, testOf } from '../github/issue_watch.mjs'
 import { matchJob } from '../jobs/dispatch_table.mjs';
 import { build } from './open_job.mjs';
 
-const REAL = 'tests/_agents_trial/_缺陷重現/匯入問題重現.spec.ts'; // 專案裡真的有的重現測試
+const REAL = 'tests/specs/_缺陷重現/匯入問題重現.spec.ts'; // 專案裡真的有的重現測試
 const ID = (c) => c.repeat(32);
 const item = (n, id, 重測方式, board = 'Done', boardSince = '2026-11-20T00:00:00Z') => ({ number: n, url: `https://github.com/o/r/issues/${n}`, board, boardSince, bug: { id, 標題: `缺陷${n}`, 頁面: '帳號管理', 重測方式 } });
 
@@ -124,7 +124,7 @@ test('更版重新比對：沒測試→要手動看；通過→已修好；已�
   assert.equal(out.status, '完成');
   assert.deepEqual(steps, ['readJob', 'refresh', 'runTests', 'judge', 'save', 'close']);
   assert.equal(calls.runs.length, 3, '沒測試的不跑、看板不是 Done 的不挑');
-  assert.match(calls.runs[0], /重測方式：tests\/_agents_trial\/_缺陷重現\/匯入問題重現\.spec\.ts\n缺陷頁：bug_verify\.mjs --id=b{32}\n頁面名稱：帳號管理/);
+  assert.match(calls.runs[0], /重測方式：tests\/specs\/_缺陷重現\/匯入問題重現\.spec\.ts\n缺陷頁：bug_verify\.mjs --id=b{32}\n頁面名稱：帳號管理/);
   assert.equal(calls.ask, 1);
   assert.deepEqual(Object.fromEntries(Object.entries(calls.saved).map(([k, v]) => [k[0], v.verdict])), { a: '要手動看', b: '已修好', c: '還在', d: '環境問題' });
   assert.equal(calls.saved[ID('d')].at, '2026-11-24T00:00:00Z');

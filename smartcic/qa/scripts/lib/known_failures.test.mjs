@@ -114,13 +114,13 @@ const known = JSON.parse(fs.readFileSync(path.join(tmp, 'state', 'known_failures
 check('從交接檔記下失敗特徵', known[failureKey(line)]?.sig === errorSig(p16a));
 // 3. --retest：測試路徑接在前面、保留人寫的原文；再跑一次不會疊兩個路徑
 const rt = (p) => p?.properties?.['重測方式']?.rich_text?.[0]?.text?.content;
-r = await bv(['--retest=tests/_agents_trial/_缺陷重現/錯字_issue驗證.spec.ts']);
-check('--retest 保留手動原文', rt(lastPatch) === `tests/_agents_trial/_缺陷重現/錯字_issue驗證.spec.ts｜${retestText}`);
+r = await bv(['--retest=tests/specs/_缺陷重現/錯字_issue驗證.spec.ts']);
+check('--retest 保留手動原文', rt(lastPatch) === `tests/specs/_缺陷重現/錯字_issue驗證.spec.ts｜${retestText}`);
 retestText = rt(lastPatch);
-r = await bv(['--retest=tests/_agents_trial/_缺陷重現/錯字_issue驗證.spec.ts']);
+r = await bv(['--retest=tests/specs/_缺陷重現/錯字_issue驗證.spec.ts']);
 check('--retest 重跑不疊路徑', rt(lastPatch) === retestText);
 // 4. retest_run 抓測試路徑：真實背景格式（S4 notion_watch／selftest）
-const P = 'tests/_agents_trial/_api/IPAM/03_跨固網行網.api.spec.ts';
+const P = 'tests/specs/_api/IPAM/03_跨固網行網.api.spec.ts';
 check('重測路徑後接「。跑完回寫」', retestPath(`頁面名稱：跨固網行網；重測方式：${P}。跑完回寫 Notion：node.exe scripts/notion/bug_verify.mjs --id=x`) === P);
 check('重測路徑後接「｜手動：」', retestPath(`重測方式：${P}｜手動：打開 系統設定 › 登入(出)紀錄`) === P);
 check('重測路徑後接空白／分號', retestPath(`重測方式：${P}；頁面`) === P && retestPath(`重測方式：${P} 其他`) === P);

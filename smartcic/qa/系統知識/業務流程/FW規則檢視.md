@@ -1,7 +1,7 @@
 # FW規則檢視 › 業務流程（AI 產測試腳本用）
 
 > 規則、檔案位置、跑法同 `資產管理.md` 第 0 節。正確結果來源：`../業務規則/FW規則檢視.md`（〔操作說明〕可以直接當斷言）。標〔問〕的不寫測試。
-> 檔案：`tests/_agents_trial/_api/FW規則檢視/`、`tests/_agents_trial/_flow/FW規則檢視/`（都還沒有）。
+> 檔案：`tests/specs/_api/FW規則檢視/`、`tests/specs/_flow/FW規則檢視/`（都還沒有）。
 > 資料：`restore.sh`／`restore2.sh` 重置後**有資料**；全空環境靠 `node scripts/seed/seed_fwaudit.mjs`（假防火牆 `QA-SEED-FW`、確認原因、協辦單 `QA-SEED-FORM-001/002`），Rule 盤點類沒資料。環境限制：連不到防火牆，「測試連線」、Rule 同步在 .89 一定失敗，不算失敗。
 
 ## 1. 共用資料

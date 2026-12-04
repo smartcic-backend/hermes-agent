@@ -17,9 +17,9 @@ const folderOf = (mod) => (/^IPAM/.test(mod) ? 'IPAM' : mod);
 function findTests(mod, kw, root = ROOT) {
   const out = [];
   for (const kind of ['_api', '_flow']) {
-    const dir = path.join(root, 'tests', '_agents_trial', kind, folderOf(mod));
+    const dir = path.join(root, 'tests', 'specs', kind, folderOf(mod));
     if (!fs.existsSync(dir)) continue;
-    for (const f of fs.readdirSync(dir).sort()) if (f.endsWith('.spec.ts') && f.includes(kw)) out.push(`tests/_agents_trial/${kind}/${folderOf(mod)}/${f}`);
+    for (const f of fs.readdirSync(dir).sort()) if (f.endsWith('.spec.ts') && f.includes(kw)) out.push(`tests/specs/${kind}/${folderOf(mod)}/${f}`);
   }
   return out;
 }
