@@ -146,7 +146,7 @@ for (const p of Object.keys(EB)) {
 let pomCompared = 0;
 for (const f of fs.readdirSync(paths.pom('models')).filter((x) => x.endsWith('.json'))) {
   let old;
-  try { old = JSON.parse(execFileSync('git', ['show', `${GIT_REF}:pom/models/${f}`], { windowsHide: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { continue; }
+  try { old = JSON.parse(execFileSync('git', ['show', `${GIT_REF}:./pom/models/${f}`], { cwd: ROOT, windowsHide: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { continue; }
   const nw = JSON.parse(fs.readFileSync(paths.pom('models', f), 'utf8'));
   if (old.generatedAt === nw.generatedAt || !inScope(nw.page)) continue;
   pomCompared++;

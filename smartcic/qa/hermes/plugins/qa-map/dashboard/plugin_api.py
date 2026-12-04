@@ -20,7 +20,10 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 
 router = APIRouter()
-PROJECT = Path(os.environ.get("QA_PROJECT_ROOT", r"C:\Users\2600066\Desktop\2600408\PlaywrightAgent"))  # setup.mjs 部署時換成這台的路徑
+# 專案根目錄：環境變數 QA_PROJECT_ROOT → setup.mjs 部署時把下面的佔位字串換成這台的專案路徑 →
+# 沒經過部署（直接從 repo 載入，例：單元測試）就用這支檔案的位置推（hermes/plugins/qa-map/dashboard/ 往上 4 層）
+_DEPLOYED_ROOT = r"__QA_PROJECT_ROOT__"
+PROJECT = Path(os.environ.get("QA_PROJECT_ROOT") or (Path(__file__).resolve().parents[4] if _DEPLOYED_ROOT.startswith("__") else _DEPLOYED_ROOT))
 
 # ---- 快取：外掛主機一次只處理一個請求、Hermes 等 60 秒就 504 → 有舊的先回舊的、背景更新；沒舊的最多等 3 秒（11-12）----
 _cache, _inflight, _jobs = {}, {}, {}

@@ -151,7 +151,7 @@ console.log('\n── 外掛');
 syncPlugins();
 
 // 外掛（辦公室畫面等）：原始檔在 hermes/plugins/<名稱>/，複製到 Hermes 的外掛資料夾（11-13 使用者：外掛要進版控，以後只改 repo 這份）。
-// plugin_api.py 寫死的專案路徑換成這台的 ROOT。Hermes 那邊被人直接改過（跟上次同步的不一樣）→ 先存 .bak-<日期> 再覆蓋。桌面版要重開才載入。
+// plugin_api.py 的佔位字串 __QA_PROJECT_ROOT__ 換成這台的 ROOT（12-04 以前是寫死一串 Windows 路徑再用 regex 換）。Hermes 那邊被人直接改過（跟上次同步的不一樣）→ 先存 .bak-<日期> 再覆蓋。桌面版要重開才載入。
 // .js 裡單獨一行「// @@include <相對路徑>」換成那支檔的全文（qa-map：桌面版、網頁版共用 ui.js；兩邊都不能 import 同資料夾的檔）；
 // 被 include 的檔（ui.js）本身不複製過去。不加打包工具（11-13）。
 // function 宣告（會 hoist）：syncPlugins() 在檔案前段就被呼叫，const 還沒初始化
@@ -209,7 +209,7 @@ function syncPlugins() {
         if (skip.has(path.resolve(full))) continue;
         let text = fs.readFileSync(full);
         if (e.name.endsWith('.js') && /^[ \t]*\/\/ @@include /m.test(text.toString('utf8'))) text = Buffer.from(expandIncludes(full, text.toString('utf8')), 'utf8');
-        if (e.name === 'plugin_api.py') text = Buffer.from(text.toString('utf8').replace(/r"[A-Za-z]:\\[^"]*PlaywrightAgent[^"\\]*"/, () => `r"${ROOT}"`), 'utf8');
+        if (e.name === 'plugin_api.py') text = Buffer.from(text.toString('utf8').replace('r"__QA_PROJECT_ROOT__"', () => `r"${ROOT}"`), 'utf8');
         const dst = path.join(dstRoot, name, r);
         const old = fs.existsSync(dst) ? fs.readFileSync(dst) : null;
         if (old && old.equals(text)) continue;
