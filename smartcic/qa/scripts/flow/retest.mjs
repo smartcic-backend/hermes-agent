@@ -57,7 +57,7 @@ export const defaultDeps = {
     if (!fs.existsSync(f)) throw new Error(`測試沒跑起來：${fs.readFileSync(log, 'utf8').trim().split('\n').slice(-3).join(' ')}（完整輸出 ${path.relative(ROOT, log)}）`);
     return JSON.parse(fs.readFileSync(f, 'utf8'));
   },
-  loadKnown: () => loadKnown(ROOT),
+  loadKnown: () => loadKnown(),
   // 確認畫面推「這張單用到哪些頁」用（freshScope）：模組的頁（同 update_doc 的 modulePages）、測試檔內文
   modulePages: (m) => updateDeps.modulePages(m),
   readTest: (t) => fs.readFileSync(path.join(ROOT, t), 'utf8'),

@@ -22,7 +22,7 @@ const PROMPT_HEAD = '下面的資料腳本都查好了，不要查檔、不要�
 
 export const defaultDeps = {
   loadState: (id) => loadFlowState(id),
-  loadKnown: () => loadKnown(ROOT),
+  loadKnown: () => loadKnown(),
   loadAI: (id) => loadAI(id),
   saveAI: (id, k, rec) => saveAI(id, k, rec),
   prepare: (h) => prepare(h),

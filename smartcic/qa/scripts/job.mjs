@@ -11,9 +11,9 @@
 //
 // 狀態改「完成」「失敗」會自動填完成時間。需要 .env 的 NOTION_TOKEN。JOB_DB 換資料表、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；2 參數不合格；1 其他錯誤（含 Notion 寫入失敗）。
-import dotenv from 'dotenv';
+import { loadEnv } from './lib/env.mjs';
 
-dotenv.config({ quiet: true });
+loadEnv();
 
 const TOKEN = process.env.NOTION_TOKEN;
 const DB = process.env.JOB_DB || 'eabc7f55e45948c2861d2d35c09735ab';

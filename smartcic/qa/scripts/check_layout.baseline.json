@@ -1,33 +1,22 @@
 {
  "playwright.config.ts": [
-  "state-literal",
-  "dotenv"
- ],
- "playwright.docs.config.ts": [
-  "dotenv"
+  "state-literal"
  ],
  "pom/lib/models.ts": [
   "own-root",
   "state-literal"
  ],
  "scripts/_publish_doc.mjs": [
-  "state-literal",
-  "dotenv"
+  "state-literal"
  ],
  "scripts/alias-fixtures.cjs": [
   "own-root"
- ],
- "scripts/api_fields.mjs": [
-  "dotenv"
  ],
  "scripts/apply-fix.js": [
   "own-root"
  ],
  "scripts/batch_generate_asset_manuals.mjs": [
   "own-root"
- ],
- "scripts/bug_verify.mjs": [
-  "state-literal"
  ],
  "scripts/build-report.js": [
   "own-root"
@@ -105,9 +94,6 @@
   "state-literal",
   "cwd"
  ],
- "scripts/fetch_doc_center.mjs": [
-  "dotenv"
- ],
  "scripts/flow/ask_ai.mjs": [
   "own-root"
  ],
@@ -115,10 +101,6 @@
   "state-literal"
  ],
  "scripts/flow/doc_compare.mjs": [
-  "state-literal",
-  "dotenv"
- ],
- "scripts/flow/flow_dir.mjs": [
   "state-literal"
  ],
  "scripts/flow/office_panels.mjs": [
@@ -139,15 +121,6 @@
  "scripts/gen_pom.mjs": [
   "state-literal",
   "cwd"
- ],
- "scripts/issue_watch.mjs": [
-  "state-literal"
- ],
- "scripts/job.mjs": [
-  "dotenv"
- ],
- "scripts/known_failures.mjs": [
-  "state-literal"
  ],
  "scripts/lib/update_paths.mjs": [
   "state-literal"
@@ -181,15 +154,6 @@
  ],
  "scripts/run_round.mjs": [
   "state-literal"
- ],
- "scripts/seed_gcb.mjs": [
-  "dotenv"
- ],
- "scripts/seed_lib.mjs": [
-  "dotenv"
- ],
- "scripts/sniff_list.mjs": [
-  "dotenv"
  ],
  "scripts/summarize_filter_discovery.mjs": [
   "cwd"

@@ -9,22 +9,22 @@
 // 看板：GITHUB_ISSUE_PROJECT（預設「前端專案進度管理」）的 Status 欄。gh 要有 read:project 權限，沒有的話 projectItems 會是空的 → 全部顯示「不在看板」（gh auth refresh -h github.com -s read:project）。
 // 判斷修好看看板欄位，不看 issue 有沒有關（11-24 實查：Done 但 issue 還開著、已關但還是 Done(未部屬) 都有）。
 // boardSince：看板欄位變成現在這個值的時間（第一次看到＝那一刻）；Issue 重測流程用它判斷「Done 之後重測過沒」。
-// 測試用環境變數：NOTION_API_BASE、GH_BIN、BUG_TRACKER_DB、QA_STATE_ROOT（state/ 放哪）。
+// 測試用環境變數：NOTION_API_BASE、GH_BIN、BUG_TRACKER_DB、QA_STATE_DIR／QA_STATE_ROOT（state/ 放哪，見 lib/paths.mjs）。
 // 結束碼：0 成功（含沒設 repo）；1 gh 或 Notion 讀不到。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { retestPath } from './known_failures.mjs';
-import { ROOT } from './lib/paths.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 import { loadEnv } from './lib/env.mjs';
 
 loadEnv();
 export const DONE = 'Done';
 export const ARCHIVED = 'Archived';
 export const PROJECT = process.env.GITHUB_ISSUE_PROJECT || '前端專案進度管理';
-export const watchFile = (root = process.env.QA_STATE_ROOT || ROOT) => path.join(root, 'state', 'issue_watch.json');
-export const retestFile = (root = process.env.QA_STATE_ROOT || ROOT) => path.join(root, 'state', 'issue_retest.json');
+export const watchFile = () => paths.state('issue_watch.json');
+export const retestFile = () => paths.state('issue_retest.json');
 export const readJson = (f, dflt) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } };
 
 const plain = (p) => (p?.title || p?.rich_text || []).map((t) => t.plain_text ?? t.text?.content ?? '').join('');

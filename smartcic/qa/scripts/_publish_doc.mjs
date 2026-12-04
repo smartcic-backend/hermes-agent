@@ -7,7 +7,7 @@
 //   node scripts/_publish_doc.mjs --page=… --draft=… --dir=…                         # 發佈
 // 安全：發佈前內容必須跟 --fetch 那次的備份一樣（有人改過就停）；發佈後讀回比對、每張圖 GET 200；不印、不存登入 token。
 // 草稿裡的 <!-- 依據 --> 註解會拿掉；本機檔名的圖片（不是 / 開頭）會上傳後換成文件中心網址，其他圖片連結原樣保留。
-import { chromium } from '@playwright/test'; import dotenv from 'dotenv'; import fs from 'node:fs'; import path from 'node:path'; dotenv.config({ quiet: true });
+import { chromium } from '@playwright/test'; import fs from 'node:fs'; import path from 'node:path'; import { loadEnv } from './lib/env.mjs'; loadEnv();
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const PAGE = arg('page'); const DRAFT = arg('draft'); const DIR = arg('dir') ?? (DRAFT && path.dirname(DRAFT));

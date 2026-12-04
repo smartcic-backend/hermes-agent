@@ -198,7 +198,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const s = await loadFlowState(jobId);
     if (!s?.run) { console.log(JSON.stringify({ items: [], why: '這張工單沒有測試結果' })); process.exit(0); }
     // analyzable：11-26 以後的主線（有 items）才能按 AI 分析；以前的單主線已經叫過 AI，再分析會重複建單
-    console.log(JSON.stringify({ rule: s.rule, analyzable: !!s.items, items: itemsFor(s, loadAI(jobId), loadKnown(ROOT)) }));
+    console.log(JSON.stringify({ rule: s.rule, analyzable: !!s.items, items: itemsFor(s, loadAI(jobId), loadKnown()) }));
   } catch (e) {
     console.log(JSON.stringify({ error: String(e.message).split('\n')[0] }));
     process.exit(1);

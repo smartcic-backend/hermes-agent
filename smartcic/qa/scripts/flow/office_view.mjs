@@ -238,7 +238,7 @@ function localFlows(titles = {}) {
 
 // ---- 外部：Notion 工單、Hermes 看板（慢，檔案快取）----
 export function cached(name, ttlSec, fn) {
-  const f = path.join(process.env.QA_CACHE_DIR || paths.state('cache'), `office_view_${name}.json`);
+  const f = paths.cache(`office_view_${name}.json`);
   const hit = readJson(f);
   if (hit.at && now() - hit.at < ttlSec) return hit.data;
   try {

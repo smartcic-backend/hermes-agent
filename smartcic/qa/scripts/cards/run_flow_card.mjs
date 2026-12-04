@@ -97,7 +97,7 @@ const st = rep.stats || {};
 const { failed, failedSig, knownStill, observations, passed, skipReasons } = summarizeReport(rep);
 // 已知缺陷還在要回寫 Notion，得先知道是哪一筆：對照表沒有的，用 test.fail 說明裡的 Notion 標題去 Bug Tracker 找「標題完全一樣」的那筆
 if (knownStill.length) {
-  const known = loadKnown(ROOT);
+  const known = loadKnown();
   const need = knownStill.filter((x) => x.note && !findKnown(known, x.line) && !Object.values(known).some((e) => e.title === x.note));
   if (need.length) {
     const r = spawnSync(process.execPath, ['scripts/bug_tracker.mjs', 'search', `--q=${[...new Set(need.map((x) => x.note))].join('|')}`, '--json'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });

@@ -5,8 +5,8 @@
 // Windows 修補通知設定：系統本來就有一筆預設設定（每個 domain 一筆），不建。
 // 用法：node scripts/seed_gcb.mjs [--dry-run]
 //   --dry-run：只列出「會建什麼」，不寫入；結尾印這次送出的寫入請求數（要是 0）
-import dotenv from 'dotenv';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const DRY = process.argv.includes('--dry-run');
 const API = '/assetsmanagerapi/';

@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import dotenv from 'dotenv';
+import { loadEnv } from './scripts/lib/env.cjs';
 import type { TestOptions } from './tests/fixtures';
 
-dotenv.config({ quiet: true });
+loadEnv(); // server.env → .env → qa profile .env（見 scripts/lib/env.mjs）
 
 /**
  * 「操作文件截圖」導覽腳本專用設定檔，跟正式回歸套件的 playwright.config.ts 分開執行。

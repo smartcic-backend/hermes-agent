@@ -36,7 +36,7 @@ export const RULES = {
 };
 
 // 本來就該決定路徑／讀設定的地方
-const ALLOW = new Set(['scripts/lib/paths.mjs', 'scripts/lib/env.mjs', 'scripts/check_layout.mjs']);
+const ALLOW = new Set(['scripts/lib/paths.cjs', 'scripts/lib/paths.mjs', 'scripts/lib/env.cjs', 'scripts/lib/env.mjs', 'scripts/check_layout.mjs']);
 
 export function codeFiles(root = ROOT) {
   const out = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', 'scripts', 'hermes', 'pom/lib', 'pom/recipes',

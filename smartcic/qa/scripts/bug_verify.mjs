@@ -15,12 +15,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { failureKey, findSig, recordKnown, REGRESSION_STATUS } from './known_failures.mjs';
 import { storeTrace, systemBin } from './trace_store.mjs';
-import { ROOT as REPO } from './lib/paths.mjs';
+import { ROOT as REPO, paths } from './lib/paths.mjs';
 import { loadEnv } from './lib/env.mjs';
 
 // 路徑一律以 repo 根目錄為準（11-12 Critic：pathname 沒轉碼，中文路徑下 --retest 檢查永遠失敗；state/ 用相對路徑，從別的目錄跑會寫錯位置）
-// QA_STATE_ROOT：只給單元測試用，把 state/ 指到暫存資料夾
-const STATE_ROOT = process.env.QA_STATE_ROOT || REPO;
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const RESULTS = ['已修好', '還在', '這輪沒測到', '優化'];
@@ -90,14 +88,14 @@ async function main() {
   // 記進已知對照表：--test＝新增／更新這筆；只有 --failed（固定流程 checkKnown）＝只替表上特徵空的那筆補特徵、不新增（11-27 F23：特徵空，重跑一直算新失敗）
   const line = arg('test') || arg('failed');
   if (line && result === '還在') {
-    const file = path.join(STATE_ROOT, 'state', 'known_failures.json');
+    const file = paths.state('known_failures.json');
     let known = {};
     try { known = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
     // 錯誤特徵：--sig 優先；沒給就從最近的交接檔（看板卡 defect_handoff、固定流程 state/flows/*_run.json）找同一行失敗
-    const sig = arg('sig') || findSig(STATE_ROOT, line);
+    const sig = arg('sig') || findSig(paths.state(), line);
     const r = recordKnown(known, { line, sig, id, title, url: json.url || '', backfillOnly: !arg('test') });
     if (r.changed) {
-      fs.mkdirSync(path.join(STATE_ROOT, 'state'), { recursive: true });
+      fs.mkdirSync(paths.state(), { recursive: true });
       fs.writeFileSync(file, JSON.stringify(r.known, null, 1));
       console.log(arg('test') ? `已記：「${r.key}」＝這筆已知缺陷${r.sig ? `（失敗特徵：${r.sig}）` : '（沒找到失敗特徵：下次測試名對上＋斷言不符才算已知）'}`
         : `已補失敗特徵：「${r.key}」（${r.sig}）`);

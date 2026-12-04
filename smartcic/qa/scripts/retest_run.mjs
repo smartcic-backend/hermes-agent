@@ -64,7 +64,7 @@ const { mine, unmatched, failed, reproduced, ran, result, all } = judgeRetest(te
 // 失敗先不寫「還在」：可能是環境問題（500、逾時、登入失效），交缺陷員分類後由它回寫（11-12 Critic）
 let wrote = '失敗先不回寫 Notion，等缺陷員分類後回寫';
 // 失敗全是「這筆缺陷」已知的失敗（測試名＋失敗特徵都對上 known_failures，且對到的就是這筆）→ 直接回寫還在、不叫缺陷員（11-12 自測S18：64 秒／7 次只為判同一件事）
-const known = loadKnown(ROOT);
+const known = loadKnown();
 const sameKnown = failed.length && failed.every((t) => { const k = known[failureKey(t.line)]; return k && k.id === bugId && k.sig && k.sig === t.sig; });
 // --no-notion（11-24 Issue 重測流程用）：只跑、不寫 Notion、不留交接檔；結果印一行 RESULT_JSON:{…} 給流程讀
 if (process.argv.includes('--no-notion')) {

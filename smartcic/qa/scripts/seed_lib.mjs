@@ -1,8 +1,8 @@
 // 種子共用：登入、帶重試的 API 呼叫、「有了就跳過」。給 seed_vms／seed_fwaudit／seed_vpnaudit 用
 // （較早的 seed_asset／seed_gcb／seed_ipam 各自內建同一套，沒改）。
 // 規則跟其他種子一樣：名稱 QA-SEED 開頭、可重複跑、列表讀不到就整支停（不然會重複建）、--dry-run 只列不寫。
-import dotenv from 'dotenv';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 export const TAG = 'QA-SEED';
 export const DRY = process.argv.includes('--dry-run');

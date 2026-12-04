@@ -5,7 +5,7 @@
 //   node scripts/flow/office_panels.mjs dashboard       → { health, todo, env, kanbanError }
 //   node scripts/flow/office_panels.mjs round-progress  → 今天最近一輪跑到哪一步、預計幾點完成（不管誰開跑）
 //
-// 環境變數：QA_PROJECT_ROOT（round-progress 讀哪個專案）。12-02：員工欄位（/office、儀表板的 staff）拿掉——沒有員工了。
+// 環境變數：QA_REPORTS_DIR／QA_STATE_DIR（round-progress 讀哪裡，見 lib/paths.mjs）。12-02：員工欄位（/office、儀表板的 staff）拿掉——沒有員工了。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url';
 import { cached, kanbanCards } from './office_view.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
-const PROJECT = () => process.env.QA_PROJECT_ROOT || ROOT;
 const nowSec = () => Date.now() / 1000;
 
 // Python 的 str(x)：None→None、True→True（f-string 裡也是）
@@ -87,7 +86,7 @@ function readLog(f) {
 
 /** 「這步第一次看到」的時間：舊版放在外掛程序記憶體裡，這支是一次性程序 → 存檔（state/cache/round_first_seen.json） */
 function firstSeen(key, t) {
-  const f = path.join(process.env.QA_CACHE_DIR || paths.state('cache'), 'round_first_seen.json');
+  const f = paths.cache('round_first_seen.json');
   let m = {};
   try { m = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* 沒有 */ }
   if (m[key] == null) {
@@ -101,7 +100,7 @@ function firstSeen(key, t) {
 export function roundProgress({ now = nowSec() } = {}) {
   const day = ymd(new Date(now * 1000));
   // 指定模組的輪次寫在 round-<模組>_<時分秒>：看最近動過的那個
-  const base = path.join(PROJECT(), 'reports', day);
+  const base = paths.reports(day);
   let dirs = [];
   try { dirs = fs.readdirSync(base, { withFileTypes: true }).filter((x) => x.isDirectory() && x.name.startsWith('round')).map((x) => path.join(base, x.name)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs); } catch { /* 今天沒資料夾 */ }
   const d = dirs[0] || path.join(base, 'round');
@@ -119,7 +118,7 @@ export function roundProgress({ now = nowSec() } = {}) {
 
   // 探索即測試：explore.mjs 每 20 秒寫的即時進度
   let explore = [], lastPage = null;
-  const live = path.join(PROJECT(), 'state', 'materials', day, '即時進度.md');
+  const live = paths.state('materials', day, '即時進度.md');
   if (fresh(ROUND_STEPS[2][2]) && fs.existsSync(live) && fs.statSync(live).mtimeMs / 1000 >= start - 5) {
     const text = fs.readFileSync(live, 'utf8');
     const mods = [...text.matchAll(/■ ([^\n（]+)（\w+）\s*\n\s*唯讀[^\d\n]*(\d+)\/(\d+)\s*\n\s*點進去送出[^\d\n]*(\d+)\/(\d+)/g)]

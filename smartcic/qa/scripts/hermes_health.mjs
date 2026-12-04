@@ -88,7 +88,7 @@ if (queueMode() === 'kanban') {
       fix: r.ok ? '' : 'Hermes 更新改了內部函式：跑 scripts/runner/test_kanban_adapter.py，照失敗的地方改 scripts/runner/kanban_adapter.py' };
   });
   await check('qa_runner 在跑（認領工單卡）', () => {
-    const lock = path.join(process.env.FLOW_STATE_DIR || paths.state('flows'), 'qa_runner.lock');
+    const lock = paths.flows('qa_runner.lock');
     const pid = fs.existsSync(lock) ? Number(String(fs.readFileSync(lock, 'utf8')).match(/\d+/)?.[0]) : 0;
     let alive = false;
     try { if (pid) { process.kill(pid, 0); alive = true; } } catch { /* 沒在跑 */ }

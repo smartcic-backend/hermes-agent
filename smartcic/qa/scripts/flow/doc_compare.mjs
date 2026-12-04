@@ -25,6 +25,7 @@ import { jobFromStdout } from '../job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { loadEnv } from '../lib/env.mjs';
 
 export const DOC_RULES = ['比對文件'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
@@ -138,7 +139,7 @@ export const defaultDeps = {
   saveText(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, 'utf8'); },
   // 文件中心的圖（唯讀 GET，跟 fetch_manual_images 一樣，使用者 10-08 同意）→ 存本機給預覽用
   async fetchImage(url, dest) {
-    if (!process.env.TEST_BASE_URL) (await import('dotenv')).config({ path: path.join(ROOT, '.env'), quiet: true });
+    loadEnv();
     const B = (process.env.TEST_BASE_URL || '').replace(/\/$/, '');
     const r = await fetch(encodeURI(B + url));
     if (!r.ok) throw new Error(`${r.status} ${url}`);

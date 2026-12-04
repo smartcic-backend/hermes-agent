@@ -3,6 +3,7 @@
 // key：測試標題（去掉「（檔案:行）」）｜檔名，例「P16 停用的 PGW＋APN：用它建行網配發要被擋｜02_行網.api.spec.ts」
 import fs from 'node:fs';
 import path from 'node:path';
+import { paths } from './lib/paths.mjs';
 
 export function failureKey(line) {
   const s = String(line).replace(/^\s*-\s*/, '').trim();
@@ -10,8 +11,9 @@ export function failureKey(line) {
   return m ? `${m[1].trim()}｜${path.basename(m[2])}` : s;
 }
 
-export function loadKnown(root) {
-  try { return JSON.parse(fs.readFileSync(path.join(root, 'state', 'known_failures.json'), 'utf8')); } catch { return {}; }
+// stateDir：state 資料夾（預設 paths.state()；單元測試給暫存資料夾）
+export function loadKnown(stateDir = paths.state()) {
+  try { return JSON.parse(fs.readFileSync(path.join(stateDir, 'known_failures.json'), 'utf8')); } catch { return {}; }
 }
 
 // 失敗特徵：錯誤訊息前 3 行＋Expected／Received 行；每行各自切掉後面帶的 JSON／陣列、拿掉時間與長數字（id 每次不同）。
@@ -114,11 +116,11 @@ export function sameKnown(entry, sig) {
 }
 
 /** 錯誤特徵：state/defect_handoff（看板卡）和 state/flows/*_run.json（固定流程）裡最新那份同一行失敗的特徵；沒有回 '' */
-export function findSig(stateRoot, line) {
+export function findSig(stateDir, line) {
   const key = failureKey(line);
   const files = [];
   for (const [sub, re] of [['defect_handoff', /\.json(\.done)?$/], ['flows', /_run\.json$/]]) {
-    const dir = path.join(stateRoot, 'state', sub);
+    const dir = path.join(stateDir, sub);
     try { for (const x of fs.readdirSync(dir)) if (re.test(x)) files.push(path.join(dir, x)); } catch { /* 沒有這個資料夾 */ }
   }
   const mt = (p) => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };

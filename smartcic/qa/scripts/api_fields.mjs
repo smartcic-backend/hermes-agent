@@ -2,8 +2,8 @@
 // 用法：node scripts/api_fields.mjs <網址關鍵字> [模組，預設 assetsmanager]
 //   例：node scripts/api_fields.mjs easy-allocate
 //       node scripts/api_fields.mjs mappings ipam
-import dotenv from 'dotenv';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const [kw, mod = 'assetsmanager'] = process.argv.slice(2);
 if (!kw) { console.error('用法：node scripts/api_fields.mjs <網址關鍵字> [模組]'); process.exit(2); }

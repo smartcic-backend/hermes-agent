@@ -69,8 +69,8 @@ test('B：找特徵——固定流程的 state/flows/*_run.json 也找（以前�
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kf-sig-'));
   fs.mkdirSync(path.join(tmp, 'state', 'flows'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'state', 'flows', `${'a'.repeat(32)}_run.json`), JSON.stringify({ failed: [F06, F23], failedSig: [S06, S23] }));
-  assert.equal(findSig(tmp, F23), S23);
-  assert.equal(findSig(tmp, 'X（a.spec.ts:1）'), '');
+  assert.equal(findSig(path.join(tmp, 'state'), F23), S23);
+  assert.equal(findSig(path.join(tmp, 'state'), 'X（a.spec.ts:1）'), '');
 });
 
 test('B：缺陷員判「還在」→ 代做的 bug_verify 帶 --sig', () => {

@@ -8,13 +8,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, paths } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 export { ROOT };
 
 export const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 export const liveDir = (day = today()) => paths.state('doc-center-live', day);
 
 async function baseUrl() {
-  if (!process.env.TEST_BASE_URL) (await import('dotenv')).config({ path: path.join(ROOT, '.env'), quiet: true });
+  loadEnv();
   const B = (process.env.TEST_BASE_URL || '').replace(/\/$/, '');
   if (!B) throw new Error('沒設 TEST_BASE_URL（.env），不知道 .89 在哪');
   return B;

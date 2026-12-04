@@ -9,7 +9,8 @@ import test from 'node:test';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'office-panels-'));
 process.env.HERMES_HOME = path.join(tmp, 'hermes');
-process.env.QA_PROJECT_ROOT = path.join(tmp, 'proj');
+process.env.QA_REPORTS_DIR = path.join(tmp, 'proj', 'reports');
+process.env.QA_STATE_DIR = path.join(tmp, 'proj', 'state');
 process.env.QA_CACHE_DIR = path.join(tmp, 'cache');
 const P = await import('./office_panels.mjs');
 const { DatabaseSync } = await import('node:sqlite');
@@ -31,7 +32,7 @@ db.close();
 test('一輪進度：今天沒跑；跑到業務流程一半（數 list reporter）；跑完看 results.json', () => {
   assert.match(P.roundProgress().none, /今天還沒開跑/);
   const pad = (n) => String(n).padStart(2, '0'), d = new Date();
-  const dir = path.join(process.env.QA_PROJECT_ROOT, 'reports', `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, 'round-x_120000');
+  const dir = path.join(process.env.QA_REPORTS_DIR, `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, 'round-x_120000');
   fs.mkdirSync(dir, { recursive: true });
   const t0 = Date.now() / 1000 - 1800;
   ['0.5_種子_系統設定.log', '3_專門測試.log', '3b_業務流程.log'].forEach((f, i) => { fs.writeFileSync(path.join(dir, f), ''); fs.utimesSync(path.join(dir, f), t0 + i * 300, t0 + i * 300); });

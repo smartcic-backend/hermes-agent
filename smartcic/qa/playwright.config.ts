@@ -1,15 +1,13 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import dotenv from 'dotenv';
+import { loadEnv } from './scripts/lib/env.cjs';
 import type { TestOptions } from './tests/fixtures';
 
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
  */
-dotenv.config({ quiet: true });
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+loadEnv(); // server.env → .env → qa profile .env（見 scripts/lib/env.mjs）
 
 /**
  * 讓錄製腳本連 import 那行都不用改：透過 NODE_OPTIONS 在每個 worker process 啟動時
