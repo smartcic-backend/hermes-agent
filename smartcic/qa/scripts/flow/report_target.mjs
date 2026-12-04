@@ -13,8 +13,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { flowLogs, tail } from './office_view.mjs';
 import { flowPath } from './flow_dir.mjs';
 import { reportOf } from './start.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // run_round 開頭印的「[0] 報告資料夾 reports\…」；舊 log 沒這行時，也認其他行裡出現的報告路徑
 const ROUND_DIR_RE = /(reports[\\/]\d{4}-\d{2}-\d{2}[\\/]round[^\\/\s：（]*)/;
 const node = (args, timeout = 300_000) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout });
@@ -85,7 +85,7 @@ export function traceTargets(jid, n) {
 
 /** 「這輪的問題」的附件：只給 reports/ 底下的檔（results/rounds 只記相對 reports/ 的路徑） */
 export function attachTarget(p) {
-  const reports = path.join(ROOT, 'reports');
+  const reports = paths.reports();
   const f = path.resolve(reports, String(p || ''));
   if (!p || path.relative(reports, f).startsWith('..') || path.isAbsolute(path.relative(reports, f))) return { error: '路徑不對' };
   if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return { error: '這台電腦沒有這個檔（trace／截圖只在跑那輪的電腦上）' };

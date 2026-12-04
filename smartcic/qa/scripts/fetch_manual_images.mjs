@@ -3,8 +3,8 @@
 // 檔名＝出現順序＋所在章節（01_主要功能說明.png），同一張圖在文件裡出現兩次只下載一次。
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 const [doc, out] = process.argv.slice(2);
 if (!doc || !out) { console.error('用法：node scripts/fetch_manual_images.mjs <文件.md> <輸出資料夾>'); process.exit(1); }
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');

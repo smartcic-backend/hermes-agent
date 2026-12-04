@@ -1,13 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import dotenv from 'dotenv';
-
+import { loadEnv } from './lib/env.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 
-dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
+loadEnv();
 const { TEST_BASE_URL = 'http://10.11.233.89/', TEST_USERNAME = 'admin', TEST_PASSWORD = '' } = process.env;
 if (!TEST_PASSWORD) { console.error('缺 TEST_PASSWORD：寫在 .env（不進 git）'); process.exit(2); }
 

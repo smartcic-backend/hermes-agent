@@ -61,12 +61,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import dotenv from 'dotenv';
 import { classify, loadLimits } from './classify_findings.mjs';
 import { hasFlowTests } from './flow_modules.mjs';
 import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines } from './explore_scope.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-dotenv.config({ quiet: true });
+loadEnv();
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback) => {

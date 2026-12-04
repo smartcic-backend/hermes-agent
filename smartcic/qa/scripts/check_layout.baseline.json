@@ -14,10 +14,6 @@
   "state-literal",
   "dotenv"
  ],
- "scripts/ai_status.mjs": [
-  "own-root",
-  "state-literal"
- ],
  "scripts/alias-fixtures.cjs": [
   "own-root"
  ],
@@ -27,28 +23,11 @@
  "scripts/apply-fix.js": [
   "own-root"
  ],
- "scripts/aut_login.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
- ],
  "scripts/batch_generate_asset_manuals.mjs": [
-  "own-root",
-  "dotenv"
- ],
- "scripts/bug_issue.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
- ],
- "scripts/bug_tracker.mjs": [
-  "own-root",
-  "dotenv"
+  "own-root"
  ],
  "scripts/bug_verify.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
+  "state-literal"
  ],
  "scripts/build-report.js": [
   "own-root"
@@ -60,15 +39,8 @@
  "scripts/build_metadata.mjs": [
   "state-literal"
  ],
- "scripts/cards/run_flow_card.mjs": [
-  "own-root",
-  "state-literal"
- ],
  "scripts/check_generated_tests.mjs": [
   "cwd"
- ],
- "scripts/check_seed_state.mjs": [
-  "dotenv"
  ],
  "scripts/classify_findings.mjs": [
   "state-literal",
@@ -88,42 +60,26 @@
   "own-root",
   "cwd"
  ],
- "scripts/cost_guard.mjs": [
-  "own-root",
-  "state-literal"
- ],
  "scripts/coverage_by_page.mjs": [
   "state-literal"
  ],
  "scripts/crawl_all_aria.mjs": [
   "state-literal",
-  "dotenv",
   "cwd"
  ],
  "scripts/crawl_all_dialogs.mjs": [
   "state-literal",
-  "dotenv",
   "cwd"
  ],
  "scripts/crawl_hover.mjs": [
-  "state-literal",
-  "dotenv"
+  "state-literal"
  ],
  "scripts/daemons.mjs": [
   "state-literal"
  ],
- "scripts/dashboard_data.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
- ],
  "scripts/deep_explore.mjs": [
   "state-literal",
-  "dotenv",
   "cwd"
- ],
- "scripts/defect_card.mjs": [
-  "own-root"
  ],
  "scripts/diff_explore.mjs": [
   "state-literal"
@@ -131,28 +87,11 @@
  "scripts/diff_pages.mjs": [
   "state-literal"
  ],
- "scripts/dispatch_table.mjs": [
-  "own-root"
- ],
- "scripts/doc_ai_shots.mjs": [
-  "dotenv"
- ],
  "scripts/doc_check.mjs": [
   "state-literal"
  ],
- "scripts/doc_pages.mjs": [
-  "own-root"
- ],
- "scripts/doc_probe.mjs": [
-  "own-root",
-  "dotenv"
- ],
- "scripts/doc_verify_live.mjs": [
-  "dotenv"
- ],
  "scripts/env_check.mjs": [
-  "state-literal",
-  "dotenv"
+  "state-literal"
  ],
  "scripts/env_lock.mjs": [
   "own-root",
@@ -160,7 +99,6 @@
  ],
  "scripts/explore.mjs": [
   "state-literal",
-  "dotenv",
   "cwd"
  ],
  "scripts/explore_status.mjs": [
@@ -168,115 +106,42 @@
   "cwd"
  ],
  "scripts/fetch_doc_center.mjs": [
-  "own-root",
-  "state-literal",
   "dotenv"
- ],
- "scripts/fetch_manual_images.mjs": [
-  "dotenv"
- ],
- "scripts/file_lock.mjs": [
-  "own-root",
-  "state-literal"
  ],
  "scripts/flow/ask_ai.mjs": [
   "own-root"
  ],
- "scripts/flow/batch2.mjs": [
-  "own-root",
-  "state-literal"
- ],
  "scripts/flow/catalog.mjs": [
-  "own-root",
   "state-literal"
  ],
  "scripts/flow/doc_compare.mjs": [
-  "own-root",
   "state-literal",
   "dotenv"
  ],
- "scripts/flow/doc_publish.mjs": [
-  "own-root"
- ],
- "scripts/flow/fail_items.mjs": [
-  "own-root"
- ],
  "scripts/flow/flow_dir.mjs": [
-  "own-root",
   "state-literal"
- ],
- "scripts/flow/flows.mjs": [
-  "own-root"
- ],
- "scripts/flow/intake.mjs": [
-  "own-root"
- ],
- "scripts/flow/local_status.mjs": [
-  "own-root"
  ],
  "scripts/flow/office_panels.mjs": [
-  "own-root",
-  "state-literal"
- ],
- "scripts/flow/office_view.mjs": [
-  "own-root",
   "state-literal"
  ],
  "scripts/flow/open_job.mjs": [
-  "own-root",
   "state-literal"
- ],
- "scripts/flow/report_target.mjs": [
-  "own-root",
-  "state-literal"
- ],
- "scripts/flow/retest.mjs": [
-  "own-root"
  ],
  "scripts/flow/seed_step.mjs": [
   "cwd"
  ],
- "scripts/flow/start.mjs": [
-  "own-root"
- ],
- "scripts/flow/update_doc.mjs": [
-  "own-root",
-  "state-literal"
- ],
  "scripts/flow/write_chat.mjs": [
-  "own-root",
   "state-literal"
- ],
- "scripts/flow_modules.mjs": [
-  "own-root"
  ],
  "scripts/gen_chart_pom.mjs": [
-  "dotenv",
   "cwd"
- ],
- "scripts/gen_filter_specs.mjs": [
-  "own-root",
-  "state-literal"
  ],
  "scripts/gen_pom.mjs": [
   "state-literal",
-  "dotenv",
   "cwd"
  ],
- "scripts/git_sync.mjs": [
-  "own-root"
- ],
- "scripts/hermes_health.mjs": [
-  "own-root",
-  "state-literal"
- ],
- "scripts/host_role.mjs": [
-  "own-root"
- ],
  "scripts/issue_watch.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
+  "state-literal"
  ],
  "scripts/job.mjs": [
   "dotenv"
@@ -288,39 +153,13 @@
   "state-literal"
  ],
  "scripts/manual_snapshot.mjs": [
-  "dotenv",
   "cwd"
  ],
- "scripts/module_pages.mjs": [
-  "own-root"
- ],
- "scripts/nav_order.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
- ],
  "scripts/notion_evidence.mjs": [
-  "state-literal",
-  "dotenv"
- ],
- "scripts/notion_watch.mjs": [
-  "own-root",
-  "state-literal",
-  "dotenv"
- ],
- "scripts/notion_writeback.mjs": [
-  "dotenv"
- ],
- "scripts/office/office.mjs": [
-  "own-root",
   "state-literal"
  ],
- "scripts/page_check.mjs": [
-  "own-root"
- ],
  "scripts/page_snapshot.mjs": [
-  "state-literal",
-  "dotenv"
+  "state-literal"
  ],
  "scripts/postprocess-selectors.js": [
   "own-root"
@@ -328,50 +167,25 @@
  "scripts/preview_office.mjs": [
   "state-literal"
  ],
- "scripts/question_card.mjs": [
-  "dotenv"
- ],
  "scripts/record.js": [
   "own-root"
  ],
  "scripts/regen_pom.mjs": [
   "state-literal"
  ],
- "scripts/retest_run.mjs": [
-  "own-root",
-  "state-literal"
- ],
- "scripts/round_report.mjs": [
-  "own-root"
- ],
  "scripts/round_result_card.mjs": [
-  "own-root",
-  "state-literal"
- ],
- "scripts/round_summary.mjs": [
-  "own-root",
   "state-literal"
  ],
  "scripts/run-guided.js": [
   "own-root"
  ],
  "scripts/run_round.mjs": [
-  "own-root",
   "state-literal"
- ],
- "scripts/seed_asset.mjs": [
-  "dotenv"
  ],
  "scripts/seed_gcb.mjs": [
   "dotenv"
  ],
- "scripts/seed_ipam.mjs": [
-  "dotenv"
- ],
  "scripts/seed_lib.mjs": [
-  "dotenv"
- ],
- "scripts/seed_syscode.mjs": [
   "dotenv"
  ],
  "scripts/sniff_list.mjs": [
@@ -381,19 +195,7 @@
   "cwd"
  ],
  "scripts/test_menu_extraction.mjs": [
-  "own-root",
-  "dotenv"
- ],
- "scripts/todo_actions.mjs": [
-  "own-root",
-  "dotenv"
- ],
- "scripts/trace_digest.mjs": [
   "own-root"
- ],
- "scripts/trace_store.mjs": [
-  "own-root",
-  "state-literal"
  ],
  "scripts/update_page_check.mjs": [
   "state-literal",
@@ -404,8 +206,5 @@
  ],
  "tests/fixtures.ts": [
   "cwd"
- ],
- "tools/api-docs/server.mjs": [
-  "dotenv"
  ]
 }

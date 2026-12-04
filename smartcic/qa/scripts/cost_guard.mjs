@@ -8,13 +8,12 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { hermesBin, hermesHome } from './hermes_paths.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HERMES_DIR = hermesHome();
 const HERMES = hermesBin();
-const STATE = path.join(ROOT, 'state', 'cost_guard.json');
+const STATE = paths.state('cost_guard.json');
 const USD_TWD = 32;
 
 const argv = process.argv.slice(2);

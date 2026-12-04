@@ -6,9 +6,9 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 import { snapshotPages } from './snapshot_pages.mjs';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const args = process.argv.slice(2);
 const WORKERS = Number(args.find((a) => a.startsWith('--workers='))?.split('=')[1] ?? 3);

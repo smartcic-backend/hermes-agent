@@ -6,16 +6,16 @@
 // 用法：node scripts/doc_probe.mjs --page=/assetsmanager/#/… --question="SwitchPort 開關打開後多出哪些欄位" --out=<資料夾> [--steps=5]
 //   輸出 <資料夾>/result.json：{ 結果: '答到'|'查不到', 答: '…', 圖: [{ file, what }], 步驟: [...], aiCalls }
 import { chromium } from '@playwright/test';
-import dotenv from 'dotenv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DLG, DANGER, settle, closeAll } from './lib/safe_open.mjs';
 import { screenshotWithPrivacy } from './lib/privacy_shot.mjs';
 import { askAIImages, QA_PROFILE } from './flow/ask_ai.mjs';
+import { ROOT } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ quiet: true, path: path.join(ROOT, '.env') });
+loadEnv();
 
 // 能不能點（純函式，單元測試用）：視窗外只開視窗的例外、視窗裡下一步
 export function allowed({ text, inDialog }) {

@@ -16,9 +16,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { withLockSync } from './file_lock.mjs';
 import { autoPush, gitOff, GIT_OFF } from './host_role.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const REPORTS = path.join(ROOT, 'reports');
+export const REPORTS = paths.reports();
 export const OUT = path.join(ROOT, 'results', 'rounds');
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };

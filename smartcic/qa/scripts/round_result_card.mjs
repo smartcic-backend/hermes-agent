@@ -10,11 +10,10 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { errorSig } from './known_failures.mjs';
 import { hermesBin } from './hermes_paths.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HERMES = hermesBin();
 const hermes = (args) => (HERMES.endsWith('.mjs') ? spawnSync(process.execPath, [HERMES, ...args], { windowsHide: true, encoding: 'utf8' }) : spawnSync(HERMES, args, { windowsHide: true, encoding: 'utf8' }));
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -83,7 +82,7 @@ if (failed.length) {
       ...(mods.length === 1 ? [`模組代碼：${mods[0]}`] : []), `結果：${dir}`, '失敗：', ...failed.map((f) => `- ${f}`)].join('\n') };
   if (READ) console.log(`[--read] 會寫交接檔：\n${handoff.body}`);
   else {
-    const hd = process.env.QA_HANDOFF_DIR || path.join(ROOT, 'state', 'defect_handoff'); // 固定流程給自己的資料夾，job_closer 不會撿走
+    const hd = process.env.QA_HANDOFF_DIR || paths.state('defect_handoff'); // 固定流程給自己的資料夾，job_closer 不會撿走
     fs.mkdirSync(hd, { recursive: true });
     fs.writeFileSync(path.join(hd, `${card}.json`), JSON.stringify(handoff, null, 1), 'utf8');
   }

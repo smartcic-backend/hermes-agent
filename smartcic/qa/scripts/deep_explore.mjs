@@ -40,10 +40,10 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 import { PAGE_RECIPES } from '../pom/recipes/index.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-dotenv.config({ quiet: true });
+loadEnv();
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback) => {

@@ -14,16 +14,15 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
 import { queueMode } from './runner/kanban.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-dotenv.config({ quiet: true });
+loadEnv();
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TOKEN = process.env.NOTION_TOKEN;
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
-const STATE_DIR = process.env.NOTION_WATCH_STATE || path.join(ROOT, 'state');
+const STATE_DIR = process.env.NOTION_WATCH_STATE || paths.state();
 const STATE_FILE = path.join(STATE_DIR, 'notion_watch.json');
 const INBOX = path.join(STATE_DIR, 'ai_inbox.jsonl');
 const RETRY_MS = Number(process.env.NOTION_RETRY_MS || 1000);

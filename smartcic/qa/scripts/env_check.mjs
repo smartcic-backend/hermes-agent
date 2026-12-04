@@ -16,9 +16,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
-
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback) => {

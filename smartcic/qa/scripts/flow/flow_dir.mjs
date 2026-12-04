@@ -3,9 +3,8 @@
 // 12-01 依賴圖整理：原本 6 支看 FLOW_STATE_DIR、12 支自己寫死 state/flows，一設環境變數，
 // pid 寫一邊、_run.json 寫另一邊，讀的人默默讀不到。新程式一律用這裡的函式，不要再自己組路徑。
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // 絕對路徑；每次呼叫都重讀環境變數（測試會在執行中換）
 export const flowDir = () => path.resolve(ROOT, process.env.FLOW_STATE_DIR || path.join('state', 'flows'));

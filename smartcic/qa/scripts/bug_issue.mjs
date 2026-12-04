@@ -16,22 +16,22 @@
 // Notion 沒有 issue 連結欄位 → 寫在「下一步」最前面「issue：<url>」（不新增欄位）。
 // 測試用環境變數：NOTION_API_BASE（假 Notion）、GH_BIN（假 gh）、BUG_TRACKER_DB、GITHUB_WEB_BASE（假 GitHub 網頁）、GITHUB_PROFILE_DIR、QUESTION_CARD_BIN（假問題卡）。
 // 結束碼：0 成功（含沒設 repo、沒東西要發）；1 有頁發失敗或 Notion 讀寫失敗。
-import dotenv from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT as REPO_DIR, paths } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-const REPO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ quiet: true, path: path.join(REPO_DIR, '.env') });
+loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
 const GH = process.env.GH_BIN || 'gh';
 const GH_REPO = process.env.GITHUB_ISSUE_REPO || '';
 const WEB = (process.env.GITHUB_WEB_BASE || 'https://github.com').replace(/\/$/, '');
-const PROFILE = process.env.GITHUB_PROFILE_DIR || path.join(REPO_DIR, 'state', 'github-profile');
-const TMP_IMG = path.join(REPO_DIR, 'state', 'bug_issue_tmp');
+const PROFILE = process.env.GITHUB_PROFILE_DIR || paths.state('github-profile');
+const TMP_IMG = paths.state('bug_issue_tmp');
 const QC = process.env.QUESTION_CARD_BIN || path.join(REPO_DIR, 'scripts', 'question_card.mjs');
 // 真的發要 .env 設 GITHUB_ISSUE_ENABLED=true（11-12：repo 已設好，但使用者說監督點頭前絕對不發；沒開就一律當 --dry-run）
 const ENABLED = /^(1|true|yes)$/i.test(process.env.GITHUB_ISSUE_ENABLED || '');

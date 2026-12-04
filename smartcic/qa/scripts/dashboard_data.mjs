@@ -9,18 +9,18 @@
 //   node scripts/dashboard_data.mjs office           { team, handoffs }
 //
 // 測試用環境變數：NOTION_API_BASE、QA_RESULTS_DIR（results/rounds 換位置）、QA_REPORTS_DIR（看本機有沒有 trace 檔）
-import dotenv from 'dotenv';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveness } from './proc_id.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ path: path.join(ROOT, '.env'), quiet: true });
+loadEnv();
 const RESULTS = process.env.QA_RESULTS_DIR || path.join(ROOT, 'results', 'rounds');
-const REPORTS = process.env.QA_REPORTS_DIR || path.join(ROOT, 'reports');
+const REPORTS = process.env.QA_REPORTS_DIR || paths.reports();
 const TOKEN = process.env.NOTION_TOKEN;
 const BUG_DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
 const CARD_DB = process.env.QUESTION_CARD_DB || '3c91a32d25ac462ca72960ed967cc0fa';
@@ -149,7 +149,7 @@ export function classify(f, bugList, decided) {
 const symptom = (e) => String(e || '').replace(/^\w*Error:\s*/, '').replace(/\s+/g, ' ').slice(0, 80);
 const moduleOfTest = (file) => String(file).split(/[\\/]/).find((p) => MODULE_NAMES.includes(p)) || '';
 // 舊平台人判過的（state/platform-triage.json，本機）：有就用，沒有就照規則
-const readTriage = () => readJson(path.join(ROOT, 'state', 'platform-triage.json')) || {};
+const readTriage = () => readJson(paths.state('platform-triage.json')) || {};
 
 function classifyRound(r, bugList, decided, pageModule) {
   return (r.failures || []).map((f, i) => {
@@ -210,7 +210,7 @@ export async function mapKnown() {
 
 // ---- 環境鎖、員工（本機狀態，跑在哪台就讀哪台）----
 function environment() {
-  let lock = readJson(path.join(ROOT, 'state', 'env-lock.json'));
+  let lock = readJson(paths.state('env-lock.json'));
   if (lock && lock.pid && liveness(lock) === 'dead') lock = null; // 判斷法見 scripts/proc_id.mjs（別台主機的留著）
   let host = '';
   try { host = new URL(process.env.TEST_BASE_URL || '').host; } catch { /* 沒設 */ }
@@ -218,8 +218,8 @@ function environment() {
 }
 const aiStatus = (...args) => JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'ai_status.mjs'), ...args, '--json'], { cwd: ROOT, encoding: 'utf8', timeout: 10000, windowsHide: true }));
 function team() {
-  const v = readJson(path.join(ROOT, 'state', 'ai_settings.json'))?.helperMax;
-  return { staff: aiStatus('show'), progress: { 業務流程員: readJson(path.join(ROOT, 'state', 'flow_gap_progress.json')) }, helperMax: Number.isInteger(v) ? v : 3 };
+  const v = readJson(paths.state('ai_settings.json'))?.helperMax;
+  return { staff: aiStatus('show'), progress: { 業務流程員: readJson(paths.state('flow_gap_progress.json')) }, helperMax: Number.isInteger(v) ? v : 3 };
 }
 
 const safe = async (fn) => { try { return await fn(); } catch (e) { return { error: e.message || String(e) }; } };

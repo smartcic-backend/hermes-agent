@@ -4,12 +4,12 @@
 // 用法：node scripts/doc_ai_shots.mjs --page=/assetsmanager/#/assetsManager/userIpAllotment/apply --out=<資料夾> [--max=10]
 //   輸出 <資料夾>/NN_<什麼>.png ＋ shots.json [{ file, what }]
 import { chromium } from '@playwright/test';
-import dotenv from 'dotenv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DLG, settle, closeAll, openCandidates, safePick } from './lib/safe_open.mjs';
 import { screenshotWithPrivacy } from './lib/privacy_shot.mjs';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const PAGE = arg('page'), OUT = arg('out'), MAX = Number(arg('max') || 10);

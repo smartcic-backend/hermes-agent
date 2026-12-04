@@ -5,13 +5,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import dotenv from 'dotenv';
-import { fileURLToPath } from 'node:url';
 import { MODULE_CODE } from './module_pages.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-dotenv.config({ quiet: true });
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'state', 'nav_order.json');
+loadEnv();
+const OUT = paths.state('nav_order.json');
 const base = (process.env.TEST_BASE_URL || 'http://10.11.233.89/').replace(/\/?$/, '/');
 const only = (process.argv.find((a) => a.startsWith('--module=')) || '').slice(9).split(',').filter(Boolean);
 const codes = only.length ? only : [...new Set([...Object.values(MODULE_CODE), 'basicsetting'])];

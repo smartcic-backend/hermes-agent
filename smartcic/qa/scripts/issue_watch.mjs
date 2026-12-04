@@ -11,15 +11,15 @@
 // boardSince：看板欄位變成現在這個值的時間（第一次看到＝那一刻）；Issue 重測流程用它判斷「Done 之後重測過沒」。
 // 測試用環境變數：NOTION_API_BASE、GH_BIN、BUG_TRACKER_DB、QA_STATE_ROOT（state/ 放哪）。
 // 結束碼：0 成功（含沒設 repo）；1 gh 或 Notion 讀不到。
-import dotenv from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { retestPath } from './known_failures.mjs';
+import { ROOT } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ quiet: true, path: path.join(ROOT, '.env') });
+loadEnv();
 export const DONE = 'Done';
 export const ARCHIVED = 'Archived';
 export const PROJECT = process.env.GITHUB_ISSUE_PROJECT || '前端專案進度管理';

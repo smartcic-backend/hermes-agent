@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const strip = (s) => String(s || '').replace(/\x1b\[[0-9;]*m/g, '');
 
 /** 失敗那一行「標題（檔案:行）」→ { title, file, line } */

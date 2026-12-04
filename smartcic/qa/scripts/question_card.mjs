@@ -11,9 +11,8 @@
 // QUESTION_CARD_DB 換資料表、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；2 欄位不合格；3 找不到卡；1 其他錯誤（含 Notion 寫入失敗，卡沒開成功一定是非 0）。
 import crypto from 'node:crypto';
-import dotenv from 'dotenv';
-
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const TOKEN = process.env.NOTION_TOKEN;
 const DB = process.env.QUESTION_CARD_DB || '3c91a32d25ac462ca72960ed967cc0fa';

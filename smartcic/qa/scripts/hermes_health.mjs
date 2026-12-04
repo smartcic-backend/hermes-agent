@@ -8,10 +8,9 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { hermesBin, hermesHome } from './hermes_paths.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HERMES_HOME = hermesHome();
 const HERMES = hermesBin();
 const GATEWAY = process.env.HERMES_GATEWAY_URL || 'http://127.0.0.1:9120';
@@ -89,7 +88,7 @@ if (queueMode() === 'kanban') {
       fix: r.ok ? '' : 'Hermes 更新改了內部函式：跑 scripts/runner/test_kanban_adapter.py，照失敗的地方改 scripts/runner/kanban_adapter.py' };
   });
   await check('qa_runner 在跑（認領工單卡）', () => {
-    const lock = path.join(process.env.FLOW_STATE_DIR || path.join(ROOT, 'state', 'flows'), 'qa_runner.lock');
+    const lock = path.join(process.env.FLOW_STATE_DIR || paths.state('flows'), 'qa_runner.lock');
     const pid = fs.existsSync(lock) ? Number(String(fs.readFileSync(lock, 'utf8')).match(/\d+/)?.[0]) : 0;
     let alive = false;
     try { if (pid) { process.kill(pid, 0); alive = true; } } catch { /* 沒在跑 */ }

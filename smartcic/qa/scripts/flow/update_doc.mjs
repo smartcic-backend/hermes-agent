@@ -14,17 +14,16 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { defaultDeps as docDeps, judgePages } from './doc_compare.mjs';
 import { promotePom, runScript, testsTouching } from './batch2.mjs';
 import { catalog } from './catalog.mjs';
 import { MODULE_CODE as MC } from '../module_pages.mjs';
 import { runTag, uniqueRun, updatePaths } from '../lib/update_paths.mjs';
 import { stepNames } from './flow_steps.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 // 系統設定沒有頁面物件、不在 MODULE_CODE（catalog 的 NO_POM），頁面從知識索引來
 const MODULE_CODE = { ...MC, 系統設定: 'basicsetting' };
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // 「已更版一頁」＝舊工單（11-24 前開的）：對照表已改名成「已更版」，同一條比對規則，舊單一樣導到這裡
 export const UPDATE_RULES = ['已更版', '已更版一頁'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
@@ -239,7 +238,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
     const t = Object.entries(s.tests).filter(([, v]) => v.length);
     if (!t.length) L.push('- 沒有測試寫到這些頁');
     for (const [u, v] of t) L.push(`- ${M} › ${s.names[u]}：${v.join('、')}`);
-    const file = path.join(ROOT, 'reports', today(), '已更版', `${M}_${s.jobId.slice(-6)}.md`);
+    const file = paths.reports(today(), '已更版', `${M}_${s.jobId.slice(-6)}.md`);
     d.writeReport(file, L.join('\n') + '\n');
     return { reportFile: rel(file) };
   }
@@ -296,7 +295,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
 //   force（背景「強制重拍」）＝照給的範圍全部重拍。
 //   只有拍到、重產成功、換上（或確認不用換：沒有頁面物件）的頁才記今天做過；失敗的不記，下一張單會補拍（P17）。
 // 已更版工單（上面 promote）換好的頁也記進同一份。失敗不擋後面的測試，只回一行說明。
-const FRESH_DIR = path.join(ROOT, 'state', 'fresh');
+const FRESH_DIR = paths.state('fresh');
 const nowAt = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19);
 
 // 讀紀錄 → { pages }；舊格式展開成 allUrls 每頁一筆

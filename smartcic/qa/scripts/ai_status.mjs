@@ -23,9 +23,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const DIR = process.env.AI_STATUS_DIR || path.join(ROOT, 'state');
+export const DIR = process.env.AI_STATUS_DIR || paths.state();
 export const STATUS = path.join(DIR, 'ai_status.json');
 export const ACTIVITY = path.join(DIR, 'ai_activity.json');
 const EVENTS = path.join(DIR, 'ai_events.jsonl');

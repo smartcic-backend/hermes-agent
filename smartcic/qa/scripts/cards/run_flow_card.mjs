@@ -11,10 +11,9 @@ import { spawnSync } from 'node:child_process';
 import { errorSig, findKnown, loadKnown, summarizeReport } from '../known_failures.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { hermesBin } from '../hermes_paths.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HERMES = hermesBin();
 // 測試資料夾（中文）→ 模組代碼（例：資產管理 → assetsmanager）
 // 資料夾名→模組代碼（對 系統知識/索引.md 標題；11-25 系統設定沒對到，卡片直接拒跑）
@@ -82,7 +81,7 @@ const run = spawnSync(process.execPath, [
 ], { windowsHide: true, cwd: ROOT, stdio: 'inherit' });
 
 // 看畫面時篩選畫面版開的常駐 Chrome（篩選.ui.spec.ts headedPage）：跑完關掉
-const headedPid = path.join(ROOT, 'state', 'headed_chrome.pid');
+const headedPid = paths.state('headed_chrome.pid');
 if (fs.existsSync(headedPid)) {
   try { spawnSync('taskkill', ['/PID', fs.readFileSync(headedPid, 'utf8').trim(), '/T', '/F'], { windowsHide: true }); } catch { /* 已經關了 */ }
   fs.rmSync(headedPid, { force: true });
@@ -142,7 +141,7 @@ if (failed.length && card) {
       summary,
     ].join('\n'),
   };
-  const dir = path.join(ROOT, 'state', 'defect_handoff');
+  const dir = paths.state('defect_handoff');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${card}.json`), JSON.stringify(handoff, null, 1), 'utf8');
   defectNote = '\n失敗交 job_closer 判斷：已知缺陷直接回寫 Notion 最後驗證，新的才開缺陷員卡；不用自己開。';

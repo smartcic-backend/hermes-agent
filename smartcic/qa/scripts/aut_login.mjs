@@ -5,16 +5,14 @@
 //   node scripts/aut_login.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ path: path.join(ROOT, '.env'), quiet: true });
+import { ROOT, paths } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 const keys = ['TEST_BASE_URL', 'TEST_USERNAME', 'TEST_PASSWORD'];
 const missing = keys.filter((k) => !process.env[k]);
 if (missing.length) { console.error(`[aut_login] .env 少了：${missing.join('、')}`); process.exit(2); }
 
-const out = path.join(ROOT, 'state', 'aut_login.txt');
+const out = paths.state('aut_login.txt');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, [
   '# 登入受測系統 .89 用（由 scripts/aut_login.mjs 從 .env 產生，不要手改）',

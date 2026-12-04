@@ -11,8 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cached, kanbanCards } from './office_view.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PROJECT = () => process.env.QA_PROJECT_ROOT || ROOT;
 const nowSec = () => Date.now() / 1000;
 
@@ -87,7 +87,7 @@ function readLog(f) {
 
 /** 「這步第一次看到」的時間：舊版放在外掛程序記憶體裡，這支是一次性程序 → 存檔（state/cache/round_first_seen.json） */
 function firstSeen(key, t) {
-  const f = path.join(process.env.QA_CACHE_DIR || path.join(ROOT, 'state', 'cache'), 'round_first_seen.json');
+  const f = path.join(process.env.QA_CACHE_DIR || paths.state('cache'), 'round_first_seen.json');
   let m = {};
   try { m = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* 沒有 */ }
   if (m[key] == null) {

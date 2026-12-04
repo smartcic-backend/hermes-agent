@@ -4,10 +4,10 @@
 // 用法：node scripts/doc_verify_live.mjs --in=reports/<日期>/_doc_check.json --out=reports/<日期>/_verify.json [--only=關鍵字]
 //   --in 是 doc_check.mjs --all --json 的輸出
 import { chromium } from '@playwright/test';
-import dotenv from 'dotenv';
 import fs from 'node:fs';
 import { DANGER, OPEN_TEXT, DLG, settle, closeAll, openCandidates, safePick } from './lib/safe_open.mjs';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');

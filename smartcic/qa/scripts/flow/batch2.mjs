@@ -9,14 +9,13 @@ import { flowDir } from './flow_dir.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { errorSig } from '../known_failures.mjs';
 import { jobFromStdout } from '../job_schema.mjs';
 import { MODULE_CODE } from '../module_pages.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 // 系統設定沒有頁面物件、也不在 MODULE_CODE（catalog.mjs 的 NO_POM），這裡要認得它的網址
@@ -159,7 +158,7 @@ function defaultQuestion(args) {
 // ---------- 跑一輪 ----------
 // 預估時間（11-17 使用者：照上次跑的時間估）：每輪跑完把實際分鐘數記在 state/round_durations.json，
 // 開單時先找同一組模組上次花多久；沒有就把各模組單獨跑的時間加起來；都沒有就不填。
-const DUR_FILE = path.join(ROOT, 'state', 'round_durations.json')
+const DUR_FILE = paths.state('round_durations.json')
 const durKey = (codes) => (codes.length ? [...codes].sort().join('+') : '全部')
 export function estimateRound(codes, file = DUR_FILE) {
   let rec = {}

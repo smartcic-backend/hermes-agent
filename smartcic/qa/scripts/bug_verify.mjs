@@ -10,19 +10,18 @@
 //   印出 Notion 真正的標題，summary 照抄（11-11：缺陷員憑印象改寫頁名）。
 //
 // 需要 .env 的 NOTION_TOKEN。結束碼：0 成功；2 參數不對；1 Notion 寫入失敗；4 回歸（還在＝已重開；其他結果＝沒寫）。
-import dotenv from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { failureKey, findSig, recordKnown, REGRESSION_STATUS } from './known_failures.mjs';
 import { storeTrace, systemBin } from './trace_store.mjs';
+import { ROOT as REPO } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
 // 路徑一律以 repo 根目錄為準（11-12 Critic：pathname 沒轉碼，中文路徑下 --retest 檢查永遠失敗；state/ 用相對路徑，從別的目錄跑會寫錯位置）
 // QA_STATE_ROOT：只給單元測試用，把 state/ 指到暫存資料夾
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_ROOT = process.env.QA_STATE_ROOT || REPO;
-dotenv.config({ quiet: true, path: path.join(REPO, '.env') });
+loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const RESULTS = ['已修好', '還在', '這輪沒測到', '優化'];
 const REOPEN_STATUS = '待核對'; // 回歸重開用的狀態（11-12 使用者選；Notion 沒有「重開」選項，不自己新增）

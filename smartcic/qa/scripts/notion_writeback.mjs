@@ -10,9 +10,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
-
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const TOKEN = process.env.NOTION_TOKEN;
 const DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';

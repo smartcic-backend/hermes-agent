@@ -17,15 +17,14 @@
 // 問題卡、工單的讀寫沿用 question_card.mjs、job.mjs（子程序，NOTION_API_BASE／QUESTION_CARD_DB／JOB_DB 一起帶過去）。
 // 需要 .env 的 NOTION_TOKEN。BUG_TRACKER_DB 換缺陷表、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；2 參數不對；3 找不到；4 狀態不允許（例：不是待核對）；1 其他錯誤（含 Notion、子程序失敗）。
-import dotenv from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { pending, readJson, retestFile, testOf, watchFile } from './issue_watch.mjs';
 import { draftIssue } from './bug_issue.mjs';
+import { ROOT } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ quiet: true, path: path.join(ROOT, '.env') });
+loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const BUG_DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
 // 核對結果可以改成的狀態（Bug Tracker「狀態」多選欄，11-13 查 schema）。分類標籤（匯入匯出、擋api…）和腳本才會設的（已問開發、已發 issue、已修）不在這裡

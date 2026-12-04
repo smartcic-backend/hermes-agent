@@ -18,8 +18,8 @@ import { FLOWS } from './flow_steps.mjs';
 import { liveness, readPidFile } from '../proc_id.mjs';
 import { hermesBin, hermesHome } from '../hermes_paths.mjs';
 import { queueMode } from '../runner/kanban.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HERMES_HOME = () => process.env.HERMES_HOME || hermesHome();
 const HERMES_BIN = () => hermesBin();
 const now = () => Date.now() / 1000;
@@ -159,7 +159,7 @@ export function flowSteps(id, progress = '') {
     let status = STATUS_TEXT[raw];
     // 跑測試前要先拿環境鎖：env_lock 把「等環境鎖：誰拿著」寫進業務流程員的 ai_status（11-13）
     if (raw === 'running' && key === 'runTests') {
-      const r = readJson(path.join(ROOT, 'state', 'ai_status.json')).roles?.['業務流程員'] || {};
+      const r = readJson(paths.state('ai_status.json')).roles?.['業務流程員'] || {};
       if (r.state === '排隊中' && (r.waitingFor || '').includes('等環境鎖')) status = r.waitingFor;
     }
     rows.push({ who, what, status, raw });
@@ -171,7 +171,7 @@ export function flowSteps(id, progress = '') {
 export function exploreProgress(title) {
   const d = new Date();
   const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const f = path.join(ROOT, 'state', 'materials', day, '即時進度.md');
+  const f = paths.state('materials', day, '即時進度.md');
   let text, age;
   try { text = fs.readFileSync(f, 'utf8'); age = Math.trunc(now() - mtime(f)); } catch { return null; }
   const mods = [];
@@ -238,7 +238,7 @@ function localFlows(titles = {}) {
 
 // ---- 外部：Notion 工單、Hermes 看板（慢，檔案快取）----
 export function cached(name, ttlSec, fn) {
-  const f = path.join(process.env.QA_CACHE_DIR || path.join(ROOT, 'state', 'cache'), `office_view_${name}.json`);
+  const f = path.join(process.env.QA_CACHE_DIR || paths.state('cache'), `office_view_${name}.json`);
   const hit = readJson(f);
   if (hit.at && now() - hit.at < ttlSec) return hit.data;
   try {

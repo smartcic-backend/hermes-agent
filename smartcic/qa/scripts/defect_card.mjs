@@ -6,10 +6,9 @@
 // 11-12 自測M1b：缺陷員 180 秒、22 次呼叫——讀原始碼、拿模組代碼當模組名、試錯 4 次才學會 bug_tracker 參數。
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { digest } from './trace_digest.mjs';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NAME_OF = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理' };
 export const ACTIONS = ['建單', '還在', '測試預期不合理', '環境問題'];
 

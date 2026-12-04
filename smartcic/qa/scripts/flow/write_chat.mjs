@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SPEC_MAX = 45000;
 
 export function specOf(module, root = ROOT) {

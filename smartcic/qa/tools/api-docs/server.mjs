@@ -6,10 +6,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
-
+import { loadEnv } from '../../scripts/lib/env.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(HERE, '../../.env'), quiet: true });
+loadEnv();
 const B = (process.env.TEST_BASE_URL || 'http://10.11.233.89').replace(/\/$/, '');
 const PORT = Number(process.env.API_DOCS_PORT || 5190);
 const DIST = path.join(HERE, 'node_modules/swagger-ui-dist');

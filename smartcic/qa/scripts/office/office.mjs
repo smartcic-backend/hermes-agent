@@ -20,8 +20,8 @@ import { catalog } from '../flow/catalog.mjs';
 import { tail, flowLogs, cached } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, qaProfileEnvPath } from '../hermes_paths.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
 
 // 跑專案腳本：回 { code, out, err }（out 已 trim）
@@ -96,7 +96,7 @@ export function envCred({ user, password } = {}, deps = {}) {
 }
 
 // ---- 寫測試貼圖：存 state/write_images/<id>.<ext>，回 id ----
-export function writeImage({ name = '', b64 = '' } = {}, dir = path.join(ROOT, 'state', 'write_images')) {
+export function writeImage({ name = '', b64 = '' } = {}, dir = paths.state('write_images')) {
   let data;
   try {
     const s = String(b64).split(',').at(-1);

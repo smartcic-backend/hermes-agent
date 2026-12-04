@@ -7,10 +7,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT, paths } from './lib/paths.mjs';
+export { ROOT };
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-export const liveDir = (day = today()) => path.join(ROOT, 'state', 'doc-center-live', day);
+export const liveDir = (day = today()) => paths.state('doc-center-live', day);
 
 async function baseUrl() {
   if (!process.env.TEST_BASE_URL) (await import('dotenv')).config({ path: path.join(ROOT, '.env'), quiet: true });

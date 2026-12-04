@@ -10,10 +10,9 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { jobFromStdout } from '../job_schema.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const node = (script, args) => spawnSync(process.execPath, [path.join('scripts', script), ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8' });
 export const NO_RULE = '配不到固定流程（scripts/flow/工單分流規則.json）：請用辦公室開單，或照規則的寫法改標題（例：重測資產管理的網段、寫測試：…、比對文件：…）重開';
 

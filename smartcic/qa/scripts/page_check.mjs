@@ -8,9 +8,8 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 // Git Bash（員工的終端機也是）會把開頭 / 的參數改成 Windows 路徑（/basicsetting → C:/Program Files/Git/basicsetting），還原回來
 const rawUrl = (arg('url') || '').replace(/^[A-Za-z]:[\\/].*?[\\/]Git(?:[\\/]usr)?[\\/]/, '/');

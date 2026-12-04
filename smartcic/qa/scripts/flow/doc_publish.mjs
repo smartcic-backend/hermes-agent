@@ -14,8 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeStatus } from './local_status.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
 
 // 草稿內容雜湊（doc_compare 寫草稿時記進 publish.json，發佈前比對；11-27 P11）

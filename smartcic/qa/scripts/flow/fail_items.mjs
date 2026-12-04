@@ -12,8 +12,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { failureKey, findKnown, loadKnown, sameKnown } from '../known_failures.mjs';
 import { findTrace, parseLine } from '../trace_digest.mjs';
+import { ROOT } from '../lib/paths.mjs';
+export { ROOT };
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const flowsDir = () => flowDir();
 
 export const NOT_RUN = /^整支沒跑起來|auth\.setup\.ts/; // run-flow-card 的「整支沒跑起來：…」、登入步驟「登入並保存登入狀態（_agents_trial/auth.setup.ts:16）」

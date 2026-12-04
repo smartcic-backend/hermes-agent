@@ -10,8 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = 'tests/_agents_trial';
 export const MODULES = ['資產管理', 'IPAM固網管理', 'IPAM行動網路管理', '系統設定', 'RAS連線查閱', '弱點管理', 'FW規則檢視', '資產組態與風險'];
 

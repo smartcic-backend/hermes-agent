@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODULE_CODE } from '../module_pages.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // 重測只認這兩個（派工對照表「重測功能」的比對：重測(資產管理|IPAM)的<功能>）；IPAM 固網／行網的測試同一個資料夾
 // 模組 → 測試資料夾名（tests/_agents_trial/_api|_flow/<資料夾>）。資料夾還沒有的模組：寫測試頁籤照樣能選，第一次寫時 Claude 建資料夾＋_lib.ts（11-20）
 export const RETEST = { 資產管理: '資產管理', IPAM固網管理: 'IPAM', IPAM行動網路管理: 'IPAM', 系統設定: '系統設定', RAS連線查閱: 'RAS連線查閱', 弱點管理: '弱點管理', FW規則檢視: 'FW規則檢視', 資產組態與風險: '資產組態與風險' };

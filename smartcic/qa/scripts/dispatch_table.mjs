@@ -6,10 +6,10 @@
 //   node scripts/dispatch_table.mjs --title="…" [--background="…"] [--page="…"]   （只印配到什麼，不開卡）
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { MODULE_CODE } from './module_pages.mjs';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const TABLE = path.join(ROOT, 'scripts', 'flow', '工單分流規則.json');
 const folderOf = (mod) => (/^IPAM/.test(mod) ? 'IPAM' : mod);
 

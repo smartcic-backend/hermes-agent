@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { chromium } from '@playwright/test';
-import dotenv from 'dotenv';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const today = new Date().toLocaleDateString('sv-SE');
 const RES = process.argv[2] ?? `test-results/${today}`;

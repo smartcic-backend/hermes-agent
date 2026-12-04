@@ -7,11 +7,10 @@
 // QA_LOCK_DIR：單元測試換暫存資料夾。
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { liveness, parsePid, pidRecord } from './proc_id.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dirOf = () => process.env.QA_LOCK_DIR || path.join(ROOT, 'state', 'locks');
+const dirOf = () => process.env.QA_LOCK_DIR || paths.state('locks');
 export const lockFile = (name) => path.join(dirOf(), `${name}.lock`);
 
 /** 誰拿著（{ pid, host, … , since }）；沒有人或持有者已經死了回 null */

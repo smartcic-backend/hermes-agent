@@ -14,8 +14,8 @@ import { withLockSync } from './file_lock.mjs';
 import { liveness, readPidFile } from './proc_id.mjs';
 import { flowDir } from './flow/flow_dir.mjs';
 import { gitOff } from './host_role.mjs';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 用 git 的完整路徑：Hermes 環境照 PATH 找到的 git 會 EPERM（11-20 實測，可能是排在前面、不能執行的 git 殼）。GIT_EXE 可指定
 export function gitExe() {

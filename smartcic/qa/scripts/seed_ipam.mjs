@@ -12,9 +12,8 @@
  * 後端限流門檻很低（2026-10-14 實測），每個請求之間停 1.5 秒；碰到限流（E4001）就等它說的秒數再重試。
  */
 import { chromium } from '@playwright/test';
-import dotenv from 'dotenv';
-
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const DRY = process.argv.includes('--dry-run');
 const TODAY = new Date().toLocaleDateString('sv-SE');

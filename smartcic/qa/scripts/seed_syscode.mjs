@@ -11,9 +11,8 @@
  */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
-import dotenv from 'dotenv';
-
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const APPLY = process.argv.includes('--apply');
 const SNAP = JSON.parse(fs.readFileSync('scripts/seed_syscode.json', 'utf8')).rows;

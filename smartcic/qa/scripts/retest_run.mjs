@@ -11,10 +11,9 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { errorSig, failureKey, judgeRetest, loadKnown, retestPath } from './known_failures.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const summaryOut = (s, code) => { console.log(`\n===== 卡片 summary（照抄）=====\n${s}`); process.exit(code); };
@@ -89,7 +88,7 @@ else if (!failed.length || sameKnown) {
 
 let handoff = '';
 if (unmatched) {
-  const dir = process.env.QA_HANDOFF_DIR || path.join(ROOT, 'state', 'defect_handoff'); // 固定流程給自己的資料夾
+  const dir = process.env.QA_HANDOFF_DIR || paths.state('defect_handoff'); // 固定流程給自己的資料夾
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${card}.json`), JSON.stringify({
     card, trace: out, title: `重測對不到頁面：${path.basename(test)}`,
@@ -99,7 +98,7 @@ if (unmatched) {
   }, null, 1), 'utf8');
   handoff = `；測試檔裡沒有「${pageName}」的項目，已交缺陷員（job_closer 開卡）`;
 } else if (failed.length && !sameKnown) {
-  const dir = process.env.QA_HANDOFF_DIR || path.join(ROOT, 'state', 'defect_handoff'); // 固定流程給自己的資料夾
+  const dir = process.env.QA_HANDOFF_DIR || paths.state('defect_handoff'); // 固定流程給自己的資料夾
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${card}.json`), JSON.stringify({
     card, trace: out, title: `分類重測失敗：${path.basename(test)}`,

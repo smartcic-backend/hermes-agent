@@ -28,9 +28,8 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
-
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const BASE_URL = (process.env.TEST_BASE_URL || '').replace(/\/$/, '');
 const USERNAME = process.env.TEST_USERNAME;

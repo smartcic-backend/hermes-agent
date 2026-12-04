@@ -17,8 +17,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 業務流程測試路徑裡的模組名稱（--modules 時挑業務流程測試用）；有沒有測試由 scripts/flow_modules.mjs 判斷
 export const FLOW_NAME = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網', ipamMobile: 'IPAM行網', vpnaudit: 'RAS連線查閱', basicsetting: '系統設定', vms: '弱點管理', fwaudit: 'FW規則檢視', gcb: '資產組態與風險' };
@@ -239,7 +239,7 @@ export async function runRound(o, d = realDeps) {
       // 探索會覆蓋 state/deep-explore/，先備份成「上一次」，跑完才比得出差異
       const t = now();
       before = path.join('state', `deep-explore-before-${ymd(t).replace(/-/g, '')}-${pad(t.getHours())}${pad(t.getMinutes())}`);
-      fs.cpSync(path.join(ROOT, 'state', 'deep-explore'), path.resolve(ROOT, before), { recursive: true });
+      fs.cpSync(paths.state('deep-explore'), path.resolve(ROOT, before), { recursive: true });
       log(`[4] 探索 ${pages.length} 頁 開始 ${hhmm(now())}（上一次的結果備份在 ${before}）`);
       const failed = pages.filter((p) => node(['scripts/deep_explore.mjs', `--page=${p}`], at('4_探索.log'), { append: true }) !== 0);
       log(`[4] 探索結束 ${hhmm(now())}：成功 ${pages.length - failed.length}、失敗 ${failed.length}`);

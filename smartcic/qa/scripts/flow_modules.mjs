@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 測試資料夾／檔名用的名稱（IPAM 固網、行網共用 IPAM 資料夾，檔名分固網／行網）
 const KEY = { assetsmanager: /資產管理/, ipamFixed: /IPAM[\\/].*固網|IPAM固網|[\\/]IPAM[\\/][^\\/]*$/, ipamMobile: /IPAM[\\/].*行網|IPAM行網|[\\/]IPAM[\\/][^\\/]*$/,
   gcb: /資產組態與風險/, vms: /弱點管理/, fwaudit: /FW規則檢視/, vpnaudit: /RAS連線查閱/, basicsetting: /系統設定/ };

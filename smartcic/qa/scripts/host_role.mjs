@@ -3,9 +3,8 @@
 // 環境變數優先，沒有就讀專案根目錄 .env（排程、Hermes 叫起來的程序不一定有載 .env）。
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export function acceptsJobs({ env = process.env, envFile = path.join(ROOT, '.env') } = {}) {
   let v = env.QA_ACCEPT_JOBS;

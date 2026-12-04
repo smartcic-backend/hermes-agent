@@ -13,7 +13,6 @@ import { writeMeta, writeStatus } from './local_status.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { loadKnown } from '../known_failures.mjs';
 import { matchJob } from '../dispatch_table.mjs';
 import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
@@ -22,8 +21,9 @@ import { RETEST, onlyGrep } from './catalog.mjs';
 import { MODULE_CODE } from '../module_pages.mjs';
 import { ensureSeeds } from './seed_step.mjs';
 import { stepNames } from './flow_steps.mjs';
+import { ROOT } from '../lib/paths.mjs';
+export { ROOT };
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const RULES = ['重測功能', '指定測試路徑']; // 試點只收這兩條（其他工單結束碼 3、不動）
 // 小指令（Notion 類）2 分逾時；跑測試另寫在 runTests：不設逾時（等鎖由 run_locked 管，最多 240 分；11-13 a9 驗證退件）
 const node = (script, args) => spawnSync(process.execPath, [script, ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });

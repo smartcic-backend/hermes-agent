@@ -7,9 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PROBE = path.join(ROOT, 'state', 'filter_probe');
+const PROBE = paths.state('filter_probe');
 const OUT = path.join(ROOT, 'tests', '_agents_trial', '_data', '篩選畫面');
 const PAGES = path.join(ROOT, 'pom', 'pages');
 const MODELS = path.join(ROOT, 'pom', 'models');

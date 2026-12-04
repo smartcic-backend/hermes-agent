@@ -9,8 +9,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { anchorOf } from './flow/fail_items.mjs';
+import { ROOT } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // md 轉網頁（11-17 使用者：md 要是閱讀的形式）。markdown-it 目前是別的套件順帶裝的，沒在 package.json；找不到就退回 <pre>
 let md = null;
 try { md = createRequire(import.meta.url)('markdown-it')({ html: false, linkify: true }); } catch { /* 退回純文字 */ }

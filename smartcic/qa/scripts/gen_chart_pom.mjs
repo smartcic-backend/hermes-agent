@@ -19,10 +19,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 import { chromium } from '@playwright/test';
+import { loadEnv } from './lib/env.mjs';
 
-dotenv.config({ quiet: true });
+loadEnv();
 const ROOT = process.cwd();
 const BASE = (process.env.TEST_BASE_URL || '').replace(/\/$/, '');
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);

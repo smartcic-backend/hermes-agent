@@ -4,11 +4,11 @@
 // 用法：node scripts/check_seed_state.mjs
 // 結束碼：0＝跟種子一致；1＝被改過（印出哪裡不一樣）；2＝查不了（登入失敗、沒有種子網段）
 // 申請單：有 state/seed_asset.json 就照記錄的單號認（11-11：探索「重新申請」會複製出說明文字一樣的副本）；沒有記錄才退回用說明文字認。
-import dotenv from 'dotenv';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 let rec = null;
 try { rec = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../state/seed_asset.json'), 'utf8')); } catch {}
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');

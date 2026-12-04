@@ -17,7 +17,6 @@ import { writeMeta, writeStatus } from './local_status.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { matchJob } from '../dispatch_table.mjs';
 import { MODULE_CODE } from '../module_pages.mjs';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
@@ -25,8 +24,8 @@ import { fetchPageDoc } from '../fetch_doc_center.mjs';
 import { jobFromStdout } from '../job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
 import { stepNames } from './flow_steps.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DOC_RULES = ['比對文件'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -417,7 +416,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
 
   async function writeReport(s) {
     const v = s.verdict;
-    const file = path.join(ROOT, 'reports', today(), '文件比對', `${s.module}_${s.doc.name}_${s.jobId.slice(-6)}.md`);
+    const file = paths.reports(today(), '文件比對', `${s.module}_${s.doc.name}_${s.jobId.slice(-6)}.md`);
     const L = [`# 比對文件：${s.module} › ${s.doc.name}（${today()}）`, '',
       `工單 ${s.jobId}；**AI 結論：${v ? v.結論 : '沒判斷到'}**${v?.理由 ? `——${v.理由}` : ''}`, '',
       `- 頁面：\`${s.page}\``, `- 文件：\`${rel(s.doc.src)}\``,

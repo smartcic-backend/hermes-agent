@@ -13,14 +13,14 @@
 //       人直接在 GitHub 開的 issue 補一筆缺陷（狀態已發 issue、下一步＝issue 連結、來源＝人工發現）；已有缺陷連到那張就不建（結束碼 3）。
 //
 // 需要 .env 的 NOTION_TOKEN。結束碼：0 成功；2 參數不對；1 Notion 失敗；3 同標題已存在（沒建）。
-import dotenv from 'dotenv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storeTrace } from './trace_store.mjs';
+import { ROOT as REPO } from './lib/paths.mjs';
+import { loadEnv } from './lib/env.mjs';
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ quiet: true, path: path.join(REPO, '.env') });
+loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
 const [cmd, ...rest] = process.argv.slice(2);

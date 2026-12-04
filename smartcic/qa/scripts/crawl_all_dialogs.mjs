@@ -11,9 +11,8 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 
 const ROOT_DIR = process.cwd();
 const SNAP_DIR = path.join(ROOT_DIR, 'state', 'aria-snapshots');

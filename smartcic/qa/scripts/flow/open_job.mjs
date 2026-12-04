@@ -29,8 +29,8 @@ import { MODULE_CODE } from '../module_pages.mjs';
 import { jobFromStdout } from '../job_schema.mjs';
 import { startFlow } from './start.mjs';
 import { acceptsJobs, headless, NOT_ACCEPTING } from '../host_role.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** 回 { title, background, module, expect }；expect＝預期配到的規則（null＝配不到、等人決定，例：探索） */
 const runOf = (job) => {

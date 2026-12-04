@@ -13,8 +13,8 @@ import os from 'node:os';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TAG = 'traces';
 const MAX = 5; // 一筆最多傳 5 個 trace
 // 系統裝的程式：跳過 Hermes 自帶的 tools（桌面版外掛的 PATH 會先找到 C:\Program Files\WindowsApps\NousResearchInc.HermesAgent…\tools\gh-*，
@@ -78,7 +78,7 @@ export function storeTrace(text, bugId = '') {
 // 私人 repo 瀏覽器只能下載，所以用 gh（已登入）抓；已經抓過的不重抓。回本機檔案路徑陣列。
 export function fetchTraces(text) {
   const urls = String(text || '').match(/https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/releases\/download\/[^/\s]+\/[^\s]+\.zip/g) || [];
-  const dir = path.join(ROOT, 'state', 'trace_cache');
+  const dir = paths.state('trace_cache');
   fs.mkdirSync(dir, { recursive: true });
   const out = [];
   for (const u of urls.slice(0, MAX)) {

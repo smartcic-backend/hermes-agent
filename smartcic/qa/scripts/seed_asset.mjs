@@ -3,11 +3,11 @@
 // 用法：node scripts/seed_asset.mjs [--skip-confirm]（不建盤點） [--restore]（補種子：見第 3 節）
 // 種子單號記在 state/seed_asset.json（{單: {ip-apply: {allotment: {單號, 建立時間}}}}）：探索會「重新申請」複製出說明文字一樣的副本，
 // 只靠說明文字認不出哪張是種子（2026-11-11）。check_seed_state.mjs、09_篩選精確 讀同一份記錄。
-import dotenv from 'dotenv';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-dotenv.config({ quiet: true });
+import { loadEnv } from './lib/env.mjs';
+loadEnv();
 const RESTORE = process.argv.includes('--restore');
 const REC_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../state/seed_asset.json');
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
