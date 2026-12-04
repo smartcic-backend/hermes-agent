@@ -7,6 +7,7 @@
 // 比對單位是「檔案＋測試標題」，跟步驟資料夾名稱無關（整輪 run_round 和只跑單一模組的都能比）。
 import fs from 'node:fs';
 import path from 'node:path';
+import { paths } from './lib/paths.mjs';
 
 const cur = process.argv[2];
 if (!cur || !fs.existsSync(cur)) { console.error('用法：node scripts/compare_rounds.mjs <這一輪資料夾> [上一輪資料夾]'); process.exit(1); }
@@ -34,11 +35,11 @@ const scopeOf = (dir) => path.basename(dir).replace(/_\d{4,6}$/, '').replace(/^r
 // 上一輪先找同範圍的（11-27：只跑系統設定，卻跟 11-10 全站那輪比——別的模組上一輪的失敗全列成「這輪沒跑到」；
 // 上一輪剛好是別的模組時，這輪的失敗全算新失敗、「連續失敗」表是空的）。同範圍找不到才退回最近一輪，報告上寫明
 function findPrevious() {
-  const curAbs = path.resolve(cur);
+  const curAbs = path.resolve(cur); // layout-ok: 使用者給的路徑照 cwd 解
   const rounds = [];
-  for (const day of fs.readdirSync('reports').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) {
-    for (const d of fs.readdirSync(path.join('reports', day)).filter((d) => d.startsWith('round'))) {
-      const full = path.resolve('reports', day, d);
+  for (const day of fs.readdirSync(paths.reports()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) {
+    for (const d of fs.readdirSync(paths.reports(day)).filter((d) => d.startsWith('round'))) {
+      const full = paths.reports(day, d);
       if (full === curAbs || !load(full).size) continue;
       rounds.push({ full, mtime: fs.statSync(full).mtimeMs });
     }

@@ -25,6 +25,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from './lib/env.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 loadEnv();
 
 const args = process.argv.slice(2);
@@ -42,7 +43,6 @@ if (!PAGE || !NAME) {
   console.error('用法：node scripts/gen_pom.mjs --page="/模組/#/路由" --name=頁名 [--no-probe]');
   process.exit(1);
 }
-const ROOT = process.cwd();
 // --out-root=資料夾：產出寫到這裡的 models／pages／review／smoke，不動 pom/ 和 tests/（11-03：每輪重產先當候選，不覆蓋現有頁面物件）
 const OUT_ROOT = getArg('out-root') ? path.resolve(getArg('out-root')) : null;
 const DIR = OUT_ROOT
@@ -61,7 +61,7 @@ const ROUTE = routeOf(`http://x${PAGE}`);
 
 // ───────── 1. 錄製資料（filter-discovery）─────────
 function loadRecorded() {
-  const dir = path.join(ROOT, 'state', 'filter-discovery');
+  const dir = paths.state('filter-discovery');
   const events = [];
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl')) : []) {
     for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
@@ -175,11 +175,11 @@ function loadRecorded() {
 // 不會把以前走到的洗掉，同一個視窗新的蓋舊的、欄位取聯集
 function exploredFiles() {
   const safe = PAGE.replace(/^\//, '').replace(/[^a-zA-Z0-9_一-鿿-]/g, '_');
-  const pkgs = path.join(ROOT, 'state', 'materials');
+  const pkgs = paths.state('materials');
   const dates = fs.existsSync(pkgs) ? fs.readdirSync(pkgs).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse() : [];
   // POM_DEEP_DIR：探索幾頁（固定流程）寫在自己的工作資料夾，排最前面（11-18）
-  const extra = process.env.POM_DEEP_DIR ? [path.resolve(ROOT, process.env.POM_DEEP_DIR, `${safe}.json`)] : [];
-  return [...extra, ...dates.map((d) => path.join(pkgs, d, '_deep', `${safe}.json`)), path.join(ROOT, 'state', 'deep-explore', `${safe}.json`)].filter((f) => fs.existsSync(f));
+  const extra = process.env.POM_DEEP_DIR ? [path.resolve(process.env.POM_DEEP_DIR, `${safe}.json`)] : [];
+  return [...extra, ...dates.map((d) => path.join(pkgs, d, '_deep', `${safe}.json`)), paths.state('deep-explore', `${safe}.json`)].filter((f) => fs.existsSync(f));
 }
 // 視窗的畫面結構（aria 快照）→ 欄位與按鈕。沒有名稱的欄位（label 沒綁到 input）不收：沒名稱就沒有穩定的定位器
 const FIELD_ROLES = ['textbox', 'combobox', 'spinbutton', 'radio', 'checkbox', 'switch', 'searchbox'];

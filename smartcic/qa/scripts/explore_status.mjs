@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { ROOT, paths } from './lib/paths.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback) => {
@@ -21,7 +22,7 @@ const getArg = (name, fallback) => {
 };
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 
-const PKGS = path.join('state', 'materials');
+const PKGS = paths.state('materials');
 // 預設今天那包（跟 explore.mjs 的預設輸出一樣）
 const OUT = path.resolve(getArg('out', path.join(PKGS, new Date().toLocaleDateString('sv-SE'))));
 const WATCH = Number(getArg('watch', '0'));
@@ -38,7 +39,7 @@ function report() {
   const V = version();
   const master = readJson(path.join(PKGS, 'pages.json'))?.modules || {};
   const modName = (m) => master[m]?.pages?.find((x) => x.page === `/${m}/#/`)?.name || m;
-  const lines = [`材料包進度　包：${path.relative(process.cwd(), OUT)}　現在：${new Date().toLocaleString('sv-SE')}`, ''];
+  const lines = [`材料包進度　包：${path.relative(ROOT, OUT)}　現在：${new Date().toLocaleString('sv-SE')}`, ''];
   if (!fs.existsSync(OUT)) return [...lines, '這一包還沒開始（資料夾不存在）'].join('\n');
 
   const mods = fs.readdirSync(OUT).filter((d) => fs.existsSync(path.join(OUT, d, 'progress.json')));
@@ -81,7 +82,7 @@ function report() {
     const tail = fs.readFileSync(log, 'utf8').replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim()).slice(-5);
     lines.push('', `執行紀錄最後 5 行（${new Date(fs.statSync(log).mtime).toLocaleTimeString('sv-SE')} 更新）：`, ...tail.map((l) => `   ${l}`));
   }
-  if (fs.existsSync(path.join(OUT, '還沒完成.md'))) lines.push('', `跑完的清單：${path.relative(process.cwd(), path.join(OUT, '還沒完成.md'))}（收尾時才更新）`);
+  if (fs.existsSync(path.join(OUT, '還沒完成.md'))) lines.push('', `跑完的清單：${path.relative(ROOT, path.join(OUT, '還沒完成.md'))}（收尾時才更新）`);
   return lines.join('\n');
 }
 

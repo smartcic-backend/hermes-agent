@@ -161,7 +161,7 @@ export function roundProgress({ now = nowSec() } = {}) {
     eta = now + remain + ROUND_STEPS.slice(last + 1).reduce((a, s) => a + s[3], 0) * 60;
   }
   const t = new Date(now * 1000);
-  return { dir: `reports/${day}/round`, startedAt: hm(start), updatedAt: `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`, eta: eta ? hm(eta) : null, steps, explore, lastPage };
+  return { dir: paths.rel(paths.reports(day, 'round')), startedAt: hm(start), updatedAt: `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`, eta: eta ? hm(eta) : null, steps, explore, lastPage };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

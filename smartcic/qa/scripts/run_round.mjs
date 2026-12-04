@@ -101,7 +101,7 @@ export async function runRound(o, d = realDeps) {
   const t0 = now();
   // 指定模組時各寫各的資料夾（11-17）；名稱加開跑時間，同一天第二輪不蓋掉第一輪（11-27）
   const modTag = modList.length ? `-${[...modList].sort().join('+')}` : '';
-  const out = o.outDir || path.join('reports', ymd(t0), `round${modTag}_${hms(t0)}`);
+  const out = o.outDir || path.relative(ROOT, paths.reports(ymd(t0), `round${modTag}_${hms(t0)}`)); // 相對專案根：log 給辦公室認、也當子程序參數
   const at = (...p) => path.join(out, ...p);
   fs.mkdirSync(path.resolve(ROOT, out), { recursive: true });
   // 平台畫面靠這行找到各步驟的細 log；改字要一起改 office_view.mjs／plugin_api.py 的 ROUND_DIR_RE
@@ -238,14 +238,14 @@ export async function runRound(o, d = realDeps) {
       if (modList.length) pages = pages.filter((p) => modList.some((m) => p.toLowerCase().startsWith(`/${m.toLowerCase()}/`)));
       // 探索會覆蓋 state/deep-explore/，先備份成「上一次」，跑完才比得出差異
       const t = now();
-      before = path.join('state', `deep-explore-before-${ymd(t).replace(/-/g, '')}-${pad(t.getHours())}${pad(t.getMinutes())}`);
+      before = path.relative(ROOT, paths.state(`deep-explore-before-${ymd(t).replace(/-/g, '')}-${pad(t.getHours())}${pad(t.getMinutes())}`));
       fs.cpSync(paths.state('deep-explore'), path.resolve(ROOT, before), { recursive: true });
       log(`[4] 探索 ${pages.length} 頁 開始 ${hhmm(now())}（上一次的結果備份在 ${before}）`);
       const failed = pages.filter((p) => node(['scripts/deep_explore.mjs', `--page=${p}`], at('4_探索.log'), { append: true }) !== 0);
       log(`[4] 探索結束 ${hhmm(now())}：成功 ${pages.length - failed.length}、失敗 ${failed.length}`);
       // 失敗的頁留的是舊結果，比較會顯示「沒差異」但其實沒比到（10-07 VPN 斷線）
       if (failed.length) { fs.writeFileSync(path.resolve(ROOT, at('4_探索失敗頁.txt')), failed.join('\n') + '\n'); log(`    失敗頁清單：${at('4_探索失敗頁.txt')}（VPN／系統正常後補跑）`); }
-      node(['scripts/diff_explore.mjs', before, path.join('state', 'deep-explore')], at('4_探索比較.md'), { stdoutOnly: true });
+      node(['scripts/diff_explore.mjs', before, path.relative(ROOT, paths.state('deep-explore'))], at('4_探索比較.md'), { stdoutOnly: true });
       log(`[4] 跟上一次的比較：${at('4_探索比較.md')}（「不見了」要看是不是整頁改版或資料造成的）`);
     });
 

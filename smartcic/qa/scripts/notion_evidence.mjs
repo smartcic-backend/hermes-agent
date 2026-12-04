@@ -6,11 +6,12 @@ import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { chromium } from '@playwright/test';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 loadEnv();
 
 const today = new Date().toLocaleDateString('sv-SE');
 const RES = process.argv[2] ?? `test-results/${today}`;
-const OUT = process.argv[3] ?? `reports/${today}/notion_資產管理API`;
+const OUT = process.argv[3] ?? paths.reports(today, 'notion_資產管理API');
 const ENV = '.89（v26.10.00，資產管理前端 10-12 build）';
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 
@@ -214,7 +215,7 @@ ${uniq.map((x) => `| \`${mdCell(x.method + ' ' + x.path.split('?')[0].replace(/A
 {
   const name = '資產管理_待確認清單';
   const dir = path.join(OUT, name); fs.mkdirSync(dir);
-  const shotFile = `reports/${today}/盤點建立頁.png`;
+  const shotFile = paths.reports(today, '盤點建立頁.png');
   if (fs.existsSync(shotFile)) fs.copyFileSync(shotFile, path.join(dir, '直接開盤點網址.png'));
   fs.writeFileSync(path.join(dir, '問題.md'), `# ${name}
 
@@ -236,4 +237,4 @@ ${uniq.map((x) => `| \`${mdCell(x.method + ' ' + x.path.split('?')[0].replace(/A
 
 await browser.close();
 fs.writeFileSync(path.join(OUT, '總表.csv'), '﻿名稱,嚴重度,類型,證據\n' + index.map((r) => r.join(',')).join('\n') + '\n');
-console.log(OUT); for (const r of index) console.log(' ', r.join(' | '));
+console.log(process.argv[3] ?? paths.rel(OUT)); for (const r of index) console.log(' ', r.join(' | '));

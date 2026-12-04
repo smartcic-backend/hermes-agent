@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODULE_CODE } from '../module_pages.mjs';
-import { ROOT } from '../lib/paths.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
 // 重測只認這兩個（派工對照表「重測功能」的比對：重測(資產管理|IPAM)的<功能>）；IPAM 固網／行網的測試同一個資料夾
 // 模組 → 測試資料夾名（tests/_agents_trial/_api|_flow/<資料夾>）。資料夾還沒有的模組：寫測試頁籤照樣能選，第一次寫時 Claude 建資料夾＋_lib.ts（11-20）
@@ -67,7 +67,7 @@ const navPos = (nav, code, url) => { const i = (nav[code] || []).indexOf(url.sli
 export function catalog(root = ROOT) {
   const rules = excludeRules(root);
   let nav = {};
-  try { nav = JSON.parse(fs.readFileSync(path.join(root, 'state', 'nav_order.json'), 'utf8')); } catch { /* 沒跑過 nav_order.mjs：照名字 */ }
+  try { nav = JSON.parse(fs.readFileSync(paths.state('nav_order.json'), 'utf8')); } catch { /* 沒跑過 nav_order.mjs：照名字 */ }
   const skipOf = (url) => rules.find((r) => (r.frag.startsWith('/') ? url.startsWith(r.frag) : url.split('/')[1] === r.frag))?.why;
   const models = fs.readdirSync(path.join(root, 'pom', 'models')).filter((f) => f.endsWith('.json'))
     .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'pom', 'models', f), 'utf8')); } catch { return null; } })

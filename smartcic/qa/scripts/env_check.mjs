@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from './lib/env.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 loadEnv();
 
 const args = process.argv.slice(2);
@@ -24,7 +25,7 @@ const getArg = (name, fallback) => {
   const hit = args.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.slice(name.length + 3) : fallback;
 };
-const OUT = path.join('state', 'env-check.json');
+const OUT = paths.state('env-check.json');
 const IPAM = ['ipamFixed', 'ipamMobile'];
 // 一開始就是空環境、探索要先灌種子的模組（使用者 10-28）
 const SEED_MODS = [...IPAM, 'gcb'];
@@ -114,9 +115,9 @@ if (!B || !process.env.TEST_USERNAME || !process.env.TEST_PASSWORD) {
   console.error('請先在 .env 設定 TEST_BASE_URL / TEST_USERNAME / TEST_PASSWORD');
   process.exit(1);
 }
-const MASTER = path.join('state', 'materials', 'pages.json');
+const MASTER = paths.state('materials', 'pages.json');
 if (!fs.existsSync(MASTER)) {
-  console.error(`沒有頁面清單 ${MASTER}：先跑 node scripts/explore.mjs --list-only`);
+  console.error(`沒有頁面清單 ${path.relative(ROOT, MASTER)}：先跑 node scripts/explore.mjs --list-only`);
   process.exit(1);
 }
 const master = JSON.parse(fs.readFileSync(MASTER, 'utf8')).modules;
@@ -233,4 +234,4 @@ if (env.todo.length) {
   for (const r of env.todo) console.log(`  - ${r.module}：${r.why} → ${r.fix}`);
 }
 console.log(`\n檢查期間寫入請求：${writes.length} 個${writes.length ? `（${writes.slice(0, 3).join('、')}）` : ''}`);
-console.log(`結果：${OUT}`);
+console.log(`結果：${path.relative(ROOT, OUT)}`);

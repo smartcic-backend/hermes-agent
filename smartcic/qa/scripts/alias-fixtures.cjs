@@ -11,8 +11,9 @@
 // 啟動時都會先跑這支，之後該 process 裡任何 tests/ 底下檔案的 require/import 都會被攔截到。
 const Module = require('module');
 const path = require('path');
+const { paths } = require('./lib/paths.cjs');
 
-const TESTS_DIR = path.resolve(__dirname, '..', 'tests');
+const TESTS_DIR = paths.tests();
 const FIXTURES_FILE = path.join(TESTS_DIR, 'fixtures.ts');
 
 const originalResolveFilename = Module._resolveFilename;

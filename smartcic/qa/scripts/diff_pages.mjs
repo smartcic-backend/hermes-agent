@@ -10,28 +10,33 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { structure, diffItems } from './lib/aria_structure.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 // 預設：最近兩次 page_snapshot 互比；只有一次時，跟 2026-09-29 crawl_all_aria 那份（更版前）比
-const snaps = fs.existsSync('state/page-snapshots') ? fs.readdirSync('state/page-snapshots').filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort().map((f) => path.join('state/page-snapshots', f)) : [];
+// 預設值用絕對路徑（從哪裡執行都一樣）；報告上印相對專案根（show）
+const snaps = fs.existsSync(paths.state('page-snapshots')) ? fs.readdirSync(paths.state('page-snapshots')).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort().map((f) => paths.state('page-snapshots', f)) : [];
+// （以前寫死的 state/aria-snapshots、state/deep-explore 印 / 分隔，其他用 path.join 的印系統分隔，照舊）
+const show = (p) => ([paths.state('aria-snapshots'), paths.state('deep-explore')].includes(p) ? paths.rel(p)
+  : p && path.isAbsolute(p) && !path.relative(ROOT, p).startsWith('..') ? path.relative(ROOT, p) : p);
 const SNAP_NEW = arg('snap-new', snaps.at(-1));
 // 新快照不在 state/page-snapshots（run_round 只跑幾個模組時拍在這輪的資料夾，11-27）：舊的用最近一次全站的
 const newIsDated = path.resolve(SNAP_NEW ?? '') === path.resolve(snaps.at(-1) ?? '-');
-const SNAP_OLD = arg('snap-old', newIsDated ? (snaps.length > 1 ? snaps.at(-2) : 'state/aria-snapshots') : (snaps.at(-1) ?? 'state/aria-snapshots'));
+const SNAP_OLD = arg('snap-old', newIsDated ? (snaps.length > 1 ? snaps.at(-2) : paths.state('aria-snapshots')) : (snaps.at(-1) ?? paths.state('aria-snapshots')));
 // --only=/vms/,/fwaudit/：只報這些網址開頭的頁（run_round -Modules；11-27 以前只跑一個模組也列全站的探索／POM 差異）
 const ONLY = (arg('only', '') || '').split(',').map((x) => x.trim()).filter(Boolean);
 const inScope = (p) => !ONLY.length || ONLY.some((o) => String(p ?? '').startsWith(o));
 // 預設：最近一次的探索備份（run_round 自動備份的 deep-explore-before-*，或手動的 deep-explore-snapshot-*），以修改時間排
-const expBackups = fs.readdirSync('state').filter((f) => /^deep-explore-(before|snapshot)-/.test(f)).map((f) => path.join('state', f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
+const expBackups = fs.readdirSync(paths.state()).filter((f) => /^deep-explore-(before|snapshot)-/.test(f)).map((f) => paths.state(f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
 const EXP_OLD = arg('explore-old', expBackups.at(-1));
-const EXP_NEW = arg('explore-new', 'state/deep-explore');
+const EXP_NEW = arg('explore-new', paths.state('deep-explore'));
 const GIT_REF = arg('git', 'HEAD');
 
 // ── 頁面 → 模組、頁名（從系統知識/索引.md）──
 const pageInfo = {};
 {
   let app, mod;
-  for (const l of fs.readFileSync('系統知識/索引.md', 'utf8').split(/\r?\n/)) {
+  for (const l of fs.readFileSync(paths.knowledge('索引.md'), 'utf8').split(/\r?\n/)) {
     const h = l.match(/^## (.+?)（`(\w+)`）/);
     if (h) { [, mod, app] = h; continue; }
     const r = l.match(/^\| ([^|]+?) \| `(#\/[^`]*)` \|/);
@@ -139,10 +144,10 @@ for (const p of Object.keys(EB)) {
 
 // ── 4. POM 篩選參數 ──
 let pomCompared = 0;
-for (const f of fs.readdirSync('pom/models').filter((x) => x.endsWith('.json'))) {
+for (const f of fs.readdirSync(paths.pom('models')).filter((x) => x.endsWith('.json'))) {
   let old;
   try { old = JSON.parse(execFileSync('git', ['show', `${GIT_REF}:pom/models/${f}`], { windowsHide: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { continue; }
-  const nw = JSON.parse(fs.readFileSync(path.join('pom/models', f), 'utf8'));
+  const nw = JSON.parse(fs.readFileSync(paths.pom('models', f), 'utf8'));
   if (old.generatedAt === nw.generatedAt || !inScope(nw.page)) continue;
   pomCompared++;
   const parts = [];
@@ -177,8 +182,8 @@ const weakPages = Object.keys(report).filter((p) => !report[p].strong.length).so
 const L = [
   '# 更版後要更新文件的頁面',
   '',
-  `- 整頁快照：舊 \`${SNAP_OLD}\` → 新 \`${SNAP_NEW ?? '（沒有，先跑 node scripts/page_snapshot.mjs）'}\`（比到 ${snapCompared} 頁）`,
-  `- 自動探索：舊 \`${EXP_OLD ?? '（沒有）'}\` → 新 \`${EXP_NEW}\``,
+  `- 整頁快照：舊 \`${show(SNAP_OLD)}\` → 新 \`${show(SNAP_NEW) ?? '（沒有，先跑 node scripts/page_snapshot.mjs）'}\`（比到 ${snapCompared} 頁）`,
+  `- 自動探索：舊 \`${show(EXP_OLD) ?? '（沒有）'}\` → 新 \`${show(EXP_NEW)}\``,
   `- POM：跟 git \`${GIT_REF}\` 比，重新產生過的 ${pomCompared} 個（沒重產的看不出篩選欄位變化）`,
   ...(ONLY.length ? [`- 範圍：只列 ${ONLY.join('、')} 開頭的頁（這輪只跑這些模組）`] : []),
   '',

@@ -21,9 +21,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { loadEnv } from './lib/env.mjs';
+import { ROOT } from './lib/paths.mjs';
 
 loadEnv();
-const ROOT = process.cwd();
 const BASE = (process.env.TEST_BASE_URL || '').replace(/\/$/, '');
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
 const list = fs

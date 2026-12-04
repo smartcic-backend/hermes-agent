@@ -21,8 +21,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = process.cwd();
 const MODULE = process.argv[2] || '資產管理';
 const routeOf = (url) => {
   try {
@@ -46,7 +46,7 @@ if (!pages.length) throw new Error(`索引裡找不到模組「${MODULE}」`);
 
 // 錄製紀錄依頁面分組（排除 AI 產的測試）
 const byRoute = {};
-const dir = path.join(ROOT, 'state', 'filter-discovery');
+const dir = paths.state('filter-discovery');
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl'))) {
   for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
     if (!line.trim()) continue;

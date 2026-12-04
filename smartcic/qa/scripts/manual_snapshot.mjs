@@ -29,6 +29,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 loadEnv();
 
 const BASE_URL = (process.env.TEST_BASE_URL || '').replace(/\/$/, '');
@@ -39,7 +40,7 @@ if (!BASE_URL || !USERNAME || !PASSWORD) {
   process.exit(1);
 }
 
-const OUT_DIR = path.join(process.cwd(), 'state', 'aria-snapshots', 'manual');
+const OUT_DIR = paths.state('aria-snapshots', 'manual');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // 跟 deep_explore.mjs 用同一套容器判斷邏輯，偵測「目前畫面上最上層的彈窗/面板」

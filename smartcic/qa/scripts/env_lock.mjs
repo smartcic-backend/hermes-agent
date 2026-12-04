@@ -19,10 +19,10 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { bootId, hostId, liveness, pidAlive, procStart } from './proc_id.mjs';
+import { paths } from './lib/paths.mjs';
 
-const LOCK = path.resolve(process.env.ENV_LOCK_FILE || 'state/env-lock.json');
+const LOCK = process.env.ENV_LOCK_FILE ? path.resolve(process.env.ENV_LOCK_FILE) : paths.state('env-lock.json');
 const STALE_HOURS = 6;
 const CORRUPT_GRACE_MS = 60e3; // 剛建好、還沒寫進內容的鎖檔讀起來是空的，1 分鐘內不能當殘留（2026-10-27 審查指出的競態）
 const POLL_MS = Number(process.env.ENV_LOCK_POLL_MS || 30000);
@@ -112,7 +112,7 @@ function liveHolder(file, myPid) {
   return null;
 }
 
-const knownScopes = () => { try { return fs.readdirSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'state-map')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); } catch { return []; } };
+const knownScopes = () => { try { return fs.readdirSync(paths.root('state-map')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); } catch { return []; } };
 const knownScope = (s) => /^ipam/i.test(s) || knownScopes().includes(s) || !knownScopes().length; // 讀不到 state-map 就不擋（不因為防呆讓鎖拿不到）
 async function acquire() {
   const pid = Number(arg('pid'));
@@ -140,7 +140,7 @@ async function acquire() {
       told = true;
       // 員工跑的（purpose 開頭是角色名）→ 辦公室／平台顯示「等環境鎖：誰拿著」（11-12 自測S13：等 100 秒看不出在等什麼）
       const role = String(info.purpose).match(/^(總管|探索員|業務流程員|缺陷員|文件員)/)?.[1];
-      if (role) spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'ai_status.mjs'), 'wait', `--role=${role}`, `--for=等環境鎖：${cur.purpose || '別人'}${cur.scope ? `（${cur.scope}）` : ''}拿著`], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
+      if (role) spawnSync(process.execPath, [paths.scripts('ai_status.mjs'), 'wait', `--role=${role}`, `--for=等環境鎖：${cur.purpose || '別人'}${cur.scope ? `（${cur.scope}）` : ''}拿著`], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
     }
     await new Promise((r) => setTimeout(r, POLL_MS));
     return true;

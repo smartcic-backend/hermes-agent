@@ -65,6 +65,7 @@ import { classify, loadLimits } from './classify_findings.mjs';
 import { hasFlowTests } from './flow_modules.mjs';
 import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines } from './explore_scope.mjs';
 import { loadEnv } from './lib/env.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
 loadEnv();
 
@@ -93,7 +94,7 @@ const READONLY = has('readonly');
 const FORCE = has('force');
 const MAX = getArg('max', '80');
 const HEADLESS = !has('headed');
-const OUT = path.resolve(getArg('out', path.join('state', 'materials', new Date().toLocaleDateString('sv-SE'))));
+const OUT = getArg('out', '') ? path.resolve(getArg('out', '')) : paths.state('materials', new Date().toLocaleDateString('sv-SE'));
 const ROUND_DIR = getArg('round-dir', '') ? path.resolve(getArg('round-dir', '')) : '';
 // 順跑（契約_材料包順跑.md）：分層、續跑、試跑、自己拿鎖
 const LAYER = READONLY ? 'readonly' : getArg('layer', 'all');
@@ -563,7 +564,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const plan = {}; // 模組 → [{ page, status, source }]
 
 // 1. 頁面清單：有清單就直接用；第一次跑這個模組、或加 --rediscover 才沿連結重新找頁
-const MASTER = path.join('state', 'materials', 'pages.json');
+const MASTER = paths.state('materials', 'pages.json');
 const master = fs.existsSync(MASTER) ? JSON.parse(fs.readFileSync(MASTER, 'utf8')) : { modules: {} };
 master.modules ||= {};
 const changes = {};
@@ -646,13 +647,13 @@ if (allBad.length) console.log(`⛔ 共 ${allBad.length} 頁打不開，材料�
 saveDayPages();
 if (LIST_ONLY) {
   await browser.close();
-  console.log(`\n只找頁（--list-only），清單在 ${path.relative(process.cwd(), path.join(OUT, 'pages.json'))}`);
+  console.log(`\n只找頁（--list-only），清單在 ${path.relative(ROOT, path.join(OUT, 'pages.json'))}`);
   process.exit(0);
 }
 
 // 2. 環境檢查＋唯讀幾層（--parallel=N：N 個模組同時做，唯讀不會互相影響）
 // 環境檢查看 state/env-check.json；沒有、超過 1 小時、或缺這次要跑的模組，就先跑 env_check.mjs（只讀）
-const ENV_CHECK = path.join('state', 'env-check.json');
+const ENV_CHECK = paths.state('env-check.json');
 const readEnvCheck = () => { try { return JSON.parse(fs.readFileSync(ENV_CHECK, 'utf8')); } catch { return null; } };
 // 可用＝同一個環境、1 小時內、這次的模組都有；env_check 跑失敗時舊檔不能拿來放行（10-28 Critic）
 const envCheckOk = (e) => e && e.base === B && Date.now() - Date.parse(e.at) < 3600e3 && modules.every((m) => e.modules?.some((x) => x.module === m));
@@ -910,7 +911,7 @@ function orderPages(m, pages) {
   const reads = new Map(pages.map((x) => [x.page, (readJson(pageFile(x.page))?.load?.apis || []).filter((a) => a.method === 'GET' && !shell.test(a.path)).map((a) => a.path)]));
   const prog = loadProg(m);
   // 這一包還沒送出紀錄（新的一天第一次跑）：往前找最近一包有這頁送出紀錄的（state/materials/<日期>/_deep/）
-  const PKGS = path.join('state', 'materials');
+  const PKGS = paths.state('materials');
   const older = fs.existsSync(PKGS) ? fs.readdirSync(PKGS).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse() : [];
   const deepOf = (p) => readJson(deepFileOf(p)) || older.map((d) => readJson(path.join(PKGS, d, '_deep', path.basename(deepFileOf(p))))).find(Boolean);
   const writes = new Map(pages.map((x) => [x.page, [...new Set([...(prog.pages[x.page]?.deep?.changes || []), ...(deepOf(x.page)?.screens || [])
@@ -1042,7 +1043,7 @@ const putProgress = (done, body) => {
 const writeProgress = (done = false) => {
   if (ONLYS.length) {
     const pages = modules.flatMap((m) => (plan[m] || []).filter((x) => !x.unreachable && onlyHit(x.page)).map((x) => ({ module: m, page: x.page, name: x.name, canDeep: canDeep(x) })));
-    putProgress(done, [`探索進度　包：${path.relative(process.cwd(), OUT)}　現在：${new Date().toLocaleString('sv-SE')}`, '', ...onlyProgressLines(pages, loadProg)].join('\n'));
+    putProgress(done, [`探索進度　包：${path.relative(ROOT, OUT)}　現在：${new Date().toLocaleString('sv-SE')}`, '', ...onlyProgressLines(pages, loadProg)].join('\n'));
     return;
   }
   const c = spawn(process.execPath, ['scripts/explore_status.mjs', `--out=${OUT}`], { windowsHide: true });
@@ -1067,9 +1068,9 @@ const regenPom = (m) => {
   if (ONLY && !pages.length) return;
   // 重產只更新已有頁面物件的頁；沒有的（圖表、設定頁…）要先人決定要不要做，這裡說清楚，不要看起來像有產（11-18 使用者問）
   if (ONLY && !pages.some(hasModel)) { console.log(`\n[${m}] 這頁還沒有頁面物件（${pages.join('、')}），不重產`); return; }
-  const args = ['scripts/regen_pom.mjs', ONLY ? `--only=${pages.join(',')}` : `--only=/${m}/`, ...(ONLY ? ['--changed-only', `--deep-dir=${path.join(OUT, '_deep')}`] : []), '--parallel=2', `--out=${ONLY ? path.join(OUT, `頁面物件_${m}.md`) : path.join(ROUND_DIR || path.join('reports', day, 'round'), `1F_頁面物件_${m}.md`)}`, `--progress=${path.join(OUT, '即時進度_頁面物件.md')}`];
+  const args = ['scripts/regen_pom.mjs', ONLY ? `--only=${pages.join(',')}` : `--only=/${m}/`, ...(ONLY ? ['--changed-only', `--deep-dir=${path.join(OUT, '_deep')}`] : []), '--parallel=2', `--out=${ONLY ? path.join(OUT, `頁面物件_${m}.md`) : path.join(ROUND_DIR || paths.reports(day, 'round'), `1F_頁面物件_${m}.md`)}`, `--progress=${path.join(OUT, '即時進度_頁面物件.md')}`];
   console.log(`\n[${m}] 點進去送出做完，背景重產頁面物件 → pom/候選/${day}/`);
-  regenJobs.push(runChild(args, `${m}·頁面物件`, false).then((r) => console.log(`[${m}] 頁面物件重產${r.code === 0 ? '完成' : `有頁失敗（結束碼 ${r.code}）`}：${path.relative(process.cwd(), args.find((a) => a.startsWith('--out=')).slice(6))}`)));
+  regenJobs.push(runChild(args, `${m}·頁面物件`, false).then((r) => console.log(`[${m}] 頁面物件重產${r.code === 0 ? '完成' : `有頁失敗（結束碼 ${r.code}）`}：${path.relative(ROOT, args.find((a) => a.startsWith('--out=')).slice(6))}`)));
 };
 progressTimer.unref();
 await pool(Object.values(groups), laneCount, async (ms, lane) => {
@@ -1199,7 +1200,7 @@ const metaCheck = spawnSync(process.execPath, ['scripts/build_metadata.mjs', '--
 // 還沒完成.md：給人看的清單（每個有進度的模組，不只這次跑的）
 const modName = (m) => master.modules[m]?.pages?.find((x) => x.page === `/${m}/#/`)?.name || m;
 const pageName = (m, p) => `${modName(m)} › ${master.modules[m]?.pages?.find((x) => x.page === p)?.name || p}`;
-const todoLines = [`# 材料包還沒完成的頁`, '', `包：${path.relative(process.cwd(), OUT)}　更新：${new Date().toLocaleString('sv-SE')}`, '',
+const todoLines = [`# 材料包還沒完成的頁`, '', `包：${path.relative(ROOT, OUT)}　更新：${new Date().toLocaleString('sv-SE')}`, '',
   '續跑：重下同一個指令（做完的頁會跳過）；過期的頁要重跑加 `--redo=stale`，失敗的加 `--redo=failed`。', ''];
 // --only 只列這次跑的模組、選到的頁（11-27：探索 1 頁，清單卻列整個模組「還沒做 12」）
 if (ONLYS.length) todoLines.push(`只列這次選的頁（--only=${ONLY}）；整包狀況看 index.json 或不帶 --only 再跑一次收尾。`, '');
@@ -1274,7 +1275,7 @@ const vBy = (k) => verdicts.filter((v) => v.verdict === k);
 // 做了哪一層寫在粗體那行裡（11-27：deep 0 頁工單只寫「✓ 全部通過」，看不出只做了唯讀；batch2／round_result_card 抄的是粗體那段）
 const deepSkipped = modules.flatMap((m) => (plan[m] || []).filter((x) => !x.unreachable && onlyHit(x.page) && !canDeep(x)).map((x) => pageName(m, x.page)));
 const LAYER_NOTE = layerNote({ doReadonly: DO_READONLY, doDeep: DO_DEEP, deepRan, deepSkipped: deepSkipped.slice(0, 5).concat(deepSkipped.length > 5 ? [`等 ${deepSkipped.length} 頁`] : []) });
-const resLines = ['# 探索即測試結果', '', `包：${path.relative(process.cwd(), OUT)}　時間：${new Date().toLocaleString('sv-SE')}`, '',
+const resLines = ['# 探索即測試結果', '', `包：${path.relative(ROOT, OUT)}　時間：${new Date().toLocaleString('sv-SE')}`, '',
   `**通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length}；${LAYER_NOTE}**（要看 ${verdicts.filter((v) => v.warns.length).length} 頁）`, ''];
 for (const m of modules) {
   const vs = verdicts.filter((v) => v.module === m);
@@ -1296,7 +1297,7 @@ if (ROUND_DIR) {
   fs.writeFileSync(path.join(rd, '結果.md'), resLines.join('\n'), 'utf8');
 }
 
-console.log(`\n完成：${path.relative(process.cwd(), OUT)}（這次跑：${modules.join('、')}，層：${LAYER}${REDO ? `，--redo=${REDO}` : ''}）`);
+console.log(`\n完成：${path.relative(ROOT, OUT)}（這次跑：${modules.join('、')}，層：${LAYER}${REDO ? `，--redo=${REDO}` : ''}）`);
 for (const m of modules) {
   const s = index.modules[m];
   if (!s) continue;
@@ -1310,8 +1311,8 @@ for (const m of modules) {
 console.log(`  API 文件：${Object.entries(schemaIndex).map(([k, v]) => `${k}${v.file ? `（${v.paths} 支）` : v.sameAs ? `＝${v.sameAs}` : '（無）'}`).join('、') || '（這次沒抓）'}`);
 console.log(`  頁面 metadata：${meta.status === 0 ? '✅' : `❌ 結束碼 ${meta.status}：${(meta.stderr || meta.stdout || '').trim().split('\n').pop()}`}；資料值檢查：${metaCheck.status === 0 ? '✅' : `❌ ${(metaCheck.stdout || metaCheck.stderr || '').trim().split('\n').slice(-2).join(' ')}`}`);
 console.log(`  缺陷線索：原始 ${clueRaw} → 合併 ${clues.length}（環境限制 ${clueBy('環境限制').length}、已知缺陷 ${clueBy('已知缺陷').length}、表單驗證擋下 ${clueBy('表單驗證擋下').length}、要看 ${clueBy('要看').length}）`);
-console.log(`  還沒完成的頁：${path.relative(process.cwd(), path.join(OUT, '還沒完成.md'))}`);
-console.log(`  探索即測試：通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length} → ${path.relative(process.cwd(), path.join(OUT, '結果.md'))}`);
+console.log(`  還沒完成的頁：${path.relative(ROOT, path.join(OUT, '還沒完成.md'))}`);
+console.log(`  探索即測試：通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length} → ${path.relative(ROOT, path.join(OUT, '結果.md'))}`);
 console.log(`  做了哪一層：${LAYER_NOTE}`);
 if (dataChangedWarning(deepRan)) console.log(`\n${dataChangedWarning(deepRan)}`);
 // 新頁通知（11-20 使用者）：導覽列有、但還沒有頁面物件的頁 → 開問題卡問要不要產頁面物件（寫業務流程畫面版要用）。

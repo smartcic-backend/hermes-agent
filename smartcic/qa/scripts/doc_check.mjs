@@ -11,11 +11,16 @@
 // 比的是「名字」，不比意思：文件寫錯行為（例如寄給誰）這支看不出來，要人或實測。
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT, paths } from './lib/paths.mjs';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const ALL = process.argv.includes('--all');
-const snaps = fs.readdirSync('state/page-snapshots').filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort();
-const SNAP = arg('snap') ?? path.join('state/page-snapshots', snaps.at(-1));
+const snaps = fs.readdirSync(paths.state('page-snapshots')).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort();
+const SNAP = arg('snap') ?? paths.state('page-snapshots', snaps.at(-1));
+// 預設值用絕對路徑（從哪裡執行都一樣）；報告上印相對專案根（跟以前一樣）
+// （以前寫死的 state/aria-snapshots 印 / 分隔，其他用 path.join 的印系統分隔，照舊）
+const show = (p) => (p === paths.state('aria-snapshots') ? paths.rel(p)
+  : p && path.isAbsolute(p) && !path.relative(ROOT, p).startsWith('..') ? path.relative(ROOT, p) : p);
 
 // 只有圖示沒有文字的按鈕：文件用中文名，畫面上只有圖示 class
 const ICON = { 寄送明細: 'el-icon-message', 複製: 'el-icon-document-copy', 編輯: 'el-icon-edit', 刪除: 'el-icon-delete', 通知: 'el-icon-s-promotion', 重新整理: 'el-icon-refresh', 下載: 'el-icon-download', 檢視: 'el-icon-view', 審核: 'icon-stamp', 回收: 'icon-recycle' };
@@ -58,11 +63,11 @@ const fileOf = (p) => {
 // 更版前的畫面（對照組）：預設前一次整頁快照（沒有就用 2026-09-29 crawl_all_aria 那份）＋最近一次探索備份。
 // 文件跟「更版前」就對不上的，不是這次更版造成的
 const BEFORE = {
-  snap: arg('before-snap') ?? (snaps.length > 1 ? path.join('state/page-snapshots', snaps.at(-2)) : 'state/aria-snapshots'),
-  explore: arg('before-explore') ?? fs.readdirSync('state').filter((f) => /^deep-explore-(before|snapshot)-/.test(f)).map((f) => path.join('state', f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs).at(-1),
+  snap: arg('before-snap') ?? (snaps.length > 1 ? paths.state('page-snapshots', snaps.at(-2)) : paths.state('aria-snapshots')),
+  explore: arg('before-explore') ?? fs.readdirSync(paths.state()).filter((f) => /^deep-explore-(before|snapshot)-/.test(f)).map((f) => paths.state(f)).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs).at(-1),
 };
 
-function screenOf(page, captureDir, dirs = { snap: SNAP, explore: 'state/deep-explore' }) {
+function screenOf(page, captureDir, dirs = { snap: SNAP, explore: paths.state('deep-explore') }) {
   const snapFile = path.join(dirs.snap, fileOf(page) + '.yaml');
   const exploreFile = dirs.explore ? path.join(dirs.explore, fileOf(page).replace('__', '___') + '.json') : '';
   const snap = fs.existsSync(snapFile) ? fs.readFileSync(snapFile, 'utf8').replace(/- complementary:[\s\S]*?\n(?=- (?!\s))/, '') : '';
@@ -130,7 +135,7 @@ const rows = await docRows({ files: filesIn(DOCS), extra: arg('extra') });
 const srcOf = (r) => path.join(DOCS, r.rel);
 const out = [
   '# 操作說明 vs 現在的畫面', '',
-  `- 現在：\`${SNAP}\`＋\`state/deep-explore\`；更版前（對照組）：\`${BEFORE.snap}\`＋\`${BEFORE.explore}\``,
+  `- 現在：\`${show(SNAP)}\`＋\`${paths.rel(paths.state('deep-explore'))}\`；更版前（對照組）：\`${show(BEFORE.snap)}\`＋\`${show(BEFORE.explore)}\``,
   '- **更版造成**＝更版前文件跟畫面對得上、現在對不上（✗ 文件提到的名字畫面上不見了；＋ 畫面上新出現、文件沒寫）→ **要改文件**',
   '- 更版前就對不上的（文件寫法、共用功能、圖表操作描述、文件沒逐一列欄位）放最後，不是這次更版的事',
   '- 只比名字，不比行為。只有圖示的按鈕用圖示 class 對。', '',
@@ -168,7 +173,7 @@ if (process.argv.includes('--json')) {
 }
 const changed = res.filter((r) => r.newMissing.length || r.newUnmentioned.length);
 const iconOnly = res.filter((r) => r.iconMissing.length && !changed.includes(r));
-const link = (r) => `[${r.name}](${encodeURI(path.relative('reports/x', srcOf(r)).replace(/\\/g, '/'))})`;
+const link = (r) => `[${r.name}](${encodeURI(path.relative(paths.reports('x'), srcOf(r)).replace(/\\/g, '/'))})`;
 out.push(`比了 ${res.length} 份；**更版造成要改的 ${changed.length} 份**；沒有更版前畫面可對照的 ${res.filter((r) => !r.hasBefore).length} 份`, '');
 out.push('## 更版造成，要改文件', '', '| 模組 | 頁面 | ✗ 文件有、畫面不見了 | ＋ 畫面新出現、文件沒寫 |', '|---|---|---|---|');
 for (const r of changed) out.push(`| ${r.mod} | ${link(r)} | ${r.newMissing.join('、')} | ${r.newUnmentioned.join('、')} |`);

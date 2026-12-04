@@ -111,7 +111,7 @@ for (const f of files) {
   errorCount += errors.length;
   warnCount += warns.length;
   const mark = errors.length ? '❌' : warns.length ? '⚠️ ' : '✅';
-  console.log(`${mark} ${path.relative(process.cwd(), f)}`);
+  console.log(`${mark} ${path.relative(process.cwd(), f)}`); // layout-ok: 測試檔路徑是使用者給的（照 cwd 解），顯示也照 cwd
   for (const e of errors) console.log(`    [錯] ${e}`);
   for (const w of warns) console.log(`    [警告] ${w}`);
 }

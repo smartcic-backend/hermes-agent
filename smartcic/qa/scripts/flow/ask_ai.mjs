@@ -13,11 +13,11 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { hermesUpdateState, BLOCKED_BY_UPDATE, HOW_TO_FIX } from './hermes_update.mjs';
 import { hermesBin } from '../hermes_paths.mjs';
 import { kanban, queueMode } from '../runner/kanban.mjs';
+import { paths } from '../lib/paths.mjs';
 
 const HERMES = () => hermesBin();
 
@@ -38,7 +38,7 @@ export async function waitHermesReady({ waitMs = 10 * 60e3, pollMs = 10e3, state
   }
 }
 
-const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'skills');
+const SKILLS_DIR = paths.root('skills');
 
 /** skill 的內文（去掉開頭 --- 那段 frontmatter）；找不到檔直接丟錯：節點寫錯 skill 名要馬上看到，不能默默不帶規則 */
 export function skillText(name, dir = SKILLS_DIR) {

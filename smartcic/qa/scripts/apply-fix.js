@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('./lib/paths.cjs');
 
 function main() {
   const targetArg = process.argv[2];

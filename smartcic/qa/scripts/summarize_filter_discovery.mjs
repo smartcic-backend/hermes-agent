@@ -14,8 +14,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const DIR = path.join(process.cwd(), 'state', 'filter-discovery');
+const DIR = paths.state('filter-discovery');
 const OUT = path.join(DIR, 'summary.json');
 
 // 網址只留「模組路徑＋hash 路由」，去掉主機（.86/.89 混用）與查詢字串
@@ -109,7 +110,7 @@ const summary = {
 };
 fs.writeFileSync(OUT, JSON.stringify(summary, null, 2), 'utf8');
 
-console.log(`彙整 ${files.length} 支腳本的記錄 → ${path.relative(process.cwd(), OUT)}\n`);
+console.log(`彙整 ${files.length} 支腳本的記錄 → ${path.relative(ROOT, OUT)}\n`);
 console.log('=== 開啟篩選框的按鈕模式（依出現頁數排序）===');
 for (const p of summary.openerPatterns) console.log(`  [${p.pageCount} 頁] ${p.signature}`);
 console.log('\n=== 各頁篩選欄位 → API 參數 ===');

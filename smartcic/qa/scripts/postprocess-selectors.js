@@ -27,7 +27,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('./lib/paths.cjs');
 const RULES_PATH = path.join(__dirname, 'selector-rules.json');
 const TESTS_DIR = path.join(ROOT, 'tests');
 

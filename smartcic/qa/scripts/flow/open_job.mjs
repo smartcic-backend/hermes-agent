@@ -29,7 +29,7 @@ import { MODULE_CODE } from '../module_pages.mjs';
 import { jobFromStdout } from '../job_schema.mjs';
 import { startFlow } from './start.mjs';
 import { acceptsJobs, headless, NOT_ACCEPTING } from '../host_role.mjs';
-import { ROOT } from '../lib/paths.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
 
 /** 回 { title, background, module, expect }；expect＝預期配到的規則（null＝配不到、等人決定，例：探索） */
@@ -251,8 +251,8 @@ export function buildWrite(o, { cat = catalog() } = {}) {
   if (!mod) throw new Error(`模組「${o.module}」不在清單`);
   const need = (o.need || '').trim();
   // 圖（11-25）：辦公室貼的圖存在 state/write_images/，背景寫路徑，流程叫 AI 用 vision 看
-  const imgs = (o.imgs || []).map((x) => `state/write_images/${x}`);
-  for (const p of imgs) if (!/^state\/write_images\/[\w-]+\.(png|jpe?g)$/.test(p) || !fs.existsSync(path.join(ROOT, p))) throw new Error(`圖不在：${p}`);
+  const imgs = (o.imgs || []).map((x) => `state/write_images/${x}`); // layout-ok: 寫進工單背景的固定字樣，write_test.mjs imagesOf 照這個認；檔案本身在 paths.state('write_images')
+  for (const p of imgs) if (!/^state\/write_images\/[\w-]+\.(png|jpe?g)$/.test(p) || !fs.existsSync(paths.state('write_images', path.basename(p)))) throw new Error(`圖不在：${p}`);
   const imgLine = imgs.length ? [`圖：${imgs.join('、')}`] : [];
   // 改既有測試（11-25 使用者：AI 寫錯的測試要能改）：標題仍以「寫測試：」開頭（派工規則不變）；背景「要改的測試：」讓指定測試路徑規則排除
   // 11-25 使用者：選一條流程，API 版／畫面版改哪支 AI 判斷 → edit 可以是「a|b」

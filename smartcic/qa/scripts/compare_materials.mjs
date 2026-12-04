@@ -11,9 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { structure, diffItems } from './lib/aria_structure.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const root = path.join('state', 'materials');
+const root = paths.state('materials');
 let [OLD, NEW] = process.argv.slice(2);
+let show = (d) => d; // 報告上印的路徑：使用者給的照印；自己找的印相對專案根（跟以前一樣）
 if (!OLD || !NEW) {
   const packs = fs.existsSync(root) ? fs.readdirSync(root).filter((f) => /^\d{4}-\d{2}-\d{2}/.test(f)).sort() : [];
   if (packs.length < 2) {
@@ -21,6 +23,7 @@ if (!OLD || !NEW) {
     process.exit(1);
   }
   [OLD, NEW] = packs.slice(-2).map((f) => path.join(root, f));
+  show = (d) => path.relative(ROOT, d);
 }
 
 const readJson = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null);
@@ -45,8 +48,8 @@ const list = (xs, f = (x) => x) => xs.map((x) => `  - ${f(x)}`).join('\n');
 
 w(`# 材料包比較`);
 w();
-w(`- 舊：\`${OLD}\``);
-w(`- 新：\`${NEW}\``);
+w(`- 舊：\`${show(OLD)}\``);
+w(`- 新：\`${show(NEW)}\``);
 w(`- 結果是線索，不是結論：按鈕跟資料狀態有關，要看材料包裡的截圖確認。`);
 w();
 

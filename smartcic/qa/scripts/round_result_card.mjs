@@ -34,8 +34,8 @@ const mods = (body.match(/模組代碼[：:]\s*([A-Za-z,\s]+)/)?.[1] || '').spli
 const t0 = Date.now();
 // 資料夾由這裡決定、用 -OutDir 交給 run_round（11-27 使用者：結果不要被蓋掉；資料夾名稱帶開跑時間，不能再自己猜）
 // 日期用開跑時的：跑 6 小時可能跨午夜（監督 11-12）。格式跟 run_round.mjs 自己取的一致：round[-<模組排序後用 + 接>]_<時分秒>
-const dir = READ || path.join('reports', new Date(t0).toLocaleDateString('sv-SE'),
-  'round' + (mods.length ? '-' + [...mods].sort().join('+') : '') + '_' + new Date(t0).toLocaleTimeString('sv-SE').replace(/:/g, ''));
+const dir = READ || path.relative(ROOT, paths.reports(new Date(t0).toLocaleDateString('sv-SE'),
+  'round' + (mods.length ? '-' + [...mods].sort().join('+') : '') + '_' + new Date(t0).toLocaleTimeString('sv-SE').replace(/:/g, '')));
 // 12-01 起直接跑 Node 版（D8：Linux 伺服器沒有 PowerShell）
 const cmd = [process.execPath, ['scripts/run_round.mjs', '--explore-test', ...(mods.length ? [`--modules=${mods.join(',')}`] : []), '--fresh', `--out-dir=${dir}`]];
 console.log(`[round] node ${cmd[1].join(' ')}`);

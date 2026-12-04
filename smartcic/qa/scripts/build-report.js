@@ -3,7 +3,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 const { injectBackButton } = require('./inject-back-button');
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('./lib/paths.cjs');
 const ALLURE_RESULTS_DIR = path.join(ROOT, 'allure-results');
 const ALLURE_REPORT_DIR = path.join(ROOT, 'allure-report');
 

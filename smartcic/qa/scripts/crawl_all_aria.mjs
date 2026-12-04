@@ -17,12 +17,12 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 loadEnv();
 
-const ROOT_DIR = process.cwd();
-const STATE_MAP_DIR = path.join(ROOT_DIR, 'state-map');
-const OUT_DIR = path.join(ROOT_DIR, 'state', 'aria-snapshots');
-const MASTER_DICT_PATH = path.join(ROOT_DIR, 'state', 'aria-dict.json');
+const STATE_MAP_DIR = paths.root('state-map');
+const OUT_DIR = paths.state('aria-snapshots');
+const MASTER_DICT_PATH = paths.state('aria-dict.json');
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback) => {

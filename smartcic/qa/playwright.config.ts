@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { loadEnv } from './scripts/lib/env.cjs';
+import { paths } from './scripts/lib/paths.cjs';
 import type { TestOptions } from './tests/fixtures';
 
 /**
@@ -55,7 +56,7 @@ const ALLURE_RESULTS_DIR = path.join(__dirname, 'allure-results');
 // Allure（allure-results/）刻意不分：兩邊都照常累積進跨執行的歷史趨勢／熱力圖。
 const IS_DASHBOARD_RUN = !!process.env.RUNNER_RUN_ID;
 const DEFAULT_JSON_REPORT = IS_DASHBOARD_RUN
-  ? path.join(__dirname, 'reports', 'last-run.json')
+  ? paths.reports('last-run.json')
   : path.join(__dirname, `${RUN_DIR}-results.json`); // 11-27：跟 outputDir、html 並排，每次一份（以前固定 reports/last-run-external.json，誰最後跑完留誰的）
 const DEFAULT_HTML_REPORT_DIR = IS_DASHBOARD_RUN
   ? path.join(__dirname, 'playwright-report')

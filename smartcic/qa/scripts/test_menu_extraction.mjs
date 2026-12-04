@@ -1,10 +1,8 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { loadEnv } from './lib/env.mjs';
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const PROJECT_ROOT = path.resolve(__dirname, '..');
+import { ROOT } from './lib/paths.mjs';
+const PROJECT_ROOT = ROOT;
 
 loadEnv();
 const { TEST_BASE_URL = 'http://10.11.233.89/', TEST_USERNAME = 'admin', TEST_PASSWORD = '' } = process.env;

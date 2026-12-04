@@ -17,6 +17,7 @@ import {
   recordTraversal,
 } from './state-map.cjs';
 import { attachFilterDiscovery } from './filter-discovery.cjs';
+import { paths } from '../scripts/lib/paths.cjs';
 import {
   API_MAPPINGS,
   isBusinessApiUrl,
@@ -61,7 +62,7 @@ function findTestsRoot(startPath: string): string {
     if (path.basename(dir) === 'tests') return dir;
     const parent = path.dirname(dir);
     if (parent === dir) {
-      const candidate = path.join(process.cwd(), 'tests');
+      const candidate = paths.tests();
       if (fs.existsSync(candidate)) return candidate;
       return path.dirname(startPath);
     }
@@ -115,7 +116,7 @@ function hookInputFilesResolution(page: Page) {
     if (frameProto && typeof frameProto.setInputFiles === 'function') {
       const origFrameSetInputFiles = frameProto.setInputFiles;
       frameProto.setInputFiles = function (selector: any, files: any, options: any) {
-        const testDir = process.cwd();
+        const testDir = process.cwd(); // layout-ok: 錄製腳本給的相對上傳路徑，跟 Playwright 原生 setInputFiles 一樣照 cwd 解
         const testsRoot = findTestsRoot(testDir);
         const resolvedFiles = resolveUploadFiles(files, testDir, testsRoot);
         return origFrameSetInputFiles.call(this, selector, resolvedFiles, options);
@@ -130,7 +131,7 @@ function hookInputFilesResolution(page: Page) {
     if (locProto && typeof locProto.setInputFiles === 'function') {
       const origLocSetInputFiles = locProto.setInputFiles;
       locProto.setInputFiles = function (files: any, options: any) {
-        const testDir = process.cwd();
+        const testDir = process.cwd(); // layout-ok: 錄製腳本給的相對上傳路徑，跟 Playwright 原生 setInputFiles 一樣照 cwd 解
         const testsRoot = findTestsRoot(testDir);
         const resolvedFiles = resolveUploadFiles(files, testDir, testsRoot);
         return origLocSetInputFiles.call(this, resolvedFiles, options);
@@ -144,7 +145,7 @@ function hookInputFilesResolution(page: Page) {
     if (pageProto && typeof pageProto.setInputFiles === 'function') {
       const origPageSetInputFiles = pageProto.setInputFiles;
       pageProto.setInputFiles = function (selector: any, files: any, options: any) {
-        const testDir = process.cwd();
+        const testDir = process.cwd(); // layout-ok: 錄製腳本給的相對上傳路徑，跟 Playwright 原生 setInputFiles 一樣照 cwd 解
         const testsRoot = findTestsRoot(testDir);
         const resolvedFiles = resolveUploadFiles(files, testDir, testsRoot);
         return origPageSetInputFiles.call(this, selector, resolvedFiles, options);

@@ -3,8 +3,9 @@
 // 限制：用名稱比對（子字串），圖示按鈕（只有圖示沒有文字）無法比對，單獨列出不算分母。
 import fs from 'node:fs';
 import path from 'node:path';
+import { paths } from './lib/paths.mjs';
 
-const idx = fs.readFileSync('系統知識/索引.md', 'utf8');
+const idx = fs.readFileSync(paths.knowledge('索引.md'), 'utf8');
 const sec = idx.split(/\n## /).find((s) => s.startsWith('資產管理（'));
 const rows = sec.split('\n').filter((l) => /^\| .+\| `#/.test(l));
 const out = [];
@@ -14,11 +15,11 @@ for (const l of rows) {
   const url = c[2].replace(/`/g, '');
   const specs = [...c[4].matchAll(/\]\(\.\.\/(tests\/[^)]+)\)/g)].map((m) => decodeURIComponent(m[1]));
   const slug = ('assetsmanager___' + url.replace(/^#\/?/, '').replace(/\//g, '_'));
-  const cand = fs.readdirSync('state/deep-explore').find((f) => f === slug + '.json');
+  const cand = fs.readdirSync(paths.state('deep-explore')).find((f) => f === slug + '.json');
   let names = [];
   let icon = 0;
   if (cand) {
-    const j = JSON.parse(fs.readFileSync(`state/deep-explore/${cand}`, 'utf8'));
+    const j = JSON.parse(fs.readFileSync(paths.state('deep-explore', cand), 'utf8'));
     const set = new Set();
     for (const s of j.screens || []) {
       const n = (s.path || [])[0];
@@ -33,7 +34,7 @@ for (const l of rows) {
     }
     names = [...set];
   }
-  const text = specs.map((p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } }).join('\n');
+  const text = specs.map((p) => { try { return fs.readFileSync(paths.root(p), 'utf8'); } catch { return ''; } }).join('\n');
   const strs = [...text.matchAll(/'([^'\n]{1,60})'/g)].map((m) => m[1].replace(/^[\s\uE000-\uF8FF]+/, '').trim());
   const hit = names.filter((n) => strs.some((s) => s && (s.includes(n) || n.includes(s))));
   out.push({ page, specs: specs.length, total: names.length, hit: hit.length, icon, miss: names.filter((n) => !hit.includes(n)) });

@@ -8,12 +8,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { snapshotPages } from './snapshot_pages.mjs';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 loadEnv();
 
 const args = process.argv.slice(2);
 const WORKERS = Number(args.find((a) => a.startsWith('--workers='))?.split('=')[1] ?? 3);
 const ONLY = (args.find((a) => a.startsWith('--only='))?.split('=')[1] ?? '').toLowerCase();
-const OUT = args.find((a) => !a.startsWith('--')) ?? path.join('state', 'page-snapshots', new Date().toLocaleDateString('sv-SE'));
+const OUT = args.find((a) => !a.startsWith('--')) ?? paths.state('page-snapshots', new Date().toLocaleDateString('sv-SE'));
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 
 const pages = await snapshotPages(ONLY);

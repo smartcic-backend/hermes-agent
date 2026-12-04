@@ -7,11 +7,12 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 loadEnv();
 
 const args = process.argv.slice(2);
 const ONLY = (args.find((a) => a.startsWith('--only='))?.split('=')[1] ?? '').toLowerCase();
-const OUT = args.find((a) => a.startsWith('--out='))?.split('=')[1] ?? path.join('state', 'hover-snapshots', new Date().toLocaleDateString('sv-SE'));
+const OUT = args.find((a) => a.startsWith('--out='))?.split('=')[1] ?? paths.state('hover-snapshots', new Date().toLocaleDateString('sv-SE'));
 const MAX_PER_PAGE = 60;
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 

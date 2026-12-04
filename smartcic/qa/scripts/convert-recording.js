@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('./lib/paths.cjs');
 
 function parseArgs(argv) {
   const out = {};
@@ -152,7 +152,7 @@ function main() {
     process.exit(1);
   }
 
-  const inPath = path.resolve(process.cwd(), args.in);
+  const inPath = path.resolve(process.cwd(), args.in); // layout-ok: --in 是使用者在命令列給的路徑，照執行位置解
   if (!fs.existsSync(inPath)) {
     console.error(`找不到輸入檔案：${inPath}`);
     process.exit(1);

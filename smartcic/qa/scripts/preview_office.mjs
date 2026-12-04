@@ -11,14 +11,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const clicks = args.filter((a) => a.startsWith('--click=')).map((a) => a.slice(8));
 const real = args.includes('--real');
 // PREVIEW_ROOT=<主工作目錄>：資料腳本（工單、待處理、選單）改到那裡跑、讀那裡的 state/（git worktree 裡沒有真資料時用；只讀）
 const DATA = process.env.PREVIEW_ROOT ? path.resolve(process.env.PREVIEW_ROOT) : ROOT;
-const out = args.find((a) => a.startsWith('--out='))?.slice(6) || path.join(ROOT, 'state', 'preview_office.png');
+const out = args.find((a) => a.startsWith('--out='))?.slice(6) || paths.state('preview_office.png');
 
 const run = (a) => { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'todo_actions.mjs'), ...a], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })); } catch (e) { return { ok: false, error: String(e.message).split('\n')[0] }; } };
 const rest = (p) => {

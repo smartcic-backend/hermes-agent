@@ -17,6 +17,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { structure, diffItems } from './lib/aria_structure.mjs';
 import { runTag, uniqueRun, updatePaths } from './lib/update_paths.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const PAGES = (arg('page') || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -31,7 +32,7 @@ if (arg('before') && !fs.existsSync(arg('before'))) {
 }
 const TODAY = new Date().toLocaleDateString('sv-SE');
 // 給了 --run 就照用（呼叫端已經算好、要拿這份）；沒給才自己取、同一秒撞名加 -2
-const RUN = arg('run') || uniqueRun(process.cwd(), TODAY, runTag({ code: PAGES[0].split('/')[1], job: arg('job') || '' }));
+const RUN = arg('run') || uniqueRun(ROOT, TODAY, runTag({ code: PAGES[0].split('/')[1], job: arg('job') || '' }));
 const P = updatePaths(TODAY, RUN);
 const SNAP_NEW = P.snap;
 const CAND = P.cand;
@@ -47,9 +48,9 @@ const models = fs.readdirSync(path.join('pom', 'models')).filter((f) => f.endsWi
   .map((f) => { try { return JSON.parse(fs.readFileSync(path.join('pom', 'models', f), 'utf8')); } catch { return null; } })
   .filter((m) => m?.page);
 // 更版前的整頁快照：日期資料夾裡最新、有這頁的那份
-const snapDirs = fs.readdirSync(path.join('state', 'page-snapshots')).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort().reverse();
+const snapDirs = fs.readdirSync(paths.state('page-snapshots')).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f)).sort().reverse();
 // --before=<資料夾>：指定更版前快照（自測或更版前另外拍的），不給就用日期資料夾裡最新的
-const oldSnapOf = (p) => (arg('before') ? [path.join(arg('before'), fileOf(p) + '.yaml')] : snapDirs.map((d) => path.join('state', 'page-snapshots', d, fileOf(p) + '.yaml'))).find((f) => fs.existsSync(f));
+const oldSnapOf = (p) => (arg('before') ? [path.join(arg('before'), fileOf(p) + '.yaml')] : snapDirs.map((d) => path.relative(ROOT, paths.state('page-snapshots', d, fileOf(p) + '.yaml')))).find((f) => fs.existsSync(f));
 
 const node = process.execPath;
 const sh = (args, timeoutMin = 15) => {

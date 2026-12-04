@@ -47,7 +47,7 @@ test('改既有測試＋圖：prompt 附舊測試全文、說有幾張圖；圖�
   fs.writeFileSync(path.join(root, 'state', 'write_images', 'p1.png'), 'x');
   let got;
   await chat({ module: 'X', pages: [], history: [{ who: '人', text: '應該是待核可' }], edit: 'tests/a.spec.ts|tests/b.spec.ts', images: ['p1.png', 'nope.png', '../evil.png'] },
-    { root, ask: async (p, imgs) => { got = { p, imgs }; return { text: '{"reply":"好","ready":false,"需求":{}}' }; } });
+    { root, imgDir: path.join(root, 'state', 'write_images'), ask: async (p, imgs) => { got = { p, imgs }; return { text: '{"reply":"好","ready":false,"需求":{}}' }; } });
   assert.match(got.p, /改既有測試.*tests\/a\.spec\.ts/);
   assert.match(got.p, /toBe\('已核可'\)/);
   assert.match(got.p, /getByText\('已核可'\)/); // 同一條流程兩支都附上

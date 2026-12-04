@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ListPageConfig } from './ListPage';
+import { paths } from '../../scripts/lib/paths.cjs';
 
 /**
  * 讀 pom/models/*.json（scripts/gen_pom.mjs 產生的頁面模型），給資料驅動測試用：
@@ -26,10 +27,10 @@ export type PageModel = {
   keyword?: { placeholder: string; column?: string };
 };
 
-const MODEL_DIR = path.resolve(__dirname, '..', 'models');
+const MODEL_DIR = paths.pom('models');
 // 頁面物件沒錄到參數的篩選欄位，從 API 文件人工對應的補充表（2026-11-24）：只補 param 是 null 的、錄到的優先。
 // 只給測試用的 fields，不改 config（畫面操作照舊）。對應錯了，篩選測試的「後端沒套用」檢查會變紅。
-const DOC_PARAMS_FILE = path.resolve(__dirname, '..', '參數_API文件補.json');
+const DOC_PARAMS_FILE = paths.pom('參數_API文件補.json');
 
 export function loadPageModels(): PageModel[] {
   if (!fs.existsSync(MODEL_DIR)) return [];
@@ -140,7 +141,7 @@ export function cellOf(row: Record<string, unknown>, field: string): unknown {
  * 「第一頁」要用這個：有些 API 不帶 size 會整張表一次回傳（network-ip-status 幾十萬筆，2026-10-05 實測撐爆記憶體）。
  */
 export function pageSizeOf(listApi: string): number | null {
-  const dir = path.resolve(__dirname, '..', '..', 'state', 'filter-discovery');
+  const dir = paths.state('filter-discovery');
   if (!fs.existsSync(dir)) return null;
   const count: Record<string, number> = {};
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl'))) {

@@ -39,7 +39,7 @@ test('d.cmd／d.env 有給就用：不是 node 的程式也顧得到', async () 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daemons-'));
   fs.writeFileSync(path.join(dir, 'env.mjs'), "console.log('X=' + process.env.DAEMON_X); process.exit(0);");
   const logs = [];
-  const k = supervise({ name: 'envy', cmd: process.execPath, args: ['env.mjs'], env: { DAEMON_X: 'ok' } }, { cwd: dir, log: (m) => logs.push(m) });
+  const k = supervise({ name: 'envy', cmd: process.execPath, args: ['env.mjs'], env: { DAEMON_X: 'ok' } }, { cwd: dir, logDir: path.join(dir, 'state'), log: (m) => logs.push(m) });
   for (let t = 0; t < 100 && !logs.some((m) => m.includes('結束碼 0')); t++) await sleep(100);
   await k.stop();
   assert.match(fs.readFileSync(path.join(dir, 'state', 'envy.log'), 'utf8'), /X=ok/);
@@ -50,7 +50,7 @@ test('掛了會重開；輸出寫 state/<名稱>.log；stop 後不再重開', as
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daemons-'));
   fs.writeFileSync(path.join(dir, 'die.mjs'), "console.log('跑了一次'); process.exit(2);");
   const logs = [];
-  const k = supervise({ name: 'fake', args: ['die.mjs'] }, { cwd: dir, log: (m) => logs.push(m), opts: { base: 50, minUptime: 60000 } });
+  const k = supervise({ name: 'fake', args: ['die.mjs'] }, { cwd: dir, logDir: path.join(dir, 'state'), log: (m) => logs.push(m), opts: { base: 50, minUptime: 60000 } });
   // 等到重開 3 次（全部測試一起跑時機器很忙，開一支 node 可能要好幾百毫秒），最多 10 秒
   // 數「結束」不數「開了」：剛開的那支可能還沒寫 log 就被 stop
   const count = () => logs.filter((m) => m.includes('結束碼 2')).length;

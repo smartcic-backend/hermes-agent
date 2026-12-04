@@ -72,10 +72,11 @@ export const defaultDeps = {
   // 對照組：state/page-snapshots 裡最新那份整頁快照——只有「跟它比新出現的不一致」才算要改（11-13 第一次實跑 36 頁報 35 頁要改，多半是一直都對不上的舊問題）
   // 已更版流程（update_doc.mjs）用
   async sources() {
-    const latest = (dir, re) => { try { return fs.readdirSync(path.join(ROOT, dir)).filter((f) => re.test(f)).sort().at(-1); } catch { return undefined; } };
+    const latest = (dir, re) => { try { return fs.readdirSync(dir).filter((f) => re.test(f)).sort().at(-1); } catch { return undefined; } };
     const docs = await (await import('../fetch_doc_center.mjs')).ensureAllDocs();
-    const before = latest('state/page-snapshots', /^\d{4}-\d{2}-\d{2}$/);
-    return { docs, before: before ? `state/page-snapshots/${before}` : '' };
+    const before = latest(paths.state('page-snapshots'), /^\d{4}-\d{2}-\d{2}$/);
+    // 相對專案根（state/page-snapshots/<日期>）：當 doc_check 的參數、也記在工單裡，寫法跟以前一樣
+    return { docs, before: before ? paths.rel(paths.state('page-snapshots', before)) : '' };
   },
   docCheck(snap, out, src = {}) {
     const extra = [...(src.docs ? [`--docs=${src.docs}`] : []), ...(src.before ? [`--before-snap=${src.before}`] : [])];

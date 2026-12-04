@@ -40,7 +40,7 @@ const ALLOW = new Set(['scripts/lib/paths.cjs', 'scripts/lib/paths.mjs', 'script
 
 export function codeFiles(root = ROOT) {
   const out = execFileSync('git', ['-c', 'core.quotepath=off', 'ls-files', '-co', '--exclude-standard', 'scripts', 'hermes', 'pom/lib', 'pom/recipes',
-    'tests/fixtures.ts', 'tests/config', 'playwright.config.ts', 'playwright.docs.config.ts', 'playwright.docs.global-setup.ts', 'tools'],
+    'tests/fixtures.ts', 'tests/filter-discovery.cjs', 'tests/state-map.cjs', 'tests/config', 'playwright.config.ts', 'playwright.docs.config.ts', 'playwright.docs.global-setup.ts', 'tools'],
   { cwd: root, encoding: 'utf8' });
   return out.split('\n').filter((f) => /\.(mjs|cjs|js|ts)$/.test(f) && !/\.test\.mjs$/.test(f) && !f.includes('/dist/') && !ALLOW.has(f) && fs.existsSync(path.join(root, f)));
 }

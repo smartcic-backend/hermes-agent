@@ -11,6 +11,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT } from '../lib/paths.mjs';
 
 const IPAM = ['ipamFixed', 'ipamMobile'];
 const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/${script}`, ...args], scope });
@@ -27,7 +28,7 @@ export function seedPlan(codes) {
 }
 
 /** 跑種子；run(item, logFile) 回結束碼（單元測試換掉）。回 { note, failed: [名稱] } */
-export function ensureSeeds(codes, { root, logDir, run = defaultRun(root) } = {}) {
+export function ensureSeeds(codes, { root = ROOT, logDir, run = defaultRun(root) } = {}) {
   const plan = seedPlan(codes);
   const failed = [];
   for (const item of plan) {
@@ -35,7 +36,7 @@ export function ensureSeeds(codes, { root, logDir, run = defaultRun(root) } = {}
     if (run(item, log) !== 0) failed.push(item.name);
   }
   const ok = plan.length - failed.length;
-  return { failed, note: `種子補齊 ${ok}／${plan.length}（${plan.map((x) => x.name).join('、')}）${failed.length ? `；失敗：${failed.join('、')}，看 ${path.relative(root || process.cwd(), logDir)}/seed_*.log` : ''}` };
+  return { failed, note: `種子補齊 ${ok}／${plan.length}（${plan.map((x) => x.name).join('、')}）${failed.length ? `；失敗：${failed.join('、')}，看 ${path.relative(root, logDir)}/seed_*.log` : ''}` };
 }
 
 function defaultRun(root) {

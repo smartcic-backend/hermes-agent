@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('./lib/paths.cjs');
 const ENV_PATH = path.join(ROOT, '.env');
 const TESTS_DIR = path.join(ROOT, 'tests');
 

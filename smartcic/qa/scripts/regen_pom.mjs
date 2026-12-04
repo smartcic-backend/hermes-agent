@@ -13,17 +13,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
+import { paths } from './lib/paths.mjs';
 // fs.cpSync 在這台 Windows 上複製中文檔名會讓 Node 直接崩（結束碼 127、沒訊息，11-18 實測）：一個檔一個檔搬
 const copyTree = (from, to) => { for (const e of fs.readdirSync(from, { withFileTypes: true })) { const a = path.join(from, e.name), b = path.join(to, e.name); if (e.isDirectory()) { fs.mkdirSync(b, { recursive: true }); copyTree(a, b); } else fs.writeFileSync(b, fs.readFileSync(a)); } };
 
 const args = process.argv.slice(2);
 const getArg = (k, d) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const OUT = getArg('out', path.join('reports', new Date().toLocaleDateString('sv-SE'), 'round', '1F_頁面物件.md'));
+const OUT = getArg('out', paths.reports(new Date().toLocaleDateString('sv-SE'), 'round', '1F_頁面物件.md'));
 const PARALLEL = Math.max(1, Number(getArg('parallel', '3')));
 const ONLY = getArg('only', '');
 const TODAY = new Date().toLocaleDateString('sv-SE');
 const CAND = getArg('cand', path.join('pom', '候選', TODAY));
-const PROGRESS = getArg('progress', path.join('state', 'materials', TODAY, '即時進度.md'));
+const PROGRESS = getArg('progress', paths.state('materials', TODAY, '即時進度.md'));
 const progress = (done, total, last) => {
   try {
     fs.mkdirSync(path.dirname(PROGRESS), { recursive: true });
@@ -41,7 +42,7 @@ const safeOf = (p) => p.replace(/^\//, '').replace(/[^a-zA-Z0-9_一-鿿-]/g, '_'
 const fresh = (m) => {
   try {
     const cand = fs.statSync(path.join(CAND, 'models', `${m.name.replace(/[\\/:*?"<>|]/g, '_')}.json`)).mtimeMs;
-    const deep = fs.statSync(path.join('state', 'materials', TODAY, '_deep', `${safeOf(m.page)}.json`)).mtimeMs;
+    const deep = fs.statSync(paths.state('materials', TODAY, '_deep', `${safeOf(m.page)}.json`)).mtimeMs;
     return cand > deep;
   } catch { return false; }
 };

@@ -8,6 +8,7 @@
 // 以前（11-27 前）是 _update/<日期>/、pom/候選/<日期>/、更版比對/<頁名>.md 同一天共用（P1、P3、P4）；找檔的函式兩種都認。
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT, paths } from './paths.mjs';
 
 export const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
 const hms = (d = new Date()) => d.toTimeString().slice(0, 8).replace(/:/g, '');
@@ -16,13 +17,15 @@ export function runTag({ code = 'x', job = '', at = new Date() } = {}) {
   return `${code}_${hms(at)}${job && job !== 'fresh' ? `_${String(job).slice(-6)}` : job === 'fresh' ? '_fresh' : ''}`;
 }
 
+// 回的是「相對專案根」的路徑（呼叫端會 path.join(root, …)、也會寫進報告文字），位置從 paths 拿（QA_STATE_DIR／QA_REPORTS_DIR 換了也跟著走）
+const fromRoot = (abs) => path.relative(ROOT, abs);
 export function updatePaths(day, run) {
   return {
-    snap: path.join('state', 'page-snapshots', '_update', day, run),
-    cand: path.join('pom', '候選', day, run),
-    reportDir: path.join('reports', day, '更版比對'),
-    report: (name) => path.join('reports', day, '更版比對', `${safeName(name)}_${run}.md`),
-    pomList: path.join('reports', day, '更版比對', `_頁面物件清單_${run}.md`),
+    snap: fromRoot(paths.state('page-snapshots', '_update', day, run)),
+    cand: fromRoot(paths.pom('候選', day, run)),
+    reportDir: fromRoot(paths.reports(day, '更版比對')),
+    report: (name) => fromRoot(paths.reports(day, '更版比對', `${safeName(name)}_${run}.md`)),
+    pomList: fromRoot(paths.reports(day, '更版比對', `_頁面物件清單_${run}.md`)),
   };
 }
 
@@ -35,7 +38,7 @@ export function uniqueRun(root, day, run) {
 
 // 某頁某天的更版比對報告（新的在前）：<頁名>_<run>.md，舊格式 <頁名>.md 也算；有給 job 只留內文寫了這張工單的
 export function findUpdateReports(root, day, name, job = '') {
-  const dir = path.join(root, 'reports', day, '更版比對');
+  const dir = path.join(root, fromRoot(paths.reports(day, '更版比對')));
   let files = [];
   try { files = fs.readdirSync(dir); } catch { return []; }
   const base = safeName(name);
@@ -47,7 +50,7 @@ export function findUpdateReports(root, day, name, job = '') {
 
 // 某天有這頁快照的 _update 資料夾（新的在前）：<日期>/<run>/ 跟舊的 <日期>/ 本身都看
 export function findUpdateSnapDirs(root, day, file) {
-  const base = path.join(root, 'state', 'page-snapshots', '_update', day);
+  const base = path.join(root, fromRoot(paths.state('page-snapshots', '_update', day)));
   let subs = [];
   try { subs = fs.readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(base, e.name)); } catch { return []; }
   return [...subs, base].filter((d) => fs.existsSync(path.join(d, file)))

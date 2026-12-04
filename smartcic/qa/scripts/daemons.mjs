@@ -16,9 +16,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hermesPython, queueMode } from './runner/kanban.mjs';
+import { ROOT, paths } from './lib/paths.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
-const ROOT = path.resolve(path.dirname(SELF), '..');
 
 export const DAEMONS = [
   { name: 'notion_watch', args: ['scripts/notion_watch.mjs', '--interval=60', '--wake'] },
@@ -53,7 +53,8 @@ export function nextDelay(uptimeMs, fails, { minUptime = 60000, base = 5000, max
 }
 
 // 顧一支程式。回傳 { stop() }：停掉、不再重開，回傳 Promise 等它真的結束
-export function supervise(d, { cwd = ROOT, out = 'log', log = console.log, opts = {} } = {}) {
+// out='log' 時輸出寫 <logDir>/<名稱>.log（預設 state/）
+export function supervise(d, { cwd = ROOT, out = 'log', logDir = paths.state(), log = console.log, opts = {} } = {}) {
   let child = null;
   let stopped = false;
   let fails = 0;
@@ -66,8 +67,8 @@ export function supervise(d, { cwd = ROOT, out = 'log', log = console.log, opts 
     let stdio = 'inherit';
     let fd = null;
     if (out === 'log') {
-      fs.mkdirSync(path.join(cwd, 'state'), { recursive: true });
-      fd = fs.openSync(path.join(cwd, 'state', `${d.name}.log`), 'a');
+      fs.mkdirSync(logDir, { recursive: true });
+      fd = fs.openSync(path.join(logDir, `${d.name}.log`), 'a');
       stdio = ['ignore', fd, fd];
     } else if (out === 'ignore') stdio = 'ignore';
     child = spawn(d.cmd || process.execPath, d.args, { cwd, stdio, windowsHide: true, env: { ...process.env, ...d.env } });

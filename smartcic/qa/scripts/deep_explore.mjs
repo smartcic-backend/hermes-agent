@@ -42,6 +42,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PAGE_RECIPES } from '../pom/recipes/index.mjs';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 
 loadEnv();
 
@@ -74,7 +75,7 @@ const DATE_TAG = args.includes('--date-tag');
 
 const TARGET_URL = `${BASE_URL}${PAGE_PATH.startsWith('/') ? '' : '/'}${PAGE_PATH}`;
 const SAFE_NAME = PAGE_PATH.replace(/^\//, '').replace(/[^a-zA-Z0-9_一-鿿-]/g, '_');
-const OUT_DIR = path.resolve(process.cwd(), getArg('out', path.join('state', 'deep-explore')));
+const OUT_DIR = getArg('out', '') ? path.resolve(getArg('out', '')) : paths.state('deep-explore'); // --out 是使用者給的路徑，照 cwd 解
 const SHOT_DIR = path.join(OUT_DIR, SAFE_NAME);
 // 11-27 使用者：結果不要被蓋掉。預設位置 state/deep-explore/ 是「最新一次」，7 支工具直接讀（gen_pom、doc_check、diff_pages…），
 // 位置不動；開跑前把上一次的 json＋截圖複製到 state/deep-explore-history/<頁>/<上一次時間>/。用複製不用搬：這次跑到一半失敗，最新那份還在。
@@ -534,7 +535,7 @@ const SEED_VALUES = (() => {
 // 表單填值表：欄位名稱 → 值（人給的或跑得過的業務流程用的），fillRequired 的下拉先查這份
 const FORM_VALUES = (() => {
   try {
-    const j = JSON.parse(fs.readFileSync('scripts/explore_form_values.json', 'utf8'));
+    const j = JSON.parse(fs.readFileSync(paths.scripts('explore_form_values.json'), 'utf8'));
     return Object.fromEntries(Object.entries(j).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [k, v === 'TEST_USERNAME' ? USERNAME : v]));
   } catch { return {}; }
 })();
@@ -548,7 +549,7 @@ function seedValue(prop) {
   return /QA/.test(v) ? `${v.replace(/-QA\d+$/, '')}-QA${Date.now() % 10000}` : v;
 }
 
-const FIELD_MEMORY_FILE = path.join('state', 'field_values.json');
+const FIELD_MEMORY_FILE = paths.state('field_values.json');
 const fieldMemory = (() => { try { return JSON.parse(fs.readFileSync(FIELD_MEMORY_FILE, 'utf8')); } catch { return {}; } })();
 let fieldMemoryDirty = false;
 const normLabel = (s) => String(s || '').replace(/[\s:：*＊]/g, '');
@@ -1116,7 +1117,7 @@ async function main() {
   //   不判：資料只來自 AssetAgent 回報、種子建不出來的頁（資產組態比對查詢＝範本×Agent 盤點結果，11-05）；
   //   種子答案第 5 欄有寫（種子顯示在表格以外，例：機關總覽管理 的機關是左側卡片，表格是選中機關的設備）
   const NO_SEED_DATA = ['/gcb/#/compareCheck'];
-  const seedElsewhere = fs.existsSync('scripts/seed_answers.txt') && fs.readFileSync('scripts/seed_answers.txt', 'utf8').split(/\r?\n/)
+  const seedElsewhere = fs.existsSync(paths.scripts('seed_answers.txt')) && fs.readFileSync(paths.scripts('seed_answers.txt'), 'utf8').split(/\r?\n/)
     .some((l) => { const c = l.split('|').map((s) => s.trim()); return c[0] === PAGE_PATH && c[4]; });
   if (/^\/(gcb|ipamFixed|ipamMobile)\//.test(PAGE_PATH) && !NO_SEED_DATA.includes(PAGE_PATH) && !seedElsewhere) {
     const hasTable = await page.locator('.el-table').filter({ visible: true }).count().catch(() => 0);
@@ -1124,7 +1125,7 @@ async function main() {
     if (hasTable && !rows) checks.push({ rule: '種子出現', path: ['(開頁)'], ok: false, level: 'warn', detail: '空環境模組的列表是空的，種子可能沒建到這頁的資料' });
   }
   // ③ 種子答案（scripts/seed_answers.txt）：搜種子關鍵字，總筆數要剛好等於種子建的筆數。做完重新整理，探索從乾淨狀態開始
-  const answers = fs.existsSync('scripts/seed_answers.txt') ? fs.readFileSync('scripts/seed_answers.txt', 'utf8').split(/\r?\n/)
+  const answers = fs.existsSync(paths.scripts('seed_answers.txt')) ? fs.readFileSync(paths.scripts('seed_answers.txt'), 'utf8').split(/\r?\n/)
     .filter((l) => l.startsWith('/')).map((l) => l.split('|').map((s) => s.trim())).filter(([p]) => p === PAGE_PATH) : [];
   for (const [, keyword, count, from, itemSel] of answers) {
     const p = [`(搜種子「${keyword}」)`];
@@ -1670,7 +1671,7 @@ async function main() {
     }
     for (const b of fresh) {
       percentSeen.add(`${b.v}|${b.ctx}`);
-      checks.push({ rule: '百分比範圍', path: pathLabels, ok: false, detail: `顯示「${b.v}」超出 0～100%（${b.ctx}）`, ...(shotFile ? { screenshot: path.relative(process.cwd(), shotFile).split(path.sep).join('/') } : {}) });
+      checks.push({ rule: '百分比範圍', path: pathLabels, ok: false, detail: `顯示「${b.v}」超出 0～100%（${b.ctx}）`, ...(shotFile ? { screenshot: paths.rel(shotFile) } : {}) });
     }
   };
   let shotNo = 0;
@@ -1750,7 +1751,7 @@ async function main() {
       messages,
       apis: stepApis,
       wrote: writes.length > 0,
-      screenshot: path.relative(process.cwd(), path.join(SHOT_DIR, shot)).split(path.sep).join('/'),
+      screenshot: paths.rel(path.join(SHOT_DIR, shot)),
       aria,
     };
     // 匯出格式（11-04，Notion「多模組_匯出_檔案副檔名與內容格式不一致」：檔名 .csv 內容卻是 xlsx）：看檔頭判斷真正格式，
@@ -1786,7 +1787,7 @@ async function main() {
       const want = { csv: 'text', txt: 'text', xlsx: 'xlsx', xls: 'xls', pdf: 'pdf' }[ext];
       const text = real === 'text' ? buf.toString('utf8').replace(/^﻿/, '') : '';
       const lines = text ? text.split(/\r?\n/).filter((l) => l.trim()).length : null;
-      const file = path.relative(process.cwd(), saved).split(path.sep).join('/');
+      const file = paths.rel(saved);
       screen.download = { name, real, ...(lines !== null ? { lines } : {}), file };
       if (want && want !== real) checks.push({ rule: '匯出格式', path: pathLabels, ok: false, detail: `檔名「${name}」是 .${ext}，內容卻是 ${real}（${file}）` });
       else if (real === 'text' && !lines) checks.push({ rule: '匯出格式', path: pathLabels, ok: false, level: 'warn', detail: `「${name}」是空檔、連表頭都沒有；畫面有資料的話就是匯出壞了（${file}）` });
@@ -2155,7 +2156,7 @@ async function main() {
   fs.writeFileSync(outFile, JSON.stringify(result, null, 2), 'utf8');
   saveFieldMemory();
   log(`\n✅ 完成：點了 ${actionCount} 次，記錄 ${screens.length} 個結果、${findings.length} 筆缺陷線索`);
-  log(`📁 ${path.relative(process.cwd(), outFile)}`);
+  log(`📁 ${path.relative(paths.root(), outFile)}`);
   if (result.hitActionLimit) log(`⚠️ 達到點擊上限（每個頁籤 ${MAX_ACTIONS} 下、整頁 ${TOTAL_CAP} 下），還有路徑沒探完，可以用 --max 調高`);
   if (recipeCtx) {
     const err = await RECIPE.cleanup(page, recipeCtx);

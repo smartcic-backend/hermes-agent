@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
-import { ROOT } from '../lib/paths.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 
 const SPEC_MAX = 45000;
 
@@ -100,7 +100,7 @@ export async function pendingAsk(jobId, load) {
   return { 問題: s.answer.問題, 選項: s.answer.選項 || [], 建議: s.answer.建議 || '', 工單: s.job?.工單 || '', 背景: s.job?.背景 || '', module: s.module || '', card: s.card || '' };
 }
 
-export async function chat({ module, pages, history, edit = '', images = [], job = '' }, { ask = (p, imgs) => (imgs.length ? askAIImages(QA_PROFILE, p, imgs, { timeoutMs: 240000, skill: 'write-chat' }) : askAI(QA_PROFILE, p, { maxTurns: 2, timeoutMs: 150000, skill: 'write-chat' })), root = ROOT, load } = {}) {
+export async function chat({ module, pages, history, edit = '', images = [], job = '' }, { ask = (p, imgs) => (imgs.length ? askAIImages(QA_PROFILE, p, imgs, { timeoutMs: 240000, skill: 'write-chat' }) : askAI(QA_PROFILE, p, { maxTurns: 2, timeoutMs: 150000, skill: 'write-chat' })), root = ROOT, imgDir = paths.state('write_images'), load } = {}) {
   if (!history.length || history[history.length - 1].who === 'AI') throw new Error('最後一句要是使用者說的');
   if (job) {
     const q = await pendingAsk(job, load);
@@ -109,7 +109,7 @@ export async function chat({ module, pages, history, edit = '', images = [], job
     const { text } = await ask(askPrompt({ module: mod, history, spec: specOf(mod, root), ask: q }), []);
     return { ...parseAskReply(text), card: q.card };
   }
-  const imgs = images.filter((x) => /^[\w-]+\.(png|jpe?g)$/.test(x)).map((x) => path.join(root, 'state', 'write_images', x)).filter((p) => fs.existsSync(p));
+  const imgs = images.filter((x) => /^[\w-]+\.(png|jpe?g)$/.test(x)).map((x) => path.join(imgDir, x)).filter((p) => fs.existsSync(p));
   const { text } = await ask(buildPrompt({ module, pages, history, spec: specOf(module, root), edit, images: imgs.length, root }), imgs);
   return parseReply(text);
 }

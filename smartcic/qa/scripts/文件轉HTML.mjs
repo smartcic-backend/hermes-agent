@@ -69,4 +69,4 @@ ${body}
 </div></body></html>`;
 
 fs.writeFileSync(OUT, html, 'utf8');
-console.log(`已轉出：${path.relative(process.cwd(), OUT)}`);
+console.log(`已轉出：${path.relative(process.cwd(), OUT)}`); // layout-ok: 輸入輸出都是使用者給的路徑，印相對他目前的資料夾

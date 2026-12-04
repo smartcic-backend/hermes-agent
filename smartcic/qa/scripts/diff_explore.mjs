@@ -5,8 +5,10 @@
 // 結果是線索不是結論：探索有時點不到（逾時、被前一步擋住），少了一顆要人看截圖確認。
 import fs from 'node:fs';
 import path from 'node:path';
+import { paths } from './lib/paths.mjs';
 
-const [oldDir, newDir = 'state/deep-explore'] = process.argv.slice(2);
+const [oldDir, newDirArg] = process.argv.slice(2);
+const newDir = newDirArg ?? paths.rel(paths.state('deep-explore')); // 報告裡顯示的字（預設照舊是 state/deep-explore）
 if (!oldDir) {
   console.error('用法：node scripts/diff_explore.mjs <舊資料夾> [新資料夾]');
   process.exit(1);
@@ -32,7 +34,7 @@ function load(dir) {
 }
 
 const A = load(oldDir);
-const B = load(newDir);
+const B = load(newDirArg ?? paths.state('deep-explore'));
 const lines = [`# 探索比較`, ``, `- 舊：\`${oldDir}\``, `- 新：\`${newDir}\``, ``];
 const pages = [...new Set([...Object.keys(A), ...Object.keys(B)])].sort();
 let changed = 0;

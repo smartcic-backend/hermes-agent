@@ -11,7 +11,7 @@ function question(rl, query) {
   return new Promise((resolve) => rl.question(query, resolve));
 }
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('./lib/paths.cjs');
 const ENV_PATH = path.join(ROOT, '.env');
 const TESTS_DIR = path.join(ROOT, 'tests');
 const EXPLORATORY_DIR = path.join(ROOT, 'tests', '_exploratory');

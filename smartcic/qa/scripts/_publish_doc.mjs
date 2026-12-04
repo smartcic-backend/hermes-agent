@@ -8,6 +8,7 @@
 // 安全：發佈前內容必須跟 --fetch 那次的備份一樣（有人改過就停）；發佈後讀回比對、每張圖 GET 200；不印、不存登入 token。
 // 草稿裡的 <!-- 依據 --> 註解會拿掉；本機檔名的圖片（不是 / 開頭）會上傳後換成文件中心網址，其他圖片連結原樣保留。
 import { chromium } from '@playwright/test'; import fs from 'node:fs'; import path from 'node:path'; import { loadEnv } from './lib/env.mjs'; loadEnv();
+import { paths } from './lib/paths.mjs';
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const PAGE = arg('page'); const DRAFT = arg('draft'); const DIR = arg('dir') ?? (DRAFT && path.dirname(DRAFT));
@@ -15,7 +16,8 @@ const FETCH = process.argv.includes('--fetch'); const DRY = process.argv.include
 if (!PAGE || (!FETCH && !DRAFT)) { console.error('用法見檔頭'); process.exit(2); }
 const parts = PAGE.split('/');
 const safe = PAGE.replace(/[\\/]/g, '_');
-const BACKUP = `state/doccenter-backup/${safe}_發佈前.md`;
+const BACKUP = paths.state('doccenter-backup', `${safe}_發佈前.md`);
+const BACKUP_REL = paths.rel(BACKUP); // 印出來、寫進發佈紀錄的（跟以前一樣是 state/…）
 
 const b = await chromium.launch(); const ctx = await b.newContext({ storageState: process.env.DOC_AUTH || 'playwright/.auth/agents-admin.json' }); const p = await ctx.newPage();
 let auth = {};
@@ -38,19 +40,19 @@ const api = (method, url, body, isForm) => p.evaluate(async ({ method, url, body
 const current = JSON.parse((await api('GET', `/authcoreapi/markdown/md/${ID}/`)).text).content;
 
 if (FETCH) {
-  fs.mkdirSync('state/doccenter-backup', { recursive: true });
+  fs.mkdirSync(paths.state('doccenter-backup'), { recursive: true });
   // _發佈前.md 是下次發佈的比對基準（每次 --fetch 更新）；另存一份帶時間的，舊版本不會被蓋掉（2026-10-08 踩過：TEST 原文差點被蓋）
   fs.writeFileSync(BACKUP, current, 'utf8');
-  fs.writeFileSync(`state/doccenter-backup/${safe}_${new Date().toISOString().replace(/[:.]/g, '-')}.md`, current, 'utf8');
+  fs.writeFileSync(paths.state('doccenter-backup', `${safe}_${new Date().toISOString().replace(/[:.]/g, '-')}.md`), current, 'utf8');
   const out = path.join('文件草稿', ...parts, '_文件中心現在的版本.md');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, current, 'utf8');
-  console.log(`文件 id ${ID}；現在 ${current.length} 字 → 備份 ${BACKUP}、${out}`);
+  console.log(`文件 id ${ID}；現在 ${current.length} 字 → 備份 ${BACKUP_REL}、${out}`);
   await b.close(); process.exit(0);
 }
 
 // 1. 內容沒被別人改過
-if (!fs.existsSync(BACKUP)) throw new Error(`沒有備份 ${BACKUP}，先跑 --fetch`);
+if (!fs.existsSync(BACKUP)) throw new Error(`沒有備份 ${BACKUP_REL}，先跑 --fetch`);
 if (current !== fs.readFileSync(BACKUP, 'utf8')) throw new Error('文件中心的內容跟備份不一樣（--fetch 之後有人改過），停止，不覆蓋');
 console.log('1. 目前內容＝備份 ✓');
 
@@ -84,5 +86,5 @@ console.log('4. 讀回內容一致：', back === content ? '✓' : '✗ 不一�
 let ok = 0;
 for (const u of Object.values(uploaded)) { const r = await p.request.get(encodeURI(B + u)); if (r.ok() && /image/.test(r.headers()['content-type'] ?? '')) ok++; else console.log('   圖片打不開：', u, r.status()); }
 console.log(`   新圖片 ${ok}/${imgs.length} 打得開`);
-fs.writeFileSync(`state/doccenter-backup/${safe}_發佈紀錄_${new Date().toISOString().replace(/[:.]/g, '-')}.json`, JSON.stringify({ page: PAGE, id: ID, at: new Date().toISOString(), backup: BACKUP, images: uploaded }, null, 2), 'utf8');
+fs.writeFileSync(paths.state('doccenter-backup', `${safe}_發佈紀錄_${new Date().toISOString().replace(/[:.]/g, '-')}.json`), JSON.stringify({ page: PAGE, id: ID, at: new Date().toISOString(), backup: BACKUP_REL, images: uploaded }, null, 2), 'utf8');
 await b.close();

@@ -21,10 +21,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROOT, paths } from './lib/paths.mjs';
 
-const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, '系統知識');
-const LIVE = path.join(ROOT, 'state', 'doc-center-live');
+const LIVE = paths.state('doc-center-live');
 const DOC_DIR = process.env.DOC_DIR ? path.resolve(process.env.DOC_DIR)
   : path.join(LIVE, (fs.existsSync(LIVE) ? fs.readdirSync(LIVE) : []).filter((d) => fs.existsSync(path.join(LIVE, d, '_清單.json'))).sort().at(-1) || '（沒有）');
 if (!fs.existsSync(DOC_DIR)) { console.error(`找不到 .89 文件中心的操作說明（${path.relative(ROOT, DOC_DIR)}）：先跑 node scripts/fetch_doc_center.mjs`); process.exit(1); }
@@ -48,7 +48,7 @@ const link = (label, p) => `[${label}](${encodeURI(rel(p))})`;
 
 // ───────── 1. 選單：名稱 → 網址 ─────────
 function loadMenu() {
-  const dir = path.join(ROOT, 'state', 'aria-snapshots');
+  const dir = paths.state('aria-snapshots');
   const menu = {}; // module → { '#/route': '名稱' }
   if (!fs.existsSync(dir)) return menu;
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.yaml'))) {
@@ -92,7 +92,7 @@ const norm = (s) => s.replace(/[\s()（）]/g, '').toLowerCase();
 
 // ───────── 3. 哪些人工錄製腳本實際在這頁操作過 ─────────
 function loadRecordedUse() {
-  const dir = path.join(ROOT, 'state', 'filter-discovery');
+  const dir = paths.state('filter-discovery');
   const use = {}; // '/module/#/route' → Set(spec)
   if (!fs.existsSync(dir)) return use;
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl'))) {
@@ -155,7 +155,7 @@ for (const [code, routes] of Object.entries(menu).sort()) {
     const specs = [...(recordedUse[routeKey] || [])].sort();
     if (specs.length) cRec++;
     const safe = route.replace(/^\//, '').replace(/[^a-zA-Z0-9_一-鿿-]/g, '_');
-    const expFile = path.join(ROOT, 'state', 'deep-explore', `${safe}.json`);
+    const expFile = paths.state('deep-explore', `${safe}.json`);
     let exp = '—';
     if (fs.existsSync(expFile)) {
       try {

@@ -13,6 +13,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { paths } from './lib/paths.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (name, fallback) => {
@@ -20,7 +21,7 @@ const getArg = (name, fallback) => {
   return hit ? hit.slice(name.length + 3) : fallback;
 };
 
-export function loadLimits(file = 'scripts/known_env_limits.txt') {
+export function loadLimits(file = paths.scripts('known_env_limits.txt')) {
   return fs.readFileSync(file, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
     .map((l) => {
       const [page, api, status, why, by] = l.split('|').map((s) => s.trim());
@@ -38,7 +39,7 @@ const parse = (f) => {
   return { method, api, status: s ? s[1] : '' };
 };
 
-export function classify(deepDir, limits = loadLimits(), known = loadLimits('scripts/known_defects.txt')) {
+export function classify(deepDir, limits = loadLimits(), known = loadLimits(paths.scripts('known_defects.txt'))) {
   const groups = new Map();
   for (const file of fs.readdirSync(deepDir).filter((f) => f.endsWith('.json'))) {
     let d;
@@ -80,8 +81,8 @@ export function classify(deepDir, limits = loadLimits(), known = loadLimits('scr
 }
 
 // 直接執行時：印報告、寫 <包>/缺陷線索.json
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve('scripts/classify_findings.mjs')) {
-  const OUT = path.resolve(getArg('out', path.join('state', 'materials', new Date().toLocaleDateString('sv-SE'))));
+if (process.argv[1] && path.resolve(process.argv[1]) === paths.scripts('classify_findings.mjs')) {
+  const OUT = path.resolve(getArg('out', paths.state('materials', new Date().toLocaleDateString('sv-SE'))));
   const rows = classify(path.join(OUT, '_deep'));
   const SAVE = path.resolve(getArg('save', path.join(OUT, '缺陷線索.json')));
   fs.writeFileSync(SAVE, JSON.stringify(rows, null, 2));
@@ -89,5 +90,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve('scripts/c
   const by = (k) => rows.filter((r) => r.kind === k);
   console.log(`缺陷線索：原始 ${raw} 筆 → 合併後 ${rows.length} 筆（環境限制 ${by('環境限制').length}、已知缺陷 ${by('已知缺陷').length}、表單驗證擋下 ${by('表單驗證擋下').length}、要看 ${by('要看').length}）`);
   for (const r of by('要看')) console.log(`  要看：${r.page}　${r.method ? `${r.method} ${r.api} → ` : ''}${r.status || '（沒有狀態碼）'}　×${r.count}　例：${r.paths[0]}${r.status ? '' : `　${r.sample}`}`);
-  console.log(`結果：${path.relative(process.cwd(), SAVE)}`);
+  console.log(`結果：${path.relative(process.cwd(), SAVE)}`); // layout-ok: 印給使用者看，相對他目前的資料夾
 }

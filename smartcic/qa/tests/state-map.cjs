@@ -23,7 +23,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..');
+const { ROOT } = require('../scripts/lib/paths.cjs');
 const STATE_MAP_DIR = path.join(ROOT, 'state-map');
 
 const UNKNOWN_ZONE = 'UNKNOWN_ZONE';

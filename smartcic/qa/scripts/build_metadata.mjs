@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { structure } from './lib/aria_structure.mjs';
+import { paths } from './lib/paths.mjs';
 
 const args = process.argv.slice(2);
 const PARTIAL = process.argv.includes('--partial');
@@ -43,8 +44,8 @@ if (args.includes('--check-no-data')) {
   process.exit(hits ? 1 : 0);
 }
 
-const ROOT = path.join('state', 'materials');
-const PKG = getArg('pkg', path.join(ROOT, fs.readdirSync(ROOT).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)));
+const MATERIALS = paths.state('materials');
+const PKG = getArg('pkg', path.join(MATERIALS, fs.readdirSync(MATERIALS).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)));
 const pkgDate = path.basename(PKG);
 const modules = getArg('module', '').split(',').filter(Boolean);
 const targets = (modules.length ? modules : Object.keys(MODULE_NAME)).filter((m) => fs.existsSync(path.join(PKG, m)));
@@ -134,7 +135,7 @@ function build(mod, r) {
 }
 
 // 人工設定草稿：檔案不存在才產（之後是人填的，程式只讀不寫）。優先度三級：P1＝高、P2＝中、P3/P4＝低（設計文件 10-28 定案）
-const excludeRules = fs.readFileSync(path.join('scripts', 'explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
+const excludeRules = fs.readFileSync(paths.scripts('explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
 function manualDraft(mod, pages) {
   const prioFile = path.join('系統知識', `測試優先度_${MODULE_NAME[mod]}.md`);
   const prio = {};
