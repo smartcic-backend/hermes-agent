@@ -107,6 +107,25 @@ for (const s of STAFF) {
     }
   }
 
+  // 12-04：Claude 訂閱外掛（模型 provider 靠它）只裝在 QA 的 profile；要先裝好，下面設 model.provider 才找得到
+  if (MODEL?.provider?.startsWith('claude-subscription-directsdk')) {
+    const sdk = 'claude-subscription-directsdk';
+    if (!home || !fs.existsSync(path.join(home, 'plugins', sdk))) {
+      console.log(`  安裝外掛 ${sdk}`);
+      if (!DRY) {
+        const r = hermes(['-p', s.profile, 'plugins', 'install', sdk, '--enable']);
+        if (!r.ok) { console.log(`  ✗ 裝不起來 ${sdk}：${r.out}`); failed++; }
+      }
+    } else {
+      const en = DRY ? { ok: true, out: sdk } : hermes(['-p', s.profile, 'config', 'get', 'plugins.enabled']);
+      if (!(en.ok && en.out.includes(sdk))) {
+        console.log(`  啟用外掛 ${sdk}`);
+        const r = hermes(['-p', s.profile, 'plugins', 'enable', sdk]);
+        if (!r.ok) { console.log(`  ✗ 啟用 ${sdk}：${r.out}`); failed++; }
+      }
+    }
+  }
+
   const soulPath = home && path.join(home, 'SOUL.md');
   const text = soul(s);
   const same = soulPath && fs.existsSync(soulPath) && fs.readFileSync(soulPath, 'utf8') === text;

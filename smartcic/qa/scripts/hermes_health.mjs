@@ -55,11 +55,13 @@ await check('Hermes 裝的外掛跟 repo 一致', () => {
 await check('定時工作在跑（notion_watch、job_closer…）', () => {
   if (process.platform !== 'win32') {
     // Linux（共用 Hermes，12-02）：改用 Hermes cron no-agent 排程（setup.sh 建）：qa-runner、qa-notion、qa-chores、qa-backup
-    const r = run(HERMES.endsWith('.mjs') ? process.execPath : HERMES, [...(HERMES.endsWith('.mjs') ? [HERMES] : []), 'cron', 'list']);
+    // 12-04 起排程建在 qa profile，要用 -p qa 才列得到
+    const prof = process.env.QA_PROFILE || 'qa';
+    const r = run(HERMES.endsWith('.mjs') ? process.execPath : HERMES, [...(HERMES.endsWith('.mjs') ? [HERMES] : []), '-p', prof, 'cron', 'list']);
     const out = `${r.stdout || ''}`;
     const s = ['qa-runner', 'qa-notion', 'qa-chores', 'qa-backup'].map((n) => `${n}=${out.includes(n) ? '有' : '沒有'}`);
     const ok = r.status === 0 && s.every((x) => x.endsWith('=有'));
-    return { ok, note: r.status === 0 ? s.join('、') : `hermes cron list 失敗：${(r.stderr || '').trim().slice(0, 120)}`, fix: ok ? '' : '在容器裡重跑 bash /opt/data/qa/setup.sh（會補建缺的排程）；暫停的用 hermes cron resume' };
+    return { ok, note: r.status === 0 ? s.join('、') : `hermes cron list 失敗：${(r.stderr || '').trim().slice(0, 120)}`, fix: ok ? '' : '在容器裡重跑 bash /opt/data/qa/setup.sh（會補建缺的排程）；暫停的用 hermes -p qa cron resume' };
   }
   const r = run('powershell', ['-NoProfile', '-Command', "Get-ScheduledTask -TaskName QA_NotionWatch,QA_JobCloser -ErrorAction SilentlyContinue | ForEach-Object { $_.TaskName + '=' + $_.State }"]);
   const s = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# QA 的定時工作，給 Hermes cron「no-agent」模式跑（不叫 AI、不花 token）。setup.sh 把這支和 4 支小殼
-# 複製到 $HERMES_HOME/scripts/（Hermes 規定 cron 腳本要在那裡），再建 4 個排程：
+# QA 的定時工作，給 Hermes cron「no-agent」模式跑（不叫 AI、不花 token）。排程建在 qa profile（12-04）：
+# Hermes 規定 cron 腳本要在 profile 的 scripts/ 裡，setup.sh 在那裡寫 4 支一行小殼，直接叫這支（git 管，不複製）：
 #
 #   qa-runner.sh   每 1 分   看板上的【工單】卡 → 認領、啟動 LangGraph 流程（qa_runner.py --once）
 #   qa-notion.sh   每 1 分   Notion 缺陷改「已修」「已核對」→ 開重測／補重現測試工單（notion_watch --once）
@@ -14,10 +14,13 @@ set -uo pipefail
 
 task="${1:-}"
 qa="${QA_PROJECT_ROOT:-/opt/data/qa}"
-export HOME="${HOME:-${HERMES_HOME:-/opt/data}}"
+# 排程跑在 qa profile 時 HERMES_HOME 是 <根目錄>/profiles/qa：Chromium、HOME 要用 Hermes 根目錄
+hh="${HERMES_HOME:-/opt/data}"; prof="${QA_PROFILE:-qa}"
+case "$hh" in */profiles/*) hroot="${hh%/profiles/*}" ;; *) hroot="$hh" ;; esac
+export HOME="${HOME:-$hroot}"
 export TZ="${TZ:-Asia/Taipei}"
 # 不沿用容器的 PLAYWRIGHT_BROWSERS_PATH（那是 Hermes 自己的 Chromium）；server.env 也會再設一次
-export PLAYWRIGHT_BROWSERS_PATH="${HERMES_HOME:-/opt/data}/pw-browsers"
+export PLAYWRIGHT_BROWSERS_PATH="$hroot/pw-browsers"
 export PYTHONIOENCODING=utf-8
 py="${HERMES_PYTHON:-/opt/hermes/.venv/bin/python}"
 
@@ -25,8 +28,7 @@ cd "$qa" 2>/dev/null || { echo "QA 排程 $task：找不到 QA 資料夾 $qa"; e
 # 設定檔順序（同名的後面蓋前面，也蓋過繼承來的環境變數）：
 #   server.env（進 git）→ .env（舊做法，相容）→ qa profile 的 .env（12-03 起機密放這：Hermes 網頁 Keys 頁選 qa 設，網頁上改的要贏）
 # 共用 Hermes 上別人寫進整台 Hermes .env 的同名值（例如日報的 NOTION_TOKEN）不能被 QA 拿到，所以一律用檔案裡的蓋掉。
-hh="${HERMES_HOME:-/opt/data}"; prof="${QA_PROFILE:-qa}"
-case "$hh" in */profiles/"$prof") prof_env="$hh/.env" ;; *) prof_env="$hh/profiles/$prof/.env" ;; esac
+prof_env="$hroot/profiles/$prof/.env"
 for f in server.env .env "$prof_env"; do
   [ -f "$f" ] || continue
   while IFS= read -r line || [ -n "$line" ]; do

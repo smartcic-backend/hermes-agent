@@ -26,7 +26,7 @@
 
 ## 2. 模型：Claude 訂閱
 
-先在 `qa` 裝好 Claude 訂閱外掛（畫面上沒有安裝這個外掛的入口）：
+先在 `qa` 裝好 Claude 訂閱外掛（畫面上沒有安裝這個外掛的入口；只裝在 `qa`，`setup.sh` 第 4 步會自動裝）：
 
 ```bash
 hermes -p qa plugins install claude-subscription-directsdk
@@ -163,22 +163,24 @@ cd /opt/data/qa && node hermes/setup.mjs --plugins-only
 - Hermes 叫 `qa` 的 AI 時會帶入這份 `.env`，寫測試那步（有終端機）讀得到這些值。
 - 辦公室「環境」裡改 .89 網址、帳密，也是寫到這份。
 
-## 11. 看板和排程（整台 Hermes 共用，不屬於 `qa` profile）
+## 11. 看板和排程
 
-**看板**：左側 **Kanban** 要有看板 `qa`。工單卡指派給 `qa-runner`：它不是 AI，是排程撿起來跑的流程程式。
+**看板**（整台 Hermes 共用，不屬於 `qa` profile）：左側 **Kanban** 要有看板 `qa`。工單卡指派給 `qa-runner`：它不是 AI，是排程撿起來跑的流程程式。
 
-**排程**：4 個「不叫 AI」的排程，在畫面 **Cron／Scheduled jobs** 看得到，建立要用指令：
+**排程**（12-04 起建在 `qa` profile）：4 個「不叫 AI」的排程，在畫面 **Cron／Scheduled jobs**（範圍選 `qa`）看得到，建立要用指令。
+Hermes 規定排程腳本要放在 profile 自己的 `scripts/` 裡，所以那裡只放 4 支一行小殼，直接叫 git 管的 `/opt/data/qa/scripts/cron/qa-cron.sh`：`git pull` 後排程就跑新版，不用重新複製。
 
 ```bash
-mkdir -p "$HERMES_HOME/scripts"
-cp /opt/data/qa/scripts/cron/qa-cron.sh "$HERMES_HOME/scripts/qa-cron.sh"
+d="$HERMES_HOME/profiles/qa/scripts"; mkdir -p "$d"
 for t in runner notion chores backup; do
-  printf '#!/usr/bin/env bash\nexec bash "$(dirname "$0")/qa-cron.sh" %s\n' "$t" > "$HERMES_HOME/scripts/qa-$t.sh"
+  printf '#!/usr/bin/env bash
+exec bash "/opt/data/qa/scripts/cron/qa-cron.sh" %s
+' "$t" > "$d/qa-$t.sh"
 done
-hermes cron create "every 1m"   --no-agent --script qa-runner.sh --deliver local --name qa-runner
-hermes cron create "every 1m"   --no-agent --script qa-notion.sh --deliver local --name qa-notion
-hermes cron create "every 5m"   --no-agent --script qa-chores.sh --deliver local --name qa-chores
-hermes cron create "30 3 * * *" --no-agent --script qa-backup.sh --deliver local --name qa-backup
+hermes -p qa cron create "every 1m"   --no-agent --script qa-runner.sh --deliver local --name qa-runner
+hermes -p qa cron create "every 1m"   --no-agent --script qa-notion.sh --deliver local --name qa-notion
+hermes -p qa cron create "every 5m"   --no-agent --script qa-chores.sh --deliver local --name qa-chores
+hermes -p qa cron create "30 3 * * *" --no-agent --script qa-backup.sh --deliver local --name qa-backup
 ```
 
 | 排程 | 多久一次 | 做什麼 |

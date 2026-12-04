@@ -5,8 +5,9 @@
 #   3. 中文字型：Noto Sans CJK TC 放到 $HOME/.local/share/fonts（截圖、文件比對要看得到中文）
 #   4. node hermes/setup.mjs：建 QA 的 profile（qa）、寫 SOUL.md、設定、裝辦公室外掛
 #   5. 檢查 4 個機密有沒有設（只看有沒有，不印值）：放 qa profile 的 .env（Hermes 網頁 Keys 頁選 qa 設），舊的 <qa>/.env 也認；不機密的設定在 server.env（進 git）
-#   6. Hermes cron（no-agent，不叫 AI）：qa-runner 每 1 分、qa-notion 每 1 分、qa-chores 每 5 分、qa-backup 每天 3:30
-#      腳本是 scripts/cron/qa-cron.sh，複製到 $HERMES_HOME/scripts/（Hermes 規定 cron 腳本放那裡）；排程已經有就跳過
+#   6. Hermes cron（no-agent，不叫 AI），建在 qa profile：qa-runner 每 1 分、qa-notion 每 1 分、qa-chores 每 5 分、qa-backup 每天 3:30
+#      Hermes 規定 cron 腳本要在 profile 的 scripts/ 裡，所以那裡只放 4 支一行小殼，直接叫這個資料夾（git）的 scripts/cron/qa-cron.sh：
+#      git pull 後排程馬上跑新版，不用重跑這支。排程已經有就跳過
 #
 # 手動在容器裡跑 QA 指令時，先載入設定：cd /opt/data/qa && set -a && . ./server.env && { [ -f .env ] && . ./.env; . $HERMES_HOME/profiles/qa/.env; } && set +a
 #
@@ -52,20 +53,22 @@ done
 [ -f server.env ] || { echo "  ✗ 沒有 server.env（不機密的設定，應該在 git 裡）"; missing=1; }
 mkdir -p state reports
 
-echo "── 6. Hermes cron（不叫 AI）"
+prof="${QA_PROFILE:-qa}"
+echo "── 6. Hermes cron（不叫 AI，建在 profile $prof）"
 hermes_cmd="${HERMES_CMD:-hermes}"
-mkdir -p "$HERMES_HOME/scripts"
-cp scripts/cron/qa-cron.sh "$HERMES_HOME/scripts/qa-cron.sh"
+cron_dir="$HERMES_HOME/profiles/$prof/scripts"
+mkdir -p "$cron_dir"
 for t in runner notion chores backup; do
   printf '#!/usr/bin/env bash
-exec bash "$(dirname "$0")/qa-cron.sh" %s
-' "$t" > "$HERMES_HOME/scripts/qa-$t.sh"
+# setup.sh 產生：真正的程式在 git 管的 QA 資料夾，git pull 就更新
+exec bash "%s/scripts/cron/qa-cron.sh" %s
+' "$here" "$t" > "$cron_dir/qa-$t.sh"
 done
-echo "  已複製 qa-cron.sh 和 qa-runner／notion／chores／backup.sh → $HERMES_HOME/scripts/"
-existing="$("$hermes_cmd" cron list 2>/dev/null || true)"
+echo "  已寫 qa-runner／notion／chores／backup.sh → $cron_dir/（叫 $here/scripts/cron/qa-cron.sh）"
+existing="$("$hermes_cmd" -p "$prof" cron list 2>/dev/null || true)"
 while IFS='|' read -r name sched; do
-  if grep -q -- "$name" <<<"$existing"; then echo "  排程 $name 已存在，略過（要改用 hermes cron edit）"; continue; fi
-  "$hermes_cmd" cron create "$sched" --no-agent --script "$name.sh" --deliver local --name "$name" >/dev/null     && echo "  已建排程 $name（$sched）" || { echo "  ✗ 建不起來：$name"; missing=1; }
+  if grep -q -- "$name" <<<"$existing"; then echo "  排程 $name 已存在，略過（要改用 hermes -p $prof cron edit）"; continue; fi
+  "$hermes_cmd" -p "$prof" cron create "$sched" --no-agent --script "$name.sh" --deliver local --name "$name" >/dev/null     && echo "  已建排程 $name（$sched）" || { echo "  ✗ 建不起來：$name"; missing=1; }
 done <<'JOBS'
 qa-runner|every 1m
 qa-notion|every 1m
@@ -74,5 +77,5 @@ qa-backup|30 3 * * *
 JOBS
 
 echo
-echo "完成。確認：$hermes_cmd cron list 看得到 qa-runner／qa-notion／qa-chores／qa-backup；$hermes_cmd cron run <id> 可以手動跑一次。"
+echo "完成。確認：$hermes_cmd -p $prof cron list 看得到 qa-runner／qa-notion／qa-chores／qa-backup；$hermes_cmd -p $prof cron run <id> 可以手動跑一次。"
 exit "$missing"
