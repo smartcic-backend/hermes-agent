@@ -176,9 +176,23 @@ def _download(files, view=False, cap=60 * 1024 * 1024):
 
 async def _traces(traces, logname):
     if _web_mode():
-        r = await asyncio.to_thread(_download, traces[:3])
-        return {**r, "viewer": "https://trace.playwright.dev/"} if r.get("ok") else r
-    logf = PROJECT / "state" / "flows" / logname  # 輸出導到記錄檔、等幾秒確認還活著才算開了（11-24）
+        # 網頁版（.112 伺服器）：自動在 0.0.0.0:9323 啟動 show-trace（12-04）
+        logf = PROJECT / "state" / "flows" / logname
+        logf.parent.mkdir(parents=True, exist_ok=True)
+        with open(logf, "w", encoding="utf-8") as lf:
+            proc = subprocess.Popen([_system_node(), str(PROJECT / "node_modules" / "playwright" / "cli.js"), "show-trace",
+                                     "--host", "0.0.0.0", "--port", "9323", traces[0]],
+                                    cwd=str(PROJECT), env=_clean_env(),
+                                    stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        await asyncio.sleep(3)
+        if proc.poll() is not None:
+            tail = logf.read_text(encoding="utf-8", errors="replace").strip()[-300:]
+            return {"error": f"Trace Viewer 沒開起來：{tail or '沒有輸出'}；記錄 {logf}"}
+        # 取得本機 IP（簡化：假設容器內能用 0.0.0.0:9323，外部用 10.11.233.112:9323）
+        host = os.environ.get("HERMES_IP", "10.11.233.112")
+        return {"ok": True, "viewer": f"http://{host}:9323"}
+    # 本機版（桌面）：直接開視窗
+    logf = PROJECT / "state" / "flows" / logname
     logf.parent.mkdir(parents=True, exist_ok=True)
     with open(logf, "w", encoding="utf-8") as lf:
         procs = [subprocess.Popen([_system_node(), str(PROJECT / "node_modules" / "playwright" / "cli.js"), "show-trace", t], cwd=str(PROJECT), env=_clean_env(),
