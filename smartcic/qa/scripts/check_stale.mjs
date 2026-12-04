@@ -11,7 +11,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+import { ROOT } from './lib/paths.mjs';
+export { ROOT };
 
 export const TERMS = [
   'Notion 工單', '問題卡', '交總管', '已交給總管', '自動推', 'push main', 'git push origin main',

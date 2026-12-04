@@ -8,9 +8,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from './lib/env.mjs';
+import { paths } from './lib/paths.mjs';
 loadEnv();
 let rec = null;
-try { rec = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../state/seed_asset.json'), 'utf8')); } catch {}
+try { rec = JSON.parse(readFileSync(paths.state('seed_asset.json'), 'utf8')); } catch {}
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const ADMIN = process.env.TEST_USERNAME, EMP = 'qa_no_ipam';
 const AM = '/assetsmanagerapi/assetsmanager/';

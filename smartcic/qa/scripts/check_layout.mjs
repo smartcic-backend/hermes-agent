@@ -14,7 +14,7 @@ export const BASELINE = path.join(ROOT, 'scripts', 'check_layout.baseline.json')
 // 每條規則：哪種寫法不行、該改成什麼
 export const RULES = {
   'own-root': {
-    re: /fileURLToPath\(import\.meta\.url\)\)?\s*,\s*['"]\.\.['"]|path\.resolve\(\s*__dirname\s*,\s*['"]\.\.['"]/,
+    re: /fileURLToPath\(import\.meta\.url\)\)?\s*,\s*['"]\.\.\/?|fileURLToPath\(new URL\(['"]\.\.?\/?['"],\s*import\.meta\.url\)\)\s*,\s*['"]\.\.|path\.resolve\(\s*__dirname\s*,\s*['"]\.\.['"]/,
     fix: "自己算專案根目錄 → import { ROOT, paths } from 'scripts/lib/paths.mjs'",
   },
   'state-literal': {
