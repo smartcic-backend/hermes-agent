@@ -45,8 +45,8 @@ export function codeFiles(root = ROOT) {
   return out.split('\n').filter((f) => /\.(mjs|cjs|js|ts)$/.test(f) && !/\.test\.mjs$/.test(f) && !f.includes('/dist/') && !ALLOW.has(f) && fs.existsSync(path.join(root, f)));
 }
 
-// 只看程式碼：整行註解跳過，免得說明文字被當違規
-const codeLines = (text) => text.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l));
+// 只看程式碼：整行註解跳過，免得說明文字被當違規；真的需要的（例：使用者給的相對路徑要照 cwd 解）在該行加 // layout-ok: 原因
+const codeLines = (text) => text.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && !/layout-ok:/.test(l));
 
 export function scan(root = ROOT) {
   const found = {};
