@@ -29,6 +29,7 @@ const paths = {
   reports: (...p) => path.join(reportsDir(), ...p),
   results: (...p) => path.join(ROOT, 'results', ...p),
   knowledge: (...p) => path.join(ROOT, '系統知識', ...p),
+  config: (...p) => path.join(ROOT, 'config', ...p), // 不機密的資料檔（探索清單、已知缺陷、種子答案…）
   pom: (...p) => path.join(ROOT, 'pom', ...p),
   tests: (...p) => path.join(ROOT, 'tests', ...p),
   scripts: (...p) => path.join(ROOT, 'scripts', ...p),
