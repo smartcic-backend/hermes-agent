@@ -38,6 +38,13 @@ for f in NotoSansCJKtc-Regular.otf NotoSansCJKtc-Bold.otf; do
   if [ -s "$fonts/$f" ]; then echo "  $f 已有，略過"; continue; fi
   curl -fsSL --retry 3 --connect-timeout 20 -o "$fonts/$f.part" "$base/$f" && mv "$fonts/$f.part" "$fonts/$f" && echo "  已下載 $f"
 done
+# qa profile 有自己的 home 資料夾時，Hermes 叫起來的測試（含 Chromium）HOME 會是它，看不到上面那份字型 → 即時畫面中文變方塊。
+# 連一份過去；沒有那個資料夾就不建（建了會讓 Hermes 改用它當 HOME）。
+prof_home="$HERMES_HOME/profiles/${QA_PROFILE:-qa}/home"
+if [ -d "$prof_home" ]; then
+  mkdir -p "$prof_home/.local/share"
+  ln -sfn "$fonts" "$prof_home/.local/share/fonts" && echo "  已連到 $prof_home/.local/share/fonts"
+fi
 if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$fonts" >/dev/null; else echo "  （沒有 fc-cache：Chromium 開的時候會自己掃 ~/.local/share/fonts）"; fi
 
 echo "── 4a. Claude Code 命令列"

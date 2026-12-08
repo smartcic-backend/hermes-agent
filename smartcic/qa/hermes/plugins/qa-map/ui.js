@@ -154,6 +154,17 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   // 桌面版（本機模式）回的是 opened，不會走到這裡。show(m)：m＝{ tone, node, text }
   const b64Blob = (b64, type) => { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type }) }
   function deliver(r, show) {
+    // Trace（網頁版，12-08）：伺服器開好 Trace Viewer，這台電腦用 SSH 通道接到 localhost:9323 看（只有 localhost／HTTPS 打得開）
+    if (r?.traceView) {
+      const t = r.traceView
+      try { window.open(t.url, '_blank') } catch { /* 擋了就按連結 */ }
+      show({ tone: 'ok', text: 'Trace 已在伺服器開好', node: jsxs('span', { style: { display: 'grid', gap: 4 }, children: [
+        jsxs('span', { key: 'a', children: ['Trace 已在伺服器開好：', jsx('a', { href: t.url, target: '_blank', rel: 'noopener', children: `開 ${t.url} ↗` })] }),
+        jsx('span', { key: 'b', style: { fontSize: 11 }, children: '打不開？先在你電腦的終端機開通道（開著不要關），再按上面的連結：' }),
+        jsx('code', { key: 'c', style: { fontSize: 11, userSelect: 'all', wordBreak: 'break-all' }, children: t.tunnel })
+      ] }) })
+      return true
+    }
     if (!r || !(r.bundle || r.download)) return false
     const items = []
     if (r.bundle) items.push({ label: '開報告', url: URL.createObjectURL(new Blob([r.bundle], { type: 'text/html;charset=utf-8' })) + (r.anchor ? `#${r.anchor}` : ''), open: true })
@@ -1627,6 +1638,33 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   }
   const JOB_KINDS = [[/探索幾頁|測試整個模組/, '探索即測試'], [/跑一輪/, '一輪（探索＋業務流程）'], [/指定測試路徑|重測功能/, '業務流程'], [/缺陷已修重測/, '缺陷重測'], [/已更版/, '更版比對']]
   const jobKind = (p) => (JOB_KINDS.find(([re]) => re.test(p || '')) || [])[1] || ''
+  // 即時畫面（12-08 使用者）：每 0.25 秒跟 plugin_api /live-frame 拿最新一幀，換了才更新（沒換回 204）。
+  // 不用串流：qa 不是 gateway 的主 profile，外掛一問一答整包回傳，串流送不出去。網址帶目前的 profile（外掛裝在 qa profile）
+  function LiveFrame({ job }) {
+    const [src, setSrc] = useState('')
+    useEffect(() => {
+      let stop = false, since = '', url = ''
+      const profile = new URLSearchParams(location.search).get('profile') || ''
+      const loop = async () => {
+        while (!stop) {
+          try {
+            const r = await fetch(`/api/plugins/qa-map/live-frame?${qs({ job, profile, since })}`, { credentials: 'same-origin', cache: 'no-store' })
+            if (r.status === 200 && (r.headers.get('content-type') || '').startsWith('image/')) {
+              since = r.headers.get('X-Frame-At') || ''
+              const next = URL.createObjectURL(await r.blob())
+              if (!stop) { setSrc(next); if (url) URL.revokeObjectURL(url); url = next } else URL.revokeObjectURL(next)
+            }
+          } catch { /* 斷線就下一輪再試 */ }
+          await new Promise((ok) => setTimeout(ok, 250))
+        }
+      }
+      loop()
+      return () => { stop = true; if (url) URL.revokeObjectURL(url) }
+    }, [job])
+    const box = { width: '100%', borderRadius: 8, background: 'rgba(0,0,0,.35)', minHeight: 120, border: '1px solid var(--ui-stroke-tertiary)' }
+    return src ? jsx('img', { src, alt: '即時畫面', style: box })
+      : jsx('div', { style: { ...box, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--ui-text-secondary)' }, children: '等瀏覽器畫面…' })
+  }
   function RunningJob({ ctx, j }) {
     const a = useAction(ctx)
     const [log, setLog] = useState(null)
@@ -1636,6 +1674,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const showLog = () => (log ? setLog(null) : a.run('log', `/flow-log?id=${j.id}`, (r) => setLog(r.lines)))
     // 停掉前講清楚會少什麼（11-18 使用者：產頁面物件時停掉會不會沒紀錄，要彈窗說）
     const [stopAsk, setStopAsk] = useState(false)
+    // 即時畫面（12-08 使用者）：按了才開（LiveFrame），測試端有人看才錄
+    const [watch, setWatch] = useState(false)
     const stepNow = j.live?.step?.name || now?.what || ''
     const doneSteps = j.cards.filter((c) => c.raw === 'done').map((c) => c.what)
     const stopLines = [
@@ -1695,10 +1735,15 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       actions([
         j.flow ? jsx(Act, { key: 's', sm: true, busy: a.busy === 'stop', disabled: !!a.busy, onClick: () => setStopAsk(true), children: '停掉' }) : null,
         stopAsk ? jsx(AskBox, { key: 'sa', title: '停掉這張工單？', lines: stopLines, okLabel: '停掉', onOk: doStop, onCancel: () => setStopAsk(false) }) : null,
+        j.flow ? jsx(Act, { key: 'w', sm: true, kind: watch ? 'primary' : 'ghost', onClick: () => setWatch(!watch), children: watch ? '收起畫面' : '即時畫面' }) : null,
         j.flow ? jsx(Act, { key: 'l', sm: true, kind: log ? 'primary' : 'ghost', busy: a.busy === 'log', disabled: !!a.busy, onClick: showLog, children: log ? '收起詳細' : '詳細（log）' }) : jsx(Act, { key: 'n', sm: true, kind: 'ghost', onClick: () => ctx.os.openExternal(j.url), title: jobLinkTitle(j.url), children: jsx(JobLinkIcon, { url: j.url }) }),
         note ? jsx('span', { key: 'm', style: { ...muted, fontSize: 11 }, children: note }) : null
       ]),
       jsx(Msg, { msg: a.msg }),
+      watch ? jsxs('div', { style: { display: 'grid', gap: 4 }, children: [
+        jsx(LiveFrame, { job: j.id }),
+        jsx('div', { style: { ...muted, fontSize: 11 }, children: '瀏覽器有動才會更新；還沒開瀏覽器（補種子、準備資料）時是空白或上一張' })
+      ] }) : null,
       log ? jsx(Act, { sm: true, kind: 'ghost', onClick: () => ctx.os.openExternal(j.url), children: isKb(j.url) ? '在 Hermes 看板看這張工單 ↗' : '在 Notion 開工單原表 ↗' }) : null,
       log && !log.length ? jsx('div', { style: { ...muted, fontSize: 11 }, children: '還沒有輸出' }) : null,
       log && log.length ? jsx('pre', { style: { ...slot, margin: 0, padding: '8px 10px', fontSize: 11, lineHeight: 1.5, maxHeight: 200, overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: 'var(--ui-text-secondary)', fontFamily: 'var(--font-mono, monospace)' }, children: log.join('\n') }) : null

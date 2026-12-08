@@ -66,6 +66,7 @@ import { hasFlowTests } from '../round/flow_modules.mjs';
 import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines } from './explore_scope.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { liveView } from '../lib/live_view.cjs';
 
 loadEnv();
 
@@ -193,7 +194,7 @@ async function login(page) {
   await page.goto(`${B}/login`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME);
   await page.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD);
-  await page.getByRole('button', { name: /Welcome|Login|登入/i }).first().click();
+  await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).first().click();
   await page.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit', timeout: 30000 });
 }
 
@@ -545,6 +546,9 @@ async function captureReadonly(page, net, p) {
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
 const page = await context.newPage();
+// 辦公室「即時畫面」（12-08）：有人在看才錄；之後同一個 context 開的頁也算
+context.on('page', (p) => { liveView(p); });
+await liveView(page);
 page.on('dialog', (d) => d.dismiss().catch(() => {})); // 唯讀階段：原生 confirm 一律按取消
 const net = watchNetwork(page);
 await login(page);

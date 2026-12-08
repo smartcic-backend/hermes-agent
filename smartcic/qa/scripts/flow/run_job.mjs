@@ -31,6 +31,8 @@ const card = arg('card');
 const lock = arg('lock');
 if (card && lock) startKeepalive({ card, lock, ttl: Number(process.env.QA_CLAIM_TTL || 900) });
 if (card) process.env.QA_CARD = card; // ask_ai 開的 AI 子卡記上是哪張工單卡開的
+// 辦公室「即時畫面」（12-08）：這張工單底下開的瀏覽器（探索、playwright 測試）把畫面寫到這裡，plugin_api /live-frame 給辦公室（scripts/lib/live_view.cjs）
+process.env.QA_LIVE_FILE = path.join(flowDir(), `${jobId}_live.jpg`);
 // 看板卡收尾：完成 → complete；其他（等人決定、失敗、不收）→ block 寫原因，人在看板／辦公室看得到
 function settleCard(status, text) {
   if (!card || !lock) return;

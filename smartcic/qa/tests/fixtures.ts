@@ -18,6 +18,7 @@ import {
 } from './state-map.cjs';
 import { attachFilterDiscovery } from './filter-discovery.cjs';
 import { paths } from '../scripts/lib/paths.cjs';
+import { liveView } from '../scripts/lib/live_view.cjs';
 import {
   API_MAPPINGS,
   isBusinessApiUrl,
@@ -1147,6 +1148,7 @@ export const test = base.extend<TestOptions>({
 
   page: async ({ page, baseURL, headless }, use, testInfo) => {
     hookInputFilesResolution(page);
+    await liveView(page); // 辦公室「即時畫面」：有人在看才錄（scripts/lib/live_view.cjs）
     if (!headless) await hideUntilUiStep(page);
     // 2026-08-26 應使用者要求暫時整個停用「功能狀態地圖」記錄（state-map/*.json），
     // 先確保跑腳本的速度不受影響——已經做過一輪批次寫檔優化（見 state-map.cjs 的

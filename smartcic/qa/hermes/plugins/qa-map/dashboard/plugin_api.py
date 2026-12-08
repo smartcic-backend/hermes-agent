@@ -18,6 +18,7 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from pathlib import Path
 
 from fastapi import APIRouter, Request
+from fastapi.responses import Response
 
 router = APIRouter()
 # 專案根目錄：環境變數 QA_PROJECT_ROOT → setup.mjs 部署時把下面的佔位字串換成這台的專案路徑 →
@@ -177,11 +178,21 @@ def _download(files, view=False, cap=60 * 1024 * 1024):
     return {"ok": True, "download": out} if out else {"error": f"檔案太大（超過 {cap // 1024 // 1024}MB），網頁版傳不了"}
 
 
+_trace_proc = None  # 網頁版開著的 Trace Viewer：再按一次先關掉它，9323 才不會被佔住
+
+
 async def _traces(traces, logname):
+    global _trace_proc
     if _web_mode():
-        # 網頁版（.112 伺服器）：自動在 0.0.0.0:9323 啟動 show-trace（12-04）
+        # 網頁版（.112 伺服器）：在容器的 0.0.0.0:9323 啟動 show-trace（12-04）。
+        # 12-08：Trace Viewer 靠 service worker，瀏覽器只在 HTTPS 或 localhost 給 → 從 http://10.11.233.112 開一律空白；
+        # 9323 也沒對外開放。改成使用者在自己電腦開 SSH 通道（本機 9323 → 容器 9323），用 http://localhost:9323 看
         logf = PROJECT / "state" / "flows" / logname
         logf.parent.mkdir(parents=True, exist_ok=True)
+        if _trace_proc and _trace_proc.poll() is None:
+            _trace_proc.terminate()
+            try: _trace_proc.wait(timeout=5)
+            except subprocess.TimeoutExpired: _trace_proc.kill()
         with open(logf, "w", encoding="utf-8") as lf:
             proc = subprocess.Popen([_system_node(), str(PROJECT / "node_modules" / "playwright" / "cli.js"), "show-trace",
                                      "--host", "0.0.0.0", "--port", "9323", traces[0]],
@@ -191,9 +202,12 @@ async def _traces(traces, logname):
         if proc.poll() is not None:
             tail = logf.read_text(encoding="utf-8", errors="replace").strip()[-300:]
             return {"error": f"Trace Viewer 沒開起來：{tail or '沒有輸出'}；記錄 {logf}"}
-        # 取得本機 IP（簡化：假設容器內能用 0.0.0.0:9323，外部用 10.11.233.112:9323）
+        _trace_proc = proc
+        import socket
+        try: inside = socket.gethostbyname(socket.gethostname())  # 容器在 docker 網路上的 IP（伺服器主機連得到）
+        except OSError: inside = "<容器 IP>"
         host = os.environ.get("HERMES_IP", "10.11.233.112")
-        return {"ok": True, "viewer": f"http://{host}:9323"}
+        return {"ok": True, "traceView": {"url": "http://localhost:9323", "tunnel": f"ssh -N -L 9323:{inside}:9323 <帳號>@{host}"}}
     # 本機版（桌面）：直接開視窗
     logf = PROJECT / "state" / "flows" / logname
     logf.parent.mkdir(parents=True, exist_ok=True)
@@ -354,6 +368,39 @@ def _job_open(q):
         return _node_json([F + "open_job.mjs", *(f"--{k}={v}" for k, v in items if v != "")], 150)
     finally:
         _forget(JOBS_VIEWS)
+
+
+def _flows_dir(env):
+    """固定流程的資料夾，跟 scripts/lib/paths（flowDir）同一套規則：FLOW_STATE_DIR → QA_STATE_DIR/flows → <QA>/state/flows"""
+    if env.get("FLOW_STATE_DIR"):
+        return Path(env["FLOW_STATE_DIR"])
+    return Path(env.get("QA_STATE_DIR") or PROJECT / "state") / "flows"
+
+
+@router.get("/live-frame")
+async def live_frame(request: Request):
+    """即時畫面（12-08 使用者：伺服器沒有螢幕也要看測試在點什麼）：回這張工單最新一幀 jpg，畫面每 0.25 秒來拿一次。
+    測試端（scripts/lib/live_view.cjs）把畫面寫成 state/flows/<工單>_live.jpg；這裡順便摸 <檔>.watch 告訴它有人在看（5 秒沒摸就停錄）。
+    since＝上次拿到的那張（X-Frame-At）：沒換就回 204，不重送。
+    不用串流（MJPEG）：qa 不是 gateway 的主 profile，外掛跑在獨立的外掛主程序，一問一答、整包回傳，串流送不出去（Hermes PLG-3）。
+    要放在 /{name} 前面，不然被它接走"""
+    q = request.query_params
+    job = _job_id(q.get("job"))
+    if not job:
+        return {"error": "工單 id 不對"}
+    frame = _flows_dir(_clean_env()) / f"{job}_live.jpg"
+    try:
+        frame.with_name(frame.name + ".watch").touch()
+    except OSError:
+        pass  # 流程資料夾還沒建：測試還沒開始
+    try:
+        at = str(frame.stat().st_mtime_ns)
+        if at == q.get("since"):
+            return Response(status_code=204)
+        data = frame.read_bytes()
+    except OSError:
+        return Response(status_code=204)  # 還沒有畫面
+    return Response(content=data, media_type="image/jpeg", headers={"X-Frame-At": at, "Cache-Control": "no-store"})
 
 
 @router.api_route("/{name}", methods=["GET", "POST"])

@@ -43,6 +43,7 @@ import path from 'node:path';
 import { PAGE_RECIPES } from '../../pom/recipes/index.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { paths } from '../lib/paths.mjs';
+import { liveView } from '../lib/live_view.cjs';
 
 loadEnv();
 
@@ -367,7 +368,7 @@ async function login(page) {
   await page.getByRole('textbox', { name: /Account|帳號/i }).fill(USERNAME);
   await page.getByRole('textbox', { name: /Password|密碼/i }).fill(PASSWORD);
   // 登入按鈕的可見文字是「Welcome」（accessible name 是 "Welcome Login"）
-  await page.getByRole('button', { name: /Welcome|Login|登入/i }).first().click();
+  await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).first().click();
   await page.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit', timeout: 30000 });
 }
 
@@ -1049,6 +1050,7 @@ async function main() {
   // 圖表選單的「Print chart」會呼叫 window.print()：不開畫面時馬上返回；看畫面時 Chrome 會開列印預覽，
   // 頁面卡住、後面的點擊全部逾時（11-18 資產使用率實測 headless 不卡）。一律換成只記次數、不開預覽
   await context.addInitScript(() => { window.__dxPrinted = 0; window.print = () => { window.__dxPrinted++; }; });
+  context.on('page', (p) => { liveView(p); }); // 辦公室「即時畫面」（12-08）
   const page = await context.newPage();
   showClicks(page, !HEADLESS);
   trackInflight(page);
