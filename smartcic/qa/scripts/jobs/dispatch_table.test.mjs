@@ -1,5 +1,5 @@
 // node scripts/jobs/dispatch_table.test.mjs：派工對照表 4 種工單各一例會配到、看不懂的不會配到、模糊的交總管
-import { matchJob } from './dispatch_table.mjs';
+import { matchJob, usesAI } from './dispatch_table.mjs';
 
 let pass = 0, fail = 0;
 const t = (name, job, check) => {
@@ -32,6 +32,13 @@ t('看不懂的工單 → 交總管', { title: '幫我看一下那個怪怪的',
 t('關鍵字找不到測試 → 交總管', { title: 'x', context: '重測資產管理的不存在的功能' }, (r) => r.rule === null);
 t('更版兩頁 → 已更版（11-24 起可以多頁）', { title: 'x', context: '.89 更版：/assetsmanager/#/assetsManager/DataCenter、/assetsmanager/#/assetsManager/DeviceOs' }, (r) => r.rule === '已更版' && r.steps[0].includes('DeviceOs'));
 t('更版整個模組 → 交總管', { title: 'x', context: '.89 更版，重測資產管理' }, (r) => r.rule === null);
+
+// 12-08：用 AI 的排看板等 qa_runner（有同時上限），不用的開單就跑；不認得的規則要排隊，不能繞過上限
+for (const [rule, want] of [['探索幾頁', false], ['寫測試', true], ['規則表沒有這條', true], [undefined, true]]) {
+  const ok = usesAI(rule) === want;
+  console.log(`${ok ? '✅' : '❌'} usesAI(${rule}) → ${usesAI(rule)}`);
+  ok ? pass++ : fail++;
+}
 
 console.log(`\n${pass} 過、${fail} 失敗`);
 process.exit(fail ? 1 : 0);

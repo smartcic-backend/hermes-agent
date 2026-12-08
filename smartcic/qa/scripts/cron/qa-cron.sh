@@ -10,6 +10,7 @@
 # 正常時什麼都不印（Hermes 就不送通知）；失敗才印一行＋log 最後幾行（Hermes 會送錯誤通知）。
 # 每個工作的完整輸出寫 <QA 資料夾>/state/cron-<工作>.log。
 #   bash qa-cron.sh runner|notion|chores|backup
+#   bash qa-cron.sh runner --card=<卡號>   只認領那一張就跑（scripts/flow/start.mjs：不叫 AI 的工單開單就跑，12-08）
 set -uo pipefail
 
 task="${1:-}"
@@ -46,7 +47,7 @@ log="state/cron-$task.log"
 [ -f "$log" ] && [ "$(stat -c %s "$log" 2>/dev/null || echo 0)" -gt 5242880 ] && mv -f "$log" "$log.1"
 
 case "$task" in
-  runner) cmd=(env QA_NODE="$(command -v node)" "$py" -X utf8 -I scripts/runner/qa_runner.py --once) ;;
+  runner) cmd=(env QA_NODE="$(command -v node)" "$py" -X utf8 -I scripts/runner/qa_runner.py --once "${@:2}") ;;
   notion) cmd=(node scripts/notion/notion_watch.mjs --once --wake) ;;
   chores) cmd=(node scripts/jobs/job_closer.mjs --once) ;;
   backup) cmd=("$py" -X utf8 -I scripts/runner/kanban_backup.py) ;;

@@ -17,12 +17,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { kanban, queueMode } from '../runner/kanban.mjs';
+import { usesAI } from '../jobs/dispatch_table.mjs';
 import { ROOT } from '../lib/paths.mjs';
 
 const dir = () => flowDir();
 const idOf = (j) => String(j).replace(/-/g, '');
 
 const viaKanban = () => queueMode() === 'kanban';
+
+// 看板上的工單卡怎麼開跑（12-08 使用者：有 AI 的走看板，其他直接跑 LangGraph）。卡都照建（工單紀錄、辦公室列表、停掉／重跑都靠它）：
+//   規則會叫 AI（工單分流規則.json 的「用AI」）＝排隊等 qa_runner，叫它馬上跑一輪（照同時上限 QA_RUNNER_MAX）；
+//   不叫 AI ＝開單就跑：qa_runner --card 只認領這一張、開 run_job。
+// 都走跟排程同一支 qa-cron.sh（環境、機密、log 一樣）。叫不起來就等排程那輪（Hermes 的「每 1 分」實際每 2 分），不擋開單。
+// 單元測試不叫（會認領真的看板卡）；Windows 沒有 bash，照舊等排程
+function kickCard(card, rule) {
+  if (process.env.NODE_TEST_CONTEXT || process.platform === 'win32') return;
+  const args = usesAI(rule) ? ['runner'] : ['runner', `--card=${card}`];
+  const p = spawn('bash', [path.join(ROOT, 'scripts', 'cron', 'qa-cron.sh'), ...args], { cwd: ROOT, detached: true, stdio: 'ignore' });
+  p.on('error', () => {});
+  p.unref();
+}
+const metaOf = (id) => { try { return JSON.parse(fs.readFileSync(path.join(dir(), `${id}.meta.json`), 'utf8')); } catch { return {}; } };
 
 // 本機 pid 檔那份還活著才回 pid（kanban 模式下 pid 檔是 qa_runner 開 run_job 時寫的）
 function localPid(id) {
@@ -47,15 +62,16 @@ export function startFlow(jobId, { fresh = false } = {}) {
   const id = idOf(jobId);
   if (viaKanban()) {
     const cur = kanban('find', { job: id });
-    if (cur.card) return null; // 已經在排隊或在跑
+    // 已經在排隊或在跑。辦公室開單時 job.mjs open 就建好 ready 卡了（走的是這條，不是下面的 enqueue）：排隊中也要叫 runner
+    if (cur.card) { if (cur.status === 'ready') kickCard(cur.card, metaOf(id).rule); return null; }
     fs.mkdirSync(dir(), { recursive: true });
     fs.rmSync(path.join(dir(), `${id}.stopped`), { force: true });
     // 從頭重跑：換一個新的 checkpoint thread（run_job 讀 <id>.thread）
     if (fresh) fs.writeFileSync(path.join(dir(), `${id}.thread`), `${id}-${Date.now()}`);
-    let title = '';
-    try { title = JSON.parse(fs.readFileSync(path.join(dir(), `${id}.meta.json`), 'utf8')).title || ''; } catch { /* 沒 meta 就用 id */ }
-    const r = kanban('enqueue', { job: id, title });
+    const meta = metaOf(id); // 沒 meta 就用 id 當標題、當成會叫 AI（排隊）
+    const r = kanban('enqueue', { job: id, title: meta.title || '' });
     if (!r.card) throw new Error(`排進 Hermes 看板失敗：${r.why || JSON.stringify(r)}`);
+    kickCard(r.card, meta.rule);
     return r.card;
   }
   if (isRunning(id)) return null;

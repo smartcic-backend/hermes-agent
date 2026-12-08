@@ -50,10 +50,17 @@ export function matchJob(job, { table = TABLE, root = ROOT } = {}) {
       if (!urls.length && !mod) continue;
       v.範圍 = urls.length ? urls.join('、') : `整個${mod}`;
     }
-    hits.push({ rule: r.名稱, engine: r.引擎 || 'Hermes', steps: r.派工.map((s) => s.replace(/<(\S+?)>/g, (_, k) => v[k] ?? `<${k}>`)) });
+    hits.push({ rule: r.名稱, engine: r.引擎 || 'Hermes', ai: !!r.用AI, steps: r.派工.map((s) => s.replace(/<(\S+?)>/g, (_, k) => v[k] ?? `<${k}>`)) });
   }
   if (hits.length === 1) return hits[0];
   return { rule: null, why: hits.length ? `配到 ${hits.length} 條（${hits.map((h) => h.rule).join('、')}），等人決定` : '對照表沒有配到，等人決定' };
+}
+
+/** 這條規則的流程會不會叫 AI（規則表的「用AI」）。會叫的排在看板等 qa_runner 認領（同時最多 QA_RUNNER_MAX 張）；
+ *  不叫的開單就跑（scripts/flow/start.mjs，12-08 使用者）。不認得的規則當成會叫：寧可排隊，也不要繞過上限 */
+export function usesAI(rule, { table = TABLE } = {}) {
+  const r = JSON.parse(fs.readFileSync(table, 'utf8')).規則.find((x) => x.名稱 === rule);
+  return !r || !!r.用AI;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

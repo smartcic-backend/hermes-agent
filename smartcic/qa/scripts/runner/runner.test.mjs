@@ -196,3 +196,18 @@ test('同時開兩支 runner：第二支直接結束', () => {
   assert.match(r.stdout, /另一支 qa_runner 在跑/);
   fs.rmSync(lock);
 });
+
+// 12-08 使用者：不叫 AI 的工單開單就跑（start.mjs 叫 qa_runner --card），不等排程那輪、不動別張排隊中的卡
+test('--card：只認領那一張 → 跑完 done；別張還在排隊', () => {
+  const [a, b] = ['c'.repeat(32), 'd'.repeat(32)];
+  start(a); start(b);
+  const [ca, cb] = [a, b].map((j) => adapter(['find', `--job=${j}`]).card);
+  const r = py([path.join(HERE, 'qa_runner.py'), `--card=${ca}`]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, new RegExp(`開單就跑：認領 ${ca}`));
+  assert.equal(waitCard(ca, ['done', 'blocked']).status, 'done');
+  assert.equal(adapter(['show', `--card=${cb}`]).status, 'ready');
+  // 已經不是 ready 的卡：認領不到，不重開
+  const again = py([path.join(HERE, 'qa_runner.py'), `--card=${ca}`]);
+  assert.match(again.stdout, /認領不到/);
+});

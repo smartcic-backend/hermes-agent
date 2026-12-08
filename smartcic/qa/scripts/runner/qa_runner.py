@@ -2,6 +2,8 @@
 
   <Hermes 的 python> scripts/runner/qa_runner.py            常駐（每 QA_RUNNER_INTERVAL 秒一輪，預設 5）
   <Hermes 的 python> scripts/runner/qa_runner.py --once     只跑一輪（測試用）
+  <Hermes 的 python> scripts/runner/qa_runner.py --card=<卡號>   只認領這一張、開 run_job 就結束（12-08：不叫 AI 的工單開單就跑，
+                                                          scripts/flow/start.mjs 叫；不拿 runner 的 lock、不算同時上限，認領本身是原子的不會重複）
 
 每一輪：
   1. 收回 qa 看板上過期的認領（Hermes 的 release_stale_claims；gateway 沒開時也照樣收）。
@@ -154,7 +156,23 @@ def tick() -> None:
         log(f"認領 {t.id}（工單 {job}）→ 開 run_job（pid {children[t.id].pid}）")
 
 
+def run_card(card: str) -> int:
+    if not accepts_jobs():
+        log(f"這台設了 QA_ACCEPT_JOBS=0（不接單）：{card} 留給接單的那台")
+        return 0
+    got = ka.claim(ka.conn(), card, TTL)
+    if not got:
+        log(f"{card} 認領不到（已經有人接、或不是 ready），交給排程那輪")
+        return 0
+    p = spawn(got["job"], card, got["lock"])
+    log(f"開單就跑：認領 {card}（工單 {got['job']}）→ 開 run_job（pid {p.pid}）")
+    return 0
+
+
 def main(argv) -> int:
+    card = next((a.split("=", 1)[1] for a in argv if a.startswith("--card=")), "")
+    if card:
+        return run_card(card)
     if not take_lock():
         log(f"另一支 qa_runner 在跑（{LOCK}），這支結束")
         return 0
