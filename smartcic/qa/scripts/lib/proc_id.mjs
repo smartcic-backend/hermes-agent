@@ -11,6 +11,7 @@
 // 舊格式（只有數字）照樣讀得懂；檔案比這次開機還舊＝死的，呼叫端可以給 image（固定流程一定是 node）。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import os from 'node:os';
 
 export const hostId = () => process.env.QA_HOST_ID || os.hostname();
@@ -45,6 +46,9 @@ export function procImage(pid) {
     imgCache.set(Number(pid), { image, at: Date.now() });
     return image;
   }
+  // 看啟動指令的第一段（/proc/<pid>/cmdline）：comm 是主執行緒的名字，Node 26 起是「node-MainThread」，比 'node' 永遠不合 →
+  // 活著的 run_job 全被當成死的（12-08：辦公室把在跑的工單列到已完成、停掉砍不到）。/proc/<pid>/exe 在容器裡連 root 都讀不到（沒有 ptrace 權限）
+  try { const a0 = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0')[0]; if (a0) return path.basename(a0).toLowerCase(); } catch { /* 剛結束 */ }
   try { return fs.readFileSync(`/proc/${pid}/comm`, 'utf8').trim().toLowerCase(); } catch { return null; }
 }
 function winImage(pid) {

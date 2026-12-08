@@ -461,7 +461,7 @@ async function probe(model) {
     await page.goto(`${BASE}/login`);
     await page.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME || '');
     await page.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD || '');
-    await page.getByRole('button', { name: /Welcome|Login|登入/i }).first().click();
+    await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).first().click();
     await page.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit', timeout: 30000 });
     // 沒有錄製資料的模組（2026-10-07 其他模組 21 頁）推不出 listApi，自己學篩選參數整段會跳過（100 個欄位只學到 8 個）。
     // 開頁時自己看：帶 page＋size 的 GET 取次數最多的；沒有就取帶 page、body 有 filter_syntax 的 POST（agg-query 類）。

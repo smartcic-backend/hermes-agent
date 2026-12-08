@@ -31,3 +31,20 @@ test('bundle：圖片內嵌、子頁接在最後改頁內連結、專案外的�
   assert.match(b, /data-missing="1"/);
   assert.doesNotMatch(b, /file:\/\/\//);
 });
+
+// 12-08：沒有 _run.json 的工單（探索幾頁、跑一輪）按「看報告」會翻流程 log 找報告資料夾；
+// tail() 回的是行陣列，之前當字串 .split() → TypeError，辦公室只看到一串錯誤堆疊
+test('report：沒有 _run.json、只有流程 log 時不丟錯，回 { error }', async () => {
+  const { reportTarget } = await import('./report_target.mjs');
+  const flows = path.join(dir, 'flows');
+  fs.mkdirSync(flows, { recursive: true });
+  const jid = '0123456789abcdef0123456789abcdef';
+  fs.writeFileSync(path.join(flows, `${jid}.log`), '[run_job] 完成｜AI 0 次\n✓ 全部通過\n');
+  const old = process.env.FLOW_STATE_DIR;
+  process.env.FLOW_STATE_DIR = flows;
+  try {
+    assert.ok(reportTarget(jid, '').error);
+  } finally {
+    if (old === undefined) delete process.env.FLOW_STATE_DIR; else process.env.FLOW_STATE_DIR = old;
+  }
+});

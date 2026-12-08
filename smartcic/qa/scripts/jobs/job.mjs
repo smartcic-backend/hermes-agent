@@ -20,7 +20,8 @@ const DB = process.env.JOB_DB || 'eabc7f55e45948c2861d2d35c09735ab';
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const RETRY_MS = Number(process.env.NOTION_RETRY_MS || 1000);
 const STATUS = ['待接單', '處理中', '等人決定', '完成', '失敗', '退回'];
-const OWNER = ['總管', '探索員', '業務流程員', '缺陷員', '文件員'];
+// 固定流程：batch2／update_doc 開跑時寫的負責員工（12-03 起），不在清單裡 run_job 會一開跑就掛
+const OWNER = ['固定流程', '總管', '探索員', '業務流程員', '缺陷員', '文件員'];
 const KIND = ['跑完整一輪', '已更版', '重測缺陷', '寫重現測試', '補頁面物件', '探索', '寫文件', '其他'];
 
 const [cmd, ...rest] = process.argv.slice(2);

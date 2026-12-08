@@ -33,7 +33,7 @@ export function reportTarget(jid, n) {
     // 跑一輪的工單不寫 _run.json：報告是 run_round 的資料夾（round.log 印的「報告資料夾 reports\…」，11-17）
     let d = null;
     for (const f of flowLogs(jid)) {
-      d = tail(f, 65536).split(/\r?\n/).reverse().map((x) => x.match(ROUND_DIR_RE)?.[1]).find(Boolean);
+      d = tail(f, 65536).reverse().map((x) => x.match(ROUND_DIR_RE)?.[1]).find(Boolean);
       if (d) break;
     }
     if (d && fs.existsSync(path.join(ROOT, d))) {

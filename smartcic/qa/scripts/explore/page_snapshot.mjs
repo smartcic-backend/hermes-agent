@@ -33,7 +33,7 @@ const login = await context.newPage();
 await login.goto(B + '/login');
 await login.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME);
 await login.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD);
-await login.getByRole('button', { name: /Welcome|Login|登入/i }).click();
+await login.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).click();
 await login.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit' });
 await login.close();
 

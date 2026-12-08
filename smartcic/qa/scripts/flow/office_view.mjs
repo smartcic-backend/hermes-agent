@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { flowDir, flowPath } from './flow_dir.mjs';
 import { FLOWS } from './flow_steps.mjs';
-import { liveness, readPidFile } from '../lib/proc_id.mjs';
+import { liveness, procImage, readPidFile } from '../lib/proc_id.mjs';
 import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
 import { queueMode } from '../runner/kanban.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -197,7 +197,7 @@ function nodePids() {
   const out = new Set();
   for (const d of fs.readdirSync('/proc')) {
     if (!/^\d+$/.test(d)) continue;
-    try { if (fs.readFileSync(`/proc/${d}/comm`, 'utf8').trim() === 'node') out.add(Number(d)); } catch { /* 剛結束 */ }
+    if (procImage(d) === 'node') out.add(Number(d)); // 不看 comm：Node 26 起是「node-MainThread」（12-08）
   }
   return out;
 }

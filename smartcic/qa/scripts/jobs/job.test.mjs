@@ -51,7 +51,8 @@ const server = http.createServer((req, res) => {
 let env;
 before(async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  env = { ...process.env, NOTION_TOKEN: 'test-token', NOTION_API_BASE: `http://127.0.0.1:${server.address().port}`, JOB_DB: 'job-db', NOTION_RETRY_MS: '1' };
+  // QA_QUEUE=direct：job.mjs 會先讀 server.env（QA_QUEUE=kanban），不寫死的話測試卡會開到真的 qa 看板（12-08 踩過）
+  env = { ...process.env, QA_QUEUE: 'direct', NOTION_TOKEN: 'test-token', NOTION_API_BASE: `http://127.0.0.1:${server.address().port}`, JOB_DB: 'job-db', NOTION_RETRY_MS: '1' };
   // 一張欄位幾乎都空的工單：空欄位也要是正確型別（空字串、空陣列、null），不能缺
   newPage({ 工單: { title: [{ type: 'text', text: { content: '空白工單' } }] } });
 });
@@ -87,6 +88,13 @@ test('update --json：回改完的那張，格式一樣', async () => {
   const j = jobFromStdout(r.out);
   assert.equal(j.狀態, '處理中');
   assert.equal(j.還要幾分鐘, 5);
+});
+
+// 12-08：固定流程（batch2 探索幾頁／測試整個模組／跑一輪、update_doc）開跑時寫 --owner=固定流程，
+// 允許清單沒跟上 → run_job 一開跑就丟錯，看板卡要等認領過期（15 分鐘）才被收回
+test('update --owner=固定流程：固定流程開跑時寫的負責員工要收', async () => {
+  const r = await job('update', `--id=${opened.url}`, '--status=處理中', '--owner=固定流程', '--json');
+  assert.equal(r.code, 0, r.err);
 });
 
 test('list --json：陣列，每一筆都符合格式（含欄位全空的那張）', async () => {

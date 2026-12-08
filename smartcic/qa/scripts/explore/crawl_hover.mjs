@@ -32,7 +32,7 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 await page.goto(B + '/login');
 await page.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME);
 await page.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD);
-await page.getByRole('button', { name: /Welcome|Login|登入/i }).click();
+await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).click();
 await page.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit' });
 
 let hovering = false;

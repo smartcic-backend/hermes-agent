@@ -82,6 +82,16 @@ test('探索幾頁：有新失敗 → 不叫 AI、列出那頁、等人決定（
   assert.match(out.result, /1\. 探索即測試 資產管理 › 網段管理：查詢後表格 500/);
 });
 
+// 12-08：.89 登入頁多了「設備綁定登入」，explore.mjs 登入就掛、沒產出結果.md；工單卻寫「✓ 全部通過」、狀態完成
+test('探索幾頁：explore 沒產出結果 → 不是全部通過、等人決定', async () => {
+  const job = { 工單: '測試：資產管理 › 軟體查詢', 背景: '/assetsmanager/#/software' };
+  const { out } = await go('探索幾頁', job, { deps: { explore: () => ({ status: 1, md: '' }) } });
+  assert.equal(out.status, '等人決定');
+  assert.doesNotMatch(out.result, /全部通過/);
+  assert.match(out.result, /^✗ 沒跑完/);
+  assert.match(out.result, /\/assetsmanager\/#\/software：沒產出結果（結束碼 1）/);
+});
+
 test('測試整個模組（沒重置）→ 不跑、開問題卡、等人決定', async () => {
   const { out, calls } = await go('測試整個模組', { 工單: '測試：整個資產管理', 背景: '測整個資產管理；.89 沒有重置' });
   assert.equal(out.status, '等人決定');

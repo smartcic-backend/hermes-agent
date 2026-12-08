@@ -18,7 +18,7 @@ setup('登入並保存登入狀態', async ({ page }) => {
   await page.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME || '');
   await page.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD || '');
   // 登入按鈕：舊版可見文字「Welcome」（accessible name "Welcome Login"），11-17 .89 改版後是「登入」；三種都認（同 explore.mjs）
-  await page.getByRole('button', { name: /Welcome|Login|登入/i }).first().click();
+  await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).first().click();
   await page.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit', timeout: 30000 });
   await page.context().storageState({ path: AGENTS_AUTH_FILE });
 });

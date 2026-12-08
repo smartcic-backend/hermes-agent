@@ -41,7 +41,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acc
 await page.goto(`${BASE}/login`);
 await page.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME || '');
 await page.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD || '');
-await page.getByRole('button', { name: /Welcome|Login|登入/i }).first().click();
+await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).first().click();
 await page.waitForURL((u) => !String(u).includes('/login'), { waitUntil: 'commit', timeout: 30000 });
 await page.waitForTimeout(4000);
 
