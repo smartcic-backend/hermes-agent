@@ -87,7 +87,7 @@ const explore = {
     const failed = [], failedSig = [], lines = [];
     const byCode = new Map();
     for (const u of s.extra.urls) { const c = u.split('/')[1]; byCode.set(c, [...(byCode.get(c) || []), u]); }
-    const done = [], noOutput = [];
+    const done = [], noOutput = [], skips = [];
     for (const [code, urls] of byCode) {
       const out = path.join(fdir(s, d), `explore_${code}`);
       const t0 = Date.now();
@@ -108,20 +108,28 @@ const explore = {
       } catch { /* 記不了不影響結果 */ }
       const f = exploreFailures(r.md);
       failed.push(...f.failed); failedSig.push(...f.failedSig);
-      lines.push(`${urls.join('、')}：${f.line || (r.md ? '看結果.md' : `沒產出結果（結束碼 ${r.status}）`)}`);
+      // 被環境檢查擋下（資料不夠…）的模組：結果.md 只剩「通過 0、失敗 0」，原因只寫在 <模組>/summary.json，這裡把它當結論（12-09）
+      if (r.skipped) { skips.push(...urls); lines.push(`${urls.join('、')}：沒測（${r.skipped}）`); }
+      else lines.push(`${urls.join('、')}：${f.line || (r.md ? '看結果.md' : `沒產出結果（結束碼 ${r.status}）`)}`);
       if (!r.md) noOutput.push(...urls);
       done.push(...urls);
     }
-    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput } };
+    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput, skips } };
   },
   // 探索沒有「通過幾支」：數字在每個模組那行（結果.md 的「通過 N、失敗 M」），第一行不再重寫一次（辦公室會把兩處加總）
   // 沒產出結果.md（登入失敗、explore 當掉）就沒有失敗項目可列：不能落到「✓ 全部通過」（12-08）
   render(s, ai) {
     const out = render(s, ai, { counts: '', head: [`測了什麼：${s.extra.urls.length} 頁探索即測試（規則「探索幾頁」）`, ...s.extra.lines.map((l) => `- ${l}`)] });
     const miss = s.extra.noOutput || [];
-    if (!miss.length) return out;
+    const skipped = s.extra.skips || [];
+    if (!miss.length && !skipped.length) return out;
+    // 被擋的頁根本沒測，不是通過：結論放第一行，原因與要怎麼處理在下面各頁那行（12-09 使用者：接單後就有這個結論，要直接顯示）
+    const heads = [
+      skipped.length ? `⛔ 沒測到：${skipped.length} 頁被環境檢查擋下，一頁都沒測（不是通過），原因和處理方式在下面` : '',
+      miss.length ? `✗ 沒跑完：${miss.length} 頁探索沒產出結果，看報告資料夾裡的 explore_<模組>.log` : '',
+    ].filter(Boolean);
     const [, ...rest] = out.result.split('\n');
-    return { status: '等人決定', result: [`✗ 沒跑完：${miss.length} 頁探索沒產出結果，看報告資料夾裡的 explore_<模組>.log`, ...rest].join('\n') };
+    return { status: '等人決定', result: [...heads, ...rest].join('\n') };
   },
   close(s, d) {
     if (s.status && !s.run) return finish(d, s, s.status, [s.result]);
@@ -133,7 +141,13 @@ function defaultExplore(code, url, out, headed) {
   const r = runScript(process.execPath, ['scripts/explore/explore.mjs', `--module=${code}`, `--only=${url.split(',').map((u) => u.split('#')[1]).join(',')}`, '--redo=all', `--out=${out}`, ...(headed ? ['--headed'] : [])], `${out}.log`);
   let md = '';
   try { md = fs.readFileSync(path.join(out, '結果.md'), 'utf8'); } catch { /* 沒產出 */ }
-  return { status: r.status, md };
+  // explore.mjs 把模組被擋的原因（環境檢查：資料不夠…）和處理方式寫在 <out>/<模組>/summary.json
+  let skipped = '';
+  try {
+    const sm = JSON.parse(fs.readFileSync(path.join(out, code, 'summary.json'), 'utf8'));
+    if (sm.skipped) skipped = sm.dataCheck?.fix ? `${sm.skipped}。要處理：${sm.dataCheck.fix}（確定要做可加 --force）` : sm.skipped;
+  } catch { /* 沒有 summary.json：沒被擋或沒跑到 */ }
+  return { status: r.status, md, skipped };
 }
 
 // ---------- 測試整個模組（沒寫已重置）：不跑，問人 ----------

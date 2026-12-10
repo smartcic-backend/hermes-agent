@@ -92,6 +92,18 @@ test('探索幾頁：explore 沒產出結果 → 不是全部通過、等人決�
   assert.match(out.result, /\/assetsmanager\/#\/software：沒產出結果（結束碼 1）/);
 });
 
+// 12-09：FW規則檢視 環境檢查「資料不夠」整個模組被擋，explore 照樣寫出 結果.md（通過 0、失敗 0）；工單卻寫「✓ 全部通過」、狀態完成
+test('探索幾頁：模組被環境檢查擋下 → 結論寫沒測到、帶原因與處理方式、等人決定，不是全部通過', async () => {
+  const job = { 工單: '測試：FW規則檢視 › 防火牆稽核啟動', 背景: '/fwaudit/#/cpfwSchedule' };
+  const why = '環境檢查：資料不夠（抽了 5 個列表，扣掉種子最多 0 筆）。要處理：倒這個模組的既有資料（確定要做可加 --force）';
+  const { out } = await go('探索幾頁', job, { deps: { explore: () => ({ status: 0, md: '**通過 0、失敗 0、沒跑完 0**\n', skipped: why }) } });
+  assert.equal(out.status, '等人決定');
+  assert.doesNotMatch(out.result, /全部通過/);
+  assert.match(out.result, /^⛔ 沒測到：1 頁被環境檢查擋下/);
+  assert.match(out.result, /\/fwaudit\/#\/cpfwSchedule：沒測（環境檢查：資料不夠/);
+  assert.match(out.result, /要處理：倒這個模組的既有資料/);
+});
+
 test('測試整個模組（沒重置）→ 不跑、開問題卡、等人決定', async () => {
   const { out, calls } = await go('測試整個模組', { 工單: '測試：整個資產管理', 背景: '測整個資產管理；.89 沒有重置' });
   assert.equal(out.status, '等人決定');
