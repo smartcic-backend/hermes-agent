@@ -905,6 +905,32 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     jsx('path', { fill: 'currentColor', d: 'M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z' }) })
   const actions = (children) => jsx('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children })
 
+  // ---- 看板脈搏（12-09）：kanban 狀態一動，辦公室畫面立刻重抓，不等各自的輪詢 ----
+  // 外掛只能一問一答（不能 SSE），所以每 1.5 秒問一次 /pulse（只回一個數字）；數字變了就叫已訂閱的查詢 refetch。原本的 refetchInterval 照舊當保底。
+  // 全頁共用一個計時器：有人訂閱才跑，分頁在背景（document.hidden）就不問。
+  const pulseSubs = new Set()
+  const pulse = { v: undefined, timer: null, busy: false }
+  const pulseTick = (ctx) => {
+    if (document.hidden || pulse.busy) return
+    pulse.busy = true
+    Promise.resolve(ctx.rest('/pulse', { timeoutMs: 5_000 })).then((r) => {
+      const v = r && r.v
+      if (v == null) return
+      const changed = pulse.v !== undefined && v !== pulse.v
+      pulse.v = v
+      if (changed) pulseSubs.forEach((f) => f())
+    }).catch(() => { /* 問不到就算了，等下一輪或原本的輪詢 */ }).finally(() => { pulse.busy = false })
+  }
+  function usePulse(ctx, queries) {
+    const qs = useRef(queries); qs.current = queries
+    useEffect(() => {
+      const f = () => qs.current.forEach((q) => q.refetch())
+      pulseSubs.add(f)
+      if (!pulse.timer) pulse.timer = setInterval(() => pulseTick(ctx), 1_500)
+      return () => { pulseSubs.delete(f); if (!pulseSubs.size) { clearInterval(pulse.timer); pulse.timer = null; pulse.v = undefined } }
+    }, [])
+  }
+
   // ---- 最近結果：工單通過／失敗、看報告（trace）、只重跑失敗的、重跑 ----
   // 寫測試需求對話（11-25 使用者：開單那格要能跟 AI 一來一回）：/write-chat 一輪約 40 秒；AI 說需求清楚了才回填「要測什麼／預期結果」、開單鈕才亮
   // 對話存在外面（11-25 使用者：換頁回來對話不見）：按模組記在這台瀏覽器；AI 回覆中離開，回來照樣等到結果
@@ -1789,6 +1815,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   // AI 判斷頁（11-24）：固定流程（LangGraph）步驟圖，正在跑的步驟亮燈；AI 步驟標「AI」；下面列最近 AI 判了什麼
   function FlowBoard({ ctx }) {
     const q = useQuery({ ...Q, queryKey: ['qa-map', 'flow-board'], queryFn: () => ctx.rest('/flow-board', REST), refetchInterval: 5_000 })
+    usePulse(ctx, [q])
     const d = q.data
     // 回的資料沒有 graph（舊版後台、預覽假資料）時不要整頁當掉
     if (!Array.isArray(d?.graph)) return jsx(Section, { icon: 'branch', label: '固定流程', children: jsx('div', { style: muted, children: q.error || d ? '讀不到' : '讀取中…' }) })
@@ -1976,6 +2003,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     jq.ctx = ctx
     const dash = useQuery({ ...Q, queryKey: ['qa-map', 'dashboard'], queryFn: () => ctx.rest('/dashboard', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 10_000 : 30_000) })
     const jobsQ = useQuery({ ...Q, queryKey: ['qa-map', 'recent-jobs'], queryFn: () => ctx.rest('/recent-jobs', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 10_000 : 30_000) })
+    usePulse(ctx, [jq, jobsQ])
     const todoN = useTodoCount(ctx)
     const [assign, setAssign] = useState(false)
     const [justOpened, setJustOpened] = useState([])

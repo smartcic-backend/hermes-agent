@@ -403,6 +403,36 @@ async def live_frame(request: Request):
     return Response(content=data, media_type="image/jpeg", headers={"X-Frame-At": at, "Cache-Control": "no-store"})
 
 
+_pulse_last = {"v": None}
+
+
+def _kanban_db():
+    """qa 看板的 sqlite（kanban 在 Hermes 根目錄底下，不在 profile 裡）。"""
+    home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
+    root = home.parent.parent if home.parent.name == "profiles" else home
+    return root / "kanban" / "boards" / (os.environ.get("QA_KANBAN_BOARD") or "qa") / "kanban.db"
+
+
+@router.get("/pulse")
+async def pulse():
+    """看板脈搏（12-09）：回 kanban 事件表最大 id，畫面每 1.5 秒問一次，數字變了＝有工單狀態動了 → 畫面立刻重抓。
+    不開子程序、唯讀、約 3ms；數字一變就清掉伺服器端 TTL 快取，不然畫面重抓還是拿到舊的。
+    同樣不能串流（見 /live-frame），所以用輕量輪詢；原本的輪詢照舊當保底。要放在 /{name} 前面"""
+    import sqlite3
+    try:
+        con = sqlite3.connect(f"file:{_kanban_db()}?mode=ro", uri=True, timeout=0.3)
+        try:
+            v = con.execute("SELECT COALESCE(MAX(id), 0) FROM task_events").fetchone()[0]
+        finally:
+            con.close()
+    except Exception:
+        return {"v": None}  # 讀不到就當沒脈搏，畫面照原本的輪詢走
+    if v != _pulse_last["v"]:
+        _pulse_last["v"] = v
+        _forget(("flow-board", "jobs-progress", "recent-jobs"))
+    return {"v": v}
+
+
 @router.api_route("/{name}", methods=["GET", "POST"])
 async def run(name: str, request: Request):
     q = request.query_params
