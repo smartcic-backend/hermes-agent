@@ -151,6 +151,12 @@ import { ROOT, paths } from '../scripts/lib/paths.cjs';
 - 檢查 GitHub CLI（`gh` 命令）
 - 看日誌：`docker logs hermes`
 
+**Windows 本機：探索登入逾時（Chromium 放 Docker 原生 volume）：**
+- 專案在 Windows 掛載資料夾時，Chromium（約 650MB）讀檔太慢，探索登入會逾時。.112（Linux）沒這問題，不需要。
+- 複製範本：`cp docker-compose.override.example.yml docker-compose.override.yml`（該檔已 gitignore，只在本機）
+- 在專案根目錄的 `.env` 加一行：`COMPOSE_FILE=docker-compose.local.yml;docker-compose.override.yml`，之後 `docker compose up -d` 會自動疊加；不設的話要自己帶 `-f docker-compose.local.yml -f docker-compose.override.yml`
+- 第一次套用會重建容器；新 volume 是空的，進容器跑一次 `bash /opt/data/qa/setup.sh` 重裝 Chromium
+
 **Trace 打不開：**
 - 確認 `/opt/data/qa/state/traces/` 有 zip 檔
 - 試 `npx playwright show-trace state/traces/xxx.zip`

@@ -1,0 +1,9 @@
+# Windows 本機用的範本：複製成 docker-compose.override.yml（該檔已 gitignore，不進 repo）。
+# .112（Linux）不需要。說明見 smartcic/qa/README.md「Windows 本機」。
+services:
+  hermes:
+    volumes:
+      - pwbrowsers:/opt/data/pw-browsers
+
+volumes:
+  pwbrowsers:
