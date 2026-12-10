@@ -6,6 +6,12 @@ services:
       - pwbrowsers:/opt/data/pw-browsers
       # node_modules 也放原生 volume：放在 Windows 掛載資料夾，載入 @langchain/langgraph 要 36 秒
       - qa_node_modules:/opt/data/qa/node_modules
+    environment:
+      # 暫存放容器自己的磁碟：Hermes 預設放 <profile>/cache/scratch（Windows 掛載上很慢），Chromium 登入會逾時。
+      # Hermes 看到使用者自己設了 TMPDIR/TMP/TEMP 就不會再改，三個要一起設
+      - TMPDIR=/tmp
+      - TMP=/tmp
+      - TEMP=/tmp
 
 volumes:
   pwbrowsers:
