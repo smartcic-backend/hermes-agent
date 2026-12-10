@@ -65,6 +65,11 @@ const run = (m) => new Promise((resolve) => {
   // 〔11-12〕有錄製也照帶：IPAM 變更歷程後來多了 _docs-capture 的探針錄製（沒打到列表 API），只看「有沒有錄製」就不帶，
   // listApi 變 null、所有篩選參數學不到。模型裡的 listApi 本來就是上次錄製／實測得到的，帶著不會變差
   if (m.listApi) a.push(`--list-api=${m.listApi}`);
+  // 〔12-10〕GET／POST 跟 POST 的查詢內容也要一起帶：只帶 listApi，沒錄製資料的機器會當 GET 重產（個人IP資產查詢 agg-query 回 405、等回應逾時）
+  if (m.listApi && m.listMethod === 'POST') {
+    a.push('--list-method=POST');
+    if (m.listBody) a.push(`--list-body=${JSON.stringify(m.listBody)}`);
+  }
   const deepDir = getArg('deep-dir', ''); // 探索結果不在 state/materials 時（探索幾頁），gen_pom 先讀這裡
   const child = spawn(process.execPath, a, { windowsHide: true, env: { ...process.env, MSYS_NO_PATHCONV: '1', ...(deepDir ? { POM_DEEP_DIR: deepDir } : {}) } });
   let out = '';

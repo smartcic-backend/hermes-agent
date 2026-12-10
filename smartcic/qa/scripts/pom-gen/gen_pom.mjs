@@ -39,6 +39,9 @@ const PROBE = !args.includes('--no-probe');
 // W 類（一次載入全部、前端分頁篩選）的列表 API 不帶 page/size，錄製資料推不出來：由呼叫端指定
 // （scripts/pom-gen/classify_list_pages.mjs 的分類表裡有每頁的「不分頁」API）
 const LIST_API = getArg('list-api');
+// 跟 --list-api 一起給：舊模型的 GET／POST 與 POST 查詢內容（regen_pom 照帶，12-10）。錄製資料推得出來的以錄製為準
+const LIST_METHOD = LIST_API ? getArg('list-method') : null;
+const LIST_BODY = (() => { try { return LIST_METHOD === 'POST' && getArg('list-body') ? JSON.parse(getArg('list-body')) : null; } catch { return null; } })();
 if (!PAGE || !NAME) {
   console.error('用法：node scripts/pom-gen/gen_pom.mjs --page="/模組/#/路由" --name=頁名 [--no-probe]');
   process.exit(1);
@@ -653,7 +656,8 @@ const model = {
   sources: { recordedSpecs: [...rec.specs], explored: exp.source || null, probed: PROBE },
   listApi: LIST_API || rec.listApi || rec.postApi,
   // POST 查詢頁：篩選參數是條件樣板（ip = '%{v}'），基本條件在 listBody.filter_syntax
-  ...(rec.listMethod === 'POST' || (!rec.listApi && rec.postApi) ? { listMethod: 'POST', listBody: rec.listBody } : {}),
+  ...(rec.listMethod === 'POST' || (!rec.listApi && rec.postApi) ? { listMethod: 'POST', listBody: rec.listBody ?? LIST_BODY }
+    : LIST_METHOD === 'POST' ? { listMethod: 'POST', listBody: LIST_BODY } : {}),
   statusParam: rec.statusParam,
   filterOpener: rec.opener,
   tabs: {},
