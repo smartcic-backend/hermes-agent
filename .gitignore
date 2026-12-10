@@ -342,3 +342,6 @@ apps/desktop/.dist-build*
 
 # Local Hermes data dir (HERMES_HOME): secrets, sessions, DBs — never commit
 .hermes-data/
+
+# 本機專用 compose 疊加檔（Windows 的 Chromium volume 等）
+docker-compose.override.yml
