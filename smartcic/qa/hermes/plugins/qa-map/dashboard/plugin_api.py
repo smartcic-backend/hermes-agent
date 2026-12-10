@@ -413,6 +413,15 @@ def _kanban_db():
     return root / "kanban" / "boards" / (os.environ.get("QA_KANBAN_BOARD") or "qa") / "kanban.db"
 
 
+def _drop_office_file_cache():
+    """辦公室腳本自己還有一層檔案快取（office_view.mjs 的 cached()：Notion 處理中 30 秒、看板卡片 20 秒、最近工單 30 秒）。
+    只清上面的 TTL 快取沒用：畫面重抓時腳本照樣回 20～30 秒內的舊檔。看板一動就連這三份一起刪，下一次問才會真的重算。
+    位置跟 scripts/lib/paths 的 cache() 同一套規則：QA_CACHE_DIR → QA_STATE_DIR/cache → <QA>/state/cache"""
+    d = Path(os.environ.get("QA_CACHE_DIR") or Path(os.environ.get("QA_STATE_DIR") or PROJECT / "state") / "cache")
+    for name in ("notion_running", "kanban", "recent_jobs"):
+        (d / f"office_view_{name}.json").unlink(missing_ok=True)
+
+
 @router.get("/pulse")
 async def pulse():
     """看板脈搏（12-09）：回 kanban 事件表最大 id，畫面每 1.5 秒問一次，數字變了＝有工單狀態動了 → 畫面立刻重抓。
@@ -428,8 +437,11 @@ async def pulse():
     except Exception:
         return {"v": None}  # 讀不到就當沒脈搏，畫面照原本的輪詢走
     if v != _pulse_last["v"]:
+        first = _pulse_last["v"] is None
         _pulse_last["v"] = v
         _forget(("flow-board", "jobs-progress", "recent-jobs"))
+        if not first:  # 剛啟動第一次問只是記下數字，不是有東西變了
+            _drop_office_file_cache()
     return {"v": v}
 
 
