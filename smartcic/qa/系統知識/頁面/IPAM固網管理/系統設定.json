@@ -1,0 +1,97 @@
+{
+  "id": "ipamFixed/系統設定",
+  "模組": "IPAM固網管理",
+  "頁名": "系統設定",
+  "網址": "/ipamFixed/#/fixedSetting",
+  "版型": "列表頁",
+  "畫面": {
+    "頁籤": [],
+    "表格欄位": [
+      "排序",
+      "項目",
+      "備註",
+      "功能"
+    ],
+    "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
+    "篩選欄位": [],
+    "頁面按鈕": [
+      "新增資料"
+    ],
+    "只有圖示的按鈕": [
+      "編輯（列上）",
+      "刪除（列上）",
+      "前往第1頁\n前往\n頁 / 共1頁\n前往最後1頁（頁面）"
+    ],
+    "下拉選單": [],
+    "視窗": [
+      {
+        "標題": "新增資料",
+        "從哪開": "新增資料",
+        "欄位": [
+          {
+            "名稱": "項目",
+            "種類": "text",
+            "必填": true
+          },
+          {
+            "名稱": "備註",
+            "種類": "text"
+          }
+        ]
+      }
+    ],
+    "上傳按鈕": [],
+    "列上按鈕": "（材料包只記預設頁籤的第一列）"
+  },
+  "API": {
+    "開頁打的": [
+      "GET /assetsmanagerapi/syscodes/"
+    ],
+    "開頁錯誤": [],
+    "API文件的查詢參數": {
+      "/assetsmanagerapi/syscodes/": [
+        "code",
+        "code__icontains",
+        "description",
+        "description__icontains",
+        "is_admin",
+        "is_enabled",
+        "is_sys",
+        "ordering",
+        "page",
+        "parent",
+        "parent__isnull",
+        "search",
+        "size",
+        "sys_column",
+        "sys_table",
+        "value",
+        "value__icontains",
+        "value_exact"
+      ]
+    },
+    "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
+  },
+  "探索結果": {
+    "點擊次數": 8,
+    "點滿上限": false,
+    "寫入的API": [
+      "DELETE /assetsmanagerapi/syscodes/{id}/ 204",
+      "POST /assetsmanagerapi/syscodes/ 201"
+    ],
+    "找到的500": [],
+    "缺陷線索": 0
+  },
+  "連結": {
+    "頁面物件": null,
+    "測試": [
+      "tests/specs/_pom_smoke/IPAM固網系統設定.smoke.spec.ts",
+      "tests/specs/_pom_smoke/IPAM行網系統設定.smoke.spec.ts"
+    ],
+    "已知缺陷": "（Notion 缺陷表還沒接）"
+  },
+  "來源": {
+    "材料包": "2026-11-05",
+    "檔案": "ipamFixed/ipamFixed__fixedSetting.json"
+  }
+}

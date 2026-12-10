@@ -3,16 +3,60 @@
   "模組": "資產組態與風險",
   "頁名": "資產組態與風險",
   "網址": "/gcb/#/",
-  "版型": "圖表頁",
+  "版型": "列表頁",
   "畫面": {
     "頁籤": [],
-    "表格欄位": [],
-    "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
-    "篩選欄位": [],
-    "頁面按鈕": [
-      "集團"
+    "表格欄位": [
+      "範本名稱",
+      "建立者",
+      "建立時間",
+      "啟用狀態",
+      "功能"
     ],
-    "只有圖示的按鈕": [],
+    "篩選面板": "有",
+    "篩選欄位": [
+      {
+        "名稱": "範本名稱",
+        "種類": "文字"
+      },
+      {
+        "名稱": "範本描述",
+        "種類": "文字"
+      },
+      {
+        "名稱": "啟用狀態",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "產品類別",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "GCB ID",
+        "種類": "文字"
+      },
+      {
+        "名稱": "GCB 原則名稱",
+        "種類": "文字"
+      },
+      {
+        "名稱": "建立日期",
+        "種類": "日期",
+        "型態": "起訖",
+        "含時間": true
+      }
+    ],
+    "頁面按鈕": [
+      "新增範本"
+    ],
+    "只有圖示的按鈕": [
+      "範本比對結果（列上）",
+      "複製（列上）",
+      "編輯（列上）",
+      "刪除（列上）"
+    ],
     "下拉選單": [],
     "視窗": [
       {
@@ -37,9 +81,7 @@
             "種類": "select",
             "必填": true
           }
-        ],
-        "這輪沒走到": true,
-        "最後看到": "2026-10-30"
+        ]
       },
       {
         "標題": "編輯範本",
@@ -63,9 +105,7 @@
             "種類": "select",
             "必填": true
           }
-        ],
-        "這輪沒走到": true,
-        "最後看到": "2026-10-30"
+        ]
       }
     ],
     "上傳按鈕": [],
@@ -73,44 +113,57 @@
   },
   "API": {
     "開頁打的": [
-      "GET /assetsmanagerapi/dep-stats/software-cvss-summary/",
-      "GET /assetsmanagerapi/dep-stats/software-count-cvss/",
-      "GET /assetsmanagerapi/dep-stats/software-cvss/",
-      "GET /assetsmanagerapi/dep-stats/software-cvss-detail/"
+      "GET /authcoreapi/module-license/licensed/",
+      "GET /assetsmanagerapi/gcb/gcb-index/type/",
+      "GET /assetsmanagerapi/gcb/gcb-index/",
+      "GET /assetsmanagerapi/gcb/twgcb_query_template/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/assetsmanagerapi/dep-stats/software-cvss-summary/": [],
-      "/assetsmanagerapi/dep-stats/software-count-cvss/": [
-        "cvssv2",
-        "cvssv2_level",
-        "cvssv2_score",
-        "cvssv3",
-        "cvssv3_level",
-        "cvssv3_score",
-        "cvssv4",
-        "cvssv4_level",
-        "cvssv4_score",
-        "dep",
-        "limit",
-        "only_active"
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
+      "/assetsmanagerapi/gcb/gcb-index/type/": [],
+      "/assetsmanagerapi/gcb/gcb-index/": [
+        "gcb_type",
+        "gcb_type__icontains",
+        "gcb_type_code",
+        "gcb_type_code__icontains",
+        "has_gcbcount",
+        "ordering",
+        "page",
+        "product_code",
+        "product_code__icontains",
+        "product_name",
+        "product_name__icontains",
+        "size"
       ],
-      "/assetsmanagerapi/dep-stats/software-cvss/": [],
-      "/assetsmanagerapi/dep-stats/software-cvss-detail/": [
-        "cvss"
+      "/assetsmanagerapi/gcb/twgcb_query_template/": [
+        "created_at_gte",
+        "created_at_lte",
+        "created_by",
+        "description",
+        "description__icontains",
+        "gcb_ids__icontains",
+        "gcb_names__icontains",
+        "gcb_type_code",
+        "is_active",
+        "name",
+        "name__icontains",
+        "ordering",
+        "page",
+        "product_name__icontains",
+        "size"
       ]
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": "（這頁不做點進去送出：新頁）",
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": null,
     "測試": [],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__index.json"
   }
 }

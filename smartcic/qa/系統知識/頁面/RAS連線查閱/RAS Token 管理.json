@@ -108,10 +108,12 @@
   },
   "API": {
     "開頁打的": [
+      "GET /authcoreapi/module-license/licensed/",
       "GET /fwauditapi/vpntoken/tokenowner/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": [],
       "/fwauditapi/vpntoken/tokenowner/": [
         "agent_userid",
         "ordering",
@@ -130,11 +132,10 @@
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": {
-    "點擊次數": 35,
+    "點擊次數": 33,
     "點滿上限": false,
     "寫入的API": [
       "DELETE /fwauditapi/vpntoken/tokenowner/{id}/ 204",
-      "PATCH /fwauditapi/vpntoken/tokenowner/{id}/ 200",
       "POST /fwauditapi/vpntoken/tokenagent/batch_add/ 400",
       "POST /fwauditapi/vpntoken/tokenagent/batch_delete/ 400",
       "POST /fwauditapi/vpntoken/tokenowner/ 201"
@@ -143,13 +144,14 @@
     "缺陷線索": 2
   },
   "連結": {
-    "業務規則": "系統知識/業務規則/RAS連線查閱.md",
     "頁面物件": null,
-    "測試": [],
+    "測試": [
+      "tests/specs/_api/RAS連線查閱/_lib.ts"
+    ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-27",
     "檔案": "vpnaudit/vpnaudit__tokenmanager.json"
   }
 }

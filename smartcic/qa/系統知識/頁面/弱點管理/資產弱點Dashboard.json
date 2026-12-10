@@ -1,0 +1,81 @@
+{
+  "id": "vms/資產弱點Dashboard",
+  "模組": "弱點管理",
+  "頁名": "資產弱點Dashboard",
+  "網址": "/vms/#/weaknessDashboard",
+  "版型": "圖表頁",
+  "畫面": {
+    "頁籤": [],
+    "表格欄位": [],
+    "篩選面板": "有",
+    "篩選欄位": [
+      {
+        "名稱": "",
+        "種類": "下拉",
+        "預設值": "CVSSV3",
+        "可複選": true
+      },
+      {
+        "名稱": "請選擇負責人",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "請選擇 Site Name",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "請輸入標籤",
+        "種類": "標籤",
+        "層數": 2,
+        "可複選": true
+      }
+    ],
+    "頁面按鈕": [
+      "關閉此標籤",
+      "搜尋條件"
+    ],
+    "只有圖示的按鈕": [],
+    "下拉選單": [],
+    "視窗": [],
+    "上傳按鈕": [],
+    "列上按鈕": "（材料包只記預設頁籤的第一列）"
+  },
+  "API": {
+    "開頁打的": [
+      "GET /vmsapi/rapid7/site-name/",
+      "GET /authcoreapi/tags/tag-management/",
+      "POST /vmsapi/assetsmanager/assets-inspect-data/agg-query/"
+    ],
+    "開頁錯誤": [],
+    "API文件的查詢參數": {
+      "/vmsapi/rapid7/site-name/": "（API 文件沒有這支）",
+      "/authcoreapi/tags/tag-management/": "（API 文件沒有這支）"
+    },
+    "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
+  },
+  "探索結果": {
+    "點擊次數": 17,
+    "點滿上限": false,
+    "寫入的API": [
+      "POST /vmsapi/assetsmanager/assets-inspect-data/agg-query/ 200",
+      "POST /vmsapi/assetsmanager/assets-inspect-data/agg-query/ 500"
+    ],
+    "找到的500": [
+      "POST /vmsapi/assetsmanager/assets-inspect-data/agg-query/"
+    ],
+    "缺陷線索": 16
+  },
+  "連結": {
+    "頁面物件": "pom/pages/資產弱點Dashboard頁.ts",
+    "測試": [
+      "tests/specs/_pom_smoke/資產弱點Dashboard.smoke.spec.ts"
+    ],
+    "已知缺陷": "（Notion 缺陷表還沒接）"
+  },
+  "來源": {
+    "材料包": "2026-11-05",
+    "檔案": "vms/vms__weaknessDashboard.json"
+  }
+}

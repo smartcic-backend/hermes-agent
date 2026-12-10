@@ -1,0 +1,48 @@
+{
+  "id": "assetsmanager/資產使用率",
+  "模組": "資產管理",
+  "頁名": "資產使用率",
+  "網址": "/assetsmanager/#/assetsdashboard/usage",
+  "版型": "圖表頁",
+  "畫面": {
+    "頁籤": [],
+    "表格欄位": [],
+    "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
+    "篩選欄位": [],
+    "頁面按鈕": [
+      "下載 EXCEL",
+      "集團"
+    ],
+    "只有圖示的按鈕": [],
+    "下拉選單": [],
+    "視窗": [],
+    "上傳按鈕": [],
+    "列上按鈕": "（材料包只記預設頁籤的第一列）"
+  },
+  "API": {
+    "開頁打的": [
+      "GET /assetsmanagerapi/dep-stats/used/",
+      "GET /assetsmanagerapi/dep-stats/used-export/"
+    ],
+    "開頁錯誤": [],
+    "API文件的查詢參數": {
+      "/assetsmanagerapi/dep-stats/used/": [],
+      "/assetsmanagerapi/dep-stats/used-export/": []
+    },
+    "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
+  },
+  "探索結果": "（點進去送出還沒跑）",
+  "連結": {
+    "頁面物件": "pom/pages/資產使用率頁.ts",
+    "測試": [
+      "tests/specs/_flow/資產管理/F32_統計頁.flow.spec.ts",
+      "tests/specs/_pom_smoke/資產使用率.smoke.spec.ts",
+      "tests/specs/_匯出/匯出檢查.spec.ts"
+    ],
+    "已知缺陷": "（Notion 缺陷表還沒接）"
+  },
+  "來源": {
+    "材料包": "2026-11-17",
+    "檔案": "assetsmanager/assetsmanager__assetsdashboard_usage.json"
+  }
+}

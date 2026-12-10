@@ -3,15 +3,42 @@
   "模組": "RAS連線查閱",
   "頁名": "RAS連線查閱",
   "網址": "/vpnaudit/#/",
-  "版型": "表單頁",
+  "版型": "列表頁",
   "畫面": {
     "頁籤": [],
-    "表格欄位": [],
-    "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
-    "篩選欄位": [],
+    "表格欄位": [
+      "連線開始",
+      "連線結束",
+      "VPN Token 名稱",
+      "Token 保管人",
+      "是否申請",
+      "申請單號",
+      "來源 IP",
+      "目的 IP",
+      "次數"
+    ],
+    "篩選面板": "有",
+    "篩選欄位": [
+      {
+        "名稱": "VPN Token",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "是否申請",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "時間選取",
+        "種類": "日期",
+        "型態": "起訖",
+        "含時間": true
+      }
+    ],
     "頁面按鈕": [
-      "顯示進階設定",
-      "提交"
+      "關閉此標籤",
+      "下載"
     ],
     "只有圖示的按鈕": [],
     "下拉選單": [],
@@ -21,23 +48,29 @@
   },
   "API": {
     "開頁打的": [
-      "GET /fwauditapi/vpntoken/splunk-setting/get_setting/"
+      "GET /authcoreapi/module-license/licensed/",
+      "GET /fwauditapi/vpntoken/tokenowner/as-agent/",
+      "POST /fwauditapi/vpntoken/idm-splunk-audit/"
     ],
-    "開頁錯誤": [],
+    "開頁錯誤": [
+      "400 POST /fwauditapi/vpntoken/idm-splunk-audit/"
+    ],
     "API文件的查詢參數": {
-      "/fwauditapi/vpntoken/splunk-setting/get_setting/": []
+      "/authcoreapi/module-license/licensed/": [],
+      "/fwauditapi/vpntoken/tokenowner/as-agent/": [
+        "agentuser_id"
+      ]
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": "（這頁不做點進去送出：新頁）",
   "連結": {
-    "業務規則": "系統知識/業務規則/RAS連線查閱.md",
     "頁面物件": null,
     "測試": [],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-27",
     "檔案": "vpnaudit/vpnaudit__index.json"
   }
 }

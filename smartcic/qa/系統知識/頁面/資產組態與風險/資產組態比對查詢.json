@@ -9,7 +9,7 @@
     "表格欄位": [
       "IP",
       "Hostname",
-      "負責人",
+      "assetsmanager.table.owner",
       "範本名稱",
       "不符合項目",
       "符合項目"
@@ -70,12 +70,15 @@
   },
   "API": {
     "開頁打的": [
-      "GET /assetsmanagerapi/gcb/twgcb_query_template/",
+      "GET /authcoreapi/module-license/licensed/",
       "GET /authcoreapi/tags/tag-management/",
+      "GET /assetsmanagerapi/gcb/twgcb_query_template/",
       "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
+      "/authcoreapi/tags/tag-management/": "（API 文件沒有這支）",
       "/assetsmanagerapi/gcb/twgcb_query_template/": [
         "created_at_gte",
         "created_at_lte",
@@ -92,13 +95,12 @@
         "page",
         "product_name__icontains",
         "size"
-      ],
-      "/authcoreapi/tags/tag-management/": "（API 文件沒有這支）"
+      ]
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": {
-    "點擊次數": 21,
+    "點擊次數": 27,
     "點滿上限": false,
     "寫入的API": [
       "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/ 200"
@@ -107,16 +109,16 @@
     "缺陷線索": 0
   },
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": "pom/pages/資產組態比對查詢頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/資產組態與風險/資產組態比對查詢.spec.ts",
       "tests/specs/_pom_smoke/資產組態比對查詢.smoke.spec.ts",
       "tests/specs/_匯出/匯出檢查.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__compareCheck.json"
   }
 }

@@ -54,29 +54,34 @@
   },
   "API": {
     "開頁打的": [
+      "GET /authcoreapi/module-license/licensed/",
       "GET /authcoreapi/action-audit/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
       "/authcoreapi/action-audit/": "（API 文件沒有這支）"
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": {
-    "點擊次數": 10,
+    "點擊次數": 18,
     "點滿上限": false,
     "寫入的API": [],
     "找到的500": [],
     "缺陷線索": 0
   },
   "連結": {
-    "業務規則": "系統知識/業務規則/系統設定.md",
-    "頁面物件": null,
-    "測試": [],
+    "頁面物件": "pom/pages/操作紀錄頁.ts",
+    "測試": [
+      "tests/specs/_data/篩選畫面/系統設定/操作紀錄.spec.ts",
+      "tests/specs/_flow/系統設定/S04_操作紀錄.flow.spec.ts",
+      "tests/specs/_pom_smoke/操作紀錄.smoke.spec.ts"
+    ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "basicsetting/basicsetting__actionAudit.json"
   }
 }

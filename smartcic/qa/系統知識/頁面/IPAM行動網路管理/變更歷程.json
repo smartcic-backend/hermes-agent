@@ -75,9 +75,10 @@
     "缺陷線索": 0
   },
   "連結": {
-    "業務規則": null,
     "頁面物件": null,
     "測試": [
+      "tests/specs/_data/篩選畫面/IPAM固網管理/IPAM固網變更歷程.spec.ts",
+      "tests/specs/_data/篩選畫面/IPAM行動網路管理/IPAM行網變更歷程.spec.ts",
       "tests/specs/_pom_smoke/IPAM固網變更歷程.smoke.spec.ts",
       "tests/specs/_pom_smoke/IPAM行網變更歷程.smoke.spec.ts"
     ],

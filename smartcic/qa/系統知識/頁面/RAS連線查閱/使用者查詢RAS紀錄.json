@@ -49,10 +49,12 @@
   },
   "API": {
     "開頁打的": [
+      "GET /authcoreapi/module-license/licensed/",
       "GET /fwauditapi/vpntoken/apiaudit/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": [],
       "/fwauditapi/vpntoken/apiaudit/": [
         "action",
         "created_at__gte",
@@ -73,26 +75,18 @@
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
-  "探索結果": {
-    "點擊次數": 9,
-    "點滿上限": false,
-    "寫入的API": [
-      "POST /fwauditapi/vpntoken/apiaudit-export/ 201"
-    ],
-    "找到的500": [],
-    "缺陷線索": 0
-  },
+  "探索結果": "（點進去送出還沒跑）",
   "連結": {
-    "業務規則": "系統知識/業務規則/RAS連線查閱.md",
     "頁面物件": "pom/pages/使用者查詢RAS紀錄頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/RAS連線查閱/使用者查詢RAS紀錄.spec.ts",
       "tests/specs/_pom_smoke/使用者查詢RAS紀錄.smoke.spec.ts",
       "tests/specs/_匯出/匯出檢查.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-27",
     "檔案": "vpnaudit/vpnaudit__apiaudit.json"
   }
 }

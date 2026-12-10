@@ -54,15 +54,15 @@
       "Sort by",
       "資料更新狀態"
     ],
-    "只有圖示的按鈕": [
-      "編輯（列上）"
-    ],
+    "只有圖示的按鈕": [],
     "下拉選單": [],
     "視窗": [
       {
         "標題": "弱點修補管理 / 資產 CPE 檢視 / 適用於 Visual Studio 2012 的 Entity Framework Designer - <那一列>",
         "從哪開": "編輯(圖示)",
-        "欄位": []
+        "欄位": [],
+        "這輪沒走到": true,
+        "最後看到": "2026-11-13"
       }
     ],
     "上傳按鈕": [],
@@ -70,19 +70,21 @@
   },
   "API": {
     "開頁打的": [
-      "GET /vmsapi/rapid7/cvssv2-info-manager/",
+      "GET /authcoreapi/module-license/licensed/",
       "GET /assetsmanagerapi/vans/org/org-oid/",
       "GET /vmsapi/rapid7/cvssv3-info-manager/",
+      "GET /vmsapi/rapid7/cvssv2-info-manager/",
       "GET /vmsapi/rapid7/cvssv4-info-manager/",
-      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
       "GET /assetsmanagerapi/nist/db-status/",
-      "GET /assetsmanagerapi/syscodes/"
+      "GET /assetsmanagerapi/syscodes/",
+      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/vmsapi/rapid7/cvssv2-info-manager/": "（API 文件沒有這支）",
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
       "/assetsmanagerapi/vans/org/org-oid/": [],
       "/vmsapi/rapid7/cvssv3-info-manager/": "（API 文件沒有這支）",
+      "/vmsapi/rapid7/cvssv2-info-manager/": "（API 文件沒有這支）",
       "/vmsapi/rapid7/cvssv4-info-manager/": "（API 文件沒有這支）",
       "/assetsmanagerapi/nist/db-status/": [],
       "/assetsmanagerapi/syscodes/": [
@@ -110,7 +112,6 @@
   },
   "探索結果": "（這頁不做點進去送出：只做唯讀）",
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": null,
     "測試": [
       "tests/specs/_匯出/匯出檢查.spec.ts"
@@ -118,7 +119,7 @@
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__assetsCpe.json"
   }
 }

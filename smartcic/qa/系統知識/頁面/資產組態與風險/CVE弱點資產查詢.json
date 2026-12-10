@@ -67,7 +67,7 @@
       "匯出資料"
     ],
     "只有圖示的按鈕": [
-      "前往第1頁\n前往\n頁 / 共276頁\n前往最後1頁（頁面）"
+      "前往第1頁\n前往\n頁 / 共0頁\n前往最後1頁（頁面）"
     ],
     "下拉選單": [],
     "視窗": [],
@@ -76,43 +76,45 @@
   },
   "API": {
     "開頁打的": [
+      "GET /authcoreapi/module-license/licensed/",
       "GET /assetsmanagerapi/vans/org/org-oid/",
-      "GET /vmsapi/rapid7/cvssv3-info-manager/",
-      "GET /vmsapi/rapid7/cvssv2-info-manager/",
       "GET /authcoreapi/tags/tag-management/",
+      "GET /vmsapi/rapid7/cvssv2-info-manager/",
+      "GET /vmsapi/rapid7/cvssv3-info-manager/",
       "GET /vmsapi/rapid7/cvssv4-info-manager/",
       "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
       "/assetsmanagerapi/vans/org/org-oid/": [],
-      "/vmsapi/rapid7/cvssv3-info-manager/": "（API 文件沒有這支）",
-      "/vmsapi/rapid7/cvssv2-info-manager/": "（API 文件沒有這支）",
       "/authcoreapi/tags/tag-management/": "（API 文件沒有這支）",
+      "/vmsapi/rapid7/cvssv2-info-manager/": "（API 文件沒有這支）",
+      "/vmsapi/rapid7/cvssv3-info-manager/": "（API 文件沒有這支）",
       "/vmsapi/rapid7/cvssv4-info-manager/": "（API 文件沒有這支）"
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": {
-    "點擊次數": 72,
+    "點擊次數": 32,
     "點滿上限": false,
     "寫入的API": [
       "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/ 200",
-      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/ 500"
+      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/ 500",
+      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/export/ 201"
     ],
     "找到的500": [
       "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/"
     ],
-    "缺陷線索": 62
+    "缺陷線索": 30
   },
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": null,
     "測試": [],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__assetRiskSearch.json"
   }
 }

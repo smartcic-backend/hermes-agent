@@ -83,7 +83,6 @@
     "缺陷線索": 0
   },
   "連結": {
-    "業務規則": null,
     "頁面物件": null,
     "測試": [
       "tests/specs/_pom_smoke/IPAM固網系統設定.smoke.spec.ts",

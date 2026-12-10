@@ -113,13 +113,14 @@
   },
   "API": {
     "開頁打的": [
-      "GET /assetsmanagerapi/gcb/gcb-index/type/",
+      "GET /authcoreapi/module-license/licensed/",
       "GET /assetsmanagerapi/gcb/gcb-index/",
+      "GET /assetsmanagerapi/gcb/gcb-index/type/",
       "GET /assetsmanagerapi/gcb/twgcb_query_template/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/assetsmanagerapi/gcb/gcb-index/type/": [],
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
       "/assetsmanagerapi/gcb/gcb-index/": [
         "gcb_type",
         "gcb_type__icontains",
@@ -134,6 +135,7 @@
         "product_name__icontains",
         "size"
       ],
+      "/assetsmanagerapi/gcb/gcb-index/type/": [],
       "/assetsmanagerapi/gcb/twgcb_query_template/": [
         "created_at_gte",
         "created_at_lte",
@@ -155,28 +157,27 @@
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": {
-    "點擊次數": 53,
-    "點滿上限": false,
+    "點擊次數": 80,
+    "點滿上限": true,
     "寫入的API": [
-      "DELETE /assetsmanagerapi/gcb/twgcb_query_template/{id}/ 204",
       "PATCH /assetsmanagerapi/gcb/twgcb_query_template/{id}/ 200",
       "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/ 200",
-      "POST /assetsmanagerapi/gcb/twgcb_query_template/ 201",
       "POST /assetsmanagerapi/gcb/twgcb_query_template/ 400"
     ],
     "找到的500": [],
     "缺陷線索": 2
   },
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": "pom/pages/資產組態範本管理頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/資產組態與風險/資產組態範本管理.spec.ts",
+      "tests/specs/_flow/資產組態與風險/G03_範本比對.flow.spec.ts",
       "tests/specs/_pom_smoke/資產組態範本管理.smoke.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__templateManage.json"
   }
 }

@@ -1,0 +1,73 @@
+{
+  "id": "ipamFixed/IP v4",
+  "模組": "IPAM固網管理",
+  "頁名": "IP v4",
+  "網址": "/ipamFixed/#/dashboard/v4",
+  "版型": "列表頁",
+  "畫面": {
+    "頁籤": [],
+    "表格欄位": [
+      "需求規模",
+      "每筆需求",
+      "可配發數量",
+      "Pool",
+      "總容量",
+      "配發量",
+      "規劃量",
+      "使用率",
+      "剩餘"
+    ],
+    "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
+    "篩選欄位": [],
+    "頁面按鈕": [
+      "查看全部Pool"
+    ],
+    "只有圖示的按鈕": [],
+    "下拉選單": [],
+    "視窗": [],
+    "上傳按鈕": [],
+    "列上按鈕": "（材料包只記預設頁籤的第一列）"
+  },
+  "API": {
+    "開頁打的": [
+      "GET /ipamapi/ipam/fixed-network-dashboard/capacity-by-prefix/",
+      "GET /ipamapi/ipam/fixed-network-dashboard/details/",
+      "GET /ipamapi/ipam/fixed-network-dashboard/"
+    ],
+    "開頁錯誤": [],
+    "API文件的查詢參數": {
+      "/ipamapi/ipam/fixed-network-dashboard/capacity-by-prefix/": [
+        "ip_version",
+        "start_cidr",
+        "unit_cidr"
+      ],
+      "/ipamapi/ipam/fixed-network-dashboard/details/": [
+        "ip_version",
+        "show_all",
+        "top",
+        "unit_cidr"
+      ],
+      "/ipamapi/ipam/fixed-network-dashboard/": [
+        "ip_version",
+        "unit_cidr"
+      ]
+    },
+    "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
+  },
+  "探索結果": {
+    "點擊次數": 19,
+    "點滿上限": false,
+    "寫入的API": [],
+    "找到的500": [],
+    "缺陷線索": 0
+  },
+  "連結": {
+    "頁面物件": null,
+    "測試": [],
+    "已知缺陷": "（Notion 缺陷表還沒接）"
+  },
+  "來源": {
+    "材料包": "2026-11-05",
+    "檔案": "ipamFixed/ipamFixed__dashboard_v4.json"
+  }
+}

@@ -56,19 +56,19 @@
   },
   "API": {
     "開頁打的": [
-      "GET /assetsmanagerapi/assetsmanager/data-center/",
       "GET /assetsmanagerapi/assetsmanager/device-os/",
+      "GET /assetsmanagerapi/assetsmanager/data-center/",
       "GET /assetsmanagerapi/assetsmanager/network-ip-status/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/assetsmanagerapi/assetsmanager/data-center/": [
+      "/assetsmanagerapi/assetsmanager/device-os/": [
         "ordering",
         "page",
         "search",
         "size"
       ],
-      "/assetsmanagerapi/assetsmanager/device-os/": [
+      "/assetsmanagerapi/assetsmanager/data-center/": [
         "ordering",
         "page",
         "search",
@@ -114,24 +114,18 @@
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
-  "探索結果": {
-    "點擊次數": 15,
-    "點滿上限": false,
-    "寫入的API": [],
-    "找到的500": [],
-    "缺陷線索": 0
-  },
+  "探索結果": "（點進去送出還沒跑）",
   "連結": {
-    "業務規則": "系統知識/業務規則/資產管理.md",
     "頁面物件": "pom/pages/IP資產明細編輯(Excel)頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/資產管理/IP資產明細編輯(Excel).spec.ts",
       "tests/specs/_flow/資產管理/F15_批次變更_Excel.flow.spec.ts",
       "tests/specs/_pom_smoke/IP資產明細編輯(Excel).smoke.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "explore_assetsmanager",
+    "材料包": "2026-11-17",
     "檔案": "assetsmanager/assetsmanager__assetsexcel.json"
   }
 }

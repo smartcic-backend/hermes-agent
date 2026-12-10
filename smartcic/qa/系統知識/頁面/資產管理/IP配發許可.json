@@ -1,0 +1,144 @@
+{
+  "id": "assetsmanager/IP配發許可",
+  "模組": "資產管理",
+  "頁名": "IP配發許可",
+  "網址": "/assetsmanager/#/assetsManager/userIpAllotment/approve",
+  "版型": "列表頁",
+  "畫面": {
+    "頁籤": [
+      "配發申請",
+      "配發完成",
+      "配發退回"
+    ],
+    "表格欄位": [
+      "申請序號",
+      "申請人員",
+      "申請說明",
+      "申請數量",
+      "申請時間",
+      "功能"
+    ],
+    "篩選面板": "有",
+    "篩選欄位": [
+      {
+        "名稱": "申請序號",
+        "種類": "文字"
+      },
+      {
+        "名稱": "申請人員",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "申請說明",
+        "種類": "文字"
+      },
+      {
+        "名稱": "申請時間",
+        "種類": "日期",
+        "型態": "起訖",
+        "含時間": true
+      },
+      {
+        "名稱": "配發人員",
+        "種類": "下拉",
+        "可複選": true
+      },
+      {
+        "名稱": "配發時間",
+        "種類": "日期",
+        "型態": "起訖",
+        "含時間": true
+      },
+      {
+        "名稱": "退回說明",
+        "種類": "文字"
+      },
+      {
+        "名稱": "SW Port申請原因",
+        "種類": "文字"
+      },
+      {
+        "名稱": "SW Port管理者說明",
+        "種類": "文字"
+      }
+    ],
+    "頁面按鈕": [
+      "匯出"
+    ],
+    "只有圖示的按鈕": [
+      "審核（列上）"
+    ],
+    "下拉選單": [],
+    "視窗": [],
+    "上傳按鈕": [],
+    "列上按鈕": "（材料包只記預設頁籤的第一列）"
+  },
+  "API": {
+    "開頁打的": [
+      "GET /assetsmanagerapi/assetsmanager/device-os/",
+      "GET /assetsmanagerapi/assetsmanager/data-center/",
+      "GET /assetsmanagerapi/assetsmanager/ip-apply/"
+    ],
+    "開頁錯誤": [],
+    "API文件的查詢參數": {
+      "/assetsmanagerapi/assetsmanager/device-os/": [
+        "ordering",
+        "page",
+        "search",
+        "size"
+      ],
+      "/assetsmanagerapi/assetsmanager/data-center/": [
+        "ordering",
+        "page",
+        "search",
+        "size"
+      ],
+      "/assetsmanagerapi/assetsmanager/ip-apply/": [
+        "AllocateName__icontains",
+        "AllocateReason__icontains",
+        "AllocateTime__gt",
+        "AllocateTime__gte",
+        "AllocateTime__lt",
+        "AllocateTime__lte",
+        "ApplyCode",
+        "ApplyCode__icontains",
+        "ApplyName",
+        "ApplyName__icontains",
+        "ApplyReason__icontains",
+        "ApplyStatus",
+        "ApplyTime__gt",
+        "ApplyTime__gte",
+        "ApplyTime__lt",
+        "ApplyTime__lte",
+        "CancelReason__icontains",
+        "approve_reason__icontains",
+        "ordering",
+        "page",
+        "size"
+      ]
+    },
+    "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
+  },
+  "探索結果": "（點進去送出還沒跑）",
+  "連結": {
+    "頁面物件": "pom/pages/IP配發許可頁.ts",
+    "測試": [
+      "tests/specs/_data/篩選畫面/資產管理/IP配發許可.spec.ts",
+      "tests/specs/_doc_probe/資產管理_文件對畫面.spec.ts",
+      "tests/specs/_flow/資產管理/F01_IP配發.flow.spec.ts",
+      "tests/specs/_flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts",
+      "tests/specs/_flow/資產管理/F05_整批配發.flow.spec.ts",
+      "tests/specs/_flow/資產管理/F37_SwitchPort配發.flow.spec.ts",
+      "tests/specs/_flow/資產管理/F38_IP配發_選填全開.flow.spec.ts",
+      "tests/specs/_flow/資產管理/N1-N6_不該做得到.flow.spec.ts",
+      "tests/specs/_pom_smoke/IP配發許可.smoke.spec.ts",
+      "tests/specs/_匯出/匯出檢查.spec.ts"
+    ],
+    "已知缺陷": "（Notion 缺陷表還沒接）"
+  },
+  "來源": {
+    "材料包": "2026-11-17",
+    "檔案": "assetsmanager/assetsmanager__assetsManager_userIpAllotment_approve.json"
+  }
+}

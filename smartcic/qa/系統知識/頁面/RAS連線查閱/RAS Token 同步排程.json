@@ -21,7 +21,7 @@
     ],
     "只有圖示的按鈕": [
       "紀錄（列上）",
-      "暫停（列上）",
+      "啟動（列上）",
       "複製（列上）",
       "編輯（列上）",
       "刪除（列上）",
@@ -99,10 +99,12 @@
   },
   "API": {
     "開頁打的": [
+      "GET /authcoreapi/module-license/licensed/",
       "GET /fwauditapi/celery/syncidmvpntoken-scheduler/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": [],
       "/fwauditapi/celery/syncidmvpntoken-scheduler/": [
         "ordering",
         "page",
@@ -111,28 +113,14 @@
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
-  "探索結果": {
-    "點擊次數": 45,
-    "點滿上限": false,
-    "寫入的API": [
-      "DELETE /fwauditapi/celery/syncidmvpntoken-scheduler/{id}/ 500",
-      "PATCH /fwauditapi/celery/syncidmvpntoken-scheduler/{id}/ 200",
-      "POST /fwauditapi/celery/syncidmvpntoken-scheduler/ 201",
-      "POST /fwauditapi/celery/syncidmvpntoken-scheduler/ 400"
-    ],
-    "找到的500": [
-      "DELETE /fwauditapi/celery/syncidmvpntoken-scheduler/{id}/"
-    ],
-    "缺陷線索": 6
-  },
+  "探索結果": "（點進去送出還沒跑）",
   "連結": {
-    "業務規則": "系統知識/業務規則/RAS連線查閱.md",
     "頁面物件": null,
     "測試": [],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-27",
     "檔案": "vpnaudit/vpnaudit__vpnTokenSchedule.json"
   }
 }

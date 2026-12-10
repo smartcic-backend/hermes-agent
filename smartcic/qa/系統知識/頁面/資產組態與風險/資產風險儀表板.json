@@ -20,14 +20,18 @@
   },
   "API": {
     "開頁打的": [
-      "GET /assetsmanagerapi/dep-stats/software-cvss-summary/",
+      "GET /authcoreapi/module-license/licensed/",
+      "GET /assetsmanagerapi/dep-stats/software-cvss-detail/",
       "GET /assetsmanagerapi/dep-stats/software-count-cvss/",
-      "GET /assetsmanagerapi/dep-stats/software-cvss/",
-      "GET /assetsmanagerapi/dep-stats/software-cvss-detail/"
+      "GET /assetsmanagerapi/dep-stats/software-cvss-summary/",
+      "GET /assetsmanagerapi/dep-stats/software-cvss/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/assetsmanagerapi/dep-stats/software-cvss-summary/": [],
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
+      "/assetsmanagerapi/dep-stats/software-cvss-detail/": [
+        "cvss"
+      ],
       "/assetsmanagerapi/dep-stats/software-count-cvss/": [
         "cvssv2",
         "cvssv2_level",
@@ -42,22 +46,19 @@
         "limit",
         "only_active"
       ],
-      "/assetsmanagerapi/dep-stats/software-cvss/": [],
-      "/assetsmanagerapi/dep-stats/software-cvss-detail/": [
-        "cvss"
-      ]
+      "/assetsmanagerapi/dep-stats/software-cvss-summary/": [],
+      "/assetsmanagerapi/dep-stats/software-cvss/": []
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
   "探索結果": {
-    "點擊次數": 1,
+    "點擊次數": 2,
     "點滿上限": false,
     "寫入的API": [],
     "找到的500": [],
     "缺陷線索": 0
   },
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": "pom/pages/資產風險儀表板頁.ts",
     "測試": [
       "tests/specs/_pom_smoke/資產風險儀表板.smoke.spec.ts"
@@ -65,7 +66,7 @@
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__riskStatisticDashboard.json"
   }
 }

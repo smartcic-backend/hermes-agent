@@ -1,0 +1,97 @@
+{
+  "id": "ipamMobile/行動網路",
+  "模組": "IPAM行動網路管理",
+  "頁名": "行動網路",
+  "網址": "/ipamMobile/#/twnicpool/mobile",
+  "版型": "內嵌頁",
+  "畫面": {
+    "頁籤": [],
+    "表格欄位": [],
+    "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
+    "篩選欄位": [],
+    "頁面按鈕": [],
+    "只有圖示的按鈕": [],
+    "下拉選單": [],
+    "視窗": [],
+    "上傳按鈕": [],
+    "列上按鈕": "（材料包只記預設頁籤的第一列）"
+  },
+  "API": {
+    "開頁打的": [
+      "GET /assetsmanagerapi/syscodes/",
+      "GET /ipamapi/syscode/ipam_subnet/SOURCE_MOBILE/",
+      "GET /ipamapi/ipam/public-ip-pools/"
+    ],
+    "開頁錯誤": [],
+    "API文件的查詢參數": {
+      "/assetsmanagerapi/syscodes/": [
+        "code",
+        "code__icontains",
+        "description",
+        "description__icontains",
+        "is_admin",
+        "is_enabled",
+        "is_sys",
+        "ordering",
+        "page",
+        "parent",
+        "parent__isnull",
+        "search",
+        "size",
+        "sys_column",
+        "sys_table",
+        "value",
+        "value__icontains",
+        "value_exact"
+      ],
+      "/ipamapi/syscode/ipam_subnet/SOURCE_MOBILE/": "（API 文件沒有這支）",
+      "/ipamapi/ipam/public-ip-pools/": [
+        "cidr",
+        "contains_ip",
+        "created_at__gte",
+        "created_at__lte",
+        "department",
+        "department__in",
+        "description",
+        "disabled_at",
+        "disabled_at__gte",
+        "disabled_at__lte",
+        "disabled_by",
+        "drill_down",
+        "enabled",
+        "end_ip",
+        "end_ip__icontains",
+        "ip_version",
+        "ordering",
+        "page",
+        "pool_type",
+        "pool_type__in",
+        "registered_at",
+        "registered_at__gte",
+        "registered_at__lte",
+        "show_details",
+        "size",
+        "start_ip",
+        "start_ip__icontains",
+        "subnet",
+        "subnet__icontains",
+        "twnic_request_no"
+      ]
+    },
+    "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
+  },
+  "探索結果": "（點進去送出還沒跑）",
+  "連結": {
+    "頁面物件": null,
+    "測試": [
+      "tests/specs/_flow/IPAM/P12_固網轉行網.flow.spec.ts",
+      "tests/specs/_flow/IPAM/P14_TWNIC轉Public.flow.spec.ts",
+      "tests/specs/_pom_smoke/IPAM卡片頁.smoke.spec.ts"
+    ],
+    "已知缺陷": "（Notion 缺陷表還沒接）"
+  },
+  "來源": {
+    "材料包": "2026-11-03",
+    "檔案": "ipamMobile/ipamMobile__twnicpool_mobile.json"
+  }
+}

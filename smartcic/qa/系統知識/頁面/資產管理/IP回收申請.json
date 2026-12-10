@@ -165,22 +165,11 @@
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
-  "探索結果": {
-    "點擊次數": 59,
-    "點滿上限": false,
-    "寫入的API": [
-      "POST /assetsmanagerapi/assetsmanager/apply-update/draw-apply/ 201",
-      "POST /assetsmanagerapi/assetsmanager/ip-revoke/ 201",
-      "POST /authcoreapi/mail/smtp/send-mail/ 200",
-      "POST /authcoreapi/utils/upload-any/ 201"
-    ],
-    "找到的500": [],
-    "缺陷線索": 0
-  },
+  "探索結果": "（點進去送出還沒跑）",
   "連結": {
-    "業務規則": "系統知識/業務規則/資產管理.md",
     "頁面物件": "pom/pages/IP回收申請頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/資產管理/IP回收申請.spec.ts",
       "tests/specs/_doc_probe/資產管理_文件對畫面.spec.ts",
       "tests/specs/_flow/資產管理/F02-F12_退回抽單重新申請.flow.spec.ts",
       "tests/specs/_flow/資產管理/F06_IP回收.flow.spec.ts",
@@ -193,7 +182,7 @@
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "explore_assetsmanager",
+    "材料包": "2026-11-17",
     "檔案": "assetsmanager/assetsmanager__assetsManager_userIpRevoke_apply.json"
   }
 }

@@ -8,8 +8,11 @@
     "頁籤": [],
     "表格欄位": [
       "代碼名稱",
+      "模組",
       "顯示樣式",
       "標籤描述",
+      "狀態",
+      "系統專屬",
       "功能"
     ],
     "篩選面板": "沒有標準的篩選按鈕（.AdvanceFilter）",
@@ -18,6 +21,7 @@
       "新增標籤"
     ],
     "只有圖示的按鈕": [
+      "複製（列上）",
       "編輯（列上）",
       "刪除（列上）"
     ],
@@ -48,6 +52,10 @@
           {
             "名稱": "標籤狀態",
             "種類": "switch"
+          },
+          {
+            "名稱": "系統專屬",
+            "種類": "switch"
           }
         ]
       }
@@ -57,11 +65,13 @@
   },
   "API": {
     "開頁打的": [
+      "GET /authcoreapi/module-license/licensed/",
       "GET /authcoreapi/tags/tag_table/",
       "GET /authcoreapi/tags/tag-management/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
       "/authcoreapi/tags/tag_table/": "（API 文件沒有這支）",
       "/authcoreapi/tags/tag-management/": "（API 文件沒有這支）"
     },
@@ -69,7 +79,6 @@
   },
   "探索結果": "（這頁不做點進去送出：新頁）",
   "連結": {
-    "業務規則": "系統知識/業務規則/系統設定.md",
     "頁面物件": null,
     "測試": [
       "tests/specs/_pom_smoke/IPAM固網系統設定.smoke.spec.ts",
@@ -78,7 +87,7 @@
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "basicsetting/basicsetting__index.json"
   }
 }

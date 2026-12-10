@@ -51,7 +51,7 @@
       "匯出資料"
     ],
     "只有圖示的按鈕": [
-      "前往第1頁\n前往\n頁 / 共4510頁\n前往最後1頁（頁面）"
+      "前往第1頁\n前往\n頁 / 共5041頁\n前往最後1頁（頁面）"
     ],
     "下拉選單": [],
     "視窗": [],
@@ -65,21 +65,26 @@
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/authcoreapi/tags/tag-management/": [
-        "is_managed",
-        "ordering",
-        "page",
-        "size",
-        "tag_table"
-      ]
+      "/authcoreapi/tags/tag-management/": "（API 文件沒有這支）"
     },
     "篩選欄位對應的參數": "（還沒有：材料包不記查詢字串，要產生器實測後填）"
   },
-  "探索結果": "（點進去送出還沒跑）",
+  "探索結果": {
+    "點擊次數": 20,
+    "點滿上限": false,
+    "寫入的API": [
+      "POST /vmsapi/rapid7/ip-risk-scores/ 200"
+    ],
+    "找到的500": [],
+    "缺陷線索": 0
+  },
   "連結": {
-    "業務規則": "系統知識/業務規則/弱點管理.md",
     "頁面物件": "pom/pages/弱點查詢頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/弱點管理/弱點查詢.spec.ts",
+      "tests/specs/_data/篩選畫面/弱點管理/資產弱點查詢.spec.ts",
+      "tests/specs/_data/篩選畫面/資產組態與風險/資產CVE弱點查詢.spec.ts",
+      "tests/specs/_flow/弱點管理/V03_弱點查詢匯出.flow.spec.ts",
       "tests/specs/_pom_smoke/弱點查詢.smoke.spec.ts",
       "tests/specs/_pom_smoke/資產CVE弱點查詢.smoke.spec.ts",
       "tests/specs/_pom_smoke/資產弱點查詢.smoke.spec.ts",
@@ -88,7 +93,7 @@
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "e3",
+    "材料包": "2026-11-05",
     "檔案": "vms/vms__weaknessQuery.json"
   }
 }

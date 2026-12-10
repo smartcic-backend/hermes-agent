@@ -9,7 +9,7 @@
     "表格欄位": [
       "IP",
       "Hostname",
-      "負責人",
+      "assetsmanager.table.owner",
       "v2 Sort by",
       "v3 Sort by",
       "v4 Sort by",
@@ -54,15 +54,15 @@
       "Sort by",
       "資料更新狀態"
     ],
-    "只有圖示的按鈕": [
-      "編輯（列上）"
-    ],
+    "只有圖示的按鈕": [],
     "下拉選單": [],
     "視窗": [
       {
         "標題": "弱點修補管理 / 資產 IP 檢視 / <IP>",
         "從哪開": "編輯(圖示)",
-        "欄位": []
+        "欄位": [],
+        "這輪沒走到": true,
+        "最後看到": "2026-11-13"
       }
     ],
     "上傳按鈕": [],
@@ -70,20 +70,22 @@
   },
   "API": {
     "開頁打的": [
-      "GET /assetsmanagerapi/vans/org/org-oid/",
+      "GET /authcoreapi/module-license/licensed/",
       "GET /vmsapi/rapid7/cvssv3-info-manager/",
-      "GET /vmsapi/rapid7/cvssv4-info-manager/",
       "GET /vmsapi/rapid7/cvssv2-info-manager/",
-      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
+      "GET /assetsmanagerapi/vans/org/org-oid/",
+      "GET /vmsapi/rapid7/cvssv4-info-manager/",
       "GET /assetsmanagerapi/nist/db-status/",
-      "GET /assetsmanagerapi/syscodes/"
+      "GET /assetsmanagerapi/syscodes/",
+      "POST /assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/"
     ],
     "開頁錯誤": [],
     "API文件的查詢參數": {
-      "/assetsmanagerapi/vans/org/org-oid/": [],
+      "/authcoreapi/module-license/licensed/": "（API 文件沒有這支）",
       "/vmsapi/rapid7/cvssv3-info-manager/": "（API 文件沒有這支）",
-      "/vmsapi/rapid7/cvssv4-info-manager/": "（API 文件沒有這支）",
       "/vmsapi/rapid7/cvssv2-info-manager/": "（API 文件沒有這支）",
+      "/assetsmanagerapi/vans/org/org-oid/": [],
+      "/vmsapi/rapid7/cvssv4-info-manager/": "（API 文件沒有這支）",
       "/assetsmanagerapi/nist/db-status/": [],
       "/assetsmanagerapi/syscodes/": [
         "code",
@@ -110,15 +112,15 @@
   },
   "探索結果": "（這頁不做點進去送出：只做唯讀）",
   "連結": {
-    "業務規則": "系統知識/業務規則/資產組態與風險.md",
     "頁面物件": "pom/pages/資產弱點修補頁.ts",
     "測試": [
+      "tests/specs/_data/篩選畫面/資產組態與風險/資產弱點修補.spec.ts",
       "tests/specs/_pom_smoke/資產弱點修補.smoke.spec.ts"
     ],
     "已知缺陷": "（Notion 缺陷表還沒接）"
   },
   "來源": {
-    "材料包": "2026-11-05",
+    "材料包": "2026-11-26",
     "檔案": "gcb/gcb__assetWeaknessList.json"
   }
 }
