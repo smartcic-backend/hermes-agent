@@ -1,5 +1,5 @@
-// 由 scripts/pom-gen/gen_pom.mjs 產生（2026-10-07）。要改請改資料或產生器再重產，不要手改這個檔。
-// 來源：錄製腳本 0 支、探索結果 有、實際打開頁面驗證 有。
+// 由 scripts/pom-gen/gen_pom.mjs 產生（2026-12-09）。要改請改資料或產生器再重產，不要手改這個檔。
+// 來源：錄製腳本 0 支、探索結果 無、實際打開頁面驗證 有。
 // 需要人確認的項目見 pom/review/Splunk關鍵字設定.md。這裡沒有任何 expect——斷言只寫在測試裡。
 import type { Page } from '@playwright/test';
 import { ListPage, type ListPageConfig } from '../lib/ListPage';
@@ -12,17 +12,22 @@ export const Splunk關鍵字設定設定: ListPageConfig = {
   "filterOpener": ".AdvanceFilter button.el-button.is-text.el-tooltip__trigger",
   "textFields": {
     "描述": "descript__icontains",
-    "搜尋參數": "search_field__icontains",
+    "搜尋參數": "descript__icontains",
     "搜尋值": "search_value__icontains"
   },
   "selectFields": {},
-  "rowActions": {}
+  "rowActions": {},
+  "pageButtons": [
+    "新增"
+  ]
 };
 
 export type Splunk關鍵字設定分頁 = never;
 export type Splunk關鍵字設定文字欄位 = "描述" | "搜尋參數" | "搜尋值";
 export type Splunk關鍵字設定下拉欄位 = never;
 export type Splunk關鍵字設定列操作 = never;
+export type Splunk關鍵字設定視窗 = never;
+export type Splunk關鍵字設定頁面按鈕 = "新增";
 
 export class Splunk關鍵字設定頁 extends ListPage {
   constructor(page: Page) {
@@ -34,4 +39,7 @@ export class Splunk關鍵字設定頁 extends ListPage {
   override 篩選下拉(欄位: Splunk關鍵字設定下拉欄位, 帳號或選項: string) { return super.篩選下拉(欄位, 帳號或選項); }
   override 讀取下拉選項(欄位: Splunk關鍵字設定下拉欄位) { return super.讀取下拉選項(欄位); }
   override 列操作(含文字: string, 動作: Splunk關鍵字設定列操作) { return super.列操作(含文字, 動作); }
+  override 填視窗(標題: Splunk關鍵字設定視窗, 值: Record<string, string>) { return super.填視窗(標題, 值); }
+  override 按視窗按鈕(標題: Splunk關鍵字設定視窗, 按鈕: string) { return super.按視窗按鈕(標題, 按鈕); }
+  override 按頁面按鈕(名稱: Splunk關鍵字設定頁面按鈕) { return super.按頁面按鈕(名稱); }
 }
