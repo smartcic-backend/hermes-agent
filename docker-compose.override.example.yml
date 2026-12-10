@@ -4,6 +4,9 @@ services:
   hermes:
     volumes:
       - pwbrowsers:/opt/data/pw-browsers
+      # node_modules 也放原生 volume：放在 Windows 掛載資料夾，載入 @langchain/langgraph 要 36 秒
+      - qa_node_modules:/opt/data/qa/node_modules
 
 volumes:
   pwbrowsers:
+  qa_node_modules:

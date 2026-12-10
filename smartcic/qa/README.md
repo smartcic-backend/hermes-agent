@@ -155,7 +155,8 @@ import { ROOT, paths } from '../scripts/lib/paths.cjs';
 - 專案在 Windows 掛載資料夾時，Chromium（約 650MB）讀檔太慢，探索登入會逾時。.112（Linux）沒這問題，不需要。
 - 複製範本：`cp docker-compose.override.example.yml docker-compose.override.yml`（該檔已 gitignore，只在本機）
 - 在專案根目錄的 `.env` 加一行：`COMPOSE_FILE=docker-compose.local.yml;docker-compose.override.yml`，之後 `docker compose up -d` 會自動疊加；不設的話要自己帶 `-f docker-compose.local.yml -f docker-compose.override.yml`
-- 第一次套用會重建容器；新 volume 是空的，進容器跑一次 `bash /opt/data/qa/setup.sh` 重裝 Chromium
+- 範本同時把 `node_modules` 也放原生 volume：放在掛載資料夾時，載入 `@langchain/langgraph` 要 36 秒（幾千個小檔案），工單認領後辦公室晚 30 秒才顯示「執行中」；放 volume 後約 1 秒
+- 第一次套用會重建容器；新 volume 是空的，要重裝：Chromium 跑 `bash /opt/data/qa/setup.sh`；node_modules 要先 `docker exec hermes chown hermes:hermes /opt/data/qa/node_modules`（volume 預設 root 擁有），再以 hermes 身分 `npm ci`（setup.sh 第 1 步就是）
 
 **Trace 打不開：**
 - 確認 `/opt/data/qa/state/traces/` 有 zip 檔
