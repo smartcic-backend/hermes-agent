@@ -32,8 +32,6 @@ services:
       - ./smartcic:/opt/smartcic:ro
       - ./smartcic/qa:/opt/data/qa
       - ${QA_BACKUP_HOST_DIR:-./qa-backup}:/backup
-      # Chromium（約 650MB）放 Docker 原生 volume：放在 Windows 掛載資料夾上讀檔太慢，探索登入會逾時（12-09）。路徑不變，server.env 不用改
-      - pwbrowsers:/opt/data/pw-browsers
     environment:
       - HERMES_UID=${HERMES_UID:-10000}
       - HERMES_GID=${HERMES_GID:-10000}
@@ -45,6 +43,3 @@ services:
       - "127.0.0.1:8119:9119"
       - "127.0.0.1:8120:9120"
     command: ["gateway", "run"]
-
-volumes:
-  pwbrowsers:
