@@ -190,8 +190,35 @@ function fileName(p) {
 }
 
 // ───────── 瀏覽器 ─────────
+// 登入逾時的診斷（12-09）：12-09 在本機容器 4 次裡 3 次卡在這個 goto，手動跑都正常，原因不明。
+// 逾時時把「還沒回來的請求」和容器負載寫進記錄（explore_<模組>.log），下次失敗才有證據，不是猜。行為不變：照樣丟錯。
+async function loginGoto(page) {
+  const t0 = Date.now(), pending = new Map(), done = [];
+  const onReq = (r) => pending.set(r, Date.now() - t0);
+  const onEnd = (r) => { const s = pending.get(r); pending.delete(r); done.push(`${Date.now() - t0 - s}ms ${r.url().replace(B, '')}`); };
+  page.on('request', onReq); page.on('requestfinished', onEnd); page.on('requestfailed', onEnd);
+  // 對照組：每 2 秒從同一個程序（不經 Chromium）抓一次登入頁 HTML（約 1.4KB）。
+  // 瀏覽器卡住時它也慢＝容器到 .89 的網路本身有問題；它很快＝問題在瀏覽器的連線行為
+  const probes = [];
+  const probe = setInterval(() => {
+    const at = Math.round((Date.now() - t0) / 1000), s = Date.now();
+    fetch(`${B}/login`, { signal: AbortSignal.timeout(15000) }).then((r) => r.arrayBuffer()).then(() => probes.push(`${at}s:${Date.now() - s}ms`)).catch(() => probes.push(`${at}s:失敗(${Date.now() - s}ms)`));
+  }, 2000);
+  try {
+    await page.goto(`${B}/login`, { waitUntil: 'domcontentloaded' });
+  } catch (e) {
+    const load = await import('node:fs').then((f) => f.readFileSync('/proc/loadavg', 'utf8').trim()).catch(() => '（讀不到負載）');
+    const wait = [...pending].map(([r, s]) => `  ${Date.now() - t0 - s}ms 還沒回來：${r.url().replace(B, '')}`);
+    console.error(`[login 診斷] ${Date.now() - t0}ms 逾時｜容器負載 ${load}｜已完成 ${done.length} 個請求、沒回來 ${pending.size} 個\n${wait.slice(0, 20).join('\n') || (done.length ? '  （沒有進行中的請求：請求都已結束或失敗，頁面卻沒到 domcontentloaded）' : '  （連第一個請求都沒發出去）')}\n  最慢的已結束（含失敗）：${done.sort((a, b) => parseInt(b) - parseInt(a)).slice(0, 3).join('；') || '無'}\n  對照（Node 直接抓 /login，每 2 秒一次）：${probes.join('、') || '（沒有結果）'}`);
+    throw e;
+  } finally {
+    clearInterval(probe);
+    page.off('request', onReq); page.off('requestfinished', onEnd); page.off('requestfailed', onEnd);
+  }
+}
+
 async function login(page) {
-  await page.goto(`${B}/login`, { waitUntil: 'domcontentloaded' });
+  await loginGoto(page);
   await page.getByRole('textbox', { name: /Account|帳號/i }).fill(process.env.TEST_USERNAME);
   await page.getByRole('textbox', { name: /Password|密碼/i }).fill(process.env.TEST_PASSWORD);
   await page.getByRole('button', { name: /Welcome|Login|登入/i }).filter({ hasNotText: /設備|device/i }).first().click();
