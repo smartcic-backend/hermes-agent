@@ -176,7 +176,7 @@ test('登入步驟失敗、整支沒跑起來 → 不交 AI、不建單、工單
 });
 
 test('seedPlan：共用先補、照模組挑種子腳本與鎖；IPAM 固網行網只跑一次', () => {
-  const names = (codes) => seedPlan(codes).map((x) => `${x.cmd.slice(0, 2).join(' ').replace('scripts/', '')}@${x.scope || '整台'}`);
+  const names = (codes) => seedPlan(codes).map((x) => `${x.cmd.slice(0, 2).join(' ').replace('scripts/seed/', '')}@${x.scope || '整台'}`);
   // 共用的兩支拿 basicsetting 模組鎖（11-27），一支都不該拿整台鎖
   assert.deepEqual(names(['assetsmanager']), ['seed_basicsetting.mjs@basicsetting', 'seed_asset.mjs@assetsmanager', 'seed_asset.mjs --restore@assetsmanager']);
   assert.deepEqual(names(['ipamFixed', 'ipamMobile']), ['seed_basicsetting.mjs@basicsetting', 'seed_syscode.mjs --apply@basicsetting', 'seed_ipam.mjs@ipamFixed']);

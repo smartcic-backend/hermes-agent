@@ -14,7 +14,7 @@ import path from 'node:path';
 import { ROOT } from '../lib/paths.mjs';
 
 const IPAM = ['ipamFixed', 'ipamMobile'];
-const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/${script}`, ...args], scope });
+const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/seed/${script}`, ...args], scope });
 
 /** codes：模組代碼（catalog 的 code）。回要跑的種子清單（照順序） */
 export function seedPlan(codes) {
