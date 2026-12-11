@@ -1,6 +1,6 @@
 """precheck.py 的 wake gate 行為測試。
 
-執行：pytest tests/smartcic
+執行：pytest tests/oivision
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import json
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "smartcic" / "scripts" / "precheck.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "oivision" / "scripts" / "precheck.py"
 spec = importlib.util.spec_from_file_location("precheck", SCRIPT)
 precheck = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(precheck)

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# 部署 smartcic 日報排程（可重複執行）：
+# 部署 oivision 日報排程（可重複執行）：
 #   1. 把 cron 前置檢查 precheck.py 複製到 $HERMES_HOME/scripts/
 #   2. 建立 cron job「pm-daily-report」（已存在就略過；要修改請用 hermes cron edit）
 #
-# skills 與 MCP server 不需要複製：config.yaml 依 smartcic/config.example.yaml 設定後，
+# skills 與 MCP server 不需要複製：config.yaml 依 oivision/config.example.yaml 設定後，
 # 直接從 repo 讀取。
 #
 # 用法：
-#   本機   HERMES_HOME=$PWD/.hermes-data smartcic/setup.sh
-#   Docker docker exec hermes /opt/smartcic/setup.sh
+#   本機   HERMES_HOME=$PWD/.hermes-data oivision/setup.sh
+#   Docker docker exec hermes /opt/oivision/setup.sh
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
