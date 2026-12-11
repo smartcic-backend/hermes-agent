@@ -160,38 +160,40 @@ bug_verify.mjs --id=${BUG}` };
   assert.match(out.extra.hint, new RegExp(BUG), '提示帶缺陷 id（AI 分析時用）');
 });
 
-test('換上頁面物件：舊版備份、候選版覆蓋', () => {
+test('換上頁面物件（12-11）：新模型寫進 metadata 的「頁面物件」、照它重產 pom/；舊的 pom/ 檔備份；metadata 沒這頁不換', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pom-'));
   const w = (rel, t) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), t); };
-  w('pom/models/頁甲.json', JSON.stringify({ page: '/m/#/a', v: 'old' }));
+  w('系統知識/頁面/模/頁甲.json', JSON.stringify({ 頁名: '頁甲', 網址: '/m/#/a', 頁面物件: { name: '頁甲', page: '/m/#/a', v: 'old' } }));
+  w('pom/models/頁甲.json', JSON.stringify({ name: '頁甲', page: '/m/#/a', v: 'old' }));
   w('pom/pages/頁甲頁.ts', 'old');
-  w('pom/候選/2026-01-01/models/頁甲.json', JSON.stringify({ page: '/m/#/a', v: 'new' }));
-  w('pom/候選/2026-01-01/pages/頁甲頁.ts', 'new');
+  w('pom/候選/2026-01-01/models/頁甲.json', JSON.stringify({ name: '頁甲', page: '/m/#/a', v: 'new', generatedAt: '2026-01-01T00:00:00Z' }));
   const r = promotePom('/m/#/a', root, '2026-01-01'); // 舊呼叫法（root, day）＋沒給 cand → 舊的 pom/候選/<日期>/
   assert.equal(r.done, true);
-  assert.equal(fs.readFileSync(path.join(root, 'pom/pages/頁甲頁.ts'), 'utf8'), 'new');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, '系統知識/頁面/模/頁甲.json'), 'utf8')).頁面物件.v, 'new');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'pom/models/頁甲.json'), 'utf8')).v, 'new');
+  assert.match(fs.readFileSync(path.join(root, 'pom/pages/頁甲頁.ts'), 'utf8'), /export class 頁甲頁 extends ListPage/);
   assert.match(r.backup, /^pom\/舊版\/2026-01-01\/頁甲\/\d{6}$/);
   assert.equal(fs.readFileSync(path.join(root, r.backup, 'pages/頁甲頁.ts'), 'utf8'), 'old');
   assert.equal(promotePom('/m/#/other', root, '2026-01-01').done, false);
+  w('pom/候選/2026-01-01/models/頁乙.json', JSON.stringify({ name: '頁乙', page: '/m/#/b', v: 'new' }));
+  assert.match(promotePom('/m/#/b', root, '2026-01-01').why, /metadata 沒有這頁/);
 });
 
 test('換上頁面物件（P1、P2）：拿這張單的那份候選、不是同天最後寫的；同天換兩次各留一份備份，第一份是真正的舊版', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pom-'));
   const w = (rel, t) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), t); };
-  w('pom/models/頁甲.json', JSON.stringify({ page: '/m/#/a', v: 'v0' }));
+  w('系統知識/頁面/模/頁甲.json', JSON.stringify({ 頁名: '頁甲', 網址: '/m/#/a' }));
+  w('pom/models/頁甲.json', JSON.stringify({ name: '頁甲', page: '/m/#/a', v: 'v0' }));
   w('pom/pages/頁甲頁.ts', 'v0');
-  for (const [run, v] of [['m_090000_aaaaaa', 'v1'], ['m_100000_fresh', 'v2']]) {
-    w(`pom/候選/2026-01-01/${run}/models/頁甲.json`, JSON.stringify({ page: '/m/#/a', v }));
-    w(`pom/候選/2026-01-01/${run}/pages/頁甲頁.ts`, `import x from '../../../../lib/ListPage'; // ${v}`);
-  }
+  for (const [run, v] of [['m_090000_aaaaaa', 'v1'], ['m_100000_fresh', 'v2']]) w(`pom/候選/2026-01-01/${run}/models/頁甲.json`, JSON.stringify({ name: '頁甲', page: '/m/#/a', v }));
   const at = new Date('2026-01-01T09:30:00');
   const r1 = promotePom('/m/#/a', { root, day: '2026-01-01', cand: 'pom/候選/2026-01-01/m_090000_aaaaaa', at });
-  assert.match(fs.readFileSync(path.join(root, 'pom/pages/頁甲頁.ts'), 'utf8'), /\/\/ v1$/); // 不是後寫的 v2
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'pom/models/頁甲.json'), 'utf8')).v, 'v1'); // 不是後寫的 v2
   assert.match(fs.readFileSync(path.join(root, 'pom/pages/頁甲頁.ts'), 'utf8'), /'\.\.\/lib\/ListPage'/);
   const r2 = promotePom('/m/#/a', { root, day: '2026-01-01', cand: path.join(root, 'pom/候選/2026-01-01/m_100000_fresh'), at }); // 同一秒也不撞
   assert.notEqual(r1.backup, r2.backup);
   assert.equal(fs.readFileSync(path.join(root, r1.backup, 'pages/頁甲頁.ts'), 'utf8'), 'v0');
-  assert.match(fs.readFileSync(path.join(root, r2.backup, 'pages/頁甲頁.ts'), 'utf8'), /v1/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, r2.backup, 'models/頁甲.json'), 'utf8')).v, 'v1');
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'pom/models/頁甲.json'), 'utf8')).v, 'v2');
 });
 

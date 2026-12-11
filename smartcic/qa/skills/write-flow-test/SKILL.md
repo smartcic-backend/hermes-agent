@@ -37,7 +37,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 ## 1.5 開工前檢查（11-20）
 
 1. **模組第一次寫流程測試**（`tests/specs/_api/<模組>/` 不存在）：建 `_api/<模組>/`、`_flow/<模組>/`；`_lib.ts` 照最像的模組抄（小模組看 `_api/系統設定/_lib.ts`），只改 API 前綴、App 標頭、這模組要的建／清資料動作；這個模組的檔案放哪、前置清理、限流照 `skills/write-flow-test/產腳本規則.md` 那一節（沒有就照資產管理那節補一節）。
-2. **經過的每一頁都要有頁面物件**（`pom/models/<頁名>.json`）：沒有就先 `node scripts/pom-gen/gen_pom.mjs --page="<網址>" --name=<頁名>`（Git Bash 加 `MSYS_NO_PATHCONV=1`），產出的定位器在 .89 實點確認，不憑畫面自己發明。新頁在 `系統知識/頁面/` 沒有 metadata 的，**不要自己產 metadata**，在回覆的「說明」寫「metadata 沒有：<頁名>」，由材料更新流程補。
+2. **經過的每一頁都要有頁面物件**（`pom/models/<頁名>.json`）：沒有就先 `node scripts/pom-gen/gen_pom.mjs --page="<網址>" --name=<頁名>`（Git Bash 加 `MSYS_NO_PATHCONV=1`），產出的定位器在 .89 實點確認，不憑畫面自己發明（產的模型會自動存進那頁 metadata 的「頁面物件」；pom/ 底下是產出物不進 git，不要手改）。新頁在 `系統知識/頁面/` 沒有 metadata 的，**不要自己產 metadata**，在回覆的「說明」寫「metadata 沒有：<頁名>」，由材料更新流程補。
 
 ## 2. 先看範本與零件
 

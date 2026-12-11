@@ -24,6 +24,8 @@ import { ROOT, paths } from '../lib/paths.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
 import { affectedTests, describeDiff, metaDiff } from '../lib/meta_diff.mjs';
 import crypto from 'node:crypto';
+import { commitKnowledge } from '../lib/knowledge_store.mjs';
+import { buildPom } from '../pom-gen/build_pom.mjs';
 // 系統設定沒有頁面物件、不在 MODULE_CODE（catalog 的 NO_POM），頁面從知識索引來
 const MODULE_CODE = { ...MC, 系統設定: 'basicsetting' };
 
@@ -81,7 +83,13 @@ export const defaultDeps = {
     return /^\s*改版/.test(a) ? '改版' : /^\s*缺陷/.test(a) ? '缺陷' : null;
   },
   // 改版：知識照新的畫面改（只動比過的那幾項），寫回 metadata 檔
-  writeMeta(url, meta) { const p = metaPages().find((x) => x.url.toLowerCase() === String(url).toLowerCase()); if (p) fs.writeFileSync(p.file, JSON.stringify(meta, null, 2) + '\n'); },
+  writeMeta(url, meta, why = '') {
+    const p = metaPages().find((x) => x.url.toLowerCase() === String(url).toLowerCase());
+    if (!p) return;
+    fs.writeFileSync(p.file, JSON.stringify(meta, null, 2) + '\n');
+    commitKnowledge(`確認畫面：${meta.頁名 || url} ${why}`.trim());
+    buildPom(); // 頁面物件照新的知識重產
+  },
   // 改版：受影響的測試開「改測試」單
   editTest({ module, test, need }) {
     const r = spawnSync(process.execPath, ['scripts/flow/open_job.mjs', '--type=write', `--module=${module}`, `--edit=${test}`, `--need=${need}`], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 180000 });
@@ -397,7 +405,7 @@ export function resolveAnswers(module, mark, urls, allUrls, d) {
         if (meta) {
           for (const g of p.gone || []) meta.畫面[g.kind] = (meta.畫面[g.kind] || []).filter((n) => n !== g.name);
           for (const a of p.added || []) meta.畫面[a.kind] = [...(meta.畫面[a.kind] || []), a.name];
-          d.writeMeta(u, meta);
+          d.writeMeta(u, meta, `改版（${p.card}）：${p.text}`);
         }
         const ids = (p.tests || []).map((test) => { try { return d.editTest({ module, test, need: `畫面改版（${p.card} 回答改版）：${p.text}。照現在的畫面改這支測試（頁面物件會照新的知識重產）。` }); } catch (e) { return `開單失敗：${e.message}`; } });
         notes.push(`${name}：你回答改版，知識已更新${ids.length ? `、開了改測試單 ${ids.join('、')}` : ''}`);

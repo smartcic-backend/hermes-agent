@@ -4,6 +4,12 @@
 
 > 2026-10-28 起草。依 `契約範本.md`。設計見 `專案管理/設計_頁面metadata.md`（格式 Q1～Q4、範圍與資料、連結 10-28 全部照建議定案）。10-28 用新材料包做的預覽（scratchpad `build_metadata_preview.mjs`，資產管理 44 頁）使用者看過，同意照這個方向做正式版。
 
+> **2026-12-11 改（第一件：頁面知識）**，以下跟原文衝突的以這段為準：
+> - 正本只在 .112：`系統知識/頁面/` 不進程式碼 git（.gitignore）；它自己是一個 git repo（不 push），程式每次寫入自動 commit（`scripts/lib/knowledge_store.mjs`；.112 上第一次跑 `node scripts/knowledge/init_store.mjs`）。本機用 `node scripts/knowledge/sync.mjs` 從 .112 scp 下來（.env 設 KNOWLEDGE_REMOTE），本機不改知識。
+> - 每頁 metadata 多一欄「頁面物件」＝頁面物件模型（實測篩選參數、列操作、視窗欄位、pageButtons…）。`pom/models`、`pom/pages`、`pom/review`、`tests/specs/_pom_smoke` 改成產出物（不進 git），`node scripts/pom-gen/build_pom.mjs` 從 metadata 產，不開瀏覽器；手寫的（儀表板、卡片頁）照舊進 git。
+> - build_metadata 只加不刪：這輪沒探索到的頁不刪檔；舊檔的「頁面物件」、這輪沒走到的視窗照舊帶著。
+> - 確認畫面（跑測試前）跟 metadata 比：不一樣就開「改版還是缺陷」問題卡、受影響的測試先不跑；答改版才改 metadata（`scripts/lib/meta_diff.mjs`、`scripts/flow/update_doc.mjs`）。
+
 1. **角色**：Actor，只做本契約的事。
 
 2. **背景（動工前必讀）**：

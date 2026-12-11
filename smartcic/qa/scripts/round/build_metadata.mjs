@@ -12,9 +12,10 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { structure } from '../lib/aria_structure.mjs';
 import { paths } from '../lib/paths.mjs';
+import { commitKnowledge, KNOWLEDGE_DIR } from '../lib/knowledge_store.mjs';
 
 const args = process.argv.slice(2);
-const PARTIAL = process.argv.includes('--partial');
+const PARTIAL = process.argv.includes('--partial'); // 12-11 起一律不刪舊檔，這個參數沒作用了，留著相容（explore.mjs 會帶）
 const getArg = (name, fallback) => (args.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3) || fallback;
 const OUT = getArg('out', path.join('系統知識', '頁面'));
 const MODULE_NAME = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理', gcb: '資產組態與風險', vms: '弱點管理', fwaudit: 'FW規則檢視', vpnaudit: 'RAS連線查閱', basicsetting: '系統設定' };
@@ -139,14 +140,14 @@ for (const mod of targets) {
   const dir = path.join(PKG, mod);
   const outDir = path.join(OUT, MODULE_NAME[mod]);
   fs.mkdirSync(outDir, { recursive: true });
-  // 只清程式產的 .json（頁面消失時舊檔才不會留著）
-  // 清之前先讀起來：這一輪沒走到的視窗（資料被刪、表單送不出去）要從舊檔補回來，不能被洗掉（11-03）
+  // 12-11 只加不刪：這一輪沒看到的頁不刪檔（可能只是這次沒探索到；真的消失要問人，見 scripts/lib/meta_diff.mjs 那套）。
+  // 先讀舊檔：這一輪沒走到的視窗（資料被刪、表單送不出去）要從舊檔補回來，不能被洗掉（11-03）；
+  // 頁面物件（實測的篩選參數、列操作提示文字，scripts/pom-gen/build_pom.mjs 從這裡產）、等人回答的決定照舊帶著
   const old = new Map();
   for (const f of fs.readdirSync(outDir).filter((x) => x.endsWith('.json'))) {
     try { old.set(f, JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'))); } catch {}
-    // --partial（explore --only 只探索幾頁）：材料包只有那幾頁，不能把其他頁的檔當成「頁面消失」刪掉；只覆蓋這次有的頁（11-25）
-    if (!PARTIAL) fs.rmSync(path.join(outDir, f));
   }
+  const oldByUrl = (url) => [...old.values()].find((m) => String(m.網址 || '').toLowerCase() === String(url).toLowerCase());
   const keepDialogs = (meta, prev) => {
     if (!prev) return;
     for (const k of Object.keys(meta)) {
@@ -166,10 +167,14 @@ for (const mod of targets) {
     const name = seen.has(r.name) ? `${r.name}_${f.replace(/\.json$/, '')}` : r.name;
     seen.set(r.name, true);
     const meta = build(mod, r);
-    keepDialogs(meta, old.get(`${safeName(name)}.json`));
+    const prev = old.get(`${safeName(name)}.json`) || oldByUrl(meta.網址);
+    keepDialogs(meta, prev);
+    if (prev?.頁面物件) meta.頁面物件 = prev.頁面物件;
     fs.writeFileSync(path.join(outDir, `${safeName(name)}.json`), `${JSON.stringify(meta, null, 2)}\n`);
     total++;
   }
   console.log(`${MODULE_NAME[mod]}：${files.length} 頁 → ${outDir}`);
 }
 console.log(`共 ${total} 頁（材料包 ${pkgDate}）`);
+// .112 的知識庫自動 commit（本機不是 repo，不做事）
+if (path.resolve(OUT) === path.resolve(KNOWLEDGE_DIR())) { const c = commitKnowledge(`材料更新：材料包 ${pkgDate}（${targets.join('、')}）`); if (c) console.log(`知識庫 commit ${c}`); }

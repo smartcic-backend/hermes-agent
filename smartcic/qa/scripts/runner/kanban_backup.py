@@ -1,6 +1,9 @@
 """看板 db 每天備份（12-02，搬 fork：工單、問題、AI 判斷子卡全在 Hermes 看板，db 掉了＝工單全沒了）。
 
 用 SQLite 線上備份（sqlite3.Connection.backup），不直接 cp：看板 db 是 WAL 模式，跑著的時候 cp 會拿到不完整的檔。
+每次也順便備份頁面知識資料夾 系統知識/頁面/（qa 專案根目錄底下；伺服器上頁面知識只有這一份），
+整個資料夾連同裡面的 .git（本機版本紀錄）一起打包成 knowledge-<日期時間>.zip，放同一個 QA_BACKUP_DIR。
+資料夾不在就印一行、跳過（不算失敗）。兩樣各備各的：一樣失敗不會擋另一樣。
 只用標準函式庫，誰的 Python 都能跑（容器裡用 HERMES_PYTHON）。
 
   python -I scripts/runner/kanban_backup.py                      備份一次就結束
@@ -9,20 +12,55 @@
 環境變數：
   HERMES_HOME        看板在 <HERMES_HOME>/kanban/boards/<QA_BOARD>/kanban.db（QA_BOARD 預設 qa）
   QA_BACKUP_DIR      備份放哪（要在 HERMES_HOME 以外的磁碟；沒設就不備份、印一行說明後結束）
-  QA_BACKUP_KEEP     留幾份，預設 14
-結束碼：0 備份好（或沒設 QA_BACKUP_DIR 跳過）；1 失敗。
+  QA_BACKUP_KEEP     留幾份，預設 14（看板 db 跟頁面知識 zip 各自留這麼多份）
+結束碼：0 備份好（或沒設 QA_BACKUP_DIR 跳過、頁面知識資料夾不在跳過）；1 看板 db 或頁面知識有一樣失敗。
 """
 import datetime
 import os
 import sqlite3
 import sys
 import time
+import zipfile
 from pathlib import Path
+
+# qa 專案根目錄＝scripts/ 的上一層
+QA_ROOT = Path(__file__).resolve().parents[2]
 
 
 def db_path(env=os.environ):
     home = Path(env.get("HERMES_HOME") or Path.home() / ".hermes")
     return home / "kanban" / "boards" / env.get("QA_BOARD", "qa") / "kanban.db"
+
+
+def knowledge_dir(root=QA_ROOT):
+    return Path(root) / "系統知識" / "頁面"
+
+
+def backup_knowledge_once(src_dir, dest_dir, keep=14, now=None):
+    """把頁面知識資料夾（含 .git）打包成 knowledge-<日期時間>.zip、只留最新 keep 份。
+    資料夾不在回 None（跳過）；成功回 zip 路徑。"""
+    src_dir, dest_dir = Path(src_dir), Path(dest_dir)
+    if not src_dir.is_dir():
+        return None
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    stamp = (now or datetime.datetime.now()).strftime("%Y%m%d-%H%M%S")
+    out = dest_dir / f"knowledge-{stamp}.zip"
+    tmp = out.with_suffix(".zip.part")  # 先寫暫存檔，寫完才改名：中途失敗不會留下半個 zip 被當成備份
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            # os.walk 會走進 .git 這種點開頭的資料夾；zip 裡的路徑從「頁面/」開始
+            for d, _dirs, files in os.walk(src_dir):
+                for name in files:
+                    f = Path(d) / name
+                    z.write(f, (Path(src_dir.name) / f.relative_to(src_dir)).as_posix())
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    tmp.replace(out)
+    old = sorted(dest_dir.glob("knowledge-*.zip"))[:-keep] if keep > 0 else []
+    for f in old:
+        f.unlink(missing_ok=True)
+    return out
 
 
 def backup_once(src, dest_dir, keep=14, now=None):
@@ -63,16 +101,32 @@ def main(argv):
         return 0
     keep = int(os.environ.get("QA_BACKUP_KEEP", "14"))
     while True:
-        try:
-            out = backup_once(db_path(), dest, keep)
-            print(f"[kanban_backup] {datetime.datetime.now():%Y-%m-%d %H:%M} 備份好：{out}", flush=True)
-        except Exception as e:  # noqa: BLE001 — 印出原因，下一輪再試
-            print(f"[kanban_backup] 備份失敗：{e}", flush=True)
-            if not every:
-                return 1
+        ok = run_once(dest, keep)
         if not every:
-            return 0
+            return 0 if ok else 1
         time.sleep(every)
+
+
+def run_once(dest, keep, db=None, kdir=None):
+    """看板 db 跟頁面知識各備一次，各自印結果；有一樣失敗就回 False。"""
+    ok = True
+    try:
+        out = backup_once(db or db_path(), dest, keep)
+        print(f"[kanban_backup] {datetime.datetime.now():%Y-%m-%d %H:%M} 備份好：{out}", flush=True)
+    except Exception as e:  # noqa: BLE001 — 印出原因，下一輪再試；不擋頁面知識備份
+        print(f"[kanban_backup] 備份失敗：{e}", flush=True)
+        ok = False
+    src = kdir or knowledge_dir()
+    try:
+        out = backup_knowledge_once(src, dest, keep)
+        if out is None:
+            print(f"[kanban_backup] 沒有頁面知識資料夾 {src}，跳過", flush=True)
+        else:
+            print(f"[kanban_backup] {datetime.datetime.now():%Y-%m-%d %H:%M} 頁面知識備份好：{out}", flush=True)
+    except Exception as e:  # noqa: BLE001 — 印出原因，下一輪再試
+        print(f"[kanban_backup] 頁面知識備份失敗：{e}", flush=True)
+        ok = False
+    return ok
 
 
 if __name__ == "__main__":

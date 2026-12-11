@@ -15,6 +15,10 @@ import { MODULE_CODE } from '../round/module_pages.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
+import { renderPom } from '../pom-gen/render_pom.mjs';
+import { POM_DIRS } from '../pom-gen/build_pom.mjs';
+import { commitKnowledge } from '../lib/knowledge_store.mjs';
 
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -349,24 +353,27 @@ export function promotePom(url, opts = {}, legacyDay) {
   const { model, kept } = keepParams(oldModel && JSON.parse(oldModel), JSON.parse(read(path.join(mdir, hit))));
   // 候選跟現有一樣（去掉 generatedAt 等每次都不同的欄位；頁面物件 .ts 改回 ../lib/ 後也一樣）→ 不換、不寫備份（11-27 實測：畫面沒變也每次換上＋備份）
   const strip = (m) => { if (!m) return null; const { generatedAt, ...rest } = typeof m === 'string' ? JSON.parse(m) : m; return JSON.stringify(rest); };
-  const candTs = read(path.join(cand, 'pages', `${name}頁.ts`));
-  const sameTs = candTs == null || fixPageTs(candTs, kept) === read(path.join(root, 'pom', 'pages', `${name}頁.ts`));
+  // .ts 由模型產，模型一樣 .ts 就一樣（12-11）
+  const sameTs = true;
   if (oldModel && strip(oldModel) === strip(model) && sameTs) return { done: false, same: true, name, why: '沒有變化', moved: [], kept: kept.map((k) => k.field) };
   if (o.dry) return { done: false, diff: true, name, why: '跟現有不一樣（只比、沒換上）', moved: [], kept: kept.map((k) => k.field) };
+  // 12-11：頁面物件從 metadata 產（scripts/pom-gen/build_pom.mjs）。換上＝新模型寫進這頁 metadata 的「頁面物件」，再照它重產 pom/ 那幾個檔。
+  //   舊的 pom/ 檔照舊備份一份到 pom/舊版/（metadata 的版本由知識庫自己記）
+  const metaFile = metaPages({ root }).find((p) => p.url.toLowerCase() === String(url).toLowerCase())?.file;
+  if (!metaFile) return { done: false, name, why: 'metadata 沒有這頁，沒地方存頁面物件（要先跑材料更新）' };
   const moved = [];
   for (const [sub, f] of files) {
-    const from = path.join(cand, sub, f);
-    if (!fs.existsSync(from)) continue;
     const to = path.join(root, 'pom', sub, f);
     if (fs.existsSync(to)) { fs.mkdirSync(path.join(bak, sub), { recursive: true }); fs.writeFileSync(path.join(bak, sub, f), fs.readFileSync(to)); }
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    // 不用 cpSync：中文檔名在這台會讓 Node 崩（regen_pom.mjs 註解）
-    if (sub === 'models') fs.writeFileSync(to, JSON.stringify(model, null, 2) + '\n');
-    else if (sub === 'pages') fs.writeFileSync(to, fixPageTs(read(from), kept));
-    else fs.writeFileSync(to, fs.readFileSync(from));
-    moved.push(`${sub}/${f}`);
   }
-  return { done: moved.length > 0, name, moved, kept: kept.map((k) => k.field), backup: path.relative(root, bak).split(path.sep).join('/') };
+  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  meta.頁面物件 = model;
+  fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2) + '\n');
+  commitKnowledge(`換上頁面物件：${name}（${url}）`, { root });
+  const r = renderPom(model, POM_DIRS(root), { root });
+  fs.writeFileSync(r.files.model, JSON.stringify(model, null, 2));
+  for (const p of Object.values(r.files)) moved.push(path.relative(root, p).split(path.sep).join('/'));
+  return { done: true, name, moved, kept: kept.map((k) => k.field), backup: path.relative(root, bak).split(path.sep).join('/') };
 }
 // 新版 textFields／selectFields 參數是 null、舊版有 → 用舊的（回傳合併後的模型＋沿用了哪些）
 const KEPT_NOTE = '（更版後重產沒抓到參數，沿用舊版）';

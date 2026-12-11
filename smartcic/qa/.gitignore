@@ -62,3 +62,40 @@ pom/舊版/
 hermes/plugins/**/__pycache__/
 __pycache__/
 *.pyc
+
+# 頁面知識與從它產的頁面物件（12-11 第一件）：正本在 .112 的知識庫（系統知識/頁面/ 自己是 git repo，程式寫入自動 commit），
+# 本機用 node scripts/knowledge/sync.mjs 拉；頁面物件由 node scripts/pom-gen/build_pom.mjs 從知識產。都不進程式碼 git。
+/系統知識/頁面/
+/pom/models/*.json
+/pom/review/*.md
+!/pom/review/_列表頁分類.md
+# 手寫的頁面物件、冒煙測試（儀表板、卡片頁那類，知識裡沒有模型）照舊進 git；新增手寫的要在這裡加一行 !
+/pom/pages/*.ts
+!/pom/pages/Agent部署率頁.ts
+!/pom/pages/IPAM儀表板頁.ts
+!/pom/pages/IPAM卡片頁.ts
+!/pom/pages/作業系統部門分析頁.ts
+!/pom/pages/各項表單分析頁.ts
+!/pom/pages/資安檢查統計頁.ts
+!/pom/pages/資產使用率頁.ts
+!/pom/pages/資產弱點Dashboard頁.ts
+!/pom/pages/資產盤點統計頁.ts
+!/pom/pages/資產風險儀表板頁.ts
+!/pom/pages/部門作業系統分析頁.ts
+!/pom/pages/部門資產統計頁.ts
+!/pom/pages/防火牆盤點統計頁.ts
+/tests/specs/_pom_smoke/*.smoke.spec.ts
+!/tests/specs/_pom_smoke/Agent部署率.smoke.spec.ts
+!/tests/specs/_pom_smoke/IPAM儀表板.smoke.spec.ts
+!/tests/specs/_pom_smoke/IPAM卡片頁.smoke.spec.ts
+!/tests/specs/_pom_smoke/_開啟兩種情境.smoke.spec.ts
+!/tests/specs/_pom_smoke/作業系統部門分析.smoke.spec.ts
+!/tests/specs/_pom_smoke/各項表單分析.smoke.spec.ts
+!/tests/specs/_pom_smoke/資安檢查統計.smoke.spec.ts
+!/tests/specs/_pom_smoke/資產使用率.smoke.spec.ts
+!/tests/specs/_pom_smoke/資產弱點Dashboard.smoke.spec.ts
+!/tests/specs/_pom_smoke/資產盤點統計.smoke.spec.ts
+!/tests/specs/_pom_smoke/資產風險儀表板.smoke.spec.ts
+!/tests/specs/_pom_smoke/部門作業系統分析.smoke.spec.ts
+!/tests/specs/_pom_smoke/部門資產統計.smoke.spec.ts
+!/tests/specs/_pom_smoke/防火牆盤點統計.smoke.spec.ts
