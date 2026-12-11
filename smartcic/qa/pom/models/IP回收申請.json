@@ -1,45 +1,49 @@
 {
   "name": "IP回收申請",
   "page": "/assetsmanager/#/assetsManager/userIpRevoke/apply",
-  "generatedAt": "2026-12-10T06:48:37.240Z",
+  "generatedAt": "2026-11-25T02:11:53.115Z",
   "sources": {
-    "recordedSpecs": [],
-    "explored": null,
+    "recordedSpecs": [
+      "tests/seed.spec.ts",
+      "tests/資產管理/03_IP資產使用者功能/查詢資料/05_IP回收申請.spec.ts",
+      "tests/資產管理/03_IP資產使用者功能/編輯資料/03_IP回收申請許可編輯資料.spec.ts"
+    ],
+    "explored": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
     "probed": true
   },
   "listApi": "/assetsmanagerapi/assetsmanager/ip-revoke/",
-  "statusParam": null,
-  "filterOpener": ".AdvanceFilter button.el-button.is-text.el-tooltip__trigger",
+  "statusParam": "RevokeStatus",
+  "filterOpener": ".AdvanceFilter button.el-button.is-text",
   "tabs": {
     "申請中": {
-      "status": null,
-      "verified": false,
+      "status": "apply",
+      "verified": true,
       "recorded": null
     },
     "已核可": {
-      "status": null,
-      "verified": false,
-      "recorded": null
+      "status": "approve",
+      "verified": true,
+      "recorded": true
     },
     "已抽單": {
-      "status": null,
-      "verified": false,
-      "recorded": null
+      "status": "draw",
+      "verified": true,
+      "recorded": true
     },
     "已退回": {
-      "status": null,
-      "verified": false,
-      "recorded": null
+      "status": "cancel",
+      "verified": true,
+      "recorded": true
     }
   },
   "textFields": {
     "申請序號": {
       "param": "RevokeCode__icontains",
-      "confidence": "high（產生器實測：填「R20261210-00145」按確認後送進這個參數）"
+      "confidence": "high（錄製時看過值送進這個參數）"
     },
     "申請說明": {
       "param": "RevokeReason__icontains",
-      "confidence": "high（產生器實測：填「1224」按確認後送進這個參數）"
+      "confidence": "high（錄製時看過值送進這個參數）"
     },
     "查詢申請IP，請輸入完整IP": {
       "param": null,
@@ -47,13 +51,13 @@
     },
     "退回說明": {
       "param": "CancelReason__icontains",
-      "confidence": "high（產生器實測：填「zzlearn1」按確認後送進這個參數）"
+      "confidence": "high（錄製時看過值送進這個參數）"
     }
   },
   "selectFields": {
     "申請人員": {
       "param": "ApplyBy__icontains",
-      "confidence": "high（產生器實測：填「qa_ipam_mobile(QA行網)」按確認後送進這個參數）"
+      "confidence": "high（錄製時看過值送進這個參數）"
     },
     "是否預回收": {
       "param": null,
@@ -61,7 +65,7 @@
     },
     "核准人員": {
       "param": "ApproveBy__icontains",
-      "confidence": "high（產生器實測：填「qa_ipam_mobile(QA行網)」按確認後送進這個參數）"
+      "confidence": "high（產生器實測：填「qa_flow_pw3xko(qa_flow_pw3xko)」按確認後送進這個參數）"
     }
   },
   "skippedFields": [
@@ -74,9 +78,299 @@
       "reason": "錄製腳本沒用過日期篩選，不知道要填的格式和送出的參數，不猜"
     }
   ],
-  "rowActions": {},
-  "dialogs": {},
-  "notes": [
-    "錄製沒記到篩選開啟按鈕，用所有列表頁共通的那個（帶 el-tooltip__trigger），實測打得開面板"
-  ]
+  "rowActions": {
+    "申請中": {
+      "編輯": {
+        "icon": "el-icon-edit",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "div.panel「編輯IP回收表單 - R20260814-00002」"
+      },
+      "抽單": {
+        "icon": "icon-recycle",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "el-message-box「提醒」"
+      },
+      "PDF": {
+        "icon": "el-icon-download",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "el-dialog「IP回收申請-R20260814-00002」"
+      }
+    },
+    "已核可": {
+      "檢視": {
+        "icon": "el-icon-view",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "div.panel「查看IP回收表單 - R20261110-00006」"
+      }
+    },
+    "已抽單": {
+      "重新申請": {
+        "icon": "el-icon-document-copy",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "div.panel「新增IP回收表單」"
+      },
+      "檢視": {
+        "icon": "el-icon-view",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "div.panel「查看IP回收表單 - R20261110-00003」"
+      }
+    },
+    "已退回": {
+      "重新申請": {
+        "icon": "el-icon-document-copy",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "div.panel「新增IP回收表單」"
+      },
+      "檢視": {
+        "icon": "el-icon-view",
+        "nameFrom": "滑鼠提示文字（實測）",
+        "explored": "div.panel「查看IP回收表單 - R20261110-00004」"
+      }
+    }
+  },
+  "dialogs": {
+    "新增IP回收表單": {
+      "kind": "div.panel",
+      "openedBy": [
+        "新增"
+      ],
+      "fields": [
+        {
+          "name": "申請人員",
+          "kind": "text",
+          "role": "textbox",
+          "ariaName": "申請人員 ："
+        },
+        {
+          "name": "預回收",
+          "kind": "switch",
+          "role": "switch",
+          "ariaName": "預回收 ："
+        },
+        {
+          "name": "申請說明",
+          "kind": "textarea",
+          "required": true,
+          "role": "textbox",
+          "ariaName": "* 申請說明 ："
+        },
+        {
+          "name": "選擇回收IP",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "請輸入 IP",
+          "role": "textbox",
+          "ariaName": "請輸入 IP"
+        },
+        {
+          "name": "同步寄出email",
+          "role": "checkbox",
+          "ariaName": "同步寄出email"
+        },
+        {
+          "name": "選擇回收IP ",
+          "role": "textbox",
+          "ariaName": "* 選擇回收IP  ："
+        },
+        {
+          "name": "預回收時間",
+          "kind": "date",
+          "role": "combobox",
+          "ariaName": "預回收時間 ："
+        }
+      ],
+      "buttons": [
+        "",
+        "",
+        "",
+        "取消",
+        "確認送出",
+        "退回"
+      ],
+      "source": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": false
+    },
+    "編輯IP回收表單": {
+      "kind": "div.panel",
+      "openedBy": [
+        "row:(圖示 el-icon-edit el-button--primary.is-circle.el-tooltip__trigger)"
+      ],
+      "fields": [
+        {
+          "name": "申請人員",
+          "kind": "text",
+          "role": "textbox",
+          "ariaName": "申請人員 ："
+        },
+        {
+          "name": "預回收",
+          "kind": "switch",
+          "role": "switch",
+          "ariaName": "預回收 ："
+        },
+        {
+          "name": "預回收時間",
+          "kind": "date",
+          "role": "combobox",
+          "ariaName": "預回收時間 ："
+        },
+        {
+          "name": "申請說明",
+          "kind": "textarea",
+          "required": true,
+          "role": "textbox",
+          "ariaName": "* 申請說明 ："
+        },
+        {
+          "name": "選擇回收IP",
+          "kind": "text",
+          "required": true
+        },
+        {
+          "name": "選擇回收IP ",
+          "role": "textbox",
+          "ariaName": "* 選擇回收IP  ："
+        },
+        {
+          "name": "同步寄出email",
+          "role": "checkbox",
+          "ariaName": "同步寄出email"
+        }
+      ],
+      "buttons": [
+        "",
+        "",
+        "",
+        "取消",
+        "確認送出"
+      ],
+      "source": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": false
+    },
+    "IP回收申請-<單號>": {
+      "kind": "el-dialog",
+      "openedBy": [
+        "row:(圖示 el-icon-edit el-button--primary.is-circle.el-tooltip__trigger)",
+        "確認送出"
+      ],
+      "fields": [],
+      "buttons": [
+        "關閉",
+        "下載 PDF",
+        "寄送email"
+      ],
+      "source": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": true
+    },
+    "提醒｜回收": {
+      "kind": "el-message-box",
+      "openedBy": [
+        "row:(圖示 icon-recycle el-button--warning.is-circle.el-tooltip__trigger)"
+      ],
+      "fields": [],
+      "buttons": [
+        "取消",
+        "確認"
+      ],
+      "source": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": false
+    },
+    "提醒｜退回": {
+      "kind": "el-dialog",
+      "openedBy": [
+        "已核可",
+        "新增",
+        "預回收",
+        "退回"
+      ],
+      "fields": [
+        {
+          "name": "請說明退回原因(此項必填)",
+          "kind": "textarea",
+          "unlabeled": true,
+          "role": "textbox",
+          "ariaName": "請說明退回原因(此項必填)"
+        }
+      ],
+      "buttons": [
+        "取消",
+        "退回"
+      ],
+      "source": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": false
+    },
+    "查看IP回收表單": {
+      "kind": "div.panel",
+      "openedBy": [
+        "已核可",
+        "row:(圖示 el-icon-view el-button--primary.is-circle.el-tooltip__trigger)"
+      ],
+      "fields": [
+        {
+          "name": "申請人員",
+          "kind": "text",
+          "role": "textbox",
+          "ariaName": "申請人員 ："
+        },
+        {
+          "name": "預回收",
+          "kind": "switch",
+          "role": "switch",
+          "ariaName": "預回收 ："
+        },
+        {
+          "name": "申請說明",
+          "kind": "textarea",
+          "required": true,
+          "role": "textbox",
+          "ariaName": "* 申請說明 ："
+        },
+        {
+          "name": "選擇回收IP",
+          "kind": "other",
+          "required": true
+        },
+        {
+          "name": "退回原因",
+          "kind": "textarea",
+          "role": "textbox",
+          "ariaName": "退回原因 ："
+        },
+        {
+          "name": "核可說明",
+          "kind": "textarea",
+          "role": "textbox",
+          "ariaName": "核可說明 ："
+        },
+        {
+          "name": "預回收時間",
+          "role": "combobox",
+          "ariaName": "預回收時間 ："
+        }
+      ],
+      "buttons": [
+        "",
+        "",
+        "取消"
+      ],
+      "source": "state\\materials\\2026-11-10\\_deep\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": false
+    },
+    "提醒｜編輯": {
+      "kind": "el-message-box",
+      "openedBy": [
+        "row:(圖示 el-icon-edit)"
+      ],
+      "fields": [],
+      "buttons": [
+        "取消",
+        "確認"
+      ],
+      "source": "state\\deep-explore\\assetsmanager___assetsManager_userIpRevoke_apply.json",
+      "wrote": false
+    }
+  },
+  "notes": []
 }

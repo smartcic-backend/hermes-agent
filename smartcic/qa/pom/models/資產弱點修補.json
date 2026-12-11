@@ -1,20 +1,106 @@
 {
   "name": "資產弱點修補",
   "page": "/gcb/#/assetWeaknessList",
-  "generatedAt": "2026-12-10T03:15:43.165Z",
+  "generatedAt": "2026-11-24T04:00:57.123Z",
   "sources": {
     "recordedSpecs": [],
-    "explored": null,
+    "explored": "state\\deep-explore\\gcb___assetWeaknessList.json",
     "probed": true
   },
   "listApi": "/assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
   "statusParam": null,
-  "filterOpener": null,
+  "filterOpener": ".AdvanceFilter button.el-button.is-text.el-tooltip__trigger",
   "tabs": {},
-  "textFields": {},
-  "selectFields": {},
-  "skippedFields": [],
-  "rowActions": {},
-  "dialogs": {},
-  "notes": []
+  "textFields": {
+    "請輸入 Hostname": {
+      "param": "hostname = '%{v}'",
+      "confidence": "high（產生器實測：填「5in1web」按確認後送進這個參數）（更版後重產沒抓到參數，沿用舊版）（更版後重產沒抓到參數，沿用舊版）"
+    },
+    "請輸入作業系統": {
+      "param": "os = '%{v}'",
+      "confidence": "high（產生器實測：填「zzlearn1」按確認後送進這個參數）（更版後重產沒抓到參數，沿用舊版）（更版後重產沒抓到參數，沿用舊版）"
+    }
+  },
+  "selectFields": {
+    "負責人": {
+      "param": "firstipuserlink__username__username = '{v}'",
+      "confidence": "high（產生器實測：填「davidgdlee(李炅達)」按確認後送進這個參數）（更版後重產沒抓到參數，沿用舊版）（更版後重產沒抓到參數，沿用舊版）"
+    },
+    "修補狀態": {
+      "param": null,
+      "confidence": "low（面板上有，但錄製沒用過，只等列表 API 不比對參數）"
+    },
+    "CVSS風險等級": {
+      "param": null,
+      "confidence": "low（面板上有，但錄製沒用過，只等列表 API 不比對參數）"
+    }
+  },
+  "skippedFields": [
+    {
+      "name": "（沒有名稱的輸入框）",
+      "reason": "沒有提示字、標籤或 aria-label，無法用名稱定位；要測的話請人確認它是什麼欄位"
+    }
+  ],
+  "rowActions": {
+    "本頁": {
+      "編輯": {
+        "icon": "el-icon-edit",
+        "nameFrom": "圖示對照表（待確認）",
+        "explored": "div「」"
+      }
+    }
+  },
+  "dialogs": {
+    "弱點修補資料匯出-IP": {
+      "kind": "el-dialog",
+      "openedBy": [
+        "匯出資料"
+      ],
+      "fields": [
+        {
+          "name": "資料匯出格式",
+          "role": "combobox",
+          "ariaName": "資料匯出格式"
+        },
+        {
+          "name": "XLSX",
+          "role": "radio",
+          "ariaName": "XLSX"
+        },
+        {
+          "name": "CSV",
+          "role": "radio",
+          "ariaName": "CSV"
+        }
+      ],
+      "buttons": [
+        "取消",
+        "確定匯出"
+      ],
+      "source": "state\\deep-explore\\gcb___assetWeaknessList.json",
+      "wrote": false
+    },
+    "修補紀錄歷程": {
+      "kind": "el-dialog",
+      "openedBy": [
+        "修補紀錄"
+      ],
+      "fields": [
+        {
+          "name": "Select all rows",
+          "role": "checkbox",
+          "ariaName": "Select all rows"
+        }
+      ],
+      "buttons": [
+        "建立修補紀錄歷程",
+        "1~0列 / 共0列"
+      ],
+      "source": "state\\deep-explore\\gcb___assetWeaknessList.json",
+      "wrote": false
+    }
+  },
+  "notes": [
+    "錄製沒記到篩選開啟按鈕，用所有列表頁共通的那個（帶 el-tooltip__trigger），實測打得開面板"
+  ]
 }

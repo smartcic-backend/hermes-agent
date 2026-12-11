@@ -1,5 +1,5 @@
-// 由 scripts/pom-gen/gen_pom.mjs 產生（2026-12-10）。要改請改資料或產生器再重產，不要手改這個檔。
-// 來源：錄製腳本 0 支、探索結果 無、實際打開頁面驗證 有。
+// 由 scripts/pom-gen/gen_pom.mjs 產生（2026-11-24）。要改請改資料或產生器再重產，不要手改這個檔。
+// 來源：錄製腳本 0 支、探索結果 有、實際打開頁面驗證 有。
 // 需要人確認的項目見 pom/review/資產弱點修補.md。這裡沒有任何 expect——斷言只寫在測試裡。
 import type { Page } from '@playwright/test';
 import { ListPage, type ListPageConfig } from '../lib/ListPage';
@@ -9,18 +9,72 @@ export const 資產弱點修補設定: ListPageConfig = {
   "listApi": "/assetsmanagerapi/assetsmanager/assets-inspect-data/agg-query/",
   "statusParam": null,
   "tabs": {},
-  "filterOpener": null,
-  "textFields": {},
-  "selectFields": {},
-  "rowActions": {}
+  "filterOpener": ".AdvanceFilter button.el-button.is-text.el-tooltip__trigger",
+  "textFields": {
+    "請輸入 Hostname": "hostname = '%{v}'",
+    "請輸入作業系統": "os = '%{v}'"
+  },
+  "selectFields": {
+    "負責人": "firstipuserlink__username__username = '{v}'",
+    "修補狀態": null,
+    "CVSS風險等級": null
+  },
+  "rowActions": {
+    "本頁": {
+      "編輯": "el-icon-edit"
+    }
+  },
+  "pageButtons": [
+    "匯出資料",
+    "修補紀錄",
+    "資料更新狀態"
+  ],
+  "dialogs": {
+    "弱點修補資料匯出-IP": {
+      "fields": [
+        {
+          "name": "資料匯出格式",
+          "role": "combobox",
+          "ariaName": "資料匯出格式"
+        },
+        {
+          "name": "XLSX",
+          "role": "radio",
+          "ariaName": "XLSX"
+        },
+        {
+          "name": "CSV",
+          "role": "radio",
+          "ariaName": "CSV"
+        }
+      ],
+      "buttons": [
+        "取消",
+        "確定匯出"
+      ]
+    },
+    "修補紀錄歷程": {
+      "fields": [
+        {
+          "name": "Select all rows",
+          "role": "checkbox",
+          "ariaName": "Select all rows"
+        }
+      ],
+      "buttons": [
+        "建立修補紀錄歷程",
+        "1~0列 / 共0列"
+      ]
+    }
+  }
 };
 
 export type 資產弱點修補分頁 = never;
-export type 資產弱點修補文字欄位 = never;
-export type 資產弱點修補下拉欄位 = never;
-export type 資產弱點修補列操作 = never;
-export type 資產弱點修補視窗 = never;
-export type 資產弱點修補頁面按鈕 = never;
+export type 資產弱點修補文字欄位 = "請輸入 Hostname" | "請輸入作業系統";
+export type 資產弱點修補下拉欄位 = "負責人" | "修補狀態" | "CVSS風險等級";
+export type 資產弱點修補列操作 = "編輯";
+export type 資產弱點修補視窗 = "弱點修補資料匯出-IP" | "修補紀錄歷程";
+export type 資產弱點修補頁面按鈕 = "匯出資料" | "修補紀錄" | "資料更新狀態";
 
 export class 資產弱點修補頁 extends ListPage {
   constructor(page: Page) {

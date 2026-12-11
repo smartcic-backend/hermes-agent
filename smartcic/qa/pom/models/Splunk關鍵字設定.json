@@ -1,10 +1,10 @@
 {
   "name": "Splunk關鍵字設定",
   "page": "/vpnaudit/#/splunkpersearch",
-  "generatedAt": "2026-12-09T09:24:21.616Z",
+  "generatedAt": "2026-10-07T10:56:41.563Z",
   "sources": {
     "recordedSpecs": [],
-    "explored": null,
+    "explored": "state\\deep-explore\\vpnaudit___splunkpersearch.json",
     "probed": true
   },
   "listApi": "/fwauditapi/vpntoken/splunk_presearch/",
@@ -14,10 +14,10 @@
   "textFields": {
     "描述": {
       "param": "descript__icontains",
-      "confidence": "high（產生器實測：填「zzlearn1」按確認後送進這個參數）"
+      "confidence": "high（產生器實測：填「AUTO_4」按確認後送進這個參數）"
     },
     "搜尋參數": {
-      "param": "descript__icontains",
+      "param": "search_field__icontains",
       "confidence": "high（產生器實測：填「zzlearn1」按確認後送進這個參數）"
     },
     "搜尋值": {
@@ -28,8 +28,8 @@
   "selectFields": {},
   "skippedFields": [],
   "rowActions": {},
-  "dialogs": {},
   "notes": [
+    "錄製推不出列表 API，開頁時自己看到的：GET /fwauditapi/vpntoken/splunk_presearch/",
     "錄製沒記到篩選開啟按鈕，用所有列表頁共通的那個（帶 el-tooltip__trigger），實測打得開面板"
   ]
 }
