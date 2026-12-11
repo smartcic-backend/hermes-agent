@@ -345,3 +345,26 @@ test('promotePom dry：候選不一樣也不寫檔', async () => {
   assert.equal(fs.readFileSync(path.join(root, 'pom/pages/甲頁.ts'), 'utf8'), 'old');
   assert.ok(!fs.existsSync(path.join(root, 'pom', '舊版')));
 });
+
+test('確認畫面比 metadata（12-11）：不一樣 → 問改版還是缺陷、記 pending、回 blocked；隔天跳過也還擋著；一樣就不問', async () => {
+  const { ensureFresh } = await import('./update_doc.mjs');
+  const meta = { 頁名: '甲', 畫面: { 表格欄位: ['代號', '名稱'], 頁面按鈕: ['新增'], 頁籤: [] }, 連結: { 測試: ['tests/x.spec.ts'] } };
+  const yamlOf = (btn) => `- table:\n  - row "代號 名稱":\n    - columnheader "代號"\n    - columnheader "名稱"\n- button "${btn}"\n`;
+  const asked = [];
+  let btn = '建立';
+  const k = freshKit({ pageCheck: (urls) => ({ status: 0, snap: 'snapdir', cand: 'c', pages: urls.map((u) => ({ url: u, name: u, change: '沒有變化', ok: true, hasModel: true })) }),
+    promotePom: () => ({ done: false, same: true }), metaOf: () => meta, readSnap: () => yamlOf(btn), askDiff: (o) => { asked.push(o); return 'QC-1'; } });
+  const r = ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY });
+  assert.equal(asked.length, 1);
+  assert.match(asked[0].text, /不見：頁面按鈕「新增」/);
+  assert.match(asked[0].key, /^畫面差異:/);
+  assert.equal(r.blocked.length, 0); // tests/x.spec.ts 讀不到、沒提到「新增」→ 沒有受影響的測試
+  assert.match(r.note, /畫面跟頁面知識不一樣 1 頁.*已問你改版還是缺陷/);
+  assert.equal(k.rec().pages[A].pending.card, 'QC-1');
+  const again = ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY });
+  assert.equal(again.skipped, true);
+  btn = '新增';
+  ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: '2026-11-28' });
+  assert.equal(asked.length, 1);
+  assert.equal(k.rec().pages[A].pending, undefined);
+});

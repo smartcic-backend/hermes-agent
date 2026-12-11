@@ -21,6 +21,9 @@ import { MODULE_CODE as MC } from '../round/module_pages.mjs';
 import { runTag, uniqueRun, updatePaths } from '../lib/update_paths.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
+import { affectedTests, describeDiff, metaDiff } from '../lib/meta_diff.mjs';
+import crypto from 'node:crypto';
 // 系統設定沒有頁面物件、不在 MODULE_CODE（catalog 的 NO_POM），頁面從知識索引來
 const MODULE_CODE = { ...MC, 系統設定: 'basicsetting' };
 
@@ -51,6 +54,20 @@ export function parsePageSummary(line = '') {
 }
 
 export const defaultDeps = {
+  // 這頁的 metadata（知識正本）；沒有回 null
+  metaOf(url) { const p = metaPages().find((x) => x.url.toLowerCase() === String(url).toLowerCase()); try { return p ? JSON.parse(fs.readFileSync(p.file, 'utf8')) : null; } catch { return null; } },
+  readSnap(snap, url) { try { return fs.readFileSync(path.join(snap, snapName(url)), 'utf8'); } catch { return null; } },
+  // 畫面跟 metadata 不一樣 → 問人「改版還是缺陷」（問題卡，同一個差異不重開）
+  askDiff({ module, url, name, text, tests, key }) {
+    const r = spawnSync(process.execPath, ['scripts/jobs/question_card.mjs', 'open', '--type=判斷', '--who=使用者', `--module=${module}`, `--page=${name || url}`, `--key=${key}`,
+      `--question=${name || url}（${url}）畫面跟頁面知識不一樣：${text}。這是改版，還是缺陷？`,
+      `--why=確認畫面時比對頁面 metadata 發現差異${tests.length ? `；影響 ${tests.join('、')}` : ''}`,
+      `--blocks=${tests.length ? `這幾支測試先不跑：${tests.join('、')}` : '頁面知識不更新'}`,
+      '--options=改版（照新的畫面更新知識、改測試）|缺陷（畫面不該變，開缺陷單）', '--fallback=知識不改，受影響的測試先不跑'],
+      { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
+    if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0]);
+    return (r.stdout || '').trim().split('\n')[0];
+  },
   ...docDeps,
   // 這次要做的頁：模組的頁（catalog：頁面物件＋知識索引），探索排除的頁不做（需要外部連線那類）
   modulePages(module) { return (catalog().find((m) => m.module === module)?.pages || []).filter((p) => !p.skip); },
@@ -311,7 +328,7 @@ export function markFresh(mark, entries, day, allUrls = []) {
   if (!entries.length) return;
   const rec = readFresh(mark, allUrls);
   const at = nowAt();
-  for (const e of entries) rec.pages[e.url] = { day, at, change: e.change || '', pom: e.pom || '' };
+  for (const e of entries) rec.pages[e.url] = { day, at, change: e.change || '', pom: e.pom || '', ...(e.pending ? { pending: e.pending } : {}) };
   fs.mkdirSync(path.dirname(mark), { recursive: true });
   fs.writeFileSync(mark, JSON.stringify(rec, null, 1));
 }
@@ -329,6 +346,11 @@ export function pageOutcome(r, urls, pomOf) {
   });
 }
 
+// 還在等人回答「改版還是缺陷」的頁 → 受影響的測試（retest 先不跑）
+export function blockedOf(rec, urls) {
+  return urls.flatMap((u) => (rec.pages[u]?.pending?.tests || []).map((test) => ({ test, url: u, why: rec.pages[u].pending.text, card: rec.pages[u].pending.card })));
+}
+
 export function ensureFresh(module, { pages, force = false, deps = {}, dir, freshDir = FRESH_DIR, day = today() } = {}) {
   const d = { ...defaultDeps, ...deps };
   const code = MODULE_CODE[module];
@@ -342,7 +364,7 @@ export function ensureFresh(module, { pages, force = false, deps = {}, dir, fres
   const skip = () => {
     const rec = readFresh(mark, all);
     const last = scope.map((u) => String(rec.pages[u]?.at || '')).sort().at(-1) || '';
-    return { module, skipped: true, shot: 0, skippedPages: scope.length, failed: 0, note: `${module}：${what}今天都確認過畫面（最後 ${last.slice(11, 16)}），跳過 ${scope.length} 頁、沒重拍` };
+    return { module, skipped: true, blocked: blockedOf(rec, scope), shot: 0, skippedPages: scope.length, failed: 0, note: `${module}：${what}今天都確認過畫面（最後 ${last.slice(11, 16)}），跳過 ${scope.length} 頁、沒重拍` };
   };
   if (!todoOf().length) return skip();
   // 拿模組鎖再拍、換頁面物件（11-27 P20）：別張單正在跑這個模組的測試時，換掉 pom/ 會讓它跑到一半換版；
@@ -361,14 +383,31 @@ export function ensureFresh(module, { pages, force = false, deps = {}, dir, fres
     //   有差異 → 測試照舊用現有頁面物件；要換上由人開「已更版」單（update_doc 那條才換）
     const pom = Object.fromEntries(todo.map((u) => { try { return [u, d.promotePom(u, { cand: r.cand, dry: true })]; } catch (e) { return [u, { done: false, why: e.message }]; } }));
     const out = pageOutcome(r, todo, (u) => pom[u]);
+    // 12-11 第一件：這次的畫面跟 metadata（知識正本）比；不一樣就問人改版還是缺陷，回答前知識不改、受影響的測試先不跑
+    for (const x of out) {
+      if (!x.ok) continue;
+      const meta = d.metaOf(x.url), yaml = r.snap && d.readSnap(r.snap, x.url);
+      if (!meta || !yaml) continue;
+      const diff = metaDiff(meta, yaml);
+      if (diff.same) continue;
+      const text = describeDiff(diff);
+      const tests = affectedTests(meta, diff.gone);
+      const key = `畫面差異:${x.url}:${crypto.createHash('sha1').update(text).digest('hex').slice(0, 10)}`;
+      let card = '';
+      try { card = d.askDiff({ module, url: x.url, name: x.name || meta.頁名, text, tests, key }); } catch (e) { card = `開問題失敗：${e.message}`; }
+      x.pending = { text, tests, key, card };
+    }
     const good = out.filter((x) => x.ok), bad = out.filter((x) => !x.ok);
     markFresh(mark, good, day, all);
     const changed = out.filter((x) => x.change && x.change !== '沒有變化' && x.change !== '這次沒拍到' && !/❌/.test(x.change));
     const nameOf = (x) => x.name || x.url;
     const brief = [`${what}：拍 ${todo.length} 頁`, `跳過 ${skipped} 頁（今天拍過）`, `失敗 ${bad.length} 頁${bad.length ? `（${bad.map(nameOf).join('、')}，沒記、下一張單補拍）` : ''}`,
       `畫面有變 ${changed.length} 頁`].join('；');
+    const pend = out.filter((x) => x.pending);
+    const pendNote = pend.length ? `；畫面跟頁面知識不一樣 ${pend.length} 頁（${pend.map((x) => `${nameOf(x)}：${x.pending.text}`).join('｜')}），已問你改版還是缺陷${pend.some((x) => x.pending.tests.length) ? `，回答前先不跑：${[...new Set(pend.flatMap((x) => x.pending.tests))].join('、')}` : ''}` : '';
     const diffs = out.filter((x) => x.diff);
     const diffNote = diffs.length ? `；頁面物件跟重產的不一樣 ${diffs.length} 頁（${diffs.map(nameOf).join('、')}），沒換上、測試照舊；要換上開「已更版」單` : '';
-    return { module, changed, diffs: diffs.map((x) => x.url), shot: todo.length, skippedPages: skipped, failed: bad.length, note: `${module}：${brief}${changed.length ? `（${changed.map(nameOf).join('、')}）` : ''}${diffNote}` };
+    const blocked = blockedOf(readFresh(mark, all), scope);
+    return { module, changed, diffs: diffs.map((x) => x.url), blocked, shot: todo.length, skippedPages: skipped, failed: bad.length, note: `${module}：${brief}${changed.length ? `（${changed.map(nameOf).join('、')}）` : ''}${diffNote}${pendNote}` };
   } catch (e) { return { module, note: `${module}：確認畫面失敗（${e.message}），測試照舊用現有頁面物件` }; } finally { release(); }
 }

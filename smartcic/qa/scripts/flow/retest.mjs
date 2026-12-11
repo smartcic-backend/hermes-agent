@@ -107,6 +107,7 @@ const State = Annotation.Root({
   aiMs: keep(0),
   notes: keep([]),
   freshNote: keep(''), // 確認畫面是新的（契約_更版與文件一條流程 13 節）
+  blocked: keep([]), // 畫面跟頁面知識不一樣、等人回答改版還是缺陷的頁 → 受影響的測試 [{ test, url, why, card }]（12-11）
   seedNote: keep(''), // 篩選測試開跑前補種子（11-24）
   extra: keep({}), // 各流程自己的資料（模組、頁、報告路徑…）
   status: keep(''), // 完成｜等人決定｜失敗｜不收
@@ -202,7 +203,9 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     const force = /強制重拍/.test(s.job?.背景 || '');
     // 頁層級（11-27 P21）：只拍這張單的測試用到、今天還沒拍過的頁；推不出就整模組（note 寫明）
     const scope = freshScope(s, variant?.label, { modulePages: d.modulePages, readTest: d.readTest });
-    return { freshNote: scope.map(({ module, pages, why }) => { const n = (d.ensureFresh || ensureFresh)(module, { force, ...(pages ? { pages } : {}) }).note; return why ? `${n}（${why}）` : n; }).join('；') };
+    const blocked = [];
+    const freshNote = scope.map(({ module, pages, why }) => { const r = (d.ensureFresh || ensureFresh)(module, { force, ...(pages ? { pages } : {}) }); blocked.push(...(r.blocked || [])); return why ? `${r.note}（${why}）` : r.note; }).join('；');
+    return { freshNote, blocked };
   }
 
   // 篩選測試（_data/篩選.api|ui.spec）開跑前補種子（11-24 使用者選「自動補」）：照背景「模組代碼」跑那個模組的種子腳本（拿鎖、已存在跳過）
@@ -230,6 +233,15 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
   }
 
   async function runTests(s) {
+    // 12-11：畫面跟頁面知識不一樣、還在等人回答改版還是缺陷 → 用到那裡的測試先不跑（跑了只會報「按鈕不見」這種沒判斷過的失敗）
+    const held = new Set((s.blocked || []).map((b) => b.test));
+    if (held.size && s.tests?.some((t) => held.has(t))) {
+      const keepTests = s.tests.filter((t) => !held.has(t));
+      const why = [...new Set((s.blocked || []).filter((b) => s.tests.includes(b.test)).map((b) => `${b.why}（${b.card || '問題已開'}）`))].join('；');
+      const note = `先不跑 ${s.tests.length - keepTests.length} 支（畫面跟頁面知識不一樣，等你回答改版還是缺陷）：${s.tests.filter((t) => held.has(t)).join('、')}｜${why}`;
+      if (!keepTests.length) return { status: '等人決定', result: [note, `跑了什麼：沒有`].join('\n') };
+      return runTests({ ...s, tests: keepTests, blocked: [], freshNote: [s.freshNote, note].filter(Boolean).join('；') }).then((r) => ({ freshNote: [s.freshNote, note].filter(Boolean).join('；'), tests: keepTests, ...r }));
+    }
     if (variant?.runTests) { try { return await variant.runTests(s, d); } catch (e) { return { status: '失敗', result: `跑測試失敗：${e.message}` }; } }
     try {
       const headed = /看畫面[：:]\s*是/.test(s.job?.背景 || '');

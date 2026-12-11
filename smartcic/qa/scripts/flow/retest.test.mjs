@@ -254,3 +254,26 @@ test('重測：確認畫面把推出的頁交給 ensureFresh；推不出時 note
   assert.deepEqual(got[1], ['資產管理', { force: false }]);
   assert.match(calls.update.at(-1).result, /推不出用到哪些頁，整模組重拍/);
 });
+
+test('畫面跟頁面知識不一樣、等人回答 → 用到那裡的測試先不跑；全被擋就等人決定、不跑 Playwright（12-11）', async () => {
+  const T = 'tests/specs/_flow/資產管理/F20_網段新增刪除.flow.spec.ts';
+  const { deps, calls } = fakes({ failed: [], sigs: [] });
+  deps.matchJob = () => ({ rule: '重測功能', steps: [`業務流程員|重測|${T}`] });
+  deps.ensureFresh = (m) => ({ note: `${m}：假`, blocked: [{ test: T, url: '/assetsmanager/#/twmadmin/network', why: '不見：頁面按鈕「新增」', card: 'QC-7' }] });
+  const { out } = await run(deps);
+  assert.equal(calls.run, 0);
+  assert.equal(out.status, '等人決定');
+  assert.match(calls.update.at(-1).result, /先不跑 1 支.*F20_網段新增刪除\.flow\.spec\.ts.*不見：頁面按鈕「新增」（QC-7）/);
+});
+
+test('只擋一部分：其他測試照跑，結果寫明先不跑哪支', async () => {
+  const A = 'tests/specs/_api/資產管理/04_網段.api.spec.ts', B = 'tests/specs/_flow/資產管理/F20_網段新增刪除.flow.spec.ts';
+  const { deps, calls } = fakes({ failed: [], sigs: [] });
+  deps.matchJob = () => ({ rule: '重測功能', steps: [`業務流程員|重測|${A} ${B}`] });
+  let ran = null;
+  deps.runTests = (tests) => { calls.run++; ran = tests; return { tests, scope: 'assetsmanager', passed: 1, skipped: 0, failed: [], failedSig: [], trace: 'x', report: 'x/results.json' }; };
+  deps.ensureFresh = (m) => ({ note: `${m}：假`, blocked: [{ test: B, url: '/u', why: '不見：頁面按鈕「新增」', card: 'QC-8' }] });
+  const { out } = await run(deps);
+  assert.deepEqual(ran, [A]);
+  assert.match(out.result, /先不跑 1 支.*F20_網段新增刪除/);
+});
