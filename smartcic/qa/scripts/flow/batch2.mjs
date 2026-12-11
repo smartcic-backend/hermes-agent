@@ -81,7 +81,7 @@ const explore = {
     start(`探索即測試 ${urls.length} 頁（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次探索這個模組，還沒有時間可參考'}）`, eta != null ? { eta } : {});
     return { job: j, rule: '探索幾頁', tests: urls, extra: { urls, headed: /看畫面[：:]\s*是/.test(j.背景 || '') } };
   },
-  // 同一個模組的頁一次交給 explore.mjs（--only 逗號分隔，11-18 使用者）：點進去送出照 explore_parallel.txt 的 split 分線同時跑；
+  // 同一個模組的頁一次交給 explore.mjs（--only 逗號分隔，11-18 使用者）：點進去送出照 explore_rules.mjs 的 SPLIT 分線同時跑；
   // 不同模組各跑一次（各拿各的模組鎖）。結果寫在流程自己的資料夾 explore_<模組>，不動 state/materials/<今天>
   async runTests(s, d) {
     const failed = [], failedSig = [], lines = [];

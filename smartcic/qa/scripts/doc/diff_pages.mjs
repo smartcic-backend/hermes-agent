@@ -11,6 +11,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { structure, diffItems } from '../lib/aria_structure.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 // 預設：最近兩次 page_snapshot 互比；只有一次時，跟 2026-09-29 crawl_all_aria 那份（更版前）比
@@ -32,17 +33,8 @@ const EXP_OLD = arg('explore-old', expBackups.at(-1));
 const EXP_NEW = arg('explore-new', paths.state('deep-explore'));
 const GIT_REF = arg('git', 'HEAD');
 
-// ── 頁面 → 模組、頁名（從系統知識/索引.md）──
-const pageInfo = {};
-{
-  let app, mod;
-  for (const l of fs.readFileSync(paths.knowledge('索引.md'), 'utf8').split(/\r?\n/)) {
-    const h = l.match(/^## (.+?)（`(\w+)`）/);
-    if (h) { [, mod, app] = h; continue; }
-    const r = l.match(/^\| ([^|]+?) \| `(#\/[^`]*)` \|/);
-    if (r && app) pageInfo[`/${app}/${r[2]}`] = { name: r[1], mod };
-  }
-}
+// ── 頁面 → 模組、頁名（頁面 metadata，12-11 起不讀 系統知識/索引.md）──
+const pageInfo = Object.fromEntries(metaPages().map((p) => [p.url, { name: p.name, mod: p.module }]));
 const appOf = (p) => p.split('/')[1];
 const modOfApp = (a) => Object.entries(pageInfo).find(([k]) => appOf(k) === a)?.[1].mod ?? a;
 const fileOf = (p) => {

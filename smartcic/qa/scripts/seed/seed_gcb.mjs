@@ -10,37 +10,9 @@ loadEnv();
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const DRY = process.argv.includes('--dry-run');
 const API = '/assetsmanagerapi/';
-const TAG = 'QA-SEED';
+import { TAG } from './seed_gcb_data.mjs';
 
-// ───────── 種子資料定義 ─────────
-// GCB 項目：範本要選「類型＋產品＋GCB 項目」，空環境三樣都沒有，先建一個測試用產品和兩個項目
-const INDEX = { gcb_type: '作業系統', gcb_type_code: '01', product_name: `${TAG} 測試作業系統`, product_code: '901', gcb_count: 2 };
-const ITEMS = [
-  // twgcb_id 最多 20 字（後端 400，10-28 實測），所以用 QA- 不用 QA-SEED-
-  { twgcb_id: 'QA-TWGCB-01-901-0001', policy_name: `${TAG} 密碼最小長度`, category: '帳戶原則', gcb_value: '12' },
-  { twgcb_id: 'QA-TWGCB-01-901-0002', policy_name: `${TAG} 停用來賓帳戶`, category: '本機原則', gcb_value: '已停用' },
-].map((x) => ({ ...x, gpo_name: `${TAG} GPO`, description: `${TAG} 種子項目`, configuration_method: '', notes: TAG, gcb_type: INDEX.gcb_type, product_name: INDEX.product_name, gpo_path: '' }));
-const TEMPLATES = [
-  { name: `${TAG} 組態範本`, gcb_type_code: INDEX.gcb_type_code, product_name: [INDEX.product_name], gcb_ids: ITEMS.map((x) => x.twgcb_id), gcb_names: ITEMS.map((x) => x.policy_name), description: `${TAG} 啟用中的範本`, is_active: true },
-  { name: `${TAG} 停用範本`, gcb_type_code: INDEX.gcb_type_code, product_name: [INDEX.product_name], gcb_ids: [ITEMS[0].twgcb_id], gcb_names: [ITEMS[0].policy_name], description: `${TAG} 停用的範本`, is_active: false },
-];
-// 機關 OID 用 QA 開頭，不會撞到真的統編
-const ORGS = [
-  { org_oid: 'QA-SEED-OID-001', org_name: `${TAG} 測試機關甲`, group_name: `${TAG} 資產群組A` },
-  { org_oid: 'QA-SEED-OID-002', org_name: `${TAG} 測試機關乙`, group_name: `${TAG} 資產群組B` },
-];
-const SCHEDULES = [
-  { task_type: 'gcb_compare', title: `${TAG} 範本比對排程`, description: `${TAG} 停用，不會執行`, status: 'disabled', schedule_type: 'crontab', crontab_display: '0 3 * * *', task_email_enabled: false, task_email_to: [] },
-  { task_type: 'cpe_online_update', title: `${TAG} CPE 更新排程`, description: `${TAG} 停用，不會執行`, status: 'disabled', schedule_type: 'interval', interval_every: 1, interval_period: 'days', task_email_enabled: false, task_email_to: [] },
-];
-// 未授權軟體：樣式用不可能出現的軟體名，不會命中真的資產
-const ENTRIES = [
-  { name: `${TAG} 遠端工具（關鍵字）`, match_type: 'keyword', pattern: 'qa-seed-not-a-real-software', severity: 'high', category: 'remote_control', description: TAG, notes: TAG, source: 'manual', reference: '', is_active: true },
-  { name: `${TAG} 停用規則（正則）`, match_type: 'regex', pattern: '^qa-seed-regex-\\d+$', severity: 'low', category: 'p2p', description: TAG, notes: TAG, source: 'manual', reference: '', is_active: false },
-];
-const NOTIFY = [
-  { name: `${TAG} 嚴重違規通報`, severity: 'critical', to_owner: false, cc_manager: false, cc_mails: [], bcc_mails: [], subject: `${TAG} 主旨`, body: `${TAG} 內文`, is_active: false },
-];
+import { INDEX, ITEMS, TEMPLATES, ORGS, SCHEDULES, ENTRIES, NOTIFY } from './seed_gcb_data.mjs'; // 種子資料定義（探索的種子答案也照這份算）
 
 // ───────── API ─────────
 const tok = (await (await fetch(`${B}/esmanageapi/auth/login/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: process.env.TEST_USERNAME, password: process.env.TEST_PASSWORD, auth_type: 'local', ldap_set: null }) })).json()).access_token;

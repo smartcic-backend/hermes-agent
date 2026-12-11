@@ -13,6 +13,7 @@ export const RETEST = { 資產管理: '資產管理', IPAM固網管理: 'IPAM', 
 
 // 檔名 → 功能關鍵字：去掉編號前綴（01_、F20_、F02-F12_）和 .api/.flow.spec.ts；關鍵字要是檔名的一段，dispatch_table 用 includes 找檔
 import { flowsOf } from './flows.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
 
 // 業務流程「只跑」（11-27 契約甲）：一支測試檔常放好幾條流程，只跑標題以流程代碼開頭的測試。
 // 代碼前面是開頭、空白或全形斜線（F04 在「F03／F04 IP配發：…」後面）；後面接空白、冒號、全形斜線（F10 不會中 F10b）
@@ -36,14 +37,20 @@ export function featureOf(file) {
   return file.replace(/\.(api|flow)?\.?spec\.ts$/, '').replace(/^(F?\d+[a-z]?(-F?\d+)?_)/, '').split('_')[0];
 }
 
-// 有測試、但沒有頁面物件的模組（11-17 使用者：開始測試的模組不完整）：頁面清單改從 系統知識/索引.md 的表讀。
+// 有測試、但沒有頁面物件的模組（11-17 使用者：開始測試的模組不完整）：頁面清單讀頁面 metadata（12-11 起不讀 系統知識/索引.md）。
 // 不加進 MODULE_CODE：那份給 doc_compare／modulePagesIn 用，它們要的是有頁面物件的頁
 const NO_POM = { 系統設定: 'basicsetting' };
+// 不列模組首頁（/x/#/）。別頁底下的頁（/allocate/v4、/topology/cdp）頁名前面帶上層頁名，看得出是哪頁的頁籤
+//   （metadata 還分不出「頁籤」和「子頁」，先都列）
 function indexPages(root, code) {
-  let md = '';
-  try { md = fs.readFileSync(path.join(root, '系統知識', '索引.md'), 'utf8'); } catch { return []; }
-  const sec = md.split(/\n## /).find((s) => s.includes(`（\`${code}\`）`)) || '';
-  return [...sec.matchAll(/^\| ([^|]+?) \| `(#\/[^`]+)` \|/gm)].map(([, name, hash]) => ({ name: name.trim(), url: `/${code}/${hash}` }));
+  const all = metaPages({ root }).filter((p) => p.code === code && !/#\/?$/.test(p.url));
+  const parentOf = (p) => all.filter((o) => o !== p && p.url.startsWith(`${o.url}/`)).sort((x, y) => y.url.length - x.url.length)[0];
+  return all.map((p) => { const up = parentOf(p); return { name: up ? `${up.name} › ${p.name}` : p.name, url: p.url }; });
+}
+// 探索不碰的頁沒有 metadata（沒探索過）：照不碰規則補列、灰掉（頁名＝原因開頭到第一個「，：」）。
+// 暫時的：知識庫記「不碰」之後，這些頁會在 metadata 裡（架構檢討 第一件事）
+function excludedPages(rules, code) {
+  return rules.filter((r) => r.frag.startsWith(`/${code}/#/`)).map((r) => ({ name: r.why.split(/[，：]/)[0], url: r.frag }));
 }
 
 // 頁面物件是人寫的（pom/pages/IPAM儀表板頁.ts、IPAM卡片頁.ts），pom/models 沒有，清單會漏（11-18 使用者：IPAM 要全部頁、不能缺）
@@ -62,6 +69,7 @@ function excludeRules(root) {
   } catch { return []; }
 }
 
+const found0 = (known, extra) => [...known, ...extra.filter((p) => !known.some((x) => x.url.toLowerCase() === p.url.toLowerCase()))];
 const navPos = (nav, code, url) => { const i = (nav[code] || []).indexOf(url.slice(code.length + 2).split('?')[0]); return i < 0 ? 9999 : i; };
 
 export function catalog(root = ROOT) {
@@ -75,7 +83,8 @@ export function catalog(root = ROOT) {
   return Object.entries({ ...MODULE_CODE, ...NO_POM }).map(([module, code]) => {
     // 頁面物件＋知識索引合併（11-18 使用者：FW 探索只有一頁——只有 1 頁有頁面物件，索引有 7 頁）；同網址以頁面物件為準
     const fromPom = NO_POM[module] ? [] : models.filter((m) => m.page.startsWith(`/${code}/#/`)).map((m) => ({ name: m.name, url: m.page, ...(m.listApi ? { filter: true } : {}) })); // filter：可以測篩選（篩選.api.spec 讀頁面物件，11-18）
-    const found = [...fromPom, ...indexPages(root, code).filter((p) => !fromPom.some((x) => x.url === p.url))];
+    const known = [...fromPom, ...indexPages(root, code).filter((p) => !fromPom.some((x) => x.url === p.url))];
+    const found = found0(known, excludedPages(rules, code));
     // 模組本身有頁面物件才補（測試用的假專案沒有 IPAM，不該冒出來）
     const pages = (found.length ? [...found, ...(EXTRA_PAGES[module] || [])] : found)
       .map((p) => { const why = skipOf(p.url); return why ? { ...p, skip: why } : p; })

@@ -44,6 +44,8 @@ import { PAGE_RECIPES } from '../../pom/recipes/index.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { paths } from '../lib/paths.mjs';
 import { liveView } from '../lib/live_view.cjs';
+import { SEED_ANSWERS } from '../seed/seed_answers.mjs';
+import { formValue } from './form_rules.mjs';
 
 loadEnv();
 
@@ -533,13 +535,6 @@ const SEED_VALUES = (() => {
   }
   return out;
 })();
-// 表單填值表：欄位名稱 → 值（人給的或跑得過的業務流程用的），fillRequired 的下拉先查這份
-const FORM_VALUES = (() => {
-  try {
-    const j = JSON.parse(fs.readFileSync(paths.config('explore_form_values.json'), 'utf8'));
-    return Object.fromEntries(Object.entries(j).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [k, v === 'TEST_USERNAME' ? USERNAME : v]));
-  } catch { return {}; }
-})();
 function seedValue(prop) {
   const v = SEED_VALUES[prop]?.[0];
   if (v === undefined) return null;
@@ -676,18 +671,19 @@ async function fillRequired(page, scopeSel) {
         const hasText = await item.locator('.el-select input').first().inputValue({ timeout: 500 }).catch(() => '');
         if (hasTag || shown || hasText) continue;
         await item.locator('.el-select').first().click({ timeout: 3000 });
-        // 表單填值表（config/explore_form_values.json，取自跑得過的業務流程）優先：先打字搜尋再點。
+        // 填值規則（scripts/explore/form_rules.mjs：人員選測試帳號、其他有種子選項就選種子）優先：先打字搜尋再點。
         //   11-04 IP配發申請 明細的一級維運／作業系統／機房位置選第一個選項加不進去，明細 0 筆「送出申請」就一直是灰的
-        const known = FORM_VALUES[label.replace(/[：:*\s]/g, '')];
+        const known = formValue(label, { username: USERNAME });
         if (known) {
           await item.locator('.el-select input').first().fill(known, { timeout: 2000 }).catch(() => {});
           await page.waitForTimeout(800);
           const opt = page.locator('.el-select-dropdown__item:visible').filter({ hasText: known }).first();
           if (await opt.count()) {
             await opt.click({ timeout: 3000 });
-            filled.push(`${label}=${known}（填值表）`);
+            filled.push(`${label}=${known}（填值規則）`);
             continue;
           }
+          await item.locator('.el-select input').first().fill('', { timeout: 2000 }).catch(() => {}); // 沒有這種選項：清掉打的字，照下面選
         }
         // 種子用過的選項優先（例：部門 TFN），沒有才選第一個
         const want = SEED_VALUES[prop]?.find((v) => !/^\d+$/.test(v));
@@ -1119,17 +1115,15 @@ async function main() {
   //   不判：資料只來自 AssetAgent 回報、種子建不出來的頁（資產組態比對查詢＝範本×Agent 盤點結果，11-05）；
   //   種子答案第 5 欄有寫（種子顯示在表格以外，例：機關總覽管理 的機關是左側卡片，表格是選中機關的設備）
   const NO_SEED_DATA = ['/gcb/#/compareCheck'];
-  const seedElsewhere = fs.existsSync(paths.config('seed_answers.txt')) && fs.readFileSync(paths.config('seed_answers.txt'), 'utf8').split(/\r?\n/)
-    .some((l) => { const c = l.split('|').map((s) => s.trim()); return c[0] === PAGE_PATH && c[4]; });
+  const seedElsewhere = SEED_ANSWERS.some((a) => a.page === PAGE_PATH && a.itemSel);
   if (/^\/(gcb|ipamFixed|ipamMobile)\//.test(PAGE_PATH) && !NO_SEED_DATA.includes(PAGE_PATH) && !seedElsewhere) {
     const hasTable = await page.locator('.el-table').filter({ visible: true }).count().catch(() => 0);
     const rows = await page.locator('.el-table__body-wrapper .el-table__body tr').filter({ visible: true }).count().catch(() => 0);
     if (hasTable && !rows) checks.push({ rule: '種子出現', path: ['(開頁)'], ok: false, level: 'warn', detail: '空環境模組的列表是空的，種子可能沒建到這頁的資料' });
   }
-  // ③ 種子答案（config/seed_answers.txt）：搜種子關鍵字，總筆數要剛好等於種子建的筆數。做完重新整理，探索從乾淨狀態開始
-  const answers = fs.existsSync(paths.config('seed_answers.txt')) ? fs.readFileSync(paths.config('seed_answers.txt'), 'utf8').split(/\r?\n/)
-    .filter((l) => l.startsWith('/')).map((l) => l.split('|').map((s) => s.trim())).filter(([p]) => p === PAGE_PATH) : [];
-  for (const [, keyword, count, from, itemSel] of answers) {
+  // ③ 種子答案（scripts/seed/seed_answers.mjs，筆數由種子資料算）：搜種子關鍵字，總筆數要剛好等於種子建的筆數。做完重新整理，探索從乾淨狀態開始
+  const answers = SEED_ANSWERS.filter((a) => a.page === PAGE_PATH);
+  for (const { keyword, count, from, itemSel } of answers) {
     const p = [`(搜種子「${keyword}」)`];
     // 沒有搜尋框的頁直接數畫面上含關鍵字的項目（11-05：組態模組排程管理 沒搜尋框；機關總覽管理 的機關在左側卡片、表格是選中機關的設備）。
     //   第 5 欄寫了選擇器就數那種元素，沒寫就數表格列
@@ -1221,7 +1215,7 @@ async function main() {
   const pickIpTiles = async (scopeSel, skip = 0) => {
     const scope = page.locator(scopeSel).first();
     if (!(await scope.locator('.el-tree').count().catch(() => 0))) return false;
-    const net = FORM_VALUES['搜尋網段'];
+    const net = formValue('搜尋網段');
     const q = scope.getByPlaceholder('搜尋網段');
     await scope.locator('.el-tree-node__content').filter({ visible: true }).first().waitFor({ timeout: 15000 }).catch(() => {});
     if (net && (await q.count())) {

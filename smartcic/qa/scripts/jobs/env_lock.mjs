@@ -21,6 +21,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { bootId, hostId, liveness, pidAlive, procStart } from '../lib/proc_id.mjs';
 import { paths } from '../lib/paths.mjs';
+import { scopeKey } from '../lib/lock_scope.mjs';
 
 const LOCK = process.env.ENV_LOCK_FILE ? path.resolve(process.env.ENV_LOCK_FILE) : paths.state('env-lock.json');
 const STALE_HOURS = 6;
@@ -32,7 +33,6 @@ const HOST = hostId();
 const [cmd, ...rest] = process.argv.slice(2);
 const arg = (k, d) => (rest.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3) || d;
 
-const scopeKey = (s) => (!s ? '' : /^ipam/i.test(s) ? 'ipam' : s.replace(/[^\w-]/g, '_'));
 const fileOf = (key) => (key ? `${LOCK.replace(/\.json$/i, '')}.${key}.json` : LOCK);
 // 目前所有模組鎖檔
 function moduleFiles() {

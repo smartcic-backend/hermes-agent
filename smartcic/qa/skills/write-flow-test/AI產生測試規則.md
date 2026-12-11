@@ -8,7 +8,7 @@
 
 ## Rules for both planner and generator
 
-- **Read the page's context first**: open `系統知識/索引.md`, find the target page row, and read its 操作說明
+- **Read the page's context first**: open the page's metadata `系統知識/頁面/<模組>/<頁名>.json` (網址、畫面、API、連結) and read its 操作說明 (the 文件中心 doc with the same page name)
   (manual) and the answered questions (`node scripts/jobs/question_card.mjs list --status=已回答`). Business rules found in
   neither must NOT be guessed — open a question (`scripts/jobs/question_card.mjs`) instead.
 - **Seed**: `seedFile: tests/specs/auth.setup.ts` with `project: agents-setup` (logs in once from `.env`
@@ -37,7 +37,7 @@
 
 ## Generator only
 
-- **If a Page Object exists for the page (`pom/pages/<頁名>頁.ts`, listed in `系統知識/索引.md`), the test MUST use it
+- **If a Page Object exists for the page (`pom/pages/<頁名>頁.ts`, listed in the page metadata's `連結.頁面物件`), the test MUST use it
   and contain no locators at all** (no `page.locator` / `getBy*` / `page.goto` / `waitForResponse` in the test file).
   Waiting and locators are already handled inside the Page Object (`pom/lib/ListPage.ts`). This is what made generated
   tests pass reliably in the 2026-10-02 trial; tests with self-invented locators failed.

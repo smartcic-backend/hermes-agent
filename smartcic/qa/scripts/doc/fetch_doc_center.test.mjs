@@ -17,11 +17,11 @@ test('docFiles：樹攤平、補 .md、/ 分隔', () => {
   assert.deepEqual(docFiles(TREE), [{ id: 1, rel: '資產管理/IP資產使用者功能/IP配發申請.md' }, { id: 2, rel: '資產管理/IP資產使用者功能/沒副檔名.md' }]);
 });
 
-test('doc_pages：索引連結切成文件中心相對路徑；給了 files 只認 .89 有的', async () => {
+test('doc_pages：舊連結切成文件中心相對路徑；頁面清單讀 metadata、依頁名對檔名；給了 files 只認 .89 有的', async () => {
   assert.equal(relOfLink(path.join('文件中心_Markdown文件', '資產管理', 'a.md')), '資產管理/a.md');
   assert.equal(relOfLink(path.join('state', 'doc-center-live', '2026-12-03', '資產管理', 'a.md')), '資產管理/a.md');
-  const rows = await docRows();
-  assert.ok(rows.length > 10);
+  const rows = await docRows({ files: ['資產管理/IP資產使用者功能/IP配發申請.md', '資產管理/資產盤點/資產盤點建立.md', '資產組態與風險/資產組態排程管理.md'] });
+  assert.deepEqual(rows.map((r) => r.page).sort(), ['/assetsmanager/#/assetsManager/userIpAllotment/apply', '/assetsmanager/#/confirmRequest', '/gcb/#/gcbSchedule'].sort());
   assert.ok(rows.every((r) => r.rel && !r.rel.startsWith('..') && !('doc' in r)));
   assert.equal((await docOfPage(PAGE, { files: ['資產管理/IP資產使用者功能/IP配發申請.md'] })).rel, '資產管理/IP資產使用者功能/IP配發申請.md');
   assert.equal(await docOfPage(PAGE, { files: ['別的.md'] }), undefined);

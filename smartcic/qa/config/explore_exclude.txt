@@ -17,14 +17,14 @@ exclude root 入口頁
 
 # 系統設定：刪錯可能鎖住 admin
 exclude /basicsetting/#/membermanager 帳號管理，刪錯可能鎖住 admin
-exclude /basicsetting/#/system/roleManage 角色管理，刪錯可能鎖住 admin
+exclude /basicsetting/#/system/roleManage 角色權限管理，刪錯可能鎖住 admin
 exclude /basicsetting/#/depManage 部門管理，刪錯可能讓帳號失去部門
 exclude /basicsetting/#/tagmanager 標籤管理，刪錯會影響全系統標籤
-exclude /basicsetting/#/SysParamsManage 系統參數，改錯可能整站異常
+exclude /basicsetting/#/SysParamsManage 系統參數設定，改錯可能整站異常
 
 # 上傳類
-exclude /fwaudit/#/applicationUpload 上傳類，會送出檔案
-exclude /vms/#/uploadFile 上傳類，會送出檔案
+exclude /fwaudit/#/applicationUpload 協辨單上傳：上傳類，會送出檔案
+exclude /vms/#/uploadFile Rapid7檔案上傳：上傳類，會送出檔案
 exclude /gcb/#/offlineUpload 上傳類：CPE暨CVE離線更新，會送出檔案
 
 # 會按「回復預設」

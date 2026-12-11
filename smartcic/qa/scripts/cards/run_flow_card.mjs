@@ -17,7 +17,7 @@ import { findTest } from '../lib/test_path.mjs';
 
 const HERMES = hermesBin();
 // 測試資料夾（中文）→ 模組代碼（例：資產管理 → assetsmanager）
-// 資料夾名→模組代碼（對 系統知識/索引.md 標題；11-25 系統設定沒對到，卡片直接拒跑）
+// 資料夾名→模組代碼（11-25 系統設定沒對到，卡片直接拒跑）
 const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);

@@ -25,7 +25,7 @@
  *   只跑指定的模組／頁面（--module、--only），不重新找。大改版、新模組要重新找頁時加 --rediscover，
  *   會列出新增、消失的頁並更新清單。
  *   --rediscover 重新沿連結找頁（起點：模組入口＋舊清單＋explore_pages.txt），更新常駐清單
- *   --parallel=N 開 N 條線（預設 1）：一條線一組模組（config/explore_parallel.txt 同組的在同一條線，目前只有
+ *   --parallel=N 開 N 條線（預設 1）：一條線一組模組（同一把模組鎖的在同一條線，scripts/explore/explore_rules.mjs，目前只有
  *                IPAM 固網、行網同一組），每條線先做這組的唯讀、再做這組的點進去送出，線和線之間不互相等
  *   --list-only  只處理頁面清單（要找頁才會開瀏覽器），不做任何一層
  *   --readonly   只做唯讀幾層，不點進去送出
@@ -33,9 +33,9 @@
  *   --layer=readonly|deep|all  只做唯讀／只做點進去送出／兩層都做（預設 all）。補做送出不用重跑唯讀
  *   --redo=stale|failed|all    預設續跑：做完的頁跳過，只做還沒做、失敗的。stale＝只重跑過期的頁（同一包裡、
  *                程式改版前跑的）；failed＝只重跑失敗的；all＝全部重跑
- *   --no-pilot   不先試跑代表頁（config/explore_pilot.txt；--pilot-file= 換一份）
+ *   --no-pilot   不先試跑代表頁（scripts/explore/explore_rules.mjs 的 PILOTS）
  *   --no-lock    點進去送出、灌種子不自己拿環境鎖（呼叫端已經拿了，例如平台）
- *   --order-only 只印點進去送出的頁面順序就結束（同模組會互相影響的頁怎麼排，規則見 config/explore_parallel.txt）
+ *   --order-only 只印點進去送出的頁面順序就結束（同模組會互相影響的頁怎麼排，規則見 scripts/explore/explore_rules.mjs）
  *   --metadata-out=資料夾  收尾產頁面 metadata 的位置（預設 build_metadata.mjs 自己的 系統知識/頁面）
  *   --round-dir=資料夾  run_round 傳這輪的報告資料夾：各模組頁面物件清單寫這裡、結果.md／結果.json 另存一份到 <資料夾>/1E_探索即測試/
  *                （11-27：以前清單寫死 reports/<日期>/round/、結果只有 state/materials/<日期>/ 一份，同一天幾個模組一起跑會互蓋）
@@ -67,6 +67,7 @@ import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote,
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { liveView } from '../lib/live_view.cjs';
+import { groupOf, ORDER_RULES, PILOTS, SPLIT } from './explore_rules.mjs';
 
 loadEnv();
 
@@ -112,7 +113,6 @@ if (REDO && !['stale', 'failed', 'all'].includes(REDO)) {
 }
 const NO_PILOT = has('no-pilot');
 const NO_LOCK = has('no-lock');
-const PILOT_FILE = getArg('pilot-file', 'config/explore_pilot.txt');
 const METADATA_OUT = getArg('metadata-out', '');
 const STARTED = new Date().toISOString();
 // 程式版本＝程式檔內容的 hash：同一包裡，程式改過之後，之前跑的頁算「過期」
@@ -146,20 +146,7 @@ const RULES = fs.readFileSync('config/explore_exclude.txt', 'utf8').split(/\r?\n
   .map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
   .map((l) => { const [kind, pattern, ...why] = l.split(/\s+/); return { kind, pattern, why: why.join(' ') }; });
 const moduleOf = (p) => p.split('/').filter(Boolean)[0] || 'root';
-// 平行規則：點進去送出時同一組不能同時跑（config/explore_parallel.txt）
-const GROUP_OF = {};
-// 同模組頁面順序（同一份檔的 order 行）：先跑的頁 → 要排在它後面的頁
-const ORDER_RULES = [];
-// 一個模組的點進去送出分幾條線同時跑（split 行，契約_材料包補強.md B）
-const SPLIT = {};
-for (const l of fs.readFileSync('config/explore_parallel.txt', 'utf8').split(/\r?\n/)) {
-  const m = l.match(/^group\s+(\S+)\s*\|\s*([^|]+)\|/);
-  if (m) for (const mod of m[2].trim().split(/\s+/)) GROUP_OF[mod] = m[1];
-  const o = l.match(/^order\s+(\S+)\s+before\s+([^|]+)\|\s*(.*)$/);
-  if (o) for (const after of o[2].trim().split(/\s+/)) ORDER_RULES.push({ first: o[1], after, why: o[3].trim() });
-  const s = l.match(/^split\s+(\S+)\s+(\d+)/);
-  if (s) SPLIT[s[1]] = Math.max(1, Number(s[2]));
-}
+// 平行分組、同模組頁面順序、分幾條線、試跑代表頁：scripts/explore/explore_rules.mjs（12-11 從 config/*.txt 搬進程式）
 // 同時跑 n 條線：每條線從 items 拿下一個來做
 async function pool(items, n, worker) {
   const q = [...items];
@@ -826,7 +813,7 @@ function savePageLists(ms) {
 }
 
 // 3. 點進去送出（子行程跑 deep_explore，會改資料）
-//    --parallel=N：不同組的模組同時跑，同一組（config/explore_parallel.txt）照順序，免得互相改到資料
+//    --parallel=N：不同組的模組同時跑，同一組（同一把模組鎖）照順序，免得互相改到資料
 function runChild(args, tag, echo = true) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, args, { windowsHide: true, env: { ...process.env, MSYS_NO_PATHCONV: '1', ...(fs.existsSync(AUTH_FILE) ? { EXPLORE_AUTH: AUTH_FILE } : {}) } });
@@ -901,10 +888,6 @@ async function deepPage(m, x, tag = m) {
 }
 
 // 試跑：代表頁的結果要過這幾項，才開整個模組（PRD_材料包順跑.md 第二批）
-const PILOTS = fs.existsSync(PILOT_FILE)
-  ? fs.readFileSync(PILOT_FILE, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith('/'))
-    .map((l) => { const [page, checks = ''] = l.split(/\s+/); return { page, checks: new Set(checks.split(',').filter(Boolean)) }; })
-  : [];
 const norm = (s) => String(s || '').replace(/[\s:：*]/g, '');
 function pilotProblems(pilot) {
   const deep = readJson(deepFileOf(pilot.page));
@@ -934,7 +917,7 @@ function pilotProblems(pilot) {
 
 // 同模組頁面順序：A 開頁就要讀的資料，B 點進去送出會刪改 → A 先跑（2026-10-29：FW規則檢視 › 防火牆Rule同步
 // 刪稽核事件，防火牆盤點統計 重跑就沒資料）。自動規則看「A 唯讀時開頁的 GET」對「B 上次點進去送出的
-// DELETE／PATCH／PUT」；第一次跑還沒有送出紀錄，靠 explore_parallel.txt 的 order 行
+// DELETE／PATCH／PUT」；第一次跑還沒有送出紀錄，靠 explore_rules.mjs 的 ORDER_RULES
 // 刪改的路徑去掉 id 那段以後的部分＝哪一類資料：數字 id、單號（S20260424-00001）、IP
 const collection = (p) => p.replace(/\/(\d+|[A-Z]\d{8}-\d{5}|\d{1,3}(\.\d{1,3}){3})\/.*$/, '/');
 function orderPages(m, pages) {
@@ -1001,7 +984,7 @@ async function pilotModule(m) {
   const ordered = orderPages(m, all);
   console.log(`\n[${m}] 試跑代表頁：${pilot.page}（檢查：${[...pilot.checks, '沒點 Rapid7'].join('、')}）`);
   const clash = [...new Set(ordered.edges.filter((x) => x.after === pilot.page).map((x) => `${x.first}：${x.why}`))];
-  if (clash.length) console.log(`  ⚠ 代表頁會改到別頁要用的資料（${clash.join('；')}），那幾頁的結果可能變少；換一頁代表頁比較好（config/explore_pilot.txt）`);
+  if (clash.length) console.log(`  ⚠ 代表頁會改到別頁要用的資料（${clash.join('；')}），那幾頁的結果可能變少；換一頁代表頁比較好（scripts/explore/explore_rules.mjs PILOTS）`);
   let problems = null;
   await withModuleLock(m, async () => {
     if (!fresh) await deepPage(m, all.find((y) => y.page === pilot.page));
@@ -1046,11 +1029,11 @@ if (has('order-only')) {
   setTimeout(() => process.exit(0), 200);
   await new Promise(() => {});
 }
-// 2＋3. 一條線一組模組（config/explore_parallel.txt 同組的在同一條線）：這組唯讀做完，接著做這組的點進去送出。
+// 2＋3. 一條線一組模組（同一把模組鎖的在同一條線，scripts/explore/explore_rules.mjs）：這組唯讀做完，接著做這組的點進去送出。
 // 以前是全部模組唯讀做完才開始送出，最慢的（資產管理）唯讀拖住其他線；模組之間不互相影響，不用等（使用者 10-29 同意）。
 // 同一組（IPAM 固網、行網共用資料）整組唯讀做完才送出，免得先送出的改到另一個還沒看的
 const groups = {};
-for (const m of modules) (groups[GROUP_OF[m] || m] ||= []).push(m);
+for (const m of modules) (groups[groupOf(m)] ||= []).push(m);
 const laneCount = Math.max(1, Math.min(PARALLEL, Object.keys(groups).length));
 const lanePages = [{ page, net }];
 if (DO_READONLY) for (let i = 1; i < laneCount; i++) {

@@ -52,19 +52,7 @@ const PGW_CONFIGS = [
   { pgw_name: 'UPFA01', apn_name: 'test.iot', mapping_type: 'direct', is_active: false },
 ];
 
-// 行網 Private Pool（UE Pool 來源，依網段群組）
-const PRIVATE_POOLS = [
-  { ip_table_name: 'MQN_IP-table', ue_location: 'MQN', start_subnet: '100.65.0.0', cidr: '24', description: 'QA-IPAM種子-Private（MQN）' },
-  { ip_table_name: 'MQN_IP-table', ue_location: 'MQN', start_subnet: '100.65.1.0', cidr: '24', description: 'QA-IPAM種子-Private（MQN）全新' },
-  { ip_table_name: 'CHO_IP-table', ue_location: 'CHO', start_subnet: '100.66.0.0', cidr: '24', description: 'QA-IPAM種子-Private（CHO）' },
-];
-
-// SD 私有網路配發（部門）
-const SD_POOLS = [
-  { department_code: 'RAN', start_subnet: '100.64.0.0', cidr: '24', remark: 'QA-IPAM種子-SD（RAN）' },
-  { department_code: 'CS', start_subnet: '100.64.1.0', cidr: '24', remark: 'QA-IPAM種子-SD（CS）' },
-  { department_code: 'TST', start_subnet: '100.80.0.0', cidr: '16', remark: 'QA-IPAM種子-SD（TST，/16）' },
-];
+import { PRIVATE_POOLS, SD_POOLS } from './seed_ipam_data.mjs'; // 探索的種子答案也照這份算
 
 // 行網配發：pub＝外部網段、ue＝UE 網段（都是完整 CIDR）
 const MAPPINGS = [

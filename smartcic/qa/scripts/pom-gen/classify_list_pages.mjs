@@ -3,7 +3,7 @@
  *
  * 判斷完全看已經有的紀錄，不連系統、不猜：
  *   - state/filter-discovery/*.jsonl：人工錄製腳本執行時被動記下的操作與 API 請求
- *   - 系統知識/索引.md：網址 → 頁名
+ *   - 系統知識/頁面/（頁面 metadata）：網址 → 頁名
  * 分類：
  *   A 可產模型   GET 分頁式列表 API（請求帶 page＋size），而且錄製時至少一個篩選欄位對得到 API 參數
  *   B 列表但缺參數 GET 分頁式列表 API，但錄製沒用過篩選（gen_pom 產得出來，但後端篩選測試沒東西可測）
@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
 
 const MODULE = process.argv[2] || '資產管理';
 const routeOf = (url) => {
@@ -33,16 +34,9 @@ const routeOf = (url) => {
   }
 };
 
-// 索引：頁名 ↔ 網址
-const pages = [];
-let moduleCode = null;
-for (const line of fs.readFileSync(path.join(ROOT, '系統知識', '索引.md'), 'utf8').split('\n')) {
-  const h = /^## (.+?)（`([^`]+)`）/.exec(line);
-  if (h) moduleCode = h[1] === MODULE ? h[2] : null;
-  const m = /^\| ([^|]+?) \| `(#[^`]+)` \|/.exec(line);
-  if (m && moduleCode) pages.push({ name: m[1].trim(), page: `/${moduleCode}/${m[2]}` });
-}
-if (!pages.length) throw new Error(`索引裡找不到模組「${MODULE}」`);
+// 頁名 ↔ 網址：頁面 metadata（12-11 起不讀 系統知識/索引.md）
+const pages = metaPages().filter((p) => p.module === MODULE).map((p) => ({ name: p.name, page: p.url }));
+if (!pages.length) throw new Error(`頁面 metadata 裡找不到模組「${MODULE}」`);
 
 // 錄製紀錄依頁面分組（排除 AI 產的測試）
 const byRoute = {};
