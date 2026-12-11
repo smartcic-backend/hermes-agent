@@ -2,7 +2,7 @@
 
 日報上傳（cron `pm-daily-report` / `daily-report` skill）實際遇到的問題、原因與處置。
 遇到新問題時照同樣格式補上，讓下一個人不用重新查一次。
-第 1–8 項移植自 digital-employee（當時部署在 `~/.hermes`）；第 9 項起是搬進 hermes-agent `smartcic/` 之後遇到的。
+第 1–8 項移植自 digital-employee（當時部署在 `~/.hermes`）；第 9 項起是搬進 hermes-agent `smartcic/`（現為 `oivision/`）之後遇到的。
 
 狀態：✅ 已修正 · ⚠️ 未解決，有暫時做法 · 📝 注意事項
 
@@ -14,7 +14,7 @@
 
 **原因**：原本平日 18:00 上傳**當天**的日報，但成員都在 19:00–22:30 才交，有人隔天早上才補交。
 
-**處置**：改成**週二到週六 08:30 上傳前一天**的日報（`smartcic/setup.sh` 的 `30 8 * * 2-6`；`smartcic/scripts/precheck.py` 的報告日 = 執行日 − 1，週末不喚醒）。
+**處置**：改成**週二到週六 08:30 上傳前一天**的日報（`oivision/setup.sh` 的 `30 8 * * 2-6`；`oivision/scripts/precheck.py` 的報告日 = 執行日 − 1，週末不喚醒）。
 
 **教訓**：排程時間要依**實際資料什麼時候到**來決定。
 
@@ -24,7 +24,7 @@
 
 **症狀**：`tool_call 'calls' is not valid JSON`，接著模型開始亂猜屬性名稱，最後沒寫入也沒回報失敗；偶爾寫成功，換行也被存成字面上的 `\n`。
 
-**處置**：寫入一律走 `smartcic/mcp/daily_report_writer.py` 的 `upsert_daily_report`，參數全是扁平字串，字面 `\n` 會還原成換行；同人同日 0 筆新增、1 筆更新、2 筆以上報錯不動資料。Notion MCP 不開放 `API-post-page`。
+**處置**：寫入一律走 `oivision/mcp/daily_report_writer.py` 的 `upsert_daily_report`，參數全是扁平字串，字面 `\n` 會還原成換行；同人同日 0 筆新增、1 筆更新、2 筆以上報錯不動資料。Notion MCP 不開放 `API-post-page`。
 
 **原則**：不要讓地端模型手組多層巢狀的 API payload。
 
@@ -123,7 +123,7 @@ curl -s -X POST http://127.0.0.1:8000/mcp -H 'Content-Type: application/json' \
 
 **原因**：gateway 執行時，`mcp_servers` 裡的 `${HERMES_HOME}` **永遠是根資料目錄**（`.hermes-data`），不是 profile 目錄。但 `skills.external_dirs` 的相對路徑是以 **profile 目錄**為基準。`hermes --profile <p> mcp test` 又會把 `HERMES_HOME` 設成 profile 目錄，所以測試通過、實際執行卻失敗。
 
-**處置**：非 default profile 的 `daily_report_writer.args` 填**絕對路徑**；`external_dirs` 用 `../../../smartcic/skills`。
+**處置**：非 default profile 的 `daily_report_writer.args` 填**絕對路徑**；`external_dirs` 用 `../../../oivision/skills`。
 
 **教訓**：`hermes mcp test` 通過不代表 gateway 裡也能啟動，要看 `logs/mcp-stderr.log`。
 

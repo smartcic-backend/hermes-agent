@@ -9,7 +9,7 @@ Hermes cron 協定：stdout 最後一行若為 JSON ``{"wakeAgent": false}`` 則
 同日重跑是安全的（daily-report skill 先查 Notion 再新增或更新），因此不需要完成標記；
 agent 在排程中也不需要 terminal 權限。
 
-只使用標準函式庫——smartcic/setup.sh 會把它複製到 $HERMES_HOME/scripts/，由 Hermes 的 Python 執行。
+只使用標準函式庫——oivision/setup.sh 會把它複製到 $HERMES_HOME/scripts/，由 Hermes 的 Python 執行。
 """
 
 from __future__ import annotations

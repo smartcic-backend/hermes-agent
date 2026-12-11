@@ -1,7 +1,7 @@
-# smartcic：日報 skill
+# oivision：日報 skill
 
 從 MessageCenter 取得成員在 LINE 上交的日報，拆成五段（到廠、出廠、今日工作、施工進度、問題與待協助、明日計畫）後寫入 Notion 日報資料庫。
-移植自 digital-employee 的 PM 數位員工，放在本 fork 專屬的 `smartcic/` 目錄，不修改上游程式碼。
+移植自 digital-employee 的 PM 數位員工，放在本 fork 專屬的 `oivision/` 目錄，不修改上游程式碼。
 
 ## 內容
 
@@ -15,7 +15,7 @@
 | `env.example` | 要寫入 `.env` 的機密欄位 |
 | `setup.sh` | 複製 precheck 並建立 cron job `pm-daily-report`（可重複執行） |
 
-測試在 `tests/smartcic/`，用 `scripts/run_tests.sh --require-paths tests/smartcic` 執行。
+測試在 `tests/oivision/`，用 `scripts/run_tests.sh --require-paths tests/oivision` 執行。
 
 **遇到問題先看 [docs/known-issues.md](docs/known-issues.md)**：記錄了實際踩過的坑，最後有一份排查順序。
 
@@ -44,17 +44,17 @@
    hermes config set MC_MCP_URL http://localhost:8000/mcp      # Docker 用 http://host.docker.internal:8000/mcp
    ```
 2. **合併設定：** 把 `config.example.yaml` 的 `skills.external_dirs` 和 `mcp_servers` 加進 `.hermes-data/config.yaml`。已經有 `skills:` 或 `mcp_servers:` 區塊的話，合併進去，不要重複寫一個。
-   用其他 profile（例如 `digital-worker-pm`）時，設定要加在 `.hermes-data/profiles/<名稱>/config.yaml`。這時 `skills.external_dirs` 以 profile 目錄為基準，要改成 `../../../smartcic/skills`。但 `daily_report_writer` 的 `args` 要填**絕對路徑**，因為 gateway 執行時 `${HERMES_HOME}` 指向根目錄 `.hermes-data`，不是 profile 目錄。機密也要另外用 `hermes --profile <名稱> config set ...` 設定。
+   用其他 profile（例如 `digital-worker-pm`）時，設定要加在 `.hermes-data/profiles/<名稱>/config.yaml`。這時 `skills.external_dirs` 以 profile 目錄為基準，要改成 `../../../oivision/skills`。但 `daily_report_writer` 的 `args` 要填**絕對路徑**，因為 gateway 執行時 `${HERMES_HOME}` 指向根目錄 `.hermes-data`，不是 profile 目錄。機密也要另外用 `hermes --profile <名稱> config set ...` 設定。
 3. **建立排程：**
    ```bash
-   HERMES_HOME=$PWD/.hermes-data smartcic/setup.sh            # 本機
-   docker exec hermes /opt/smartcic/setup.sh                   # Docker（容器內已設定 HERMES_HOME）
+   HERMES_HOME=$PWD/.hermes-data oivision/setup.sh            # 本機
+   docker exec hermes /opt/oivision/setup.sh                   # Docker（容器內已設定 HERMES_HOME）
    ```
 4. **重新啟動 gateway**，讓 MCP 和 skill 生效。`hermes chat` 會交給執行中的 gateway 處理，所以只要改過 MCP 設定，就一定要重啟：本機執行 `hermes gateway restart`；Docker 執行 `docker compose -f docker-compose.local.yml up -d`。第一次使用要先加上 `--build`，讓新的 volume 掛載生效。
 
 ### Docker 注意事項
 
-- `docker-compose.local.yml` 會把 `./smartcic` 唯讀掛載到 `/opt/smartcic`，所以 `config.yaml` 裡的 `${HERMES_HOME}/../smartcic` 在本機和容器內指向同一份檔案。
+- `docker-compose.local.yml` 會把 `./oivision` 唯讀掛載到 `/opt/oivision`，所以 `config.yaml` 裡的 `${HERMES_HOME}/../oivision` 在本機和容器內指向同一份檔案。
 - 容器裡連不到主機的 `localhost`。MessageCenter 如果跑在主機上，`MC_MCP_URL` 要用 `host.docker.internal`。
 - 映像檔裡已經有 `python3` 和 `npx`（Notion MCP 要用），不需要另外安裝。
 

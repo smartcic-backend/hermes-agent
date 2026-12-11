@@ -320,7 +320,7 @@ def fetch_daily_reports(
 
 
 # 日報段落的關鍵字（依名單順序回報）。只要偵測到任一個，skill 就必須當成日報處理，
-# 避免地端模型被前後閒聊干擾而誤判「非日報」（smartcic/docs/known-issues.md 第 14 項）
+# 避免地端模型被前後閒聊干擾而誤判「非日報」（oivision/docs/known-issues.md 第 14 項）
 REPORT_SECTION_PATTERNS = (
     ("到廠", re.compile(r"到廠")),
     ("出廠", re.compile(r"出廠")),

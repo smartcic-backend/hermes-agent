@@ -1,6 +1,6 @@
 """daily_report_writer（stdio MCP server）測試，HTTP 一律以假的 http 函式取代。
 
-執行：pytest tests/smartcic
+執行：pytest tests/oivision
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-SCRIPT = Path(__file__).resolve().parents[2] / "smartcic" / "mcp" / "daily_report_writer.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "oivision" / "mcp" / "daily_report_writer.py"
 spec = importlib.util.spec_from_file_location("daily_report_writer", SCRIPT)
 w = importlib.util.module_from_spec(spec)
 sys.modules["daily_report_writer"] = w
