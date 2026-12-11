@@ -368,3 +368,28 @@ test('確認畫面比 metadata（12-11）：不一樣 → 問改版還是缺陷�
   assert.equal(asked.length, 1);
   assert.equal(k.rec().pages[A].pending, undefined);
 });
+
+test('回答處理（12-11）：改版 → metadata 照新畫面改、開改測試單、不再擋；缺陷 → 開缺陷、知識不改；沒回答 → 照擋', async () => {
+  const { ensureFresh } = await import('./update_doc.mjs');
+  const mk = (answer) => {
+    const meta = { 頁名: '甲', 畫面: { 表格欄位: ['一級維運'], 頁面按鈕: [], 頁籤: [] } };
+    const got = { wrote: null, edits: [], bugs: [] };
+    const k = freshKit({ metaOf: () => structuredClone(got.wrote || meta), answerOf: () => answer, writeMeta: (u, m) => { got.wrote = m; },
+      editTest: (o) => { got.edits.push(o); return 'J1'; }, createBug: (o) => { got.bugs.push(o); return '已建'; } });
+    fs.writeFileSync(path.join(k.freshDir, 'gcb.json'), JSON.stringify({ pages: { [A]: { day: DAY, at: `${DAY}T09:00:00`, change: '', pom: '', pending: { text: '不見：表格欄位「一級維運」；多了：表格欄位「負責人」', tests: ['tests/t.spec.ts'], card: 'QC-5',
+      gone: [{ kind: '表格欄位', name: '一級維運' }], added: [{ kind: '表格欄位', name: '負責人' }] } } } }));
+    return { k, got, r: ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY }) };
+  };
+  const a = mk('改版');
+  assert.deepEqual(a.got.wrote.畫面.表格欄位, ['負責人']);
+  assert.deepEqual(a.got.edits.map((e) => e.test), ['tests/t.spec.ts']);
+  assert.deepEqual(a.r.blocked, []);
+  assert.match(a.r.note, /你回答改版，知識已更新、開了改測試單 J1/);
+  const b = mk('缺陷');
+  assert.equal(b.got.wrote, null);
+  assert.equal(b.got.bugs.length, 1);
+  assert.deepEqual(b.r.blocked, []);
+  const c = mk(null);
+  assert.deepEqual(c.r.blocked.map((x) => x.test), ['tests/t.spec.ts']);
+  assert.equal(c.got.edits.length + c.got.bugs.length, 0);
+});
