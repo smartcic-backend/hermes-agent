@@ -324,8 +324,8 @@ export function pageOutcome(r, urls, pomOf) {
     if (!p) return { url: u, ok: false, change: '這次沒拍到', pom: '' };
     const shot = p.ok !== false && !/❌/.test(p.change || '');
     // 不用換＝這頁沒有頁面物件，或候選跟現有一樣（promotePom 回 same，不換也不備份）
-    const pom = pm.done ? '已換上' : p.hasModel === false ? '不用換（沒有頁面物件）' : pm.same ? '不用換（頁面物件沒有變化）' : `沒換：${pm.why || ''}`;
-    return { url: u, name: p.name, ok: shot && (!!pm.done || !!pm.same || p.hasModel === false), change: p.change, pom };
+    const pom = pm.done ? '已換上' : p.hasModel === false ? '不用換（沒有頁面物件）' : pm.same ? '不用換（頁面物件沒有變化）' : pm.diff ? '有差異、沒換上（只讀）' : `沒換：${pm.why || ''}`;
+    return { url: u, name: p.name, ok: shot && (!!pm.done || !!pm.same || !!pm.diff || p.hasModel === false), change: p.change, pom, diff: !!pm.diff };
   });
 }
 
@@ -357,14 +357,18 @@ export function ensureFresh(module, { pages, force = false, deps = {}, dir, fres
     const stamp = nowAt().replace(/[-:]/g, '').replace('T', '_');
     const r = d.pageCheck(todo, 'fresh', dir || flowPath(`_fresh_${code}`, stamp), { code });
     if (!r.pages.length) return { module, shot: 0, skippedPages: skipped, failed: todo.length, note: `${module}：重拍沒做完（結束碼 ${r.status}），${todo.length} 頁沒記、下一張單補拍；測試照舊用現有頁面物件` };
-    const pom = Object.fromEntries(todo.map((u) => { try { return [u, d.promotePom(u, { cand: r.cand })]; } catch (e) { return [u, { done: false, why: e.message }]; } }));
+    // 12-11 止血（架構檢討 階段 0）：只比、不換上。12-10 原料少的機器重產出骨架、換上就把好的頁面物件蓋掉（.112 4 頁、本機 3 頁）。
+    //   有差異 → 測試照舊用現有頁面物件；要換上由人開「已更版」單（update_doc 那條才換）
+    const pom = Object.fromEntries(todo.map((u) => { try { return [u, d.promotePom(u, { cand: r.cand, dry: true })]; } catch (e) { return [u, { done: false, why: e.message }]; } }));
     const out = pageOutcome(r, todo, (u) => pom[u]);
     const good = out.filter((x) => x.ok), bad = out.filter((x) => !x.ok);
     markFresh(mark, good, day, all);
     const changed = out.filter((x) => x.change && x.change !== '沒有變化' && x.change !== '這次沒拍到' && !/❌/.test(x.change));
     const nameOf = (x) => x.name || x.url;
     const brief = [`${what}：拍 ${todo.length} 頁`, `跳過 ${skipped} 頁（今天拍過）`, `失敗 ${bad.length} 頁${bad.length ? `（${bad.map(nameOf).join('、')}，沒記、下一張單補拍）` : ''}`,
-      `畫面有變 ${changed.length} 頁、頁面物件換上 ${Object.values(pom).filter((p) => p.done).length} 頁`].join('；');
-    return { module, changed, shot: todo.length, skippedPages: skipped, failed: bad.length, note: `${module}：${brief}${changed.length ? `（${changed.map(nameOf).join('、')}）` : ''}` };
+      `畫面有變 ${changed.length} 頁`].join('；');
+    const diffs = out.filter((x) => x.diff);
+    const diffNote = diffs.length ? `；頁面物件跟重產的不一樣 ${diffs.length} 頁（${diffs.map(nameOf).join('、')}），沒換上、測試照舊；要換上開「已更版」單` : '';
+    return { module, changed, diffs: diffs.map((x) => x.url), shot: todo.length, skippedPages: skipped, failed: bad.length, note: `${module}：${brief}${changed.length ? `（${changed.map(nameOf).join('、')}）` : ''}${diffNote}` };
   } catch (e) { return { module, note: `${module}：確認畫面失敗（${e.message}），測試照舊用現有頁面物件` }; } finally { release(); }
 }

@@ -129,13 +129,14 @@ test('補快照索引：每頁都找得到（不被最後一次 --only 蓋掉）
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).pages.map((p) => p.page), ['/gcb/#/patch', '/gcb/#/orgManage']);
 });
 
-test('確認畫面是新的：今天做過就跳過、強制重拍才重做、換上頁面物件', async () => {
+test('確認畫面是新的：今天做過就跳過、強制重拍才重做；只比不換（12-11 止血）', async () => {
   const { ensureFresh } = await import('./update_doc.mjs');
   const freshDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fresh-'));
   let shots = 0;
   const deps = { modulePages: () => PAGES, pageCheck: (urls) => { shots++; return { status: 0, pages: urls.map((u) => ({ name: u, change: u === B ? '多出來 x' : '沒有變化' })) }; }, promotePom: () => ({ done: true }), lock: () => () => {} };
   const a = ensureFresh('資產組態與風險', { deps, freshDir, day: '2026-11-24' });
-  assert.match(a.note, /畫面有變 1 頁、頁面物件換上 3 頁/);
+  assert.match(a.note, /畫面有變 1 頁/);
+  assert.doesNotMatch(a.note, /換上 \d/);
   const b = ensureFresh('資產組態與風險', { deps, freshDir, day: '2026-11-24' });
   assert.equal(b.skipped, true);
   assert.equal(shots, 1);
@@ -314,8 +315,33 @@ test('確認畫面：頁面物件沒變（promotePom same）算確認不用換�
   const { logExtra } = await import('./flow_log.mjs');
   const k = freshKit({ promotePom: () => ({ done: false, same: true, why: '沒有變化' }) });
   const r = ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY });
-  assert.match(r.note, /失敗 0 頁；畫面有變 0 頁、頁面物件換上 0 頁/);
+  assert.match(r.note, /失敗 0 頁；畫面有變 0 頁$/);
   assert.match(k.rec().pages[A].pom, /不用換（頁面物件沒有變化）/);
   assert.match(k.rec().pages[A].at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
   assert.deepEqual(logExtra('fresh', { freshNote: r.note }), { fresh: r.note });
+});
+
+test('確認畫面只讀（12-11 止血）：promotePom 一律帶 dry；有差異照記、note 列出、叫人開已更版單', async () => {
+  const { ensureFresh } = await import('./update_doc.mjs');
+  const got = [];
+  const k = freshKit({ promotePom: (u, o) => { got.push(o); return { done: false, diff: true, why: '跟現有不一樣' }; } });
+  const r = ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY });
+  assert.ok(got.length && got.every((o) => o.dry === true));
+  assert.deepEqual(r.diffs, [A]);
+  assert.match(r.note, /頁面物件跟重產的不一樣 1 頁.*沒換上、測試照舊；要換上開「已更版」單/);
+  assert.match(k.rec().pages[A].pom, /有差異、沒換上（只讀）/);
+});
+
+test('promotePom dry：候選不一樣也不寫檔', async () => {
+  const { promotePom } = await import('./batch2.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dry-'));
+  const w = (p, s) => { fs.mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); fs.writeFileSync(path.join(root, p), s); };
+  w('pom/models/甲.json', JSON.stringify({ page: '/x/#/a', name: '甲', buttons: ['新增', '刪除'] }));
+  w('pom/pages/甲頁.ts', 'old');
+  w('cand/models/甲.json', JSON.stringify({ page: '/x/#/a', name: '甲', buttons: [] }));
+  w('cand/pages/甲頁.ts', 'new');
+  const r = promotePom('/x/#/a', { cand: 'cand', root, dry: true });
+  assert.equal(r.diff, true);
+  assert.equal(fs.readFileSync(path.join(root, 'pom/pages/甲頁.ts'), 'utf8'), 'old');
+  assert.ok(!fs.existsSync(path.join(root, 'pom', '舊版')));
 });

@@ -329,6 +329,7 @@ export function testsTouching(hash, pageName, root = ROOT) {
 // 候選版覆蓋上去。篩選測試、業務流程畫面版讀的都是 pom/，不換上就一直用舊定位（例：搜尋框提示字改了）。
 //   promotePom(url, { cand, root, day, at })：cand＝這張單產的那份候選（update_page_check 的 結果.json／pageCheck 回的 cand）；
 //   沒給 cand 才退回舊的 pom/候選/<今天>/（舊呼叫法 promotePom(url, root, day) 也照收）
+//   dry：只比、不換（12-11 止血：測試工單的確認畫面只讀，有差異回 diff:true，要換上走「已更版」單）
 export function promotePom(url, opts = {}, legacyDay) {
   const o = typeof opts === 'string' ? { root: opts, day: legacyDay } : opts;
   const root = o.root || ROOT, day = o.day || today();
@@ -351,6 +352,7 @@ export function promotePom(url, opts = {}, legacyDay) {
   const candTs = read(path.join(cand, 'pages', `${name}頁.ts`));
   const sameTs = candTs == null || fixPageTs(candTs, kept) === read(path.join(root, 'pom', 'pages', `${name}頁.ts`));
   if (oldModel && strip(oldModel) === strip(model) && sameTs) return { done: false, same: true, name, why: '沒有變化', moved: [], kept: kept.map((k) => k.field) };
+  if (o.dry) return { done: false, diff: true, name, why: '跟現有不一樣（只比、沒換上）', moved: [], kept: kept.map((k) => k.field) };
   const moved = [];
   for (const [sub, f] of files) {
     const from = path.join(cand, sub, f);
