@@ -1,4 +1,4 @@
-// 工單先查派工對照表（scripts/flow/工單分流規則.json）：剛好配到一條 → 回傳 dispatch-job 的 --step，總管不用醒（11-12 使用者決定，D35）。
+// 工單先查派工對照表（scripts/jobs/job_types.mjs）：剛好配到一條 → 回傳 dispatch-job 的 --step，總管不用醒（11-12 使用者決定，D35）。
 // 11-12 自測M1：總管 97 秒才開第一張卡、7 次呼叫，挑的測試還跟預期不同；跑測試那段早就 0 次 AI。
 // 模糊的不硬配：配到兩條以上、關鍵字找不到測試、更版沒有剛好一個網址 → 回 null，照舊叫總管。
 //
@@ -9,8 +9,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ROOT } from '../lib/paths.mjs';
+import { RULES } from './job_types.mjs';
 
-export const TABLE = path.join(ROOT, 'scripts', 'flow', '工單分流規則.json');
 const folderOf = (mod) => (/^IPAM/.test(mod) ? 'IPAM' : mod);
 
 // 模組資料夾底下（_api、_flow）檔名含關鍵字的 .spec.ts，相對路徑、正斜線
@@ -25,8 +25,7 @@ function findTests(mod, kw, root = ROOT) {
 }
 
 /** job：{ title, context, page }。回傳 { rule, engine, steps } 或 { rule: null, why }。engine：「固定流程」＝跑 scripts/flow/run_job.mjs（D38）；「Hermes」＝dispatch-job 開卡 */
-export function matchJob(job, { table = TABLE, root = ROOT } = {}) {
-  const rules = JSON.parse(fs.readFileSync(table, 'utf8')).規則;
+export function matchJob(job, { rules = RULES, root = ROOT } = {}) {
   const text = [job.title, job.context, job.page].filter(Boolean).join('\n');
   const hits = [];
   for (const r of rules) {
@@ -58,8 +57,8 @@ export function matchJob(job, { table = TABLE, root = ROOT } = {}) {
 
 /** 這條規則的流程會不會叫 AI（規則表的「用AI」）。會叫的排在看板等 qa_runner 認領（同時最多 QA_RUNNER_MAX 張）；
  *  不叫的開單就跑（scripts/flow/start.mjs，12-08 使用者）。不認得的規則當成會叫：寧可排隊，也不要繞過上限 */
-export function usesAI(rule, { table = TABLE } = {}) {
-  const r = JSON.parse(fs.readFileSync(table, 'utf8')).規則.find((x) => x.名稱 === rule);
+export function usesAI(rule, { rules = RULES } = {}) {
+  const r = rules.find((x) => x.名稱 === rule);
   return !r || !!r.用AI;
 }
 

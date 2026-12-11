@@ -33,7 +33,7 @@ test('render：新失敗、已知、環境分開；第一行是結論；AI 分�
   const s = { run, items, verified: { [BUG]: '「回收沒清空」還在' } };
   const a = render(s);
   assert.equal(a.status, '等人決定');
-  assert.equal(a.result.split('\n')[0], '⚠ 1 條新失敗要看（通過 47、失敗 3，其中已知缺陷 1、環境／沒跑起來 1）');
+  assert.equal(a.result.split('\n')[0], '⚠ 1 條新失敗要看（通過 47、失敗 3，其中已知缺陷 1、環境／知識過時／腳本 1）');
   assert.match(a.result, /新失敗\n1\. F40 查詢與報表 → 報表排程管理：刪除後要有成功訊息/);
   assert.match(a.result, /已知缺陷（這次也失敗）\n・F06 IP回收：「回收沒清空」還在/);
   assert.match(a.result, /・環境：登入步驟失敗：登入並保存登入狀態/);

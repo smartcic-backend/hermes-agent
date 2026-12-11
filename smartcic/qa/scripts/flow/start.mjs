@@ -26,7 +26,7 @@ const idOf = (j) => String(j).replace(/-/g, '');
 const viaKanban = () => queueMode() === 'kanban';
 
 // 看板上的工單卡怎麼開跑（12-08 使用者：有 AI 的走看板，其他直接跑 LangGraph）。卡都照建（工單紀錄、辦公室列表、停掉／重跑都靠它）：
-//   規則會叫 AI（工單分流規則.json 的「用AI」）＝排隊等 qa_runner，叫它馬上跑一輪（照同時上限 QA_RUNNER_MAX）；
+//   規則會叫 AI（scripts/jobs/job_types.mjs 的「用AI」）＝排隊等 qa_runner，叫它馬上跑一輪（照同時上限 QA_RUNNER_MAX）；
 //   不叫 AI ＝開單就跑：qa_runner --card 只認領這一張、開 run_job。
 // 都走跟排程同一支 qa-cron.sh（環境、機密、log 一樣）。叫不起來就等排程那輪（Hermes 的「每 1 分」實際每 2 分），不擋開單。
 // 單元測試不叫（會認領真的看板卡）；Windows 沒有 bash，照舊等排程

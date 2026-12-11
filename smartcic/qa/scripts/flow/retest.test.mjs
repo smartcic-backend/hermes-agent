@@ -167,7 +167,7 @@ test('登入步驟失敗、整支沒跑起來 → 不交 AI、不建單、工單
     assert.equal(calls.apply.length, 0);
     assert.equal(calls.update.at(-1).status, '等人決定');
     assert.match(calls.update.at(-1).result, /^✗ 沒跑完/);
-    assert.match(calls.update.at(-1).result, /環境／沒跑起來（不是受測系統缺陷，要人看）/);
+    assert.match(calls.update.at(-1).result, /不是受測系統缺陷（環境、知識過時、腳本，要人看）/);
   }
   const mixed = fakes({ failed: ['登入並保存登入狀態（_agents_trial/auth.setup.ts:16）', LINE], sigs: ['x', SIG] });
   await run(mixed.deps);

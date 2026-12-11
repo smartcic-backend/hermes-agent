@@ -9,6 +9,9 @@
 // 註：check_generated_tests.mjs 會把測試網段當寫死 IP 報錯，屬誤判（見 業務規則/IPAM.md）。
 import { test, expect } from '@playwright/test';
 import { Ipam, mark } from './_lib';
+import { 依據 } from '../../../basis';
+
+依據('使用者 2026-11-24 回答：P13、P22 畫面實測確認');
 
 const rowsOf = (j: any) => (Array.isArray(j) ? j : j?.results ?? []);
 const SD = '/ipamapi/ipam_internal/internal-service-pools/';

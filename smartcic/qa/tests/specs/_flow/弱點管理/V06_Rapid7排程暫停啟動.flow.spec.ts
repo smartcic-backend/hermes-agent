@@ -9,6 +9,9 @@ import { test, expect } from '@playwright/test';
 import { Api } from '../../_api/資產管理/_lib';
 import { 建排程, 排程, 清排程 } from '../../_api/弱點管理/_lib';
 import { Rapid7同步排程頁, Rapid7同步排程設定 } from '../../../../pom/pages/Rapid7同步排程頁';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：「暫停」後不自動同步，「啟動」恢復');
 
 const ICON = Rapid7同步排程設定.rowActions!['本頁'];
 

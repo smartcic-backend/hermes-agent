@@ -18,6 +18,13 @@ export { ROOT };
 const flowsDir = () => flowDir();
 
 export const NOT_RUN = /^整支沒跑起來|auth\.setup\.ts/; // run-flow-card 的「整支沒跑起來：…」、登入步驟「登入並保存登入狀態（_agents_trial/auth.setup.ts:16）」
+// 程式先分有把握的（12-11 失敗分層）：剩下的 new 才交 AI（skills/analyze-failure）
+// 環境：.89 連不到外部系統（Splunk、Rapid7、防火牆…）、缺資料表、受測系統本身連不上
+export const ENV_FAIL = /No route to host|EHOSTUNREACH|ENOTFOUND|ECONNREFUSED|ECONNRESET|net::ERR_|relation "[^"]+" does not exist|Table '[^']+' doesn't exist|資料表\S* ?不存在/i;
+// 知識過時：頁面物件要的視窗／列操作／分類畫面上沒有（pom/lib 的訊息）→ 頁面改版或頁面物件被換成骨架，走材料更新
+export const STALE_POM = /沒有「[^」]+」這個(視窗|列操作|分類|欄位|按鈕|頁籤)/;
+// 腳本：測試程式自己出錯（呼叫不存在的方法、讀 undefined）→ 修測試
+export const SCRIPT_BUG = /TypeError: .*(is not a function|Cannot read propert)|ReferenceError: /;
 export const NO_SEED = /找不到種子(資料)?，也沒寫在/; // 篩選.api「找不到種子資料，也沒寫在…」／篩選.ui「後端找不到種子，也沒寫在…」
 
 export const aiKey = (line, sig) => `${failureKey(line)}｜${sig || ''}`;
@@ -39,11 +46,15 @@ export function classify(run, known = {}) {
   const fails = (run?.failed || []).map((line, i) => {
     const sig = run.failedSig?.[i] || '';
     const n = i + 1;
+    const basis = run.failedBasis?.[i] || '';
     if (NO_SEED.test(`${line} ${sig}`)) return { n, line, sig, kind: 'seed' };
     if (NOT_RUN.test(line)) return { n, line, sig, kind: /auth\.setup/.test(line) ? 'login' : 'notrun' };
     const k = findKnown(known, line)?.entry;
     if (sameKnown(k, sig)) return { n, line, sig, kind: 'known', bug: { id: k.id, title: k.title } };
-    return { n, line, sig, kind: 'new', ...(k ? { near: { id: k.id, title: k.title, sig: k.sig || '' } } : {}) };
+    if (ENV_FAIL.test(sig)) return { n, line, sig, kind: 'env' };
+    if (STALE_POM.test(sig)) return { n, line, sig, kind: 'stale' };
+    if (SCRIPT_BUG.test(sig)) return { n, line, sig, kind: 'script' };
+    return { n, line, sig, kind: 'new', ...(basis ? { basis } : {}), ...(k ? { near: { id: k.id, title: k.title, sig: k.sig || '' } } : {}) };
   });
   const base = fails.length;
   const titles = Object.values(known || {});
@@ -81,7 +92,8 @@ export function reasonOf(sig) {
 // applyAnswer 的一句話開頭帶「失敗 1：」：每條各自列時拿掉（也避免辦公室把「失敗 1」算進失敗數）
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
 
-const KIND_NOTE = { seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來' };
+const KIND_NOTE = { seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來',
+  env: '環境：.89 連不到外部系統或缺資料', stale: '知識過時：頁面物件跟畫面對不上（開材料更新）', script: '腳本：測試程式本身出錯（修測試）' };
 
 /**
  * 工單結果文字＋狀態（純函式）。s：流程 state（run、tests、rule、knownNotes 以外另看 verified、freshNote、seedNote、status、extra）。
@@ -98,7 +110,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   const total = r.failed.length;
   const cnt = counts ?? (r.passed || total || stills.length ? `通過 ${r.passed || 0}、失敗 ${total}${stills.length ? `、已知缺陷還在 ${stills.length}` : ''}${r.skipped ? `、略過 ${r.skipped}` : ''}` : '');
   const allSkipped = !r.passed && !total && !stills.length && r.skipped > 0;
-  const extra = [known.length ? `已知缺陷 ${known.length}` : '', env.length ? `環境／沒跑起來 ${env.length}` : ''].filter(Boolean).join('、');
+  const extra = [known.length ? `已知缺陷 ${known.length}` : '', env.length ? `環境／知識過時／腳本 ${env.length}` : ''].filter(Boolean).join('、');
   const paren = cnt ? `（${cnt}${extra ? `，其中${extra}` : ''}）` : '';
   let first;
   if (allSkipped) first = `⚠ 全部略過，這次沒有真的測到東西${paren}`;
@@ -133,7 +145,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
     if (r.observations.length > 10) lines.push(`・還有 ${r.observations.length - 10} 條，看報告`);
   }
   if (env.length) {
-    lines.push('', '環境／沒跑起來（不是受測系統缺陷，要人看）');
+    lines.push('', '不是受測系統缺陷（環境、知識過時、腳本，要人看）');
     for (const x of env) lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}`);
   }
   const other = [

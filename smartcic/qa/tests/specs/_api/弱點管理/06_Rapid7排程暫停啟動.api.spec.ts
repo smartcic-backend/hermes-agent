@@ -6,6 +6,9 @@
 import { test, expect } from '@playwright/test';
 import { Api } from '../資產管理/_lib';
 import { R7, VP, vcall, 建排程, 排程, 清排程 } from './_lib';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：「暫停」後不自動同步，「啟動」恢復');
 
 test('V06 API Rapid7 排程：暫停 → 讀回 disabled；啟動 → 讀回 active', async ({ page }) => {
   const api = await Api.as(page);

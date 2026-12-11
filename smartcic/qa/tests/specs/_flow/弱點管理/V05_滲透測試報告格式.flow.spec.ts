@@ -5,6 +5,9 @@
 // 預期來源：業務規則〔操作說明〕「批次新增只收 XLSX；新增報告只收 HTML。傳錯格式要被擋」。
 import { test, expect } from '@playwright/test';
 import { 滲透測試報告管理頁 } from '../../../../pom/pages/滲透測試報告管理頁';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：批次新增只收 XLSX；新增報告只收 HTML，傳錯格式要被擋');
 
 test('V05 滲透測試報告：新增報告僅收 HTML、批次新增僅收 XLSX，格式限制明確', async ({ page }) => {
   test.setTimeout(240_000);

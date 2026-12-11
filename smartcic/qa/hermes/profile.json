@@ -18,8 +18,10 @@
         "kanban",
         "skills",
         "clarify",
-        "todo"
-      ]
+        "todo",
+        "terminal"
+      ],
+      "工具說明": "12-11 使用者：加 terminal——對話開單（skills/open-job 跑 scripts/flow/open_job.mjs）；LangGraph 的 AI 子卡共用這份清單也拿得到。判斷失敗（analyze_fail、skills/analyze-failure）放寬成可以自己查、不能改；其他節點的問題開頭仍寫不要查檔"
     }
   ]
 }

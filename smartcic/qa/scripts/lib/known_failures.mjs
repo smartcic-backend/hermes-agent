@@ -1,9 +1,11 @@
-// 已知失敗對照表（state/known_failures.json）：「測試失敗」→ Notion Bug Tracker 那筆。
-// 缺陷員判第 4 類時用 bug_verify --test 記進來；job_closer 看到失敗全在表上，就直接回寫「還在」、不開缺陷員卡。
+// 已知失敗對照：「測試失敗」→ Notion Bug Tracker 那筆。唯一來源是 Notion（12-11：不再存 state/known_failures.json）：
+//   每筆缺陷的「對應測試」一行一個失敗、「失敗特徵」同一行數對齊（「-」＝這個測試沒有特徵；只有一行特徵＝每個測試都用它）。
+// 缺陷判「還在」時用 bug_verify --test 記進那筆；固定流程看到失敗全在表上，就直接回寫「還在」。
 // key：測試標題（去掉「（檔案:行）」）｜檔名，例「P16 停用的 PGW＋APN：用它建行網配發要被擋｜02_行網.api.spec.ts」
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { paths } from './paths.mjs';
+import { ROOT } from './paths.mjs';
 
 export function failureKey(line) {
   const s = String(line).replace(/^\s*-\s*/, '').trim();
@@ -11,9 +13,29 @@ export function failureKey(line) {
   return m ? `${m[1].trim()}｜${path.basename(m[2])}` : s;
 }
 
-// stateDir：state 資料夾（預設 paths.state()；單元測試給暫存資料夾）
-export function loadKnown(stateDir = paths.state()) {
-  try { return JSON.parse(fs.readFileSync(path.join(stateDir, 'known_failures.json'), 'utf8')); } catch { return {}; }
+// 從 Notion 讀整張對照（scripts/notion/bug_tracker.mjs known --json）。讀不到（沒網路、沒 token）回 {}＋警告：
+// 每條失敗都當新的，寧可多看，不會把新失敗當已知。QA_KNOWN_JSON：只給單元測試（直接給對照，不打 Notion）
+export function loadKnown() {
+  if (process.env.QA_KNOWN_JSON) return JSON.parse(process.env.QA_KNOWN_JSON);
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'notion', 'bug_tracker.mjs'), 'known', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120_000 });
+  try { if (!r.status) return JSON.parse(String(r.stdout).trim().split('\n').pop()); } catch { /* 格式不對 */ }
+  console.warn(`[已知失敗] 讀不到 Notion 對照，這次每條失敗都當新的：${String(r.stderr || r.error || '').trim().split('\n').pop()}`);
+  return {};
+}
+
+const linesOf = (v) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+/** 一筆缺陷的「對應測試」「失敗特徵」→ { key: { id, title, url, sig } } */
+export function pageKnown({ tests, sigs, id, title = '', url = '' }) {
+  const t = linesOf(tests), g = linesOf(sigs);
+  const out = {};
+  const sig = (i) => { const v = g.length === 1 ? g[0] : g[i] || ''; return v === '-' ? '' : v; };
+  t.forEach((line, i) => { out[failureKey(line)] = { id, title, url, sig: sig(i) }; });
+  return out;
+}
+/** pageKnown 的反向：對照（只含這一筆的）→ Notion 兩個欄位的文字。沒有特徵寫「-」佔位，行數才對得齊 */
+export function knownFields(map) {
+  const e = Object.entries(map);
+  return { tests: e.map(([k]) => k).join('\n'), sigs: e.map(([, v]) => v.sig || '-').join('\n') };
 }
 
 // 失敗特徵：錯誤訊息前 3 行＋Expected／Received 行；每行各自切掉後面帶的 JSON／陣列、拿掉時間與長數字（id 每次不同）。
@@ -167,7 +189,7 @@ export function notionTitleOf(desc) {
  *     其他（逾時、例外）＝沒走到斷言 → 當失敗（knownDefectOutcome 的 abnormal）
  */
 export function summarizeReport(rep) {
-  const failed = [], failedSig = [], knownStill = [], observations = [];
+  const failed = [], failedSig = [], failedBasis = [], knownStill = [], observations = [];
   let setupPassed = 0, expected = 0, abnormal = 0;
   const skipBy = new Map();
   const errOf = (t) => t.results?.at(-1)?.error?.message || t.results?.at(-1)?.errors?.[0]?.message || '';
@@ -183,16 +205,18 @@ export function summarizeReport(rep) {
         continue;
       }
       for (const a of anns) if (a.type === '待人判斷' && a.description && !observations.some((o) => o.line === line && o.note === a.description)) observations.push({ line, note: a.description });
-      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); continue; }
+      // 依據（tests/basis.ts）：這條斷言憑什麼算對，AI 判斷失敗時看（12-11）
+      const basis = anns.find((a) => a.type === '依據')?.description || '';
+      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); continue; }
       const allErr = [errOf(t), ...(t.results?.at(-1)?.errors || []).map((e) => e.message)].filter(Boolean).join('\n');
       const k = t.status === 'expected' ? knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr }) : null;
       if (k === 'reproduced') knownStill.push({ line, sig: errorSig(errOf(t)), note: notionTitleOf(anns.find((a) => a.type === 'fail')?.description) });
-      else if (k === 'abnormal') { abnormal++; failed.push(line); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
+      else if (k === 'abnormal') { abnormal++; failed.push(line); failedBasis.push(basis); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
     }
     (s.suites || []).forEach(walk);
   };
   (rep?.suites || []).forEach(walk);
   const passed = Math.max(0, expected - setupPassed - knownStill.length - abnormal);
   const skipReasons = [...skipBy].sort((a, b) => b[1] - a[1]).map(([reason, n]) => ({ reason, n }));
-  return { failed, failedSig, knownStill, observations, passed, setupPassed, skipReasons };
+  return { failed, failedSig, failedBasis, knownStill, observations, passed, setupPassed, skipReasons };
 }

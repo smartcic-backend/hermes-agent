@@ -108,10 +108,12 @@ check('已修好＋已修 → 不寫、結束碼 4', r.code === 4 && patched ===
 status = [];
 patched = 0;
 r = await bv(['--if-open', `--test=${line}`]);
-check('沒修 → 寫 Notion、結束碼 0、不動狀態', r.code === 0 && patched === 1 && !lastPatch.properties['狀態']);
+check('沒修 → 寫 Notion（回寫一次＋記對照一次）、結束碼 0、不動狀態', r.code === 0 && patched === 2 && !lastPatch.properties['狀態']);
 check('印出真標題', r.out.includes('「假缺陷」'));
-const known = JSON.parse(fs.readFileSync(path.join(tmp, 'state', 'known_failures.json'), 'utf8'));
-check('從交接檔記下失敗特徵', known[failureKey(line)]?.sig === errorSig(p16a));
+// 12-11：對照只存在 Notion 那筆的「對應測試」「失敗特徵」
+const rt0 = (k) => lastPatch?.properties?.[k]?.rich_text?.map((t) => t.text.content).join('') || '';
+check('對應測試記進 Notion', rt0('對應測試') === failureKey(line));
+check('從交接檔記下失敗特徵（寫進 Notion）', rt0('失敗特徵') === errorSig(p16a));
 // 3. --retest：測試路徑接在前面、保留人寫的原文；再跑一次不會疊兩個路徑
 const rt = (p) => p?.properties?.['重測方式']?.rich_text?.[0]?.text?.content;
 r = await bv(['--retest=tests/specs/_缺陷重現/錯字_issue驗證.spec.ts']);

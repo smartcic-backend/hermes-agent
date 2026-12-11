@@ -78,13 +78,13 @@ test('B：缺陷員判「還在」→ 代做的 bug_verify 帶 --sig', () => {
   assert.match(note, new RegExp(`--sig=${S23.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 });
 
-test('B：固定流程回寫還在（--failed、沒 --test）→ 假 Notion 下 known_failures 那筆補上特徵', async () => {
+test('B：固定流程回寫還在（--failed、沒 --test）→ 假 Notion 那筆（對應測試有、特徵空）補上特徵', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kf-bv-'));
   fs.mkdirSync(path.join(tmp, 'state', 'flows'), { recursive: true });
-  fs.writeFileSync(path.join(tmp, 'state', 'known_failures.json'), JSON.stringify(KNOWN));
   fs.writeFileSync(path.join(tmp, 'state', 'flows', `${'b'.repeat(32)}_run.json`), JSON.stringify({ failed: [F06, F23], failedSig: [S06, S23] }));
-  const page = { url: 'https://x', properties: { 名稱: { type: 'title', title: [{ plain_text: '資產管理_機房…' }] }, 狀態: { multi_select: [{ name: '待修' }] } } };
-  const srv = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(page)); }); });
+  const page = { url: 'https://x', properties: { 名稱: { type: 'title', title: [{ plain_text: '資產管理_機房…' }] }, 狀態: { multi_select: [{ name: '待修' }] }, 對應測試: { rich_text: [{ plain_text: K23 }] }, 失敗特徵: { rich_text: [] } } };
+  const patches = [];
+  const srv = http.createServer((q, r) => { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { if (q.method === 'PATCH') patches.push(JSON.parse(b)); r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(page)); }); });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const code = await new Promise((ok) => {
@@ -94,9 +94,10 @@ test('B：固定流程回寫還在（--failed、沒 --test）→ 假 Notion 下 
   });
   srv.close();
   assert.equal(code, 0);
-  const k = JSON.parse(fs.readFileSync(path.join(tmp, 'state', 'known_failures.json'), 'utf8'));
-  assert.equal(k[K23].sig, S23);
-  assert.equal(Object.keys(k).length, 1, '只補特徵，不新增條目');
+  const txt = (p, k) => (p.properties?.[k]?.rich_text || []).map((t) => t.text.content).join('');
+  const last = patches.at(-1);
+  assert.equal(txt(last, '失敗特徵'), S23);
+  assert.equal(txt(last, '對應測試'), K23, '只補特徵，不新增條目');
 });
 
 // Playwright json：test.fail 的測試「如預期失敗」＝status expected、expectedStatus failed
@@ -187,4 +188,20 @@ test('固定流程：F23 特徵空 → 判已知、回寫還在；test.fail 已�
   const c = await go({ passed: 0, failed: [], failedSig: [], skipped: 19, skipReasons: [{ reason: '.89 沒 Rapid7 資料', n: 19 }] });
   assert.equal(c.out.status, '等人決定');
   assert.equal(c.calls.update.at(-1).status, '等人決定');
+});
+
+test('失敗分層（12-11）：環境、知識過時、腳本由程式先分，其他才是 new（交 AI）', () => {
+  const run = {
+    failed: ['A 稽核（x.spec.ts:1）', 'B 機房（y.spec.ts:2）', 'C 編輯（z.spec.ts:3）', 'D 配發（w.spec.ts:4）'],
+    failedSig: [
+      'Error: 查詢失敗 Splunk: No route to host',
+      'Error: 沒有「新增機房位置」這個視窗，可用：（無）',
+      "TypeError: page.新增機房 is not a function",
+      'Error: expect(received).toBe(expected) Expected: 1 Received: 2',
+    ],
+  };
+  assert.deepEqual(classify(run, {}).map((x) => x.kind), ['env', 'stale', 'script', 'new']);
+  const { status, result } = render({ run: { ...run, passed: 0 } });
+  assert.equal(status, '等人決定');
+  assert.match(result, /知識過時：頁面物件跟畫面對不上/);
 });

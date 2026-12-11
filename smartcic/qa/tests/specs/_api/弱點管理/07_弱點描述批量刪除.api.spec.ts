@@ -4,6 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { Api } from '../資產管理/_lib';
 import { 建弱點描述, 弱點描述狀態, 刪弱點描述, VULN_DESC_URL, VP, vcall } from './_lib';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：可刪除；刪除已選要先勾選');
 
 test('V07 API 弱點描述：連刪勾的 2 筆 → 讀回 404，沒勾的還在', async ({ page }) => {
   const api = await Api.as(page);

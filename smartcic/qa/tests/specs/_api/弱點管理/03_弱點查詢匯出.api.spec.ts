@@ -4,6 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { Api } from '../資產管理/_lib';
 import { vcall, VP, 弱點查詢 } from './_lib';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：匯出資料匯出的是目前搜尋條件下的資料');
 
 test('V03 API 弱點查詢：帶搜尋條件打 export API → 回傳成功且內容格式符合', async ({ page }) => {
   const api = await Api.as(page);

@@ -8,6 +8,9 @@
 // 註：check_generated_tests.mjs 會把測試網段當寫死 IP 報錯，屬誤判（見 業務規則/IPAM.md）。
 import { test, expect } from '@playwright/test';
 import { Ipam, IP, rows } from './_lib';
+import { 依據 } from '../../../basis';
+
+依據('使用者 2026-10-14 回答：IPAM 計算單位 IPv4＝/24，小於 /24 不動');
 
 /** 清固網：釋回過的配發還會讓 Pool 刪不掉（409 public_ip_pool_in_use，11-24 實測），要先 DELETE 這段的配發（含已釋回）再刪 Pool */
 async function 清固網(api: Ipam) {

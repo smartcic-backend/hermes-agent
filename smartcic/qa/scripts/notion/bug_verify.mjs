@@ -2,7 +2,7 @@
 // 11-11 自測 B1：缺陷員重測完只寫在卡片 summary、沒回寫 Notion（沒有現成工具，要自己摸 API）。
 //
 //   node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"]
-//   --sig：失敗特徵（缺陷員卡代做、固定流程帶；沒帶就從交接檔找）。--test：這個失敗對到這筆缺陷，記進 state/known_failures.json；之後同一個失敗 job_closer 直接回寫「還在」、不開缺陷員卡（11-11 自測S3）。
+//   --sig：失敗特徵（缺陷員卡代做、固定流程帶；沒帶就從交接檔找）。--test：這個失敗對到這筆缺陷，記進這筆缺陷的「對應測試」「失敗特徵」；之後同一個失敗 job_closer 直接回寫「還在」、不開缺陷員卡（11-11 自測S3）。
 //   --retest=tests/...：手動重測其實是用這支測試驗的 → 寫進 Notion「重測方式」，下次這筆改「已修」就走 retest 腳本卡、不叫 AI（11-11 自測S5）。
 //   --if-open：Notion 那筆「狀態」已是已修／關閉／結案＝回歸。--result=還在 時直接重開（11-12 使用者決定）：狀態拿掉已修／結案、加「待核對」（其他標籤保留），
 //              最後驗證＝還在，下一步前面加「回歸：<日期> <測試>又失敗」，結束碼 4；不開 AI 卡、不開問題卡。其他 --result 遇到回歸不寫、結束碼 4。
@@ -13,7 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { failureKey, findSig, recordKnown, REGRESSION_STATUS } from '../lib/known_failures.mjs';
+import { failureKey, findSig, knownFields, pageKnown, recordKnown, REGRESSION_STATUS } from '../lib/known_failures.mjs';
 import { storeTrace, systemBin } from '../github/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
@@ -88,16 +88,18 @@ async function main() {
   // 記進已知對照表：--test＝新增／更新這筆；只有 --failed（固定流程 checkKnown）＝只替表上特徵空的那筆補特徵、不新增（11-27 F23：特徵空，重跑一直算新失敗）
   const line = arg('test') || arg('failed');
   if (line && result === '還在') {
-    const file = paths.state('known_failures.json');
-    let known = {};
-    try { known = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+    // 對照只存在這筆缺陷的「對應測試」「失敗特徵」（12-11）：讀回寫後的這筆 → 改 → 有變才再寫一次
+    const text = (k) => (json.properties?.[k]?.rich_text || []).map((t) => t.plain_text).join('');
+    const known = pageKnown({ tests: text('對應測試'), sigs: text('失敗特徵'), id, title, url: json.url || '' });
     // 錯誤特徵：--sig 優先；沒給就從最近的交接檔（看板卡 defect_handoff、固定流程 state/flows/*_run.json）找同一行失敗
     const sig = arg('sig') || findSig(paths.state(), line);
     const r = recordKnown(known, { line, sig, id, title, url: json.url || '', backfillOnly: !arg('test') });
     if (r.changed) {
-      fs.mkdirSync(paths.state(), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify(r.known, null, 1));
-      console.log(arg('test') ? `已記：「${r.key}」＝這筆已知缺陷${r.sig ? `（失敗特徵：${r.sig}）` : '（沒找到失敗特徵：下次測試名對上＋斷言不符才算已知）'}`
+      const { tests, sigs } = knownFields(r.known);
+      const rich = (v) => ({ rich_text: (v.match(/[\s\S]{1,2000}/g) || []).map((c) => ({ text: { content: c } })) });
+      const w = await fetch(`${BASE}/v1/pages/${id}`, { method: 'PATCH', headers: H, body: JSON.stringify({ properties: { 對應測試: rich(tests), 失敗特徵: rich(sigs) } }) });
+      if (!w.ok) console.warn(`對應測試／失敗特徵沒寫進 Notion（${w.status}）：下次同一個失敗不會自動認成這筆`);
+      else console.log(arg('test') ? `已記：「${r.key}」＝這筆已知缺陷${r.sig ? `（失敗特徵：${r.sig}）` : '（沒找到失敗特徵：下次測試名對上＋斷言不符才算已知）'}`
         : `已補失敗特徵：「${r.key}」（${r.sig}）`);
     }
   }

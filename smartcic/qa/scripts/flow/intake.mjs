@@ -5,7 +5,7 @@
 //   1. 缺陷改「已核對」、還沒有重現測試 → 開「補重現測試」工單（跟辦公室已發 issue 列的按鈕同一條固定流程）
 //   2. 問題「已回答」→ 不開工單（答案留在問題上；寫測試、文件草稿在辦公室回答時已接著跑）
 //   3. 其他事件（缺陷改「已修」…）開成工單；QA_QUEUE=kanban 時開好就結束（qa_runner 認領、run_job 自己配規則）
-//   4. 非看板：改處理中 → 查 scripts/flow/工單分流規則.json → 配到就背景跑固定流程；配不到 → 等人決定（D45：不叫 AI 自己發揮）
+//   4. 非看板：改處理中 → 查 scripts/jobs/job_types.mjs → 配到就背景跑固定流程；配不到 → 等人決定（D45：不叫 AI 自己發揮）
 // 這台不接單（QA_ACCEPT_JOBS=0）就什麼都不動。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { ROOT } from '../lib/paths.mjs';
 
 const node = (script, args) => spawnSync(process.execPath, [path.join('scripts', script), ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8' });
-export const NO_RULE = '配不到固定流程（scripts/flow/工單分流規則.json）：請用辦公室開單，或照規則的寫法改標題（例：重測資產管理的網段、寫測試：…、比對文件：…）重開';
+export const NO_RULE = '配不到固定流程（scripts/jobs/job_types.mjs）：請用辦公室開單，或照規則的寫法改標題（例：重測資產管理的網段、寫測試：…、比對文件：…）重開';
 
 {
   const { acceptsJobs, NOT_ACCEPTING } = await import('../lib/host_role.mjs');

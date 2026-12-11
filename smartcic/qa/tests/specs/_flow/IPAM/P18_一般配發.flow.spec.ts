@@ -9,6 +9,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { Ipam, IP, PRIV_LIST, P1819, rows } from '../../_api/IPAM/_lib';
 import { 開行網配發頁, 開新增配發, 選網段, 送出配發, 配發列 } from '../../../../pom/lib/行網配發';
+import { 依據 } from '../../../basis';
+
+依據('使用者 2026-10-22 回答：列表出現；Public Pool、Private Pool 已用都增加');
 
 const PUB_NET = '198.51.100.0';
 const 備註 = (t: string) => `QA-FLOW-${t}-${Date.now().toString().slice(-6)}`;

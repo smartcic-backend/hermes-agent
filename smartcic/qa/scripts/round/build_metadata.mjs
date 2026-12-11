@@ -134,34 +134,12 @@ function build(mod, r) {
   };
 }
 
-// 人工設定草稿：檔案不存在才產（之後是人填的，程式只讀不寫）。優先度三級：P1＝高、P2＝中、P3/P4＝低（設計文件 10-28 定案）
-const excludeRules = fs.readFileSync(paths.config('explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
-function manualDraft(mod, pages) {
-  const prioFile = path.join('系統知識', `測試優先度_${MODULE_NAME[mod]}.md`);
-  const prio = {};
-  if (fs.existsSync(prioFile)) for (const m of fs.readFileSync(prioFile, 'utf8').matchAll(/^\|\s*\*\*(P\d)\*\*\s*\|\s*([^|]+?)\s*\|/gm)) prio[m[2].replace(/／/g, '/')] = { P1: '高', P2: '中' }[m[1]] || '低';
-  const rows = pages.map((p) => {
-    const rule = excludeRules.find(([kind, pattern]) => pattern.startsWith('/') && p.網址.startsWith(pattern) && kind === 'exclude');
-    return `| ${p.頁名} | ${rule ? `不測（${rule.slice(2).join(' ')}）` : '（你填）'} | （你填） | （你填） | （你填） | ${prio[p.頁名] ?? '（你填）'} | |`;
-  });
-  return `# ${MODULE_NAME[mod]}：人工設定
-
-> 人填的，\`scripts/round/build_metadata.mjs\` 只讀不寫（這份是 ${pkgDate} 產的草稿，之後程式不會再動）。
-> 「（你填）」程式不會猜。優先度：高＝部署後一定跑、失敗先通知；中＝夜間跑；低＝有空才補測試。
-> 草稿來源：要不要測＝config/explore_exclude.txt；優先度＝系統知識/測試優先度_${MODULE_NAME[mod]}.md（有的話）。
-
-| 頁面 | 要不要測 | 業務流程 | 資料來源 | 需要的權限 | 優先度 | 備註 |
-|---|---|---|---|---|---|---|
-${rows.sort().join('\n')}
-`;
-}
-
 let total = 0;
 for (const mod of targets) {
   const dir = path.join(PKG, mod);
   const outDir = path.join(OUT, MODULE_NAME[mod]);
   fs.mkdirSync(outDir, { recursive: true });
-  // 只清程式產的 .json（頁面消失時舊檔才不會留著）；_人工設定.md 是人填的，不能動
+  // 只清程式產的 .json（頁面消失時舊檔才不會留著）
   // 清之前先讀起來：這一輪沒走到的視窗（資料被刪、表單送不出去）要從舊檔補回來，不能被洗掉（11-03）
   const old = new Map();
   for (const f of fs.readdirSync(outDir).filter((x) => x.endsWith('.json'))) {
@@ -180,7 +158,6 @@ for (const mod of targets) {
   };
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'summary.json' && f !== 'progress.json');
   const seen = new Map();
-  const built = [];
   for (const f of files.sort()) {
     const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     r.__file = f;
@@ -190,12 +167,9 @@ for (const mod of targets) {
     seen.set(r.name, true);
     const meta = build(mod, r);
     keepDialogs(meta, old.get(`${safeName(name)}.json`));
-    built.push(meta);
     fs.writeFileSync(path.join(outDir, `${safeName(name)}.json`), `${JSON.stringify(meta, null, 2)}\n`);
     total++;
   }
-  const manual = path.join(outDir, '_人工設定.md');
-  if (!fs.existsSync(manual)) fs.writeFileSync(manual, manualDraft(mod, built));
   console.log(`${MODULE_NAME[mod]}：${files.length} 頁 → ${outDir}`);
 }
 console.log(`共 ${total} 頁（材料包 ${pkgDate}）`);

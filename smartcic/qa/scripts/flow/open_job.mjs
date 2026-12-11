@@ -9,7 +9,7 @@
 //   node scripts/flow/open_job.mjs --type=test    --modules=資產管理|弱點管理 [--pages=IP配發申請|弱點清單] [--reset]
 //   node scripts/flow/open_job.mjs --type=filter  --modules=資產管理 [--pages=IP配發申請]   （篩選測試，只讀 API）
 //   node scripts/flow/open_job.mjs --type=issue [--bug=<缺陷頁 id> --issue=<號碼>]          （Issue 追蹤：更版重新比對／再測一次）
-//   加 --dry：只印會開什麼，不開
+//   加 --dry：只印會開什麼，不開；--from=對話：qa AI 在對話裡替人開的（skills/open-job），工單派工者記「對話（qa AI）」
 // test（辦公室「開始測試」，11-13 使用者：只測特定模組、選要測哪幾頁）：每個模組開一張。
 //   有選這模組的頁 → 交總管、背景列頁面與網址（總管派探索員只測那幾頁）；
 //   沒選頁＝整個模組 → 跑一輪；種子自動檢查補齊（11-17 使用者：不用勾已重置）。--reset 留著相容，沒作用。
@@ -227,7 +227,7 @@ class OpenFail extends Error {} // 開單本身失敗（Notion）→ 結束碼 1
 
 // 開 Notion 工單，回 32 碼 id
 function openJob(b) {
-  const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'open', `--title=${b.title}`, '--kind=其他', `--module=${b.module}`, ...(b.page ? [`--page=${b.page}`] : []), ...(b.background ? [`--background=${b.background}`] : []), ...(b.status ? [`--status=${b.status}`] : []), '--by=辦公室按鈕', '--source=人工點測試', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'open', `--title=${b.title}`, '--kind=其他', `--module=${b.module}`, ...(b.page ? [`--page=${b.page}`] : []), ...(b.background ? [`--background=${b.background}`] : []), ...(b.status ? [`--status=${b.status}`] : []), `--by=${b.by || '辦公室按鈕'}`, '--source=人工點測試', '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
   if (r.status) throw new OpenFail(`開工單失敗：${(r.stderr || r.stdout || '').trim().slice(0, 200)}`);
   try { return jobFromStdout(r.stdout).id; } catch (e) { throw new OpenFail(`開工單失敗：${e.message}`); }
 }
@@ -273,6 +273,7 @@ export function buildWrite(o, { cat = catalog() } = {}) {
 }
 
 export function open(o, deps = {}) {
+  if (o.from) deps = { ...deps, by: BY[o.from] };
   // D1：這台不接單（QA_ACCEPT_JOBS=0）就不開——開了也沒人跑，工單會一直停在處理中（單元測試帶假 openJob 不擋）
   if (!o.dry && !deps.openJob && !acceptsJobs()) throw new OpenFail(NOT_ACCEPTING);
   // 11-24：Claude 接進 Hermes → 寫測試走固定流程（scripts/flow/write_test.mjs），不再開「等人決定」貼回本機
@@ -303,7 +304,7 @@ export function open(o, deps = {}) {
 }
 
 function openOne(b, m, deps) {
-  const id = (deps.openJob || openJob)(b);
+  const id = (deps.openJob || openJob)({ ...b, by: deps.by });
   let started = '';
   if (m.engine === '固定流程') { if (!deps.openJob) writeMeta(id, { title: b.title, module: b.module || '', rule: m.rule }); (deps.startFlow || startFlow)(id); started = '固定流程已開始'; }
   else {
@@ -318,8 +319,11 @@ function openOne(b, m, deps) {
 export class ParamError extends Error {}
 const TYPES = ['retest', 'round', 'update', 'explore', 'failed', 'test', 'doccheck', 'filter', 'write', 'issue'];
 const CTRL = /[\x00-\x1f]/;
+// 誰開的（工單「派工者」）：辦公室按鈕（預設）或 qa AI 對話（skills/open-job，12-11）
+const BY = { 對話: '對話（qa AI）' };
 const PARAMS = {
   type: (v) => TYPES.includes(v),
+  from: (v) => v in BY,
   module: (v) => v.length <= 200 && !CTRL.test(v),
   feature: (v) => v.length <= 200 && !CTRL.test(v),
   page: (v) => v.length <= 200 && !CTRL.test(v),
@@ -353,7 +357,7 @@ export function parseArgs(argv) {
   const job = got.job ? got.job.replace(/-/g, '').match(/[0-9a-f]{32}/)[0] : undefined;
   return { type: got.type, module: got.module, modules: list('modules'), pages: list('pages'), feature: got.feature, page: got.page, job,
     reset: !!flags.reset, dry: !!flags.dry, kind: got.kind, headed: !!flags.headed && !headless(), flow: got.flow, need: got.need, bug: got.bug, issue: got.issue,
-    edit: got.edit, imgs: list('imgs') };
+    edit: got.edit, imgs: list('imgs'), from: got.from };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

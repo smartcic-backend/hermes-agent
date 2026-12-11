@@ -6,6 +6,9 @@ import { test, expect } from '@playwright/test';
 import { Api } from '../../_api/資產管理/_lib';
 import { 建弱點描述, 弱點描述狀態, 刪弱點描述 } from '../../_api/弱點管理/_lib';
 import { 勾選後批量刪除 } from '../../../../pom/lib/批量刪除';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：可刪除；刪除先跳確認視窗；刪除已選要先勾選才出現');
 
 test('V07 弱點描述管理：勾 2 筆 → 刪除已選 → 這 2 筆刪掉、沒勾的還在', async ({ page }) => {
   test.setTimeout(240_000);

@@ -43,7 +43,7 @@ export function exploreFailures(md) {
 }
 // retest_run 的交接檔：失敗特徵一行一個「<line>｜<sig>」
 export function handoffFailures(h) {
-  if (h.failed) return { failed: h.failed, failedSig: h.failedSig || [] };
+  if (h.failed) return { failed: h.failed, failedSig: h.failedSig || [], failedBasis: h.failedBasis || [] };
   const pairs = [...String(h.body || '').matchAll(/^失敗特徵：(.+)｜(.*)$/gm)];
   return { failed: pairs.map((p) => p[1]), failedSig: pairs.map((p) => p[2]) };
 }

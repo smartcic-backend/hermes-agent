@@ -7,6 +7,9 @@
 // 註：check_generated_tests.mjs 會把測試網段當寫死 IP，屬誤判（見 業務規則/IPAM.md）。
 import { test, expect, type FrameLocator, type Locator } from '@playwright/test';
 import { Ipam, IP } from '../../_api/IPAM/_lib';
+import { 依據 } from '../../../basis';
+
+依據('使用者 2026-10-15 回答：新增 Pool 後 Public Pool 出現、來源標「行網配發」');
 
 const NET = '198.18.4.0', CIDR = 24;
 

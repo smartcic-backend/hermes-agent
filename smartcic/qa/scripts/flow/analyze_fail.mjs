@@ -18,7 +18,8 @@ import { aiKey, classify, loadAI, loadFlowState, saveAI, stripLabel, ROOT } from
 import { defaultDeps as retestDeps, renderMain } from './retest.mjs';
 import { VARIANTS } from './batch2.mjs';
 
-const PROMPT_HEAD = '下面的資料腳本都查好了，不要查檔、不要下指令、不要用任何工具，直接回答。\n';
+// 12-11 使用者：判斷失敗可以自己查（讀測試檔、trace、上 .89 打 API 查證），但只能查、不能改；建單／回寫由腳本代做
+const PROMPT_HEAD = '下面的資料腳本已經先查好；不夠判斷時可以自己查（讀測試檔、trace、上 .89 唯讀查證），但不要改任何檔、不要建單、不要改 Notion 或看板。最後只回問題要的那一行 JSON。\n';
 
 export const defaultDeps = {
   loadState: (id) => loadFlowState(id),
@@ -48,11 +49,13 @@ export async function analyze(jobId, n, d = defaultDeps) {
   let ai = d.loadAI(jobId);
   let note;
   if (ai[key]) note = ai[key].note;
-  else if (x.kind !== 'new') note = x.kind === 'known' ? `已經是已知缺陷「${x.bug.title}」，不用 AI` : '環境／沒跑起來，不是受測系統缺陷，不用 AI';
+  else if (x.kind !== 'new') note = x.kind === 'known' ? `已經是已知缺陷「${x.bug.title}」，不用 AI` : '不是受測系統缺陷（環境、知識過時或腳本，程式已分好），不用 AI';
   else {
     const nth = s.run.failed.slice(0, n - 1).filter((l) => l === x.line).length;
     const p = d.prepare({ failed: [x.line], failedSig: [x.sig], nths: [nth], trace: s.run.trace, card: `flow:${jobId}`, body: `模組代碼：${s.run.scope || ''}` });
-    const text0 = p.text.replace(/（kanban_complete 的 summary 整段就是這一行，不要加別的字）/, '（直接回覆這一行，不要加別的字）');
+    // 斷言的依據（tests/basis.ts）：可信度決定偏向缺陷還是測試寫錯（skills/analyze-failure「先看依據」）
+    const basis = `\n這條斷言的依據：${x.basis || '（測試沒寫依據，當成「推測」）'}\n`;
+    const text0 = basis + p.text.replace(/（kanban_complete 的 summary 整段就是這一行，不要加別的字）/, '（直接回覆這一行，不要加別的字）');
     const near = x.near ? `\n疑似已知（測試名對上、失敗特徵不同）——先比這兩行：\n- ${x.line}\n  Notion：「${x.near.title}」id ${x.near.id}\n  舊特徵：${x.near.sig || '（沒記）'}\n  這次特徵：${x.sig || '（沒抓到）'}\n  同一原因 → "動作":"還在"、"缺陷id":"${x.near.id}"\n不同原因（例：這次是 500／逾時）→ 照下面查重結果判斷。` : '';
     let answers = null;
     let why = '';

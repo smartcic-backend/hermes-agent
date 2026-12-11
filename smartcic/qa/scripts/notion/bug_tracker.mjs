@@ -9,6 +9,13 @@
 //       --shots：截圖檔（逗號分開）用 Notion 檔案上傳放進頁面內文；bug_issue.mjs 發 issue 時會把這些圖帶過去（11-17 加）。
 //       狀態一律「待核對」、提出角色＝缺陷員、發現日期＝今天；同標題已有（沒封存）就不建，印出那筆。
 //
+//   node.exe scripts/notion/bug_tracker.mjs known --json
+//       已知失敗對照（沒封存、有填「對應測試」的每一筆）：{ "<測試標題>｜<檔名>": { id, title, url, sig } }。scripts/lib/known_failures.mjs loadKnown 叫這個。
+//   node.exe scripts/notion/bug_tracker.mjs ensure-schema
+//       缺陷表沒有「失敗特徵」欄（文字）就加上（12-11：已知失敗只存在 Notion）。可重複跑。
+//   node.exe scripts/notion/bug_tracker.mjs import-known [--file=state/known_failures.json]
+//       一次性搬家：舊的本機對照檔併進每筆缺陷的「對應測試」「失敗特徵」（已有的保留，同一個測試以舊檔的特徵補空的）。做完可以刪舊檔。
+//
 //   node.exe scripts/notion/bug_tracker.mjs from-issue --issue=714 [--json]
 //       人直接在 GitHub 開的 issue 補一筆缺陷（狀態已發 issue、下一步＝issue 連結、來源＝人工發現）；已有缺陷連到那張就不建（結束碼 3）。
 //
@@ -17,8 +24,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storeTrace } from '../github/trace_store.mjs';
-import { ROOT as REPO } from '../lib/paths.mjs';
+import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { knownFields, pageKnown } from '../lib/known_failures.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
@@ -59,7 +67,7 @@ async function allPages() {
   return out;
 }
 const row = (p) => ({ id: p.id.replace(/-/g, ''), url: p.url, title: plain(p.properties.名稱), status: plain(p.properties.狀態), module: plain(p.properties.模組),
-  page: plain(p.properties.頁面), test: plain(p.properties.對應測試), last: plain(p.properties.最後驗證結果) });
+  page: plain(p.properties.頁面), test: plain(p.properties.對應測試), sig: plain(p.properties.失敗特徵), last: plain(p.properties.最後驗證結果) });
 
 // 人直接在 GitHub 開的 issue → 拆出 模組／頁面／問題（11-27）。標題慣例「fix:  bug 修正- 模組 › 頁面：問題」，
 // 人寫的常是「模組/頁面 : 問題」或沒有冒號（#714「資產管理/IP清除使用 、資產分析/Agent部署率 錯字」→ 最後一個詞當問題）
@@ -111,8 +119,42 @@ async function fromIssue() {
 const out = (obj, text) => console.log(rest.includes('--json') ? JSON.stringify(obj) : text);
 
 async function main() {
-  if (!['search', 'create', 'options', 'shots', 'from-issue'].includes(cmd)) fail('第一個參數要是 search、create、shots、options 或 from-issue');
+  if (!['search', 'create', 'options', 'shots', 'from-issue', 'known', 'ensure-schema', 'import-known'].includes(cmd)) fail('第一個參數要是 search、create、shots、options、from-issue、known、ensure-schema 或 import-known');
   if (!process.env.NOTION_TOKEN) fail('.env 沒有 NOTION_TOKEN', 1);
+  if (cmd === 'known') {
+    const map = {};
+    for (const r of (await allPages()).filter((p) => !p.archived).map(row)) Object.assign(map, pageKnown({ tests: r.test, sigs: r.sig, id: r.id, title: r.title, url: r.url }));
+    console.log(JSON.stringify(map));
+    return;
+  }
+  if (cmd === 'import-known') {
+    const file = arg('file') ? path.resolve(REPO, arg('file')) : paths.state('known_failures.json');
+    if (!fs.existsSync(file)) fail(`沒有舊對照檔：${file}`, 1);
+    const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const byId = {};
+    for (const [k, e] of Object.entries(old)) if (e?.id) (byId[String(e.id).replace(/-/g, '')] ||= {})[k] = e;
+    const rows = new Map((await allPages()).filter((p) => !p.archived).map(row).map((r) => [r.id, r]));
+    let n = 0;
+    for (const [id, add] of Object.entries(byId)) {
+      const r = rows.get(id);
+      if (!r) { console.log(`略過：缺陷 ${id} 不在表上（封存或刪了）：${Object.keys(add).join('；')}`); continue; }
+      const cur = pageKnown({ tests: r.test, sigs: r.sig, id });
+      for (const [k, e] of Object.entries(add)) cur[k] = { ...e, sig: cur[k]?.sig || e.sig || '' };
+      const { tests, sigs } = knownFields(cur);
+      if (tests === r.test && sigs === r.sig) continue;
+      await api('PATCH', `/v1/pages/${id}`, { properties: { 對應測試: rich(tests), 失敗特徵: rich(sigs) } });
+      n++; console.log(`已併：「${r.title}」${Object.keys(add).length} 個測試`);
+    }
+    console.log(`完成：改了 ${n} 筆缺陷。確認沒問題後可以刪 ${path.relative(REPO, file)}`);
+    return;
+  }
+  if (cmd === 'ensure-schema') {
+    const db = await api('GET', `/v1/databases/${DB}`);
+    if (db.properties['失敗特徵']) { console.log('缺陷表已經有「失敗特徵」欄'); return; }
+    await api('PATCH', `/v1/databases/${DB}`, { properties: { 失敗特徵: { rich_text: {} } } });
+    console.log('缺陷表加上「失敗特徵」欄（文字）');
+    return;
+  }
   if (cmd === 'from-issue') return fromIssue();
   // options：印合法的模組、類型（JSON），給 job_closer 寫進缺陷員卡（11-12 M1b：缺陷員試錯 4 次才猜對）
   if (cmd === 'shots') return shotsCmd();

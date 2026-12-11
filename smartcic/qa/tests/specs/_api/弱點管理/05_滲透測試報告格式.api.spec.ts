@@ -5,6 +5,9 @@
 import { test, expect } from '@playwright/test';
 import { Api } from '../資產管理/_lib';
 import { PENTEST_URL, 查詢滲透測試報告 } from './_lib';
+import { 依據 } from '../../../basis';
+
+依據('操作說明 弱點管理：批次新增只收 XLSX；新增報告只收 HTML，傳錯格式要被擋');
 
 test('V05 API 滲透測試報告：查詢列表與格式要求驗證', async ({ page }) => {
   const api = await Api.as(page);
