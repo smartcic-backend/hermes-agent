@@ -1,0 +1,6 @@
+# 探索不動的資料列（scripts/explore/protect_rows.mjs；deep_explore.mjs 讀）。一行一條：<頁網址前綴> <列上出現這個字就不動>
+# 那一列的編輯、刪除、停用等列上按鈕、勾選框、表頭全選、批次按鈕（會先勾第一列）都不點；其他列照常探索。
+# 探索自己登入的帳號（TEST_USERNAME）不用寫，一律也保護。字要整個詞（admin 不會擋到 sysadmin）。
+# 12-11 使用者：系統設定的其他頁要探索，只是不要刪到 admin。
+
+/basicsetting/#/membermanager admin

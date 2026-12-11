@@ -29,6 +29,9 @@ import { ROOT, paths } from '../lib/paths.mjs';
 import { renderPom } from './render_pom.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
 import { commitKnowledge } from '../lib/knowledge_store.mjs';
+
+// 每頁都會打的外框 API 不算列表。系統設定的列表就在 /authcoreapi/ 底下（access-logs、user…），不能整個排除（12-11）
+const SHELL_API = /^\/authcoreapi\/(role-menu|common_use|sys\/mail-feedback|module-license)\//;
 loadEnv();
 
 const args = process.argv.slice(2);
@@ -166,7 +169,7 @@ function loadRecorded() {
   if (!rec.listApi && !rec.postApi) {
     const cnt = {};
     for (const ev of events) {
-      if (ev.type !== 'api' || (ev.method || 'GET') !== 'GET' || /^\/authcoreapi\//.test(ev.path || '')) continue;
+      if (ev.type !== 'api' || (ev.method || 'GET') !== 'GET' || SHELL_API.test(ev.path || '')) continue;
       const q = new URLSearchParams(ev.query || '');
       if (q.has('page') && q.has('size')) cnt[ev.path] = (cnt[ev.path] || 0) + 1;
     }
@@ -475,7 +478,7 @@ async function probe(model) {
     const sniff = (req) => {
       if (!['xhr', 'fetch'].includes(req.resourceType())) return;
       const u = new URL(req.url());
-      if (/^\/authcoreapi\//.test(u.pathname)) return;
+      if (SHELL_API.test(u.pathname)) return;
       seen.push({ method: req.method(), path: u.pathname, q: u.searchParams, body: req.method() === 'POST' ? req.postData() : null });
     };
     if (!model.listApi) page.on('request', sniff);

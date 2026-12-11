@@ -10,7 +10,8 @@
 //   node scripts/office/office.mjs recent-jobs
 //   node scripts/office/office.mjs env-target [--url=...]
 //   node scripts/office/office.mjs env-cred [--user=... --password=...]
-//   node scripts/office/office.mjs health | preflight
+//   node scripts/office/office.mjs health
+//   node scripts/office/office.mjs ready [--modules=資產管理|弱點管理]
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -20,6 +21,7 @@ import { catalog } from '../flow/catalog.mjs';
 import { tail, flowLogs, cached } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
@@ -213,11 +215,34 @@ export function health() {
   const at = Date.now() / 1000;
   return items.length ? { ok: code === 0, items, at } : { error: (err || out).slice(-300), at };
 }
-export function preflight() {
-  const { code, out, err } = run('scripts/seed/check_seed_state.mjs', [], 90_000);
-  const lines = `${out}\n${err}`.split('\n').filter((l) => l.trim()).slice(-8);
-  const verdict = { 0: '種子一致，可以跑', 1: '種子被改過：業務流程會標環境不符，要先重置再跑一輪', 2: '查不了（登入失敗或沒有種子）' }[code] || `結束碼 ${code}`;
-  return { ok: code === 0, verdict, lines, at: Date.now() / 1000 };
+// 開跑前檢查（12-11 使用者：種子、環境的事要在「按開始」那一刻才講，不放在常駐狀態列）。唯讀。
+// blockers＝開了單也一定失敗，畫面擋住不讓開；notes＝跑的時候會自動處理，只是先講一聲（run_round 第 0.5 步自己補種子）。
+// 檢查本身沒做成（網路、逾時）不是 blockers：畫面照樣讓人開單。
+export async function ready({ modules = '' } = {}, deps = {}) {
+  const env = deps.env || process.env;
+  const fetchFn = deps.fetch || fetch;
+  const runSeed = deps.run || run;
+  const base = String(env.TEST_BASE_URL || '').trim().replace(/\/+$/, '');
+  const blockers = [], notes = [];
+  if (!base) return { ok: false, blockers: [{ what: '還沒設受測系統網址', fix: '到最上面「環境」的設定填網址' }], notes };
+  try {
+    const r = await fetchFn(`${base}/login`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`回 ${r.status}`);
+  } catch (e) {
+    return { ok: false, blockers: [{ what: `${base} 沒有回應（${e.message}）`, fix: '先確認受測系統正常，再開單' }], notes };
+  }
+  const login = await fetchFn(`${base}/esmanageapi/auth/login/`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ username: env.TEST_USERNAME, password: env.TEST_PASSWORD, auth_type: 'local', ldap_set: null }),
+  }).then((r) => r.json()).catch(() => null);
+  if (!login?.access_token) return { ok: false, blockers: [{ what: `用帳號 ${env.TEST_USERNAME || '（沒設）'} 登入 ${base} 失敗`, fix: '到最上面「環境」的設定改帳號密碼' }], notes };
+  const codes = String(modules).split(/[|,]/).map((m) => m.trim()).filter(Boolean).map((m) => MODULE_CODE[m] || m);
+  if (!codes.length || codes.includes('assetsmanager')) {
+    const seed = runSeed('scripts/seed/check_seed_state.mjs', [], 90_000);
+    if (seed.code === 1) notes.push('資產管理的種子資料被改過（多半是上一輪探索核可或抽單了）。開跑時會先自動補回，比平常多花幾分鐘。');
+    else if (seed.code === 2) notes.push('這個環境還沒有資產管理的種子資料。開跑時會先自動建立，比平常多花幾分鐘。');
+  }
+  return { ok: true, blockers, notes };
 }
 
 // ---- 命令列 ----
@@ -235,11 +260,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     'recent-jobs': () => recentJobs(),
     'env-target': () => envTarget({ url: a('url') }),
     'env-cred': () => envCred({ user: a('user'), password: a('password') }),
-    health, preflight,
+    ready: () => ready({ modules: a('modules') }),
+    health,
   };
   try {
     const fn = CMDS[cmd];
-    console.log(JSON.stringify(fn ? fn() : { error: `不認得的指令：${cmd}` }));
+    console.log(JSON.stringify(fn ? await fn() : { error: `不認得的指令：${cmd}` }));
     if (!fn) process.exitCode = 2;
   } catch (e) { console.log(JSON.stringify({ error: String(e.message || e).slice(0, 300) })); process.exitCode = 1; }
 }

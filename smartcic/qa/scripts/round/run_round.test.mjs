@@ -70,6 +70,17 @@ test('整輪（沒帶參數）：種子 → 業務流程 → 冒煙 → 篩選 �
   assert.equal(lines.at(-1), `完成。報告在 ${path.join(out, '報告.html')}`);
 });
 
+test('每個階段先印「[代號] 名稱 開始 時:分」：檢查系統、等環境鎖、補種子、核對種子都要讓辦公室看得到現在在做什麼', async () => {
+  const { d, lines } = fakeDeps();
+  assert.equal(await runRound({ ...parseArgs(['--modules=assetsmanager']), outDir: outDir() }, d), 0);
+  const STEP_RE = /^\[([\p{L}\p{N}_.]+)\]\s+(.+?)\s+開始\s+(\d{1,2}:\d{2})/u; // office_view.mjs 認的格式
+  const steps = lines.map((l) => l.match(STEP_RE)).filter(Boolean).map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(steps.slice(0, 6), ['0 檢查系統', '鎖 等環境鎖：種子（共用）', '0.5 種子資料', '鎖 等環境鎖：種子（資產管理）', '0.5 補種子：資產管理', '鎖 等環境鎖：業務流程']);
+  assert.ok(steps.includes('3a 核對種子'));
+  // 等鎖的那行一定在拿鎖之前印（拿不到會卡到 4 小時，畫面要停在這行）
+  assert.ok(lines.indexOf(`[鎖] 等環境鎖：種子（共用） 開始 09:05`) < lines.indexOf('[0.5] 種子資料 開始 09:05'));
+});
+
 test('只測資產管理（測試資產管理.cmd 那行）：業務流程只挑資產管理、探索即測試帶模組＋--redo=all、頁面物件只產資產管理、-NoDocs 收在業務流程', async () => {
   const { d, calls, lines, locks } = fakeDeps();
   const out = outDir();
@@ -126,4 +137,13 @@ test('真的環境鎖：步驟丟錯也會放鎖；別人拿著（別台主機�
   } finally {
     for (const [k, v] of [['ENV_LOCK_FILE', keep.f], ['ENV_LOCK_WAIT_MIN', keep.w], ['ENV_LOCK_POLL_MS', keep.p]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
+});
+
+test('TEST_BASE_URL 沒設：講設定有問題（不說系統掛了），也不去連線、不跑任何步驟', async () => {
+  const { d, calls, lines } = fakeDeps();
+  d.baseUrl = () => { throw new Error('缺環境變數 TEST_BASE_URL'); };
+  assert.equal(await runRound({ ...parseArgs([]), outDir: outDir() }, d), 1);
+  assert.ok(lines.some((l) => /設定有問題.*TEST_BASE_URL/.test(l)), lines.join('\n'));
+  assert.ok(!lines.some((l) => /系統沒有回應/.test(l)));
+  assert.deepEqual(calls, []);
 });

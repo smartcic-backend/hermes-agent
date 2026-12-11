@@ -1,6 +1,7 @@
 # 第 4 步要探索的頁面（scripts/round/run_round.mjs --explore 讀這份）。一行一個，# 開頭是註解。
 # 2026-10-07 由 state/deep-explore 已探索過的頁面產生；刻意不放：風險等級分類（會按回復預設）、上傳類、
-# 系統設定的帳號／角色／部門／標籤／系統參數（刪錯可能鎖住 admin）、範圍外模組（TGIPWEB管理者、數據平台、文件中心）。
+# 範圍外模組（TGIPWEB管理者、數據平台、文件中心）。系統設定的帳號／角色／部門／標籤／系統參數 12-11 起放進來
+# （使用者：只是不要刪到 admin）：admin 那一列的保護見 explore_protect.txt，角色／部門／系統參數只做唯讀見 explore_exclude.txt。
 # 11-24 起這份只管「探索」；拍畫面（比對文件、更版比對）另從頁面目錄拿全部頁，見 scripts/explore/snapshot_pages.mjs。探索不碰的頁寫在 explore_exclude.txt。
 /assetsmanager/#/
 /assetsmanager/#/admindashboard
@@ -49,6 +50,11 @@
 /basicsetting/#/actionAudit
 /basicsetting/#/audit
 /basicsetting/#/logrecord
+/basicsetting/#/membermanager
+/basicsetting/#/tagmanager
+/basicsetting/#/system/roleManage
+/basicsetting/#/depManage
+/basicsetting/#/SysParamsManage
 /fwaudit/#/applicationManager
 /fwaudit/#/cpfwDashboard
 /fwaudit/#/cpfwManager

@@ -15,12 +15,13 @@ exclude login 登入頁
 exclude index 入口頁
 exclude root 入口頁
 
-# 系統設定：刪錯可能鎖住 admin
-exclude /basicsetting/#/membermanager 帳號管理，刪錯可能鎖住 admin
-exclude /basicsetting/#/system/roleManage 角色權限管理，刪錯可能鎖住 admin
-exclude /basicsetting/#/depManage 部門管理，刪錯可能讓帳號失去部門
-exclude /basicsetting/#/tagmanager 標籤管理，刪錯會影響全系統標籤
-exclude /basicsetting/#/SysParamsManage 系統參數設定，改錯可能整站異常
+# 系統設定（12-11 使用者：其他頁要探索、要篩選測試，只是不要刪到 admin）
+#   帳號管理、標籤管理：完整探索。帳號管理的 admin 那一列不動（config/explore_protect.txt），其他列照常。
+#   角色、部門、系統參數：唯讀的幾層照做、不點進去送出——這三頁的刪除／修改會直接鎖住 admin（角色、部門）或讓整站異常（系統參數，
+#   例如登入逾時設錯）。要放開就刪掉下面那行；篩選測試只讀 API，不受影響。
+deep-skip /basicsetting/#/system/roleManage 角色權限管理，刪錯 admin 會失去權限
+deep-skip /basicsetting/#/depManage 部門管理，刪錯帳號會失去部門
+deep-skip /basicsetting/#/SysParamsManage 系統參數設定，改錯可能整站異常（含登入設定）
 
 # 上傳類
 exclude /fwaudit/#/applicationUpload 協辨單上傳：上傳類，會送出檔案

@@ -1467,7 +1467,23 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       if (tab === 'test' && picked.filter((m) => m.startsWith('IPAM')).length > 1) w.push('IPAM 固網和行網不能同時寫，會一個接一個跑。')
       return w
     }
-    const trySubmit = () => { const w = warnings(); if (w.length) setAsk(w); else submit() }
+    // 開跑前檢查（12-11 使用者：種子、帳密、受測系統連不連得上，在按「開始」那一刻才講）：
+    // 擋住的（連不上、登入失敗）不開單；種子要補這類跑的時候會自動處理的，併進確認框先講一聲。檢查本身沒做成不擋開單。
+    const [checking, setChecking] = useState(false)
+    const [blocked, setBlocked] = useState(false)
+    const trySubmit = async () => {
+      const w = warnings()
+      if (tab !== 'test' && tab !== 'filter' && tab !== 'retest') { if (w.length) setAsk(w); else submit(); return }
+      setChecking(true)
+      let r
+      try { r = await ctx.rest(`/ready?${qs({ modules: tab === 'retest' ? rm?.module : picked.join('|') })}`, REST) } catch (e) { r = { error: String(e.message || e) } }
+      setChecking(false)
+      const bad = r?.blockers || []
+      setBlocked(bad.length > 0)
+      const lines = r?.error ? [`開跑前檢查沒做成（${r.error}），不擋開單。`, ...w]
+        : [...bad.flatMap((b) => [`✗ ${b.what}`, `→ ${b.fix}`]), ...(bad.length ? [] : [...(r?.notes || []), ...w])]
+      if (lines.length) setAsk(lines); else submit()
+    }
     const submit = () => {
       setAsk(null)
       if (tab === 'filter') return a.run('go', `/job-open?${qs({ type: 'filter', modules: picked.join('|'), pages: pages.join('|'), kind: fver, headed: headed && fver !== 'api' })}`, (r) => { done(r); setPages([]); setPicked([]) })
@@ -1600,9 +1616,9 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
                 : ok ? jsx('span', { key: 'ok', style: { fontSize: 12, color: TONE.ok }, children: `✓ ${ok}` }) : !why ? null : jsx('span', { key: 'why', style: { ...muted, fontSize: 12 }, children: why }),
               jsx(Msg, { key: 'e', msg: a.msg })
             ] }),
-            jsx('button', { key: 'go', type: 'button', className: 'qa-go', style: { width: 'auto', minWidth: 160, padding: '12px 28px' }, disabled: !can || a.busy === 'go', title: why || '開工單並開始；建立後到「工單」頁看進度', onClick: trySubmit, children: a.busy === 'go' ? '開單中…' : goLabel })
+            jsx('button', { key: 'go', type: 'button', className: 'qa-go', style: { width: 'auto', minWidth: 160, padding: '12px 28px' }, disabled: !can || a.busy === 'go' || checking, title: why || '開工單並開始；建立後到「工單」頁看進度', onClick: trySubmit, children: a.busy === 'go' ? '開單中…' : checking ? '檢查環境中…' : goLabel })
           ] }),
-          ask ? jsx(AskBox, { key: 'ask', lines: ask, okLabel: busyMods.length ? '確定，排隊開單' : '確定開單', onOk: submit, onCancel: () => setAsk(null) }) : null
+          ask ? jsx(AskBox, { key: 'ask', lines: ask, blocked, okLabel: busyMods.length ? '確定，排隊開單' : '確定開單', onOk: submit, onCancel: () => setAsk(null) }) : null
         ] })
       ] })
     }
@@ -1613,7 +1629,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       ] }),
       ...[].concat(body),
       ok ? jsx('div', { key: 'next', style: { fontSize: 12, color: TONE.ok }, children: `✓ ${ok}` }) : null,
-      ask ? jsx(AskBox, { key: 'ask', lines: ask, okLabel: busyMods.length ? '確定，排隊開單' : '確定開單', onOk: submit, onCancel: () => setAsk(null) }) : null,
+      ask ? jsx(AskBox, { key: 'ask', lines: ask, blocked, okLabel: busyMods.length ? '確定，排隊開單' : '確定開單', onOk: submit, onCancel: () => setAsk(null) }) : null,
       jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }, children: [
         jsx('div', { style: { flex: 1, minWidth: 0 }, children: [
           jsx(Msg, { key: 'e', msg: a.msg }),
@@ -1625,17 +1641,18 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   }
 
   // 進行中：Notion 處理中的工單——目前步驟、花了多久、停掉（固定流程）、看 log、開 Notion
-  function AskBox({ lines, onOk, onCancel, okLabel = '確定開單', title: head = '開單前確認' }) {
+  // blocked：開了單也一定失敗（連不上、帳密錯），只留一個「知道了」，不給確定開單（12-11 開跑前檢查）
+  function AskBox({ lines, onOk, onCancel, okLabel = '確定開單', title: head = '開單前確認', blocked = false }) {
     useEffect(() => { const esc = (e) => { if (e.key === 'Escape') onCancel() }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc) }, [])
     return jsx('div', { onClick: onCancel, style: { position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }, children: jsxs('div', {
       onClick: (e) => e.stopPropagation(), role: 'dialog',
       style: { ...box, width: 'min(440px, 100%)', padding: '18px 20px', display: 'grid', gap: 12, background: 'color-mix(in srgb, var(--ui-text-primary) 8%, var(--ui-bg-elevated))', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)' },
       children: [
-        jsx('div', { style: { ...title, fontSize: 15 }, children: head }),
+        jsx('div', { style: { ...title, fontSize: 15 }, children: blocked ? '現在還不能開始' : head }),
         ...lines.map((t, i) => jsx('div', { style: { fontSize: 13, lineHeight: 1.6, color: 'var(--ui-text-primary)' }, children: t }, i)),
         jsxs('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }, children: [
-          jsx(Act, { kind: 'ghost', onClick: onCancel, children: '取消' }),
-          jsx(Act, { kind: 'primary', onClick: onOk, children: okLabel })
+          jsx(Act, { kind: blocked ? 'primary' : 'ghost', onClick: onCancel, children: blocked ? '知道了' : '取消' }),
+          blocked ? null : jsx(Act, { kind: 'primary', onClick: onOk, children: okLabel })
         ] })
       ]
     }) })
@@ -1866,7 +1883,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   function SystemBar({ ctx }) {
     const env = useQuery({ ...Q, queryKey: ['qa-map', 'env-status'], queryFn: () => ctx.rest('/env-status', REST), refetchInterval: 20_000 })
     const health = useBg(ctx, 'health')
-    const pre = useBg(ctx, 'preflight')
     const a = useAction(ctx)
     const [open, setOpen] = useState('')
     const [cleared, setCleared] = useState('')
@@ -1874,7 +1890,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const stale = locks.filter((l) => l.stale)
     const h = health.result
     const hBad = h?.items?.filter((x) => !x.ok) || []
-    const p = pre.result
     // 11-24 改版：小膠囊，前面的圖示顏色＝狀態
     const ENV_ICON = { 受測系統: 'server', 帳密: 'tag', 環境鎖: 'flag', Hermes: 'check', 前置檢查: 'check' }
     const item = (label, value, tone, extra) => jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%', flex: '0 1 auto', padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.04)' }, children: [
@@ -1924,9 +1939,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       jsx('span', { style: { color: 'var(--ui-text-primary)', whiteSpace: 'nowrap' }, children: x.name }),
       jsx('span', { style: { color: 'var(--ui-text-secondary)', flex: 1, minWidth: 0, wordBreak: 'break-all' }, children: x.note + (x.fix ? `　→ ${x.fix}` : '') })
     ] }, i)).concat(h.error ? [jsx('div', { key: 'e', style: muted, children: h.error })] : [])
-      : open === 'preflight' && p ? [jsx('div', { key: 'v', style: { fontSize: 12, color: p.ok ? TONE.ok : TONE.warn }, children: p.verdict }),
-        jsx('pre', { key: 'l', style: { ...slot, margin: 0, padding: '6px 9px', fontSize: 11, whiteSpace: 'pre-wrap', color: 'var(--ui-text-secondary)', fontFamily: 'var(--font-mono, monospace)' }, children: (p.lines || []).join('\n') })]
-        : null
+      : null
     // 11-24 精簡：殘留的鎖（拿鎖的程式已經不在）自動清，不用人按
     const staleKey = stale.map((l) => l.scope).join(',')
     useEffect(() => {
@@ -1934,25 +1947,23 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       a.run('clear', '/env-clear', (r) => { if (r.cleared?.length) setCleared(`自動清掉殘留鎖 ${r.cleared.length} 把（${staleKey}）`); env.refetch() })
     }, [staleKey])
     // 一個狀態燈：哪項有問題就寫哪項
-    const running = health.running || pre.running
+    const running = health.running
     const bad = [
       h && (h.error || hBad.length) ? `Hermes ${h.error ? '檢查失敗' : `${hBad.length} 項不正常`}` : '',
-      p && !p.ok ? '種子不一致' : '',
       cred.data && !(cred.data.user && cred.data.hasPassword) ? '帳密沒設' : '',
       env.data?.error ? '環境鎖讀不到' : ''
     ].filter(Boolean)
-    const tone = running ? 'info' : bad.length ? 'warn' : h && p ? 'ok' : 'none'
-    const status = running ? '檢查中…' : bad.length ? bad.join('・') : h && p ? `環境正常（${ranAgo(h)}）` : '還沒檢查'
+    const tone = running ? 'info' : bad.length ? 'warn' : h ? 'ok' : 'none'
+    const status = running ? '檢查中…' : bad.length ? bad.join('・') : h ? `環境正常（${ranAgo(h)}）` : '還沒檢查'
     const host = (tgt.data?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '')
     const busyLocks = locks.filter((l) => !l.stale)
-    const checkAll = () => { health.start(); pre.start(); setOpen('check') }
-    const detailAll = open === 'check' && (h || p) ? [
+    const checkAll = () => { health.start(); setOpen('check') }
+    const detailAll = open === 'check' && h ? [
       ...(h ? (h.items || []).map((x, i) => jsxs('div', { key: `h${i}`, style: { fontSize: 12, display: 'flex', gap: 8 }, children: [
         jsx('span', { style: { color: x.ok ? TONE.ok : TONE.warn, width: 12 }, children: x.ok ? '✓' : '!' }),
         jsx('span', { style: { color: 'var(--ui-text-primary)', whiteSpace: 'nowrap' }, children: x.name }),
         jsx('span', { style: { color: 'var(--ui-text-secondary)', flex: 1, minWidth: 0, wordBreak: 'break-all' }, children: x.note + (x.fix ? `　→ ${x.fix}` : '') })
-      ] })).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : []),
-      ...(p ? [jsx('div', { key: 'pv', style: { fontSize: 12, color: p.ok ? TONE.ok : TONE.warn }, children: `種子：${p.verdict}` })] : [])
+      ] })).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
     ] : null
     const panel = open === 'set' ? [targetRow, credRow] : detailAll
     return jsxs('div', { style: { padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,.22)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)', display: 'grid', gap: 8, minWidth: 0 }, children: [
@@ -1965,7 +1976,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         busyLocks.length ? jsx('span', { style: { ...muted, whiteSpace: 'nowrap', cursor: 'help' }, title: lockText, children: `使用中 ${busyLocks.length} 個模組` }) : null,
         jsx('span', { key: 'sp', style: { flex: 1 } }),
         actions([
-          jsx(Act, { key: 'k', sm: true, busy: running, onClick: checkAll, title: 'Hermes 後台／外掛／排程＋登入 .89 核對種子（只讀，約 30 秒）', children: [jsx(Icon, { key: 'i', name: 'check', size: 13 }), '檢查'] }),
+          jsx(Act, { key: 'k', sm: true, busy: running, onClick: checkAll, title: 'Hermes 後台／外掛／排程（只讀）。種子、帳密在按「開始測試」時才檢查', children: [jsx(Icon, { key: 'i', name: 'check', size: 13 }), '檢查'] }),
           jsx(Act, { key: 's', sm: true, kind: 'ghost', onClick: () => setOpen(open === 'set' ? '' : 'set'), title: '受測系統網址、帳密', children: jsx(Icon, { name: 'sliders', size: 14 }) }),
           panel ? jsx(Act, { key: 'x', sm: true, kind: 'ghost', onClick: () => setOpen(''), children: '收起' }) : null
         ])

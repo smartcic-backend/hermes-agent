@@ -679,8 +679,12 @@ let envCheck = null;
 if (!FORCE) {
   envCheck = readEnvCheck();
   if (!envCheckOk(envCheck)) {
-    console.log(`\n環境檢查${envCheck ? '過期、換了環境或缺模組' : '還沒做過'}，先跑 env_check.mjs`);
+    // 「[代號] 名稱 開始 時:分」是辦公室「現在：…」認的格式（office_view.mjs STEP_RE）；檢查完要接一行「探索即測試 開始」，不然畫面會一直停在「環境檢查」
+    const hm = () => new Date().toTimeString().slice(0, 5);
+    console.log(`\n[1E] 環境檢查 開始 ${hm()}`);
+    console.log(`環境檢查${envCheck ? '過期、換了環境或缺模組' : '還沒做過'}，先跑 env_check.mjs`);
     const r = spawnSync(process.execPath, ['scripts/jobs/env_check.mjs', `--module=${modules.join(',')}`], { windowsHide: true, stdio: 'inherit' });
+    console.log(`[1E] 探索即測試 開始 ${hm()}`);
     envCheck = readEnvCheck();
     if (r.status !== 0 || !envCheckOk(envCheck)) {
       console.log(`⛔ env_check.mjs 沒跑成功（結束碼 ${r.status}），這次的模組都不做`);

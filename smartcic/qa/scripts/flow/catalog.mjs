@@ -38,7 +38,8 @@ export function featureOf(file) {
 }
 
 // 有測試、但沒有頁面物件的模組（11-17 使用者：開始測試的模組不完整）：頁面清單讀頁面 metadata（12-11 起不讀 系統知識/索引.md）。
-// 不加進 MODULE_CODE：那份給 doc_compare／modulePagesIn 用，它們要的是有頁面物件的頁
+// 不加進 MODULE_CODE：那份給 doc_compare／modulePagesIn 用，它們要的是有頁面物件的頁。
+// 系統設定 12-11 起也有頁面物件（pom/models 的 操作紀錄、帳號管理…），有 listApi 的頁一樣可以測篩選。
 const NO_POM = { 系統設定: 'basicsetting' };
 // 不列模組首頁（/x/#/）。別頁底下的頁（/allocate/v4、/topology/cdp）頁名前面帶上層頁名，看得出是哪頁的頁籤
 //   （metadata 還分不出「頁籤」和「子頁」，先都列）
@@ -62,12 +63,15 @@ const EXTRA_PAGES = {
 };
 
 // 探索不碰的頁（config/explore_exclude.txt 的 exclude）：清單照列、標原因，辦公室灰掉不能選（11-18 使用者）
-function excludeRules(root) {
+function ruleLines(root, kind) {
   try {
     return fs.readFileSync(path.join(root, 'config', 'explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
-      .filter((l) => l.startsWith('exclude ')).map((l) => { const [, frag, ...why] = l.split(/\s+/); return { frag, why: why.join(' ') }; });
+      .filter((l) => l.startsWith(`${kind} `)).map((l) => { const [, frag, ...why] = l.split(/\s+/); return { frag, why: why.join(' ') }; });
   } catch { return []; }
 }
+const excludeRules = (root) => ruleLines(root, 'exclude');
+// deep-skip（只做唯讀）的頁不灰掉，但還沒探索過的頁沒有 metadata，也要列出來（12-11：系統設定的角色、部門），不然目錄就少了它們
+const deepSkipPages = (root, code) => ruleLines(root, 'deep-skip').filter((r) => r.frag.startsWith(`/${code}/#/`)).map((r) => ({ name: r.why.split(/[，：]/)[0], url: r.frag }));
 
 const found0 = (known, extra) => [...known, ...extra.filter((p) => !known.some((x) => x.url.toLowerCase() === p.url.toLowerCase()))];
 const navPos = (nav, code, url) => { const i = (nav[code] || []).indexOf(url.slice(code.length + 2).split('?')[0]); return i < 0 ? 9999 : i; };
@@ -82,9 +86,9 @@ export function catalog(root = ROOT) {
     .filter((m) => m && m.page && m.name);
   return Object.entries({ ...MODULE_CODE, ...NO_POM }).map(([module, code]) => {
     // 頁面物件＋知識索引合併（11-18 使用者：FW 探索只有一頁——只有 1 頁有頁面物件，索引有 7 頁）；同網址以頁面物件為準
-    const fromPom = NO_POM[module] ? [] : models.filter((m) => m.page.startsWith(`/${code}/#/`)).map((m) => ({ name: m.name, url: m.page, ...(m.listApi ? { filter: true } : {}) })); // filter：可以測篩選（篩選.api.spec 讀頁面物件，11-18）
+    const fromPom = models.filter((m) => m.page.startsWith(`/${code}/#/`)).map((m) => ({ name: m.name, url: m.page, ...(m.listApi ? { filter: true } : {}) })); // filter：可以測篩選（篩選.api.spec 讀頁面物件，11-18）
     const known = [...fromPom, ...indexPages(root, code).filter((p) => !fromPom.some((x) => x.url === p.url))];
-    const found = found0(known, excludedPages(rules, code));
+    const found = found0(found0(known, excludedPages(rules, code)), deepSkipPages(root, code));
     // 模組本身有頁面物件才補（測試用的假專案沒有 IPAM，不該冒出來）
     const pages = (found.length ? [...found, ...(EXTRA_PAGES[module] || [])] : found)
       .map((p) => { const why = skipOf(p.url); return why ? { ...p, skip: why } : p; })

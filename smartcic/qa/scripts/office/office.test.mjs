@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { recentRows, overlayLocal, writeImage, envCred, envTarget, putEnvFile, putEnv, webMode } from './office.mjs';
+import { recentRows, overlayLocal, writeImage, envCred, envTarget, putEnvFile, putEnv, webMode, ready } from './office.mjs';
 import { qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'office-'));
@@ -66,6 +66,31 @@ test('受測系統網址：補 http:// 和結尾 /、格式不對回錯、有鎖
   assert.match(envTarget({ url: 'http://a b/' }, deps).error, /網址格式不對/);
   assert.match(envTarget({ url: '10.0.0.1' }, { ...deps, locked: () => true }).error, /環境鎖/);
   assert.deepEqual(put, [{ TEST_BASE_URL: 'http://10.11.233.90/' }]);
+});
+
+test('開跑前檢查：連不上、登入失敗擋住；種子被改過只提醒；只選別的模組不查資產管理種子', async () => {
+  const env = { TEST_BASE_URL: 'http://aut/', TEST_USERNAME: 'admin', TEST_PASSWORD: 'x' };
+  const res = (ok, body) => ({ ok, status: ok ? 200 : 500, json: async () => body });
+  const seedCalls = [];
+  const mk = (over = {}) => ({ env, fetch: async (u) => (u.endsWith('/login') ? res(true) : res(true, { access_token: 't' })), run: (s) => { seedCalls.push(s); return { code: 0 }; }, ...over });
+
+  assert.match((await ready({}, { env: {} })).blockers[0].what, /還沒設受測系統網址/);
+  const down = await ready({}, mk({ fetch: async () => { throw new Error('逾時'); } }));
+  assert.equal(down.ok, false);
+  assert.match(down.blockers[0].what, /http:\/\/aut 沒有回應（逾時）/);
+  const noLogin = await ready({}, mk({ fetch: async (u) => (u.endsWith('/login') ? res(true) : res(true, {})) }));
+  assert.equal(noLogin.ok, false);
+  assert.match(noLogin.blockers[0].what, /用帳號 admin 登入 http:\/\/aut 失敗/);
+
+  assert.deepEqual(await ready({ modules: '資產管理' }, mk()), { ok: true, blockers: [], notes: [] });
+  const drift = await ready({ modules: '資產管理|弱點管理' }, mk({ run: () => ({ code: 1 }) }));
+  assert.equal(drift.ok, true);
+  assert.match(drift.notes[0], /資產管理的種子資料被改過.*自動補回/);
+  assert.match((await ready({}, mk({ run: () => ({ code: 2 }) }))).notes[0], /還沒有資產管理的種子資料/);
+
+  seedCalls.length = 0;
+  await ready({ modules: '弱點管理' }, mk());
+  assert.deepEqual(seedCalls, []);
 });
 
 test('寫 .env：改既有那行、保留其他行、沒有就加在最後', () => {

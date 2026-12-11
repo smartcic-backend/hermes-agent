@@ -42,8 +42,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PAGE_RECIPES } from '../../pom/recipes/index.mjs';
 import { loadEnv } from '../lib/env.mjs';
-import { paths } from '../lib/paths.mjs';
+import { ROOT, paths } from '../lib/paths.mjs';
 import { liveView } from '../lib/live_view.cjs';
+import { protectPattern } from './protect_rows.mjs';
 import { SEED_ANSWERS } from '../seed/seed_answers.mjs';
 import { formValue } from './form_rules.mjs';
 
@@ -70,6 +71,9 @@ if (!PAGE_PATH) {
 // 前置資料配方：有登記的頁面，探索前先建資料（見 pom/recipes/index.mjs）。--no-recipe 可關掉
 const RECIPE = args.includes('--no-recipe') ? null : PAGE_RECIPES[PAGE_PATH] || null;
 let recipeCtx = null;
+// 受保護的資料列（config/explore_protect.txt，例：帳號管理的 admin）：null＝這一頁沒有要保護的
+let PROTECT = null;
+try { PROTECT = protectPattern(fs.readFileSync(path.join(ROOT, 'config', 'explore_protect.txt'), 'utf8'), PAGE_PATH, USERNAME); } catch { /* 沒這份設定檔＝沒有要保護的 */ }
 const MAX_DEPTH = Number(getArg('depth', 3));
 const MAX_ACTIONS = Number(getArg('max', 80)); // 一頁最多點幾次，避免組合爆炸跑不完
 const ROW_LIMIT = Number(getArg('rows', 1)); // 表格要點前幾列的操作按鈕（預設 1＝只點第一列）
@@ -729,6 +733,9 @@ async function fillRequired(page, scopeSel) {
   return filled;
 }
 
+const firstRowProtected = async (page) => PROTECT.test(await page.locator('.el-table__body tr').filter({ visible: true }).first().innerText().catch(() => ''));
+const protectedError = () => Object.assign(new Error('受保護的資料列（admin／登入帳號），不操作'), { protected: true });
+
 // 依「簽名＋序號」找回按鈕並點擊。找不到／點不到都丟出有說明的 Error，
 // 呼叫端（replay）接住後能印出「卡在哪一步、為什麼」，不要悄悄回 false 什麼都看不到。
 async function clickStep(page, step) {
@@ -739,6 +746,11 @@ async function clickStep(page, step) {
     throw new Error(`找不到「${step.label}」（scope=${step.scope || '頁面'}，同簽名的序號有 [${got.join(',')}]，要的是 ${step.ord}）`);
   }
   const loc = page.locator(`[data-dx-k="${hit.k}"]`).first();
+  if (PROTECT) {
+    // 受保護的列：列上的按鈕、這一列的勾選框、表頭全選（會連它一起選）、批次鈕（下面會先勾第一列）都不點
+    const where = await loc.evaluate((el) => ({ row: el.closest('tr')?.innerText || '', header: !!el.closest('.el-table__header-wrapper') })).catch(() => ({ row: '', header: false }));
+    if (where.header || PROTECT.test(where.row) || (hit.disabled && (await firstRowProtected(page)))) throw protectedError();
+  }
   if (hit.disabled && step.kind !== 'tab') {
     // 批次類按鈕常常要先勾選一列才會亮：勾第一列再試一次
     await page.locator('.el-table__body tr').first().locator('.el-checkbox').first().click({ timeout: 2000 }).catch(() => {});
@@ -1012,6 +1024,7 @@ async function replay(page, pathSteps) {
       continue;
     }
     if (step.kind === 'checkrow') {
+      if (PROTECT && (await firstRowProtected(page))) return '第一列是受保護的資料（admin／登入帳號），不勾選';
       if (!(await checkFirstRow(page))) return '找不到第一列的勾選框';
       continue;
     }
@@ -2112,6 +2125,7 @@ async function main() {
       stepBad = [];
       const ok = await clickStep(page, step).catch((e) => {
         if (e.disabled) screens.push({ path: [...node.prefix, step].map((s) => s.label), result: 'disabled（停用，不操作）' });
+        else if (e.protected) screens.push({ path: [...node.prefix, step].map((s) => s.label), result: 'protected（受保護的資料列，不操作）' });
         else log(`    點擊失敗 ${step.label}: ${String(e.message).split('\n')[0]}`);
         return false;
       });

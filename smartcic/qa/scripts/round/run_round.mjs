@@ -17,8 +17,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnv, need } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
-
 
 // 業務流程測試路徑裡的模組名稱（--modules 時挑業務流程測試用）；有沒有測試由 scripts/round/flow_modules.mjs 判斷
 export const FLOW_NAME = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網', ipamMobile: 'IPAM行網', vpnaudit: 'RAS連線查閱', basicsetting: '系統設定', vms: '弱點管理', fwaudit: 'FW規則檢視', gcb: '資產組態與風險' };
@@ -48,7 +48,6 @@ const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hms = (d) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-const readEnv = () => { try { return fs.readFileSync(path.join(ROOT, '.env'), 'utf8'); } catch { return ''; } };
 
 // 真的去跑：子程序輸出導到檔案（to），stdoutOnly＝只導 stdout（ps1 的 >），其他＝stdout＋stderr（*>）
 function spawnTo(cmd, args, { to, append = false, stdoutOnly = false, env } = {}) {
@@ -63,9 +62,9 @@ function spawnTo(cmd, args, { to, append = false, stdoutOnly = false, env } = {}
 export const realDeps = {
   log: (s) => console.log(s),
   now: () => new Date(),
-  // 環境變數優先（伺服器上 qa-cron.sh／plugin_api 已放好 server.env＋qa profile .env，12-03），沒有才讀 <qa>/.env（Windows 本機）
-  baseUrl: () => (process.env.TEST_BASE_URL || (readEnv().match(/^TEST_BASE_URL=(.*)$/m) || [])[1] || '').trim().replace(/\/+$/, ''),
-  hasNotionToken: () => !!process.env.NOTION_TOKEN || /^NOTION_TOKEN=.+/m.test(readEnv()),
+  // 設定檔在程式進入點由 loadEnv() 載入（server.env、<qa>/.env、qa profile .env）；呼叫端已放好的環境變數優先
+  baseUrl: () => need('TEST_BASE_URL').trim().replace(/\/+$/, ''),
+  hasNotionToken: () => !!process.env.NOTION_TOKEN,
   async httpCheck(url) {
     const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(`遠端伺服器傳回錯誤：(${r.status})`);
@@ -108,7 +107,11 @@ export async function runRound(o, d = realDeps) {
   log(`[0] 報告資料夾 ${out}`);
 
   // 第 0 步：系統有沒有回應（不回應就不用跑了，結果都會是逾時）
-  try { log(`[0] 系統回應 ${await d.httpCheck(`${d.baseUrl()}/login`)}`); } catch (e) { log(`[0] 系統沒有回應：${e.message}。先確認 .89 正常再跑。`); return 1; }
+  // 「[代號] 名稱 開始 時:分」是辦公室「現在：…」認的格式（office_view.mjs STEP_RE）；下面幾處「開始」行都是為了讓畫面看得到這段在做什麼（12-11 使用者）
+  log(`[0] 檢查系統 開始 ${hhmm(now())}`);
+  let base;
+  try { base = d.baseUrl(); } catch (e) { log(`[0] 設定有問題（不是系統掛了）：${e.message}`); return 1; }
+  try { log(`[0] 系統回應 ${await d.httpCheck(`${base}/login`)}`); } catch (e) { log(`[0] 系統沒有回應：${e.message}。先確認 .89 正常再跑。`); return 1; }
 
   const env = {};
   const node = (args, to, opt = {}) => d.node(args, { to, env: { ...env }, ...opt });
@@ -126,6 +129,8 @@ export async function runRound(o, d = realDeps) {
   // 拿環境鎖才做 body；拿不到整輪退出（不默默跳過寫入步驟）。fixtures.ts 的 requireLockForWrites 靠 QA_ENV_LOCK 認得有拿鎖
   let holding = null;
   const locked = async (purpose, body, scope = '') => {
+    // 鎖要是被別人拿著，這裡會等到 4 小時；沒有這行畫面就一直停在上一步
+    log(`[鎖] 等環境鎖：${purpose} 開始 ${hhmm(now())}`);
     const token = d.lockAcquire(purpose, scope);
     if (!token) { log(`[鎖] 等不到環境鎖，停止（${purpose}）。node scripts/jobs/env_lock.mjs status 看是誰在用`); throw new Stop(1); }
     holding = token;
@@ -148,6 +153,7 @@ export async function runRound(o, d = realDeps) {
       if (hasIpam && node(['scripts/seed/seed_syscode.mjs', '--apply'], at('0.5_種子_代碼表.log'))) log(`[0.5] 代碼表補不起來，看 ${at('0.5_種子_代碼表.log')}`);
     }, 'basicsetting');
     if (wants('assetsmanager')) await locked('種子（資產管理）', () => {
+      log(`[0.5] 補種子：資產管理 開始 ${hhmm(now())}`);
       if (node(['scripts/seed/seed_asset.mjs'], at('0.5_種子_資產管理.log'))) log(`[0.5] 資產管理種子失敗，看 ${at('0.5_種子_資產管理.log')}`);
       // 補種子（11-11）：.89 沒重置、種子單被上一輪探索核可／退回／抽單了，照 state/seed_asset.json 的單號重建
       if (node(['scripts/seed/seed_asset.mjs', '--restore'], at('0.5_種子_資產管理補種子.log'))) log(`[0.5] 資產管理補種子失敗，看 ${at('0.5_種子_資產管理補種子.log')}`);
@@ -156,16 +162,19 @@ export async function runRound(o, d = realDeps) {
     for (const [code, name] of [['vms', '弱點管理'], ['fwaudit', 'FW規則檢視'], ['vpnaudit', 'RAS連線查閱']]) {
       if (!wants(code)) continue;
       await locked(`種子（${name}）`, () => {
+        log(`[0.5] 補種子：${name} 開始 ${hhmm(now())}`);
         if (node([`scripts/seed_${code}.mjs`], at(`0.5_種子_${name}.log`))) log(`[0.5] ${name}種子失敗，看 ${at(`0.5_種子_${name}.log`)}`);
       }, code);
     }
     if (hasIpam) await locked('種子（IPAM）', () => {
+      log(`[0.5] 補種子：IPAM 開始 ${hhmm(now())}`);
       if (node(['scripts/seed/seed_ipam.mjs'], at('0.5_種子_IPAM.log'))) log(`[0.5] IPAM 種子失敗，看 ${at('0.5_種子_IPAM.log')}`);
     }, 'ipamFixed');
 
     // 第 3b 步：業務流程（會建／改／刪資料，固定一次一支）。排在探索即測試前面：探索會核可／抽單種子的待審單（11-10）。
     // 開跑前核對資產管理種子：不一致＝沒重置或被改過，業務流程不跑、標環境不符（設計 §5.3）
     if (!o.onlyExploreTest) await locked('業務流程', () => {
+      if (wants('assetsmanager')) log(`[3a] 核對種子 開始 ${hhmm(now())}`);
       // 測試路徑參數是正規式、彼此是「或」：指定模組時改成「_flow 或 _api 底下、路徑含模組名稱」
       const flowFilter = modList.length
         ? modList.filter((m) => flowMods.includes(m) && FLOW_NAME[m]).flatMap((m) => [`_flow[\\\\/].*${FLOW_NAME[m]}`, `_api[\\\\/].*${FLOW_NAME[m]}`])
@@ -295,6 +304,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   let o;
   try { o = parseArgs(process.argv.slice(2)); } catch (e) { console.error(`[run_round] ${e.message}`); process.exit(2); }
   if (o.dry) { console.log(JSON.stringify(o)); process.exit(0); } // --dry：只印看懂的參數（驗參數解析用）
+  loadEnv(); // 直接執行也讀得到 server.env／qa profile .env；子程序（Playwright、種子）繼承這份環境
   process.chdir(ROOT);
   let onInt = () => {};
   process.on('SIGINT', () => { try { onInt(); } finally { process.exit(130); } });
