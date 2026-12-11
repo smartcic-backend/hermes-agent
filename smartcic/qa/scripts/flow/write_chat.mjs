@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 寫測試開單前的需求對話（11-25 使用者：開單那格要能跟 AI 一來一回，需求確認完才送出）。
-// 一次呼叫＝一輪：讀對話紀錄 → AI（QA profile，不給工具）看這個模組的業務流程規格 → 回一句話＋需求是否已清楚。
+// 一次呼叫＝一輪：讀對話紀錄 → AI（QA profile）看這個模組已有的流程測試 → 回一句話＋需求是否已清楚。
 //   node scripts/flow/write_chat.mjs --module=弱點管理 [--pages=弱點描述管理|弱點查詢] --file=<對話 JSON 路徑>
 //   對話 JSON：[{ "who": "人" | "AI", "text": "…" }, …]（最後一句是人說的）
 // 輸出一行 JSON：{ reply, ready, 需求: { 頁面: [], 要測什麼, 預期結果 } }；出錯 { error }
@@ -9,12 +9,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { flowsOf } from './flows.mjs';
 
 const SPEC_MAX = 45000;
 
+// 12-11 起不讀 系統知識/業務流程/<模組>.md（人寫的文件，還沒寫成測試的流程已轉成寫測試單）：
+// 給 AI 看這個模組已經有哪些流程測試（測試檔頭 // 流程：…），要細節 AI 可以自己打開那支測試讀
 export function specOf(module, root = ROOT) {
-  const name = module.startsWith('IPAM') ? 'IPAM' : module;
-  try { return fs.readFileSync(path.join(root, '系統知識', '業務流程', `${name}.md`), 'utf8').slice(0, SPEC_MAX); } catch { return '（這個模組還沒有業務流程規格）'; }
+  const fl = flowsOf(module, root);
+  if (!fl.length) return '（這個模組還沒有流程測試）';
+  return ['已經寫好的流程測試（代號 名稱｜頁面｜檔案）：',
+    ...fl.map((x) => `- ${x.code ? x.code + ' ' : ''}${x.name}｜${x.pages.join('、') || '—'}｜${[...x.api, ...x.flow].join('、')}`)].join('\n').slice(0, SPEC_MAX);
 }
 
 // 改既有測試（11-25）：附舊測試全文，需求要講清楚「哪裡錯、應該怎樣」
@@ -44,7 +49,7 @@ export function askPrompt({ module, history = [], spec, ask }) {
     '',
     '結論夠具體了 → ready=true，reply 用一兩句話複述結論，結尾說「沒問題就按「送出結論」或回「好」」。',
     '',
-    `=== ${module} 業務流程規格 ===`,
+    `=== ${module} 已有的流程測試 ===`,
     spec,
     '',
     '=== 對話 ===',
@@ -71,7 +76,7 @@ export function buildPrompt({ module, pages = [], history = [], spec, edit = '',
     '',
     '三樣都具體了 → ready=true，reply 用一兩句話複述需求，結尾說「沒問題就按「開單」或回「好」」；兩版都已經有測試的不要 ready。',
     '',
-    `=== ${module} 業務流程規格 ===`,
+    `=== ${module} 已有的流程測試 ===`,
     spec,
     '',
     '=== 對話 ===',

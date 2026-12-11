@@ -39,6 +39,9 @@ for (const [rule, want] of [['探索幾頁', false], ['寫測試', true], ['規�
   console.log(`${ok ? '✅' : '❌'} usesAI(${rule}) → ${usesAI(rule)}`);
   ok ? pass++ : fail++;
 }
+// 12-11：標題開頭認得的規則優先，背景是人寫的需求、提到「跑一輪」「更版」「tests/…」也不會變成等人決定
+t('寫測試單背景有跑一輪／更版／測試路徑', { title: '寫測試：資產組態與風險 新流程：業務規則 › CPE暨CVE離線更新', context: '需求：更版後要重置後跑一輪，見 tests/specs/_api/IPAM/01_固網.api.spec.ts' },
+  (r) => r.rule === '寫測試' && !('anchored' in r));
 
 console.log(`\n${pass} 過、${fail} 失敗`);
 process.exit(fail ? 1 : 0);

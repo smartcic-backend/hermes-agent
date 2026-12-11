@@ -49,9 +49,14 @@ export function matchJob(job, { rules = RULES, root = ROOT } = {}) {
       if (!urls.length && !mod) continue;
       v.範圍 = urls.length ? urls.join('、') : `整個${mod}`;
     }
-    hits.push({ rule: r.名稱, engine: r.引擎 || 'Hermes', ai: !!r.用AI, steps: r.派工.map((s) => s.replace(/<(\S+?)>/g, (_, k) => v[k] ?? `<${k}>`)) });
+    hits.push({ anchored: r.比對.startsWith('^'), rule: r.名稱, engine: r.引擎 || 'Hermes', ai: !!r.用AI, steps: r.派工.map((s) => s.replace(/<(\S+?)>/g, (_, k) => v[k] ?? `<${k}>`)) });
   }
-  if (hits.length === 1) return hits[0];
+  // 標題開頭就認得的（辦公室開的「寫測試：」「比對文件：」…）優先：背景是人寫的需求、可能提到「跑一輪」「更版」「tests/…」，
+  // 不該因此變成等人決定（12-11 業務規則轉測試單）
+  const top = hits.filter((h) => h.anchored);
+  const pick = (h) => { const { anchored, ...rest } = h; return rest; };
+  if (hits.length === 1) return pick(hits[0]);
+  if (top.length === 1) return pick(top[0]);
   return { rule: null, why: hits.length ? `配到 ${hits.length} 條（${hits.map((h) => h.rule).join('、')}），等人決定` : '對照表沒有配到，等人決定' };
 }
 
