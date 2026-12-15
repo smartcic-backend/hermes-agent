@@ -74,12 +74,12 @@ const excludeRules = (root) => ruleLines(root, 'exclude');
 const deepSkipPages = (root, code) => ruleLines(root, 'deep-skip').filter((r) => r.frag.startsWith(`/${code}/#/`)).map((r) => ({ name: r.why.split(/[，：]/)[0], url: r.frag }));
 
 const found0 = (known, extra) => [...known, ...extra.filter((p) => !known.some((x) => x.url.toLowerCase() === p.url.toLowerCase()))];
-const navPos = (nav, code, url) => { const i = (nav[code] || []).indexOf(url.slice(code.length + 2).split('?')[0]); return i < 0 ? 9999 : i; };
+const navPos = (order, url) => order.get(url.split('?')[0]) ?? 9999;
 
 export function catalog(root = ROOT) {
   const rules = excludeRules(root);
-  let nav = {};
-  try { nav = JSON.parse(fs.readFileSync(paths.state('nav_order.json'), 'utf8')); } catch { /* 沒跑過 nav_order.mjs：照名字 */ }
+  // 選單順序讀頁面 metadata 的「選單順序」（12-15 使用者：一律讀 metadata；以前是 state/nav_order.json，.112 上沒有 → 照名字排）
+  const order = new Map(metaPages({ root }).filter((p) => p.order != null).map((p) => [p.url.split('?')[0], p.order]));
   const skipOf = (url) => rules.find((r) => (r.frag.startsWith('/') ? url.startsWith(r.frag) : url.split('/')[1] === r.frag))?.why;
   const models = fs.readdirSync(path.join(root, 'pom', 'models')).filter((f) => f.endsWith('.json'))
     .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'pom', 'models', f), 'utf8')); } catch { return null; } })
@@ -92,8 +92,8 @@ export function catalog(root = ROOT) {
     // 模組本身有頁面物件才補（測試用的假專案沒有 IPAM，不該冒出來）
     const pages = (found.length ? [...found, ...(EXTRA_PAGES[module] || [])] : found)
       .map((p) => { const why = skipOf(p.url); return why ? { ...p, skip: why } : p; })
-      // 照畫面導覽列順序（state/nav_order.json，scripts/explore/nav_order.mjs 產；11-18 使用者）；導覽列沒有的放後面、照名字
-      .sort((a, b) => navPos(nav, code, a.url) - navPos(nav, code, b.url) || a.name.localeCompare(b.name, 'zh-Hant'));
+      // 照畫面導覽列順序（metadata「選單順序」，scripts/explore/nav_order.mjs 寫；11-18 使用者）；導覽列沒有的放後面、照名字
+      .sort((a, b) => navPos(order, a.url) - navPos(order, b.url) || a.name.localeCompare(b.name, 'zh-Hant'));
     const folder = RETEST[module];
     const features = [];
     const kinds = {}; // 功能 → ['api','flow']（11-17：畫面標 API／畫面版）

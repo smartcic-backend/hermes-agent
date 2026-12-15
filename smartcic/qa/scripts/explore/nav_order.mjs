@@ -1,4 +1,4 @@
-// 讀受測系統每個模組左邊導覽列的頁面順序，存成 state/nav_order.json（{ 模組代碼: ['#/頁', ...] }）。
+// 讀受測系統每個模組左邊導覽列的頁面順序，寫進每頁 metadata 的「選單順序」（系統知識/頁面/<模組>/<頁>.json；12-15 起，以前存 state/nav_order.json）。
 // 辦公室「要測哪幾頁」下拉照這個順序排（scripts/flow/catalog.mjs；11-18 使用者：要照畫面導覽列順序）。
 //   node scripts/explore/nav_order.mjs [--module=vms,fwaudit]
 // 用 playwright/.auth/agents-admin.json 的登入狀態（過期先跑一次 agents-trial 的 auth.setup）；只讀畫面，不點任何東西。
@@ -8,15 +8,15 @@ import { chromium } from 'playwright';
 import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
+import { commitKnowledge } from '../lib/knowledge_store.mjs';
 
 loadEnv();
-const OUT = paths.state('nav_order.json');
 const base = (process.env.TEST_BASE_URL || 'http://10.11.233.89/').replace(/\/?$/, '/');
 const only = (process.argv.find((a) => a.startsWith('--module=')) || '').slice(9).split(',').filter(Boolean);
 const codes = only.length ? only : [...new Set([...Object.values(MODULE_CODE), 'basicsetting'])];
 
-let rec = {};
-try { rec = JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { /* 第一次 */ }
+const rec = {};
 const b = await chromium.launch();
 const c = await b.newContext({ storageState: path.join(ROOT, 'playwright', '.auth', 'agents-admin.json') });
 const p = await c.newPage();
@@ -32,6 +32,17 @@ for (const code of codes) {
   } catch (e) { console.log(`${code}：讀不到（${e.message.split('\n')[0]}），保留舊的`); }
 }
 await b.close();
-fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, JSON.stringify(rec, null, 2));
-console.log(`→ ${path.relative(ROOT, OUT)}`);
+// 寫進 metadata：導覽列有的頁記第幾個；沒在導覽列的頁拿掉舊值（排到後面）；讀不到的模組不動
+let changed = 0;
+for (const pg of metaPages()) {
+  if (!rec[pg.code]) continue;
+  const i = rec[pg.code].indexOf(pg.url.slice(pg.code.length + 2).split('?')[0]);
+  const j = JSON.parse(fs.readFileSync(pg.file, 'utf8'));
+  const want = i < 0 ? undefined : i;
+  if (j.選單順序 === want) continue;
+  if (want === undefined) delete j.選單順序; else j.選單順序 = want;
+  fs.writeFileSync(pg.file, `${JSON.stringify(j, null, 2)}\n`);
+  changed++;
+}
+const sha = changed ? commitKnowledge(`nav_order：更新選單順序 ${Object.keys(rec).join('、')}（${changed} 頁）`) : '';
+console.log(`→ 頁面 metadata 選單順序：改了 ${changed} 頁${sha ? `（知識庫 ${sha}）` : ''}`);

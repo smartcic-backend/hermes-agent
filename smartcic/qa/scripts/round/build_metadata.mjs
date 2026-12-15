@@ -170,6 +170,7 @@ for (const mod of targets) {
     const prev = old.get(`${safeName(name)}.json`) || oldByUrl(meta.網址);
     keepDialogs(meta, prev);
     if (prev?.頁面物件) meta.頁面物件 = prev.頁面物件;
+    if (Number.isInteger(prev?.選單順序)) meta.選單順序 = prev.選單順序; // nav_order.mjs 寫的，材料包沒有（12-15）
     fs.writeFileSync(path.join(outDir, `${safeName(name)}.json`), `${JSON.stringify(meta, null, 2)}\n`);
     total++;
   }
