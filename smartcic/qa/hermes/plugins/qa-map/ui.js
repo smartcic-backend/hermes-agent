@@ -803,7 +803,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     return jsx(DecideCard, {
       tag: '問你', where: `${c.模組} › ${c.頁面}`, question: c.問題, why: c.why ? `為什麼問：${c.why}` : '', options: c.選項, ownAnswer: true, note: true,
       after: c.fallback ? `沒回的話：${c.fallback}` : '送出後：答案留言在工單卡上，寫測試／文件草稿的卡自動接著做', extra: jsx(NotionFold, { ctx, url: c.url, children: jsx('div', { style: { color: LC.sub }, children: `問題 ${c.id}` }) }), done,
-      onSend: async (choice, note) => { await callOrThrow(ctx, `/todo-answer?${qs({ id: c.id, choice, note })}`); setDone(`已回答：${choice}`); onDone() }
+      // 頁面物件對不上的卡（12-15）：回答後背景修頁面物件、重跑工單，r.pom 說現在在做什麼
+      onSend: async (choice, note) => { const r = await callOrThrow(ctx, `/todo-answer?${qs({ id: c.id, choice, note })}`); setDone(`已回答：${choice}${r?.pom ? `；${r.pom}` : ''}`); onDone() }
     })
   }
   function BugCard({ ctx, b, checkTo, onDone }) {
@@ -1725,7 +1726,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       stepNow ? `現在在：${stepNow}` : '',
       `做完的步驟：${doneSteps.length ? doneSteps.join('、') : '還沒有'}`,
       '停掉之後：工單改「失敗（人工停止）」，結果寫停在哪一步；後面的步驟不會跑，不會有完整報告，也不會開後續工單。',
-      /頁面物件/.test(stepNow) ? '頁面物件產到一半：只寫在候選資料夾（pom/候選/），不會動到正式的頁面物件；下次重跑會整個重產。' : '',
+      
       /快照|探索/.test(stepNow) ? '快照／探索做到一半：已拍好的留著，下次重跑會接著用（30 分鐘內）或重拍。' : '',
       '要結果的話，之後在最近結果按「重跑」從頭跑。',
     ].filter(Boolean)

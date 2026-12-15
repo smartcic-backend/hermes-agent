@@ -169,16 +169,6 @@ test('確認畫面拿模組鎖（P20）：拍和換頁面物件都在鎖裡、�
   assert.deepEqual(log, []);
 });
 
-test('哪些單要先確認畫面：畫面版、篩選、跑一輪要；API 版、探索不用', async () => {
-  const { freshModules } = await import('./retest.mjs');
-  assert.deepEqual(freshModules({ tests: ['tests/specs/_flow/資產管理/01.flow.spec.ts'] }), ['資產管理']);
-  assert.deepEqual(freshModules({ tests: ['tests/specs/_api/資產管理/01.api.spec.ts'] }), []);
-  assert.deepEqual(freshModules({ tests: ['tests/specs/_flow/IPAM/01.flow.spec.ts'] }), ['IPAM固網管理', 'IPAM行動網路管理']);
-  assert.deepEqual(freshModules({ tests: ['tests/specs/_data/篩選.api.spec.ts'], job: { 工單: '篩選：弱點管理（API 版）' } }), ['弱點管理']);
-  assert.deepEqual(freshModules({ extra: { codes: ['gcb'] } }, '跑一輪'), ['資產組態與風險']);
-  assert.deepEqual(freshModules({}, '探索幾頁'), []);
-});
-
 // ---------- 11-27 頁層級確認畫面（P21、P17）、已更版拿鎖（P20） ----------
 const freshKit = (over = {}) => {
   const freshDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fresh-'));
@@ -213,13 +203,12 @@ test('頁層級：只拍這張單用到、今天還沒拍過的頁；都拍過�
   ensureFresh(MOD, { deps: k.deps, freshDir: k.freshDir, day: DAY }); // 跑一輪：整模組，只補 C
   assert.deepEqual(k.shots[2], [C]);
   assert.equal(k.shots.length, 3);
-  // 換上拿的是這次 pageCheck 產的那份候選（P1）
-  assert.ok(k.promoted.every(([, cand]) => cand === 'pom/候選/x/run1'));
+  assert.deepEqual(k.promoted, []); // 12-15：確認畫面不換頁面物件
   ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: '2026-11-28' }); // 隔天重拍
   assert.deepEqual(k.shots[3], [A]);
 });
 
-test('失敗的頁不記今天做過（P17），下一張單補拍；沒頁面物件的頁算確認不用換', async () => {
+test('失敗的頁不記今天做過（P17），下一張單補拍', async () => {
   const { ensureFresh } = await import('./update_doc.mjs');
   let n = 0;
   const k = freshKit({
@@ -230,14 +219,9 @@ test('失敗的頁不記今天做過（P17），下一張單補拍；沒頁面�
   const a = ensureFresh(MOD, { deps: k.deps, freshDir: k.freshDir, day: DAY });
   assert.match(a.note, /拍 3 頁；跳過 0 頁（今天拍過）；失敗 1 頁（\/gcb\/#\/patch，沒記、下一張單補拍）/);
   assert.deepEqual(Object.keys(k.rec().pages).sort(), [C, A].sort());
-  assert.match(k.rec().pages[C].pom, /不用換/);
   const b = ensureFresh(MOD, { deps: k.deps, freshDir: k.freshDir, day: DAY });
   assert.deepEqual(k.shots[1], [B]);
   assert.match(b.note, /拍 1 頁；跳過 2 頁/);
-  // 換上失敗（有頁面物件、候選沒有）也不記
-  const k2 = freshKit({ promotePom: (u) => (u === A ? { done: false, why: '候選裡沒有這頁' } : { done: true }) });
-  ensureFresh(MOD, { deps: k2.deps, freshDir: k2.freshDir, day: DAY });
-  assert.equal(k2.rec().pages[A], undefined);
   // 整段沒做完：一頁都不記
   const k3 = freshKit({ pageCheck: () => ({ status: 1, pages: [] }) });
   assert.match(ensureFresh(MOD, { deps: k3.deps, freshDir: k3.freshDir, day: DAY }).note, /3 頁沒記、下一張單補拍/);
@@ -310,28 +294,18 @@ test('已更版：拍壞了也放鎖、不換；拿不到鎖＝失敗不拍；�
   assert.equal(ensureFresh(MOD, { pages: [A, C], deps: k.deps, freshDir, day: r.pages[A].day }).skipped, true);
 });
 
-test('確認畫面：頁面物件沒變（promotePom same）算確認不用換、照記；at 是不帶 Z 的台灣時間；jsonl 記 fresh 結果', async () => {
+test('確認畫面只拍快照（12-15）：pageCheck 帶 noPom、不比也不換頁面物件；at 是不帶 Z 的台灣時間', async () => {
   const { ensureFresh } = await import('./update_doc.mjs');
-  const { logExtra } = await import('./flow_log.mjs');
-  const k = freshKit({ promotePom: () => ({ done: false, same: true, why: '沒有變化' }) });
+  const opts = [];
+  const k = freshKit();
+  k.deps.pageCheck = ((orig) => (urls, job, dir, o) => { opts.push(o); return orig(urls, job, dir, o); })(k.deps.pageCheck);
   const r = ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY });
+  assert.equal(opts[0].noPom, true);
+  assert.deepEqual(k.promoted, []);
   assert.match(r.note, /失敗 0 頁；畫面有變 0 頁$/);
-  assert.match(k.rec().pages[A].pom, /不用換（頁面物件沒有變化）/);
+  assert.doesNotMatch(r.note, /頁面物件/);
   assert.match(k.rec().pages[A].at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
-  assert.deepEqual(logExtra('fresh', { freshNote: r.note }), { fresh: r.note });
 });
-
-test('確認畫面只讀（12-11 止血）：promotePom 一律帶 dry；有差異照記、note 列出、叫人開已更版單', async () => {
-  const { ensureFresh } = await import('./update_doc.mjs');
-  const got = [];
-  const k = freshKit({ promotePom: (u, o) => { got.push(o); return { done: false, diff: true, why: '跟現有不一樣' }; } });
-  const r = ensureFresh(MOD, { pages: [A], deps: k.deps, freshDir: k.freshDir, day: DAY });
-  assert.ok(got.length && got.every((o) => o.dry === true));
-  assert.deepEqual(r.diffs, [A]);
-  assert.match(r.note, /頁面物件跟重產的不一樣 1 頁.*沒換上、測試照舊；要換上開「已更版」單/);
-  assert.match(k.rec().pages[A].pom, /有差異、沒換上（只讀）/);
-});
-
 test('promotePom dry：候選不一樣也不寫檔', async () => {
   const { promotePom } = await import('./batch2.mjs');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dry-'));

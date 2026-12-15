@@ -65,7 +65,7 @@ test('board：三張都在、C 已收尾；沒寫 flow／rule 的照重測流程
   assert.equal(byId[C].running, false);
   assert.equal(byId[B].running, true); // 兩小時內有動靜、沒 close＝看板當在跑（跟舊版一樣，看板不看 pid）
   // A 的 jsonl 沒寫 flow／rule＝重測流程；它的步驟表沒有 check，所以不採用 log 的「[check] 開始」，猜做完的下一格
-  assert.equal(byId[A].step, 'fresh');
+  assert.equal(byId[A].step, 'seed'); // 12-15 拿掉確認畫面：讀工單之後是補種子
 });
 
 test('參數不對：結束碼 2', () => {

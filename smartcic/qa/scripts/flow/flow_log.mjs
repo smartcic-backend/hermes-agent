@@ -6,8 +6,8 @@ export function logExtra(name, out) {
   const x = {};
   if (name === 'readJob' && out.job?.工單) { x.title = out.job.工單; if (out.rule) x.rule = out.rule; }
   if (out.aiCalls) x.aiCalls = out.aiCalls;
-  // 確認畫面（retest 的 fresh）：拍了幾頁／跳過幾頁／失敗幾頁寫在 note 裡（11-27 實測：jsonl 只有耗時看不出來）
-  if (name === 'fresh' && out.freshNote) x.fresh = out.freshNote;
+  // 頁面物件對不上開的問題卡（12-15；以前這裡記開跑前「確認畫面」的結果，那步拿掉了）
+  if (name === 'checkKnown' && out.pomCards && Object.keys(out.pomCards).length) x.pom = Object.values(out.pomCards).filter(Boolean).join('、') || '開問題失敗';
   // retest／batch2 的 judge：answers＝每筆失敗的動作
   if (name === 'judge') x.ai = out.answers ? count(out.answers.map((a) => a.動作 || a.類型 || '?')) : `格式不對：${out.why || '—'}`;
   // doc_compare 的 aiJudge：ai＝{頁: {判斷}}

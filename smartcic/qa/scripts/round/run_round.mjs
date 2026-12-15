@@ -209,23 +209,13 @@ export async function runRound(o, d = realDeps) {
       if (!prepOk) log(`[1E] 開跑前準備沒過，探索即測試不跑；看 ${at('1E_準備.log')}`);
       else {
         log(`[1E] 探索即測試 開始 ${hhmm(now())}`);
-        // --round-dir：探索自己把這輪的 結果.md／結果.json、各模組頁面物件清單寫進這輪資料夾（11-27）
+        // --round-dir：探索自己把這輪的 結果.md／結果.json 寫進這輪資料夾（11-27）
         node(['scripts/explore/explore.mjs', '--parallel=7', ...modArg, ...(o.fresh ? ['--redo=all'] : []), `--round-dir=${out}`], at('1E_探索即測試.log'));
         let last = '';
         try { last = fs.readFileSync(path.resolve(ROOT, at('1E_探索即測試.log')), 'utf8').split(/\r?\n/).filter((l) => l.includes('探索即測試：')).pop() || ''; } catch { /* 沒 log */ }
         log(`[1E] 探索即測試 結束 ${hhmm(now())}：${last}`);
         if (fs.existsSync(path.resolve(ROOT, at('1E_探索即測試', '結果.md')))) log(`[1E] 結果：${at('1E_探索即測試', '結果.md')}`);
         else log(`[1E] 探索即測試沒產出結果，看 ${at('1E_探索即測試.log')}`);
-        // 第 1F 步：用這輪探索重產頁面物件；只產有業務流程測試的模組（11-18）
-        const pomMods = modList.length ? modList.filter((m) => flowMods.includes(m)) : flowMods;
-        if (!pomMods.length) log(`[1F] ${modules.join(',')} 沒有業務流程測試，不重產頁面物件`);
-        else {
-          log(`[1F] 重產頁面物件 開始 ${hhmm(now())}`);
-          const only = `--only=${pomMods.map((m) => `/${m}/`).join(',')}`;
-          node(['scripts/pom-gen/regen_pom.mjs', '--skip-fresh', only, `--out=${at('1F_頁面物件_補產.md')}`], at('1F_頁面物件.log'));
-          const r = node(['scripts/pom-gen/regen_pom.mjs', '--list-only', only, `--out=${at('1F_頁面物件.md')}`], at('1F_頁面物件.log'), { append: true });
-          log(`[1F] 重產頁面物件 結束 ${hhmm(now())}${r ? '（有頁失敗，看 1F_頁面物件.log）' : ''}：視窗清單 ${at('1F_頁面物件.md')}`);
-        }
       }
     }
     if (o.onlyExploreTest) { log(`完成（-OnlyExploreTest：只跑到探索即測試）。報告在 ${out}`); return 0; }

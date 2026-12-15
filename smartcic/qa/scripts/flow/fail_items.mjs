@@ -21,8 +21,10 @@ export const NOT_RUN = /^整支沒跑起來|auth\.setup\.ts/; // run-flow-card �
 // 程式先分有把握的（12-11 失敗分層）：剩下的 new 才交 AI（skills/analyze-failure）
 // 環境：.89 連不到外部系統（Splunk、Rapid7、防火牆…）、缺資料表、受測系統本身連不上
 export const ENV_FAIL = /No route to host|EHOSTUNREACH|ENOTFOUND|ECONNREFUSED|ECONNRESET|net::ERR_|relation "[^"]+" does not exist|Table '[^']+' doesn't exist|資料表\S* ?不存在/i;
+// 頁面物件跟畫面對不上（12-15，pom/lib/對不上.ts）：測試當場記了現場，工單開問題卡問改版還是缺陷（scripts/pom-gen/pom_mismatch.mjs）
+export const POM_MISMATCH = /【頁面物件不符】([a-z]{12})/; // id 只有字母（errorSig 會吃掉數字）
 // 知識過時：頁面物件要的視窗／列操作／分類畫面上沒有（pom/lib 的訊息）→ 頁面改版或頁面物件被換成骨架，走材料更新
-export const STALE_POM = /沒有「[^」]+」這個(視窗|列操作|分類|欄位|按鈕|頁籤)/;
+export const STALE_POM =/沒有「[^」]+」這個(視窗|列操作|分類|欄位|按鈕|頁籤)/;
 // 腳本：測試程式自己出錯（呼叫不存在的方法、讀 undefined）→ 修測試
 export const SCRIPT_BUG = /TypeError: .*(is not a function|Cannot read propert)|ReferenceError: /;
 export const NO_SEED = /找不到種子(資料)?，也沒寫在/; // 篩選.api「找不到種子資料，也沒寫在…」／篩選.ui「後端找不到種子，也沒寫在…」
@@ -52,6 +54,8 @@ export function classify(run, known = {}) {
     const k = findKnown(known, line)?.entry;
     if (sameKnown(k, sig)) return { n, line, sig, kind: 'known', bug: { id: k.id, title: k.title } };
     if (ENV_FAIL.test(sig)) return { n, line, sig, kind: 'env' };
+    const pm = sig.match(POM_MISMATCH);
+    if (pm) return { n, line, sig, kind: 'pom', mismatch: pm[1] };
     if (STALE_POM.test(sig)) return { n, line, sig, kind: 'stale' };
     if (SCRIPT_BUG.test(sig)) return { n, line, sig, kind: 'script' };
     return { n, line, sig, kind: 'new', ...(basis ? { basis } : {}), ...(k ? { near: { id: k.id, title: k.title, sig: k.sig || '' } } : {}) };
@@ -93,7 +97,7 @@ export function reasonOf(sig) {
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
 
 const KIND_NOTE = { seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來',
-  env: '環境：.89 連不到外部系統或缺資料', stale: '知識過時：頁面物件跟畫面對不上（開材料更新）', script: '腳本：測試程式本身出錯（修測試）' };
+  env: '環境：.89 連不到外部系統或缺資料', pom: '頁面物件跟畫面對不上：測試中斷，問你改版還是缺陷', stale:'知識過時：頁面物件跟畫面對不上（開材料更新）', script: '腳本：測試程式本身出錯（修測試）' };
 
 /**
  * 工單結果文字＋狀態（純函式）。s：流程 state（run、tests、rule、knownNotes 以外另看 verified、freshNote、seedNote、status、extra）。
@@ -146,7 +150,13 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   }
   if (env.length) {
     lines.push('', '不是受測系統缺陷（環境、知識過時、腳本，要人看）');
-    for (const x of env) lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}`);
+    for (const x of env) {
+      if (x.kind !== 'pom') { lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}`); continue; }
+      // 頁面物件對不上：哪裡找不到什麼＋問題卡（回答改版會修好、重跑這張單）
+      const what = String(x.sig).replace(/^.*?【頁面物件不符】\S+\s*/, '').replace(/（頁面物件跟畫面不一樣）.*$/, '');
+      const card = s.pomCards?.[x.mismatch];
+      lines.push(`・頁面物件跟畫面對不上：${shortName(x.line)}，${what}${card ? `；已問你改版還是缺陷（${card}），回答改版會修好頁面物件、重跑這張單` : ''}`);
+    }
   }
   const other = [
     ...(r.skipReasons?.length ? [`略過原因：${r.skipReasons.slice(0, 3).map((x) => `${x.reason}（${x.n} 項）`).join('；')}${r.skipReasons.length > 3 ? `；還有 ${r.skipReasons.length - 3} 種` : ''}`] : []),

@@ -70,7 +70,6 @@ export const ROUND_STEPS = [
   ['0.5', '種子資料', '0.5_種子_系統設定.log', 2],
   ['1E', '開跑前準備', '1E_準備.log', 2],
   ['1E', '探索即測試', '1E_探索即測試.log', 50],
-  ['1F', '重產頁面物件', '1F_頁面物件.log', 5],
   ['3', '專門測試', '3_專門測試.log', 3],
   ['3b', '業務流程', '3b_業務流程.log', 30],
 ];
@@ -113,8 +112,8 @@ export function roundProgress({ now = nowSec() } = {}) {
   let last = 0;
   ROUND_STEPS.forEach((s, i) => { if (fresh(s[2])) last = i; });
   // 覆蓋率檔要比業務流程 log 新才算做完：補跑業務流程時，舊的覆蓋率檔會被誤判成做完
-  const flowDone = fresh('3b_資產管理API覆蓋率.md') && (mtime['3b_資產管理API覆蓋率.md'] || 0) >= (mtime[ROUND_STEPS[5][2]] || 0) - 5;
-  const steps = ROUND_STEPS.map(([id, name, log], i) => ({ id, name, state: i < last || (i === 5 && flowDone) ? (fresh(log) ? 'done' : 'skip') : i === last ? 'doing' : 'todo' }));
+  const flowDone = fresh('3b_資產管理API覆蓋率.md') && (mtime['3b_資產管理API覆蓋率.md'] || 0) >= (mtime[ROUND_STEPS[4][2]] || 0) - 5;
+  const steps = ROUND_STEPS.map(([id, name, log], i) => ({ id, name, state: i < last || (i === ROUND_STEPS.length - 1 && flowDone) ? (fresh(log) ? 'done' : 'skip') : i === last ? 'doing' : 'todo' }));
 
   // 探索即測試：explore.mjs 每 20 秒寫的即時進度
   let explore = [], lastPage = null;
@@ -131,7 +130,7 @@ export function roundProgress({ now = nowSec() } = {}) {
   }
 
   // 專門測試、業務流程：跑完看 results.json，跑到一半數 list reporter 的 ok／x
-  for (const i of [4, 5]) {
+  for (const i of [3, 4]) {
     const log = ROUND_STEPS[i][2];
     if (!fresh(log)) continue;
     const s = steps[i];

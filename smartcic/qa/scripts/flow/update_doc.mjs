@@ -109,11 +109,12 @@ export const defaultDeps = {
   // 重拍、重產頁面物件、跟更版前比（唯讀）。11-27 起每次一份（scripts/lib/update_paths.mjs）：
   // 快照 state/page-snapshots/_update/<今天>/<run>/、候選 pom/候選/<今天>/<run>/、報告 更版比對/<頁>_<run>.md
   // 回 { status, summary, pages: [{ url, name, change, file, ok, hasModel }], snap, cand }
-  pageCheck(urls, jobId, dir, { code } = {}) {
+  // noPom：只拍快照、不重產頁面物件（確認畫面用，12-15：頁面物件改成測試跑到對不上才修）
+  pageCheck(urls, jobId, dir, { code, noPom = false } = {}) {
     const day = new Date().toLocaleDateString('sv-SE'); // update_page_check 用本機日期
     const run = uniqueRun(ROOT, day, runTag({ code: code || urls[0]?.split('/')[1], job: jobId }));
     const p = updatePaths(day, run);
-    const r = runScript(process.execPath, ['scripts/explore/update_page_check.mjs', `--page=${urls.join(',')}`, `--job=${jobId}`, `--run=${run}`], path.join(dir, 'update_page_check.log'), { timeout: Math.max(30, urls.length * 3) * 60e3 });
+    const r = runScript(process.execPath, ['scripts/explore/update_page_check.mjs', `--page=${urls.join(',')}`, `--job=${jobId}`, `--run=${run}`, ...(noPom ? ['--no-pom'] : [])], path.join(dir, 'update_page_check.log'), { timeout: Math.max(30, urls.length * 3) * 60e3 });
     const line = (r.text.match(/^SUMMARY: (.*)$/m) || [])[1] || '';
     const snap = path.join(ROOT, p.snap);
     fixIndex(snap, urls);
@@ -376,8 +377,9 @@ export function pageOutcome(r, urls, pomOf) {
     if (!p) return { url: u, ok: false, change: '這次沒拍到', pom: '' };
     const shot = p.ok !== false && !/❌/.test(p.change || '');
     // 不用換＝這頁沒有頁面物件，或候選跟現有一樣（promotePom 回 same，不換也不備份）
-    const pom = pm.done ? '已換上' : p.hasModel === false ? '不用換（沒有頁面物件）' : pm.same ? '不用換（頁面物件沒有變化）' : pm.diff ? '有差異、沒換上（只讀）' : `沒換：${pm.why || ''}`;
-    return { url: u, name: p.name, ok: shot && (!!pm.done || !!pm.same || !!pm.diff || p.hasModel === false), change: p.change, pom, diff: !!pm.diff };
+    // skip：確認畫面不比頁面物件（12-15：測試跑到對不上才修）
+    const pom = pm.skip ? '' : pm.done ? '已換上' : p.hasModel === false ? '不用換（沒有頁面物件）' : pm.same ? '不用換（頁面物件沒有變化）' : pm.diff ? '有差異、沒換上（只讀）' : `沒換：${pm.why || ''}`;
+    return { url: u, name: p.name, ok: shot && (!!pm.skip || !!pm.done || !!pm.same || !!pm.diff || p.hasModel === false), change: p.change, pom, diff: !!pm.diff };
   });
 }
 
@@ -448,12 +450,10 @@ export function ensureFresh(module, { pages, force = false, deps = {}, dir, fres
     const skipped = scope.length - todo.length;
     // 沒指定 dir 時每次一個時間資料夾（11-27 使用者：結果不要被蓋掉）
     const stamp = nowAt().replace(/[-:]/g, '').replace('T', '_');
-    const r = d.pageCheck(todo, 'fresh', dir || flowPath(`_fresh_${code}`, stamp), { code });
-    if (!r.pages.length) return { module, shot: 0, skippedPages: skipped, failed: todo.length, note: `${module}：重拍沒做完（結束碼 ${r.status}），${todo.length} 頁沒記、下一張單補拍；測試照舊用現有頁面物件` };
-    // 12-11 止血（架構檢討 階段 0）：只比、不換上。12-10 原料少的機器重產出骨架、換上就把好的頁面物件蓋掉（.112 4 頁、本機 3 頁）。
-    //   有差異 → 測試照舊用現有頁面物件；要換上由人開「已更版」單（update_doc 那條才換）
-    const pom = Object.fromEntries(todo.map((u) => { try { return [u, d.promotePom(u, { cand: r.cand, dry: true })]; } catch (e) { return [u, { done: false, why: e.message }]; } }));
-    const out = pageOutcome(r, todo, (u) => pom[u]);
+    // 12-15：只拍快照、不重產頁面物件（頁面物件改成測試跑到對不上才修，scripts/pom-gen/pom_mismatch.mjs）
+    const r = d.pageCheck(todo, 'fresh', dir || flowPath(`_fresh_${code}`, stamp), { code, noPom: true });
+    if (!r.pages.length) return { module, shot: 0, skippedPages: skipped, failed: todo.length, note: `${module}：重拍沒做完（結束碼 ${r.status}），${todo.length} 頁沒記、下一張單補拍` };
+    const out = pageOutcome(r, todo, () => ({ skip: true }));
     // 12-11 第一件：這次的畫面跟 metadata（知識正本）比；不一樣就問人改版還是缺陷，回答前知識不改、受影響的測試先不跑
     for (const x of out) {
       if (!x.ok) continue;
@@ -475,10 +475,8 @@ export function ensureFresh(module, { pages, force = false, deps = {}, dir, fres
     const brief = [`${what}：拍 ${todo.length} 頁`, `跳過 ${skipped} 頁（今天拍過）`, `失敗 ${bad.length} 頁${bad.length ? `（${bad.map(nameOf).join('、')}，沒記、下一張單補拍）` : ''}`,
       `畫面有變 ${changed.length} 頁`].join('；');
     const pend = out.filter((x) => x.pending);
-    const pendNote = pend.length ? `；畫面跟頁面知識不一樣 ${pend.length} 頁（${pend.map((x) => `${nameOf(x)}：${x.pending.text}`).join('｜')}），已問你改版還是缺陷${pend.some((x) => x.pending.tests.length) ? `，回答前先不跑：${[...new Set(pend.flatMap((x) => x.pending.tests))].join('、')}` : ''}` : '';
-    const diffs = out.filter((x) => x.diff);
-    const diffNote = diffs.length ? `；頁面物件跟重產的不一樣 ${diffs.length} 頁（${diffs.map(nameOf).join('、')}），沒換上、測試照舊；要換上開「已更版」單` : '';
+    const pendNote = pend.length ? `；畫面跟頁面知識不一樣 ${pend.length} 頁（${pend.map((x) => `${nameOf(x)}：${x.pending.text}`).join('｜')}），已問你改版還是缺陷` : '';
     const blocked = blockedOf(readFresh(mark, all), scope);
-    return { module, changed, diffs: diffs.map((x) => x.url), blocked, shot: todo.length, skippedPages: skipped, failed: bad.length, note: `${module}：${brief}${changed.length ? `（${changed.map(nameOf).join('、')}）` : ''}${diffNote}${pendNote}${resolved}` };
-  } catch (e) { return { module, note: `${module}：確認畫面失敗（${e.message}），測試照舊用現有頁面物件` }; } finally { release(); }
+    return { module, changed, blocked, shot: todo.length, skippedPages: skipped, failed: bad.length, note: `${module}：${brief}${changed.length ? `（${changed.map(nameOf).join('、')}）` : ''}${pendNote}${resolved}` };
+  } catch (e) { return { module, note: `${module}：確認畫面失敗（${e.message}）` }; } finally { release(); }
 }

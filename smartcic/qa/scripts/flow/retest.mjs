@@ -1,7 +1,7 @@
 import { flowDir, flowRel } from './flow_dir.mjs';
 import { logExtra } from './flow_log.mjs';
 // 固定流程：重測功能（D38 試點，專案管理/設計_固定流程.md「試點（M1）步驟表」）。
-// 讀工單 → 確認畫面 → 補種子 → 跑測試（失敗的留 trace）→ 已知失敗比對（已知的回寫還在）→ 回寫工單。
+// 讀工單 → 補種子 → 跑測試（失敗的留 trace）→ 已知失敗比對（已知的回寫還在）→ 回寫工單。
 // 11-26 使用者：主線不叫 AI。新失敗列在工單結果、工單等人決定；要 AI 看哪一條，在辦公室那條按「AI 分析」（analyze_fail.mjs，一次一條）。
 //
 //   import { buildRetest, defaultDeps } from './retest.mjs'
@@ -16,9 +16,8 @@ import path from 'node:path';
 import { loadKnown } from '../lib/known_failures.mjs';
 import { matchJob } from '../jobs/dispatch_table.mjs';
 import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
-import { ensureFresh, defaultDeps as updateDeps } from './update_doc.mjs';
-import { RETEST, onlyGrep } from './catalog.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { askMismatch } from '../pom-gen/pom_mismatch.mjs';
+import { onlyGrep } from './catalog.mjs';
 import { ensureSeeds } from './seed_step.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT } from '../lib/paths.mjs';
@@ -58,9 +57,8 @@ export const defaultDeps = {
     return JSON.parse(fs.readFileSync(f, 'utf8'));
   },
   loadKnown: () => loadKnown(),
-  // 確認畫面推「這張單用到哪些頁」用（freshScope）：模組的頁（同 update_doc 的 modulePages）、測試檔內文
-  modulePages: (m) => updateDeps.modulePages(m),
-  readTest: (t) => fs.readFileSync(path.join(ROOT, t), 'utf8'),
+  // 頁面物件跟畫面對不上（測試記了現場）→ 開「改版還是缺陷」問題卡，回卡號（12-15，scripts/pom-gen/pom_mismatch.mjs）
+  askMismatch,
   bugVerify(args) { const r = node('scripts/notion/bug_verify.mjs', args); return { status: r.status, line: firstLine(r) }; },
   // ai_status：員工列顯示「正在做第幾步」；做完 done（11-13 第 5 步：固定流程沒有看板卡，辦公室看不到誰在做）
   report(step, s, phase) {
@@ -83,7 +81,7 @@ export function browserClosed(traceDir) {
 const SEED_SPEC = /_data\/(篩選\.(api|ui)\.spec\.ts$|篩選畫面\/[^/]+)/;
 export { NOT_RUN, NO_SEED };
 export const STEPS = stepNames('重測／業務流程');  // 步驟表只有一份：flow_steps.json
-const ORDER = ['readJob', 'fresh', 'seed', 'runTests', 'checkKnown', 'close'];
+const ORDER = ['readJob', 'seed', 'runTests', 'checkKnown', 'close'];
 
 // 主線的工單結果（純函式）：AI 分析做完一條也用這支重寫結果（analyze_fail.mjs）
 const dirsOf = (tests) => [...new Set(tests.map((t) => path.posix.dirname(String(t).replace(/\\/g, '/')).replace(/^tests\/((?:_agents_trial|specs)\/)?/, '')))];
@@ -106,8 +104,7 @@ const State = Annotation.Root({
   aiCalls: keep(0),
   aiMs: keep(0),
   notes: keep([]),
-  freshNote: keep(''), // 確認畫面是新的（契約_更版與文件一條流程 13 節）
-  blocked: keep([]), // 畫面跟頁面知識不一樣、等人回答改版還是缺陷的頁 → 受影響的測試 [{ test, url, why, card }]（12-11）
+  pomCards: keep({}), // 頁面物件對不上的現場 id → 問題卡號（12-15）
   seedNote: keep(''), // 篩選測試開跑前補種子（11-24）
   extra: keep({}), // 各流程自己的資料（模組、頁、報告路徑…）
   status: keep(''), // 完成｜等人決定｜失敗｜不收
@@ -135,78 +132,8 @@ function logged(name, fn, logDir, d) {
 // variant（第二批，11-17）：跑一輪、探索幾頁、缺陷已修重測共用「已知比對 → 回寫工單」，只換掉這幾步：
 //   readJob(s, d)：回 { job, rule, tests, ... } 或 { status, result }；runTests(s, d)：回 { run }（run 要有 failed、failedSig、trace、scope）或 { status, result }
 //   close(s, d)：回 { status, result }（不給＝用重測功能的寫法）；render(s, ai)：純函式的工單結果（AI 分析後重寫用）；label：紀錄檔的流程名
-// 這張單要先確認哪些模組的畫面是新的：畫面版（_flow）、篩選（_data）讀頁面物件；API 版、探索不用。跑一輪內含業務流程，也要
-export function freshModules(s, variantLabel) {
-  if (variantLabel === '跑一輪') {
-    const codes = s.extra?.codes || [];
-    return Object.keys(MODULE_CODE).filter((n) => !codes.length || codes.includes(MODULE_CODE[n]));
-  }
-  if (variantLabel) return [];
-  const out = new Set();
-  for (const t of s.tests || []) {
-    const folder = t.match(/(?:_agents_trial|specs)\/_flow\/([^/]+)\//)?.[1];
-    if (folder) for (const [m, f] of Object.entries(RETEST)) if (f === folder && MODULE_CODE[m]) out.add(m);
-    if (/(?:_agents_trial|specs)\/_data\//.test(t)) {
-      const j = s.job || {};
-      for (const m of Object.keys(MODULE_CODE)) if ((j.模組 || []).includes(m) || String(j.工單 || '').includes(m)) out.add(m);
-    }
-  }
-  return [...out];
-}
-
-// 這張單用到模組的哪些頁（11-27 P21：只重跑幾支也整模組重拍，實例 26 分 vs 測試 6 分）→ [{ module, pages|null, why }]
-//   畫面版（_flow）：模組每一頁算「碰到哪些測試」（同 batch2 testsTouching：測試檔寫到這頁網址 # 後那段或頁名），跟這張單的測試取交集
-//   篩選（_data）：背景「篩選頁：a、b」的頁名對到網址；沒寫就看測試檔本身（篩選畫面/<模組>/<頁>.spec.ts）
-//   推不出（測試只走共用 _lib、篩選沒選頁…）＝ pages: null → 整模組重拍，why 寫原因
-//   IPAM 固網／行網共用一個測試資料夾：一邊推得出頁、另一邊一頁都沒碰到 → 那邊不拍（不要因此整模組重拍）
-export function freshScope(s, variantLabel, { modulePages, readTest } = {}) {
-  const mods = freshModules(s, variantLabel);
-  if (variantLabel) return mods.map((module) => ({ module, pages: null, why: '' }));
-  const fp = (s.job?.背景 || '').match(/篩選頁[：:]\s*(.+)/)?.[1]?.split(/[、,]/).map((x) => x.trim()).filter(Boolean) || [];
-  const tests = (s.tests || []).map((t) => String(t).replace(/\\/g, '/'));
-  const text = Object.fromEntries(tests.map((t) => { try { return [t, readTest(t)]; } catch { return [t, '']; } }));
-  const rows = mods.map((module) => {
-    let all = [];
-    try { all = modulePages(module) || []; } catch { /* 讀不到清單 → 整模組 */ }
-    const flowT = tests.filter((t) => { const f = t.match(/(?:_agents_trial|specs)\/_flow\/([^/]+)\//)?.[1]; return f && RETEST[module] === f; });
-    const dataT = tests.filter((t) => /(?:_agents_trial|specs)\/_data\//.test(t));
-    const hit = new Set();
-    let unknown = '';
-    if (flowT.length) for (const p of all) { const hash = p.url.split('#')[1]; if (flowT.some((t) => (hash && text[t].includes(hash)) || (p.name && text[t].includes(p.name)))) hit.add(p.url); }
-    if (dataT.length && freshModules({ ...s, tests: dataT }).includes(module)) {
-      if (fp.length) {
-        const miss = fp.filter((n) => !all.some((p) => p.name === n));
-        if (miss.length) unknown = `篩選頁對不到網址：${miss.join('、')}`;
-        for (const p of all) if (fp.includes(p.name)) hit.add(p.url);
-      } else {
-        const got = all.filter((p) => dataT.some((t) => /篩選畫面\//.test(t) && ((p.name && text[t].includes(p.name)) || t.includes(`/${p.name}.`))));
-        if (got.length) got.forEach((p) => hit.add(p.url)); else unknown = '篩選沒選頁';
-      }
-    }
-    return { module, hit: [...hit], unknown, flow: flowT.length > 0 };
-  });
-  return rows.flatMap((r) => {
-    if (r.unknown || !r.hit.length) {
-      // 共用資料夾的另一個模組推得出頁、這個一頁都沒碰到 → 這張單不用這個模組的頁
-      if (!r.unknown && r.flow && rows.some((x) => x !== r && x.flow && x.hit.length && RETEST[x.module] === RETEST[r.module])) return [];
-      return [{ module: r.module, pages: null, why: `推不出用到哪些頁${r.unknown ? `（${r.unknown}）` : ''}，整模組重拍` }];
-    }
-    return [{ module: r.module, pages: r.hit, why: '' }];
-  });
-}
-
 export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, logDir = flowDir(), variant } = {}) {
   const d = { ...defaultDeps, ...deps, logDir };
-
-  async function fresh(s) {
-    if (!freshModules(s, variant?.label).length) return {};
-    const force = /強制重拍/.test(s.job?.背景 || '');
-    // 頁層級（11-27 P21）：只拍這張單的測試用到、今天還沒拍過的頁；推不出就整模組（note 寫明）
-    const scope = freshScope(s, variant?.label, { modulePages: d.modulePages, readTest: d.readTest });
-    const blocked = [];
-    const freshNote = scope.map(({ module, pages, why }) => { const r = (d.ensureFresh || ensureFresh)(module, { force, ...(pages ? { pages } : {}) }); blocked.push(...(r.blocked || [])); return why ? `${r.note}（${why}）` : r.note; }).join('；');
-    return { freshNote, blocked };
-  }
 
   // 篩選測試（_data/篩選.api|ui.spec）開跑前補種子（11-24 使用者選「自動補」）：照背景「模組代碼」跑那個模組的種子腳本（拿鎖、已存在跳過）
   async function seed(s) {
@@ -233,16 +160,7 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
   }
 
   async function runTests(s) {
-    // 12-11：畫面跟頁面知識不一樣、還在等人回答改版還是缺陷 → 用到那裡的測試先不跑（跑了只會報「按鈕不見」這種沒判斷過的失敗）
-    const held = new Set((s.blocked || []).map((b) => b.test));
-    if (held.size && s.tests?.some((t) => held.has(t))) {
-      const keepTests = s.tests.filter((t) => !held.has(t));
-      const why = [...new Set((s.blocked || []).filter((b) => s.tests.includes(b.test)).map((b) => `${b.why}（${b.card || '問題已開'}）`))].join('；');
-      const note = `先不跑 ${s.tests.length - keepTests.length} 支（畫面跟頁面知識不一樣，等你回答改版還是缺陷）：${s.tests.filter((t) => held.has(t)).join('、')}｜${why}`;
-      if (!keepTests.length) return { status: '等人決定', result: [note, `跑了什麼：沒有`].join('\n') };
-      return runTests({ ...s, tests: keepTests, blocked: [], freshNote: [s.freshNote, note].filter(Boolean).join('；') }).then((r) => ({ freshNote: [s.freshNote, note].filter(Boolean).join('；'), tests: keepTests, ...r }));
-    }
-    if (variant?.runTests) { try { return await variant.runTests(s, d); } catch (e) { return { status: '失敗', result: `跑測試失敗：${e.message}` }; } }
+        if (variant?.runTests) { try { return await variant.runTests(s, d); } catch (e) { return { status: '失敗', result: `跑測試失敗：${e.message}` }; } }
     try {
       const headed = /看畫面[：:]\s*是/.test(s.job?.背景 || '');
       // 篩選測試（辦公室「篩選」頁籤，11-18）：背景寫「模組代碼：x」「篩選頁：a、b」→ 帶給 run-flow-card（_data 資料夾推不出模組）
@@ -282,7 +200,13 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
       verified[x.bug.id] = r.status === 4 ? `「${x.bug.title}」回歸 → 已重開（待核對）` : r.status ? `「${x.bug.title}」回寫失敗：${r.line}` : `「${x.bug.title}」還在`;
       knownNotes.push(verified[x.bug.id]);
     }
-    return { items, verified, knownNotes, newFails: items.filter((i) => i.kind === 'new').map(({ line, sig }) => ({ line, sig })) };
+    // 頁面物件跟畫面對不上（12-15）：每個地方開一張「改版還是缺陷」問題卡；回答改版會修頁面物件、重跑這張單
+    const pomCards = {};
+    for (const x of items.filter((i) => i.kind === 'pom')) {
+      if (x.mismatch in pomCards) continue;
+      try { pomCards[x.mismatch] = d.askMismatch({ id: x.mismatch, jobId: s.jobId, line: x.line }); } catch (e) { pomCards[x.mismatch] = ''; knownNotes.push(`頁面物件對不上，開問題失敗：${e.message}`); }
+    }
+    return { items, verified, knownNotes, pomCards, newFails: items.filter((i) => i.kind === 'new').map(({ line, sig }) => ({ line, sig })) };
   }
 
   async function close(s) {
@@ -296,14 +220,12 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
 
   const g = new StateGraph(State)
     .addNode('readJob', logged('readJob', readJob, logDir, d))
-    .addNode('fresh', logged('fresh', fresh, logDir, d))
     .addNode('seed', logged('seed', seed, logDir, d))
     .addNode('runTests', logged('runTests', runTests, logDir, d))
     .addNode('checkKnown', logged('checkKnown', checkKnown, logDir, d))
     .addNode('close', logged('close', close, logDir, d))
     .addEdge(START, 'readJob')
-    .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'fresh'))
-    .addEdge('fresh', 'seed')
+    .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'seed'))
     .addEdge('seed', 'runTests')
     .addConditionalEdges('runTests', (s) => (s.status ? 'close' : 'checkKnown'))
     .addEdge('checkKnown', 'close')

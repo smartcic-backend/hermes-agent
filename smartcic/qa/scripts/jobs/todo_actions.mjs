@@ -17,7 +17,8 @@
 // 問題卡、工單的讀寫沿用 question_card.mjs、job.mjs（子程序，NOTION_API_BASE／QUESTION_CARD_DB／JOB_DB 一起帶過去）。
 // 需要 .env 的 NOTION_TOKEN。BUG_TRACKER_DB 換缺陷表、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；2 參數不對；3 找不到；4 狀態不允許（例：不是待核對）；1 其他錯誤（含 Notion、子程序失敗）。
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { pending, readJson, retestFile, testOf, watchFile } from '../github/issue_watch.mjs';
 import { draftIssue } from '../github/bug_issue.mjs';
@@ -159,7 +160,17 @@ async function answer() {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'flow', 'doc_publish.mjs'), `--job=${did}`, `--choice=${choice}`, ...(arg('note') ? [`--note=${arg('note')}`] : [])], { cwd: ROOT, encoding: 'utf8', timeout: 6 * 60e3 });
     publish = `${r.stdout || ''}${r.stderr || ''}`.trim() || `發佈腳本結束碼 ${r.status}`;
   }
-  return { id, choice, note: arg('note') || '', rerun, publish };
+  // 頁面物件對不上的卡（查重鍵「頁面物件不符:…」，12-15）：背景修頁面物件／開缺陷、修好重跑那張單
+  //   （頁面上方要重新實測一頁，會超過辦公室回答的逾時，所以不等；結果看工單）
+  let pom = '';
+  if (String(card.key || '').startsWith('頁面物件不符:')) {
+    const dir = path.join(ROOT, 'state', 'pom-mismatch');
+    fs.mkdirSync(dir, { recursive: true });
+    const fd = fs.openSync(path.join(dir, `${id}.log`), 'a');
+    spawn(process.execPath, [path.join(ROOT, 'scripts', 'pom-gen', 'pom_mismatch.mjs'), 'answer', `--key=${card.key}`, `--choice=${choice}`], { cwd: ROOT, windowsHide: true, detached: true, stdio: ['ignore', fd, fd] }).unref();
+    pom = /^\s*改版/.test(choice) ? '修頁面物件中，修好自動重跑工單（看「進行中」）' : /^\s*缺陷/.test(choice) ? '開缺陷單中，頁面物件不動' : '';
+  }
+  return { id, choice, note: arg('note') || '', rerun, publish, pom };
 }
 
 async function checkBug() {

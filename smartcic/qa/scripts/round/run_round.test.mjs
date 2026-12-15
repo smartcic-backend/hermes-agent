@@ -81,27 +81,26 @@ test('每個階段先印「[代號] 名稱 開始 時:分」：檢查系統、�
   assert.ok(lines.indexOf(`[鎖] 等環境鎖：種子（共用） 開始 09:05`) < lines.indexOf('[0.5] 種子資料 開始 09:05'));
 });
 
-test('只測資產管理（測試資產管理.cmd 那行）：業務流程只挑資產管理、探索即測試帶模組＋--redo=all、頁面物件只產資產管理、-NoDocs 收在業務流程', async () => {
+test('只測資產管理（測試資產管理.cmd 那行）：業務流程只挑資產管理、探索即測試帶模組＋--redo=all、不重產頁面物件（12-15）、-NoDocs 收在業務流程', async () => {
   const { d, calls, lines, locks } = fakeDeps();
   const out = outDir();
   assert.equal(await runRound({ ...parseArgs(['-ExploreTest', '-Modules', 'assetsmanager', '-NoDocs', '-Fresh']), outDir: out }, d), 0);
-  assert.deepEqual(scripts(calls), ['seed_basicsetting', 'seed_asset', 'seed_asset', 'check_seed_state', 'api_coverage', 'prep_materials', 'explore', 'regen_pom', 'regen_pom']);
+  assert.deepEqual(scripts(calls), ['seed_basicsetting', 'seed_asset', 'seed_asset', 'check_seed_state', 'api_coverage', 'prep_materials', 'explore']);
   const pw = calls.filter((c) => c[0] === 'pw').map((c) => c.slice(3, -3).join(' '));
   assert.deepEqual(pw, ['_flow[\\\\/].*資產管理 _api[\\\\/].*資產管理 --trace=on --workers=1', '[\\\\/]_匯入[\\\\/] [\\\\/]查詢與報表[\\\\/] [\\\\/]資產盤點[\\\\/] --workers=5']);
   const ex = calls.find((c) => c[1] === 'scripts/explore/explore.mjs');
   assert.deepEqual(ex.slice(2, 6), ['--parallel=7', '--module=assetsmanager', '--redo=all', `--round-dir=${out}`]);
-  assert.ok(calls.filter((c) => c[1] === 'scripts/pom-gen/regen_pom.mjs').every((c) => c.includes('--only=/assetsmanager/')));
   // 只有一個模組：業務流程、探索準備用模組鎖
   assert.ok(locks.includes('拿 業務流程@assetsmanager') && locks.includes('拿 探索即測試準備@assetsmanager'));
   assert.ok(lines.includes('[1E] 探索即測試沒產出結果，看 ' + path.join(out, '1E_探索即測試.log')));
   assert.equal(lines.at(-1), `完成（-NoDocs：跑到業務流程就結束）。報告在 ${out}`);
 });
 
-test('模組沒有業務流程測試：業務流程跳過、不重產頁面物件；種子核對沒過：業務流程不跑、標環境不符', async () => {
+test('模組沒有業務流程測試：業務流程跳過；種子核對沒過：業務流程不跑、標環境不符', async () => {
   let f = fakeDeps();
   await runRound({ ...parseArgs(['--modules=vms', '--explore-test', '--no-docs']), outDir: outDir() }, f.d);
   assert.ok(f.lines.includes('[3b] vms 沒有業務流程測試，跳過'));
-  assert.ok(f.lines.includes('[1F] vms 沒有業務流程測試，不重產頁面物件'));
+  assert.ok(!f.lines.some((l) => l.startsWith('[1F]'))); // 12-15：沒有重產頁面物件這步了
   assert.equal(f.calls.filter((c) => c[0] === 'pw').length, 0);
   f = fakeDeps({ seedFail: { 'scripts/seed/check_seed_state.mjs': 1 } });
   await runRound({ ...parseArgs(['--modules=assetsmanager', '--no-docs', '--skip-old']), outDir: outDir() }, f.d);

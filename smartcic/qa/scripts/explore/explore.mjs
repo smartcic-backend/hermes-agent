@@ -37,7 +37,7 @@
  *   --no-lock    點進去送出、灌種子不自己拿環境鎖（呼叫端已經拿了，例如平台）
  *   --order-only 只印點進去送出的頁面順序就結束（同模組會互相影響的頁怎麼排，規則見 scripts/explore/explore_rules.mjs）
  *   --metadata-out=資料夾  收尾產頁面 metadata 的位置（預設 build_metadata.mjs 自己的 系統知識/頁面）
- *   --round-dir=資料夾  run_round 傳這輪的報告資料夾：各模組頁面物件清單寫這裡、結果.md／結果.json 另存一份到 <資料夾>/1E_探索即測試/
+ *   --round-dir=資料夾  run_round 傳這輪的報告資料夾：結果.md／結果.json 另存一份到 <資料夾>/1E_探索即測試/
  *                （11-27：以前清單寫死 reports/<日期>/round/、結果只有 state/materials/<日期>/ 一份，同一天幾個模組一起跑會互蓋）
  *
  * 順跑（契約_材料包順跑.md）：每頁每層做完就寫進 <模組>/progress.json，斷了重下同一個指令接著做；
@@ -62,7 +62,6 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { classify, loadLimits } from '../round/classify_findings.mjs';
-import { hasFlowTests } from '../round/flow_modules.mjs';
 import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines } from './explore_scope.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -1071,25 +1070,7 @@ const writeProgress = (done = false) => {
 };
 writeProgress();
 const progressTimer = setInterval(writeProgress, 20000);
-// 模組的點進去送出一做完，就在背景重產那個模組的頁面物件（使用者 11-03：跑完的模組先產，不用等全部）。
-// 寫到 pom/候選/<日期>/，不覆蓋 pom/pages；--no-pom 關掉。同時開的瀏覽器多，每個模組 2 頁一起產
-const regenJobs = [];
-const regenPom = (m) => {
-  if (has('no-pom') || !DO_DEEP || loadProg(m).deepBlocked) return;
-  // 頁面物件只給業務流程畫面版用：沒有業務流程測試的模組不產（11-18 使用者）
-  if (!hasFlowTests(m)) { console.log(`\n[${m}] 沒有業務流程測試，不重產頁面物件`); return; }
-  // OUT 是 state/materials/<日期> 時用那個日期；探索幾頁寫在流程自己的資料夾（explore_1），用今天（11-18：報告跑到 reports/explore_1/）
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(path.basename(OUT)) ? path.basename(OUT) : new Date().toLocaleDateString('sv-SE');
-  const hasModel = (pg) => fs.readdirSync('pom/models').some((fn) => { try { return JSON.parse(fs.readFileSync(path.join('pom/models', fn), 'utf8')).page === pg; } catch { return false; } });
-  // 只探索幾頁（--only）：只重產探索的那幾頁，跟現有一樣就不更新（11-18：探索 1 頁卻重產整個模組，等 20 多分鐘）
-  const pages = ONLY ? deepPagesOf(m).map((x) => x.page) : [];
-  if (ONLY && !pages.length) return;
-  // 重產只更新已有頁面物件的頁；沒有的（圖表、設定頁…）要先人決定要不要做，這裡說清楚，不要看起來像有產（11-18 使用者問）
-  if (ONLY && !pages.some(hasModel)) { console.log(`\n[${m}] 這頁還沒有頁面物件（${pages.join('、')}），不重產`); return; }
-  const args = ['scripts/pom-gen/regen_pom.mjs', ONLY ? `--only=${pages.join(',')}` : `--only=/${m}/`, ...(ONLY ? ['--changed-only', `--deep-dir=${path.join(OUT, '_deep')}`] : []), '--parallel=2', `--out=${ONLY ? path.join(OUT, `頁面物件_${m}.md`) : path.join(ROUND_DIR || paths.reports(day, 'round'), `1F_頁面物件_${m}.md`)}`, `--progress=${path.join(OUT, '即時進度_頁面物件.md')}`];
-  console.log(`\n[${m}] 點進去送出做完，背景重產頁面物件 → pom/候選/${day}/`);
-  regenJobs.push(runChild(args, `${m}·頁面物件`, false).then((r) => console.log(`[${m}] 頁面物件重產${r.code === 0 ? '完成' : `有頁失敗（結束碼 ${r.code}）`}：${path.relative(ROOT, args.find((a) => a.startsWith('--out=')).slice(6))}`)));
-};
+// 12-15：探索不再重產頁面物件（改成測試跑到對不上才修，scripts/pom-gen/pom_mismatch.mjs）
 progressTimer.unref();
 await pool(Object.values(groups), laneCount, async (ms, lane) => {
   // 先試跑（契約_材料包加速.md）：只有一個模組的線，先做代表頁的唯讀＋點進去送出，幾分鐘內就知道程式行為對不對；
@@ -1108,16 +1089,10 @@ await pool(Object.values(groups), laneCount, async (ms, lane) => {
   }
   if (DO_DEEP) for (const m of ms) {
     await deepModule(m);
-    regenPom(m);
   }
 });
 clearInterval(progressTimer);
 writeProgress(true);
-// 等各模組的頁面物件重產做完再收尾（run_round 第 1F 步用 --skip-fresh 只補沒產到的）
-if (regenJobs.length) {
-  console.log(`\n等頁面物件重產（${regenJobs.length} 個模組）…`);
-  await Promise.all(regenJobs);
-}
 await browser.close();
 savePageLists(modules);
 

@@ -39,13 +39,13 @@ test('一輪進度：今天沒跑；跑到業務流程一半（數 list reporter
   fs.writeFileSync(path.join(dir, '3b_業務流程.log'), 'Running 4 tests\n  ok 1 [a] › x\n  ✘ 2 [a] › y\n');
   fs.utimesSync(path.join(dir, '3b_業務流程.log'), t0 + 600, t0 + 600);
   let r = P.roundProgress();
-  assert.deepEqual(r.steps.map((s) => s.state), ['done', 'skip', 'skip', 'skip', 'done', 'doing']);
-  assert.deepEqual([r.steps[5].pass, r.steps[5].fail, r.steps[5].total], [1, 1, 4]);
+  assert.deepEqual(r.steps.map((s) => s.state), ['done', 'skip', 'skip', 'done', 'doing']);
+  assert.deepEqual([r.steps[4].pass, r.steps[4].fail, r.steps[4].total], [1, 1, 4]);
   assert.match(r.eta, /^\d\d:\d\d$/);
   fs.mkdirSync(path.join(dir, '3b_業務流程'));
   fs.writeFileSync(path.join(dir, '3b_業務流程', 'results.json'), JSON.stringify({ stats: { expected: 3, unexpected: 0, flaky: 1, skipped: 0 } }));
   fs.writeFileSync(path.join(dir, '3b_資產管理API覆蓋率.md'), '');
   r = P.roundProgress();
   assert.equal(r.eta, null);
-  assert.deepEqual([r.steps[5].state, r.steps[5].pass, r.steps[5].note], ['done', 4, '不穩 1']);
+  assert.deepEqual([r.steps[4].state, r.steps[4].pass, r.steps[4].note], ['done', 4, '不穩 1']);
 });

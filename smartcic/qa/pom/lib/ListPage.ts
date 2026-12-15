@@ -1,4 +1,5 @@
 import type { Locator, Page, Response } from '@playwright/test';
+import { 對不上, 讀視窗現場, 讀頁面現場 } from './對不上';
 
 /**
  * 「列表型頁面」共用的 Page Object 邏輯（分頁籤＋進階篩選＋表格＋列操作＋彈窗）。
@@ -80,6 +81,26 @@ export class ListPage {
   private 預設標籤: string[] = [];
 
   constructor(readonly page: Page, readonly cfg: ListPageConfig) {}
+
+  // ───────── 頁面物件對不上（12-15）─────────
+  // 容器（頁面、視窗）在、東西不在才算；容器沒出現可能只是慢，照一般錯誤（見 ./對不上.ts）
+
+  /** 等 ms 內看得到回 true */
+  protected 看得到(l: Locator, ms = 8_000): Promise<boolean> {
+    return l.first().waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
+  }
+
+  /** 頁面上方對不上（分頁、按鈕、列操作）：頁面主體看得到才判定，否則丟 fallback */
+  protected async 頁面對不上(item: string, what: '分頁' | '按鈕' | '列操作', fallback: string): Promise<never> {
+    if (await this.看得到(this.page.locator('.mainContent'), 1_000)) await 對不上(this.page, { page: this.cfg.path, where: '頁面', item, what }, await 讀頁面現場(this.page));
+    throw new Error(fallback);
+  }
+
+  /** 視窗對不上：where＝頁面物件裡的視窗標題；dlg 看得到才判定，否則丟 fallback */
+  protected async 視窗對不上(dlg: Locator, where: string, item: string, what: '視窗' | '欄位' | '按鈕', fallback: string): Promise<never> {
+    if (await this.看得到(dlg, 1_000)) await 對不上(this.page, { page: this.cfg.path, where, item, what }, await 讀視窗現場(dlg.last()));
+    throw new Error(fallback);
+  }
 
   // ───────── 等待 ─────────
 
@@ -210,9 +231,13 @@ export class ListPage {
 
   async 切換分頁(名稱: string) {
     const value = this.cfg.tabs?.[名稱];
-    if (value === undefined) throw new Error(`這一頁沒有「${名稱}」分頁`);
+    const tab = this.page.getByRole('tab', { name: 名稱, exact: true });
+    const live = await this.看得到(tab, value === undefined ? 1_000 : 8_000);
+    // 頁面物件沒有、畫面也沒有＝測試寫錯；只有一邊有＝頁面物件跟畫面對不上
+    if (value === undefined && !live) throw new Error(`這一頁沒有「${名稱}」分頁`);
+    if (value === undefined || !live) await this.頁面對不上(名稱, '分頁', `這一頁沒有「${名稱}」分頁`);
     const done = this.waitForList(this.cfg.statusParam ? { [this.cfg.statusParam]: value } : undefined);
-    await this.page.getByRole('tab', { name: 名稱, exact: true }).click();
+    await tab.click();
     const r = await done;
     this.currentTab = 名稱;
     // 〔實測 2026-11-25〕IP配發申請切到「已抽單」：API 回 68 筆，馬上讀畫面還是上一個頁籤的 6 筆，
@@ -665,7 +690,10 @@ export class ListPage {
   async 列操作(含文字: string, 動作: string) {
     const icon = this.cfg.rowActions?.[this.列操作鍵]?.[動作];
     if (!icon) throw new Error(`「${this.currentTab ?? '本頁'}」沒有「${動作}」這個列操作，可用：${this.可用列操作().join('、')}`);
-    await this.資料列(含文字).locator(`button:has(.${icon})`).click();
+    const btn = this.資料列(含文字).locator(`button:has(.${icon})`);
+    // 列在、按鈕不在＝列操作的圖示換了
+    if (!(await this.看得到(btn)) && (await this.看得到(this.資料列(含文字), 1_000))) await this.頁面對不上(動作, '列操作', `找不到「${動作}」列操作按鈕`);
+    await btn.click();
     await this.目前彈窗().waitFor();
   }
 
@@ -709,11 +737,21 @@ export class ListPage {
    */
   async 填視窗(標題: string, 值: Record<string, string>) {
     const d = this.cfg.dialogs?.[標題];
-    if (!d) throw new Error(`沒有「${標題}」這個視窗，可用：${Object.keys(this.cfg.dialogs ?? {}).join('、') || '（無）'}`);
+    // 頁面物件沒有這個視窗，但畫面上開著一個＝頁面物件少了它
+    if (!d) await this.視窗對不上(this.目前彈窗(), 標題, 標題, '視窗', `沒有「${標題}」這個視窗，可用：${Object.keys(this.cfg.dialogs ?? {}).join('、') || '（無）'}`);
     const dlg = this.視窗(標題);
+    // 標題對得到的視窗沒出現、卻有別的視窗開著＝視窗標題換了
+    // 只有「別的視窗開著」才算；什麼都沒開可能只是慢，照舊交給後面的動作等
+    if (!(await this.看得到(dlg)) && (await this.看得到(this.目前彈窗(), 1_000))) await this.視窗對不上(this.目前彈窗(), 標題, 標題, '視窗', `「${標題}」視窗沒有出現`);
     for (const [名稱, v] of Object.entries(值)) {
-      const f = d.fields.find((x) => x.name === 名稱);
-      if (!f) throw new Error(`「${標題}」沒有「${名稱}」欄位，可用：${d.fields.map((x) => x.name).join('、')}`);
+      const f = d!.fields.find((x) => x.name === 名稱);
+      if (!f) {
+        const miss = `「${標題}」沒有「${名稱}」欄位，可用：${d!.fields.map((x) => x.name).join('、')}`;
+        const shown = dlg.locator('.el-form-item__label', { hasText: new RegExp(`^\\s*\\*?\\s*${escapeRegExp(名稱)}\\s*[:：]?\\s*$`) });
+        // 畫面上有這個欄位＝頁面物件少記了；畫面也沒有＝測試寫錯
+        if (await this.看得到(shown, 1_000)) await this.視窗對不上(dlg, 標題, 名稱, '欄位', miss);
+        throw new Error(miss);
+      }
       // 頁籤裡的同名欄位（名稱是「頁籤›欄位」）：先切到那個頁籤，只在看得到的那一頁找
       let scope: Locator = dlg;
       let label = 名稱;
@@ -734,7 +772,10 @@ export class ListPage {
         continue;
       }
       const item = scope.locator('.el-form-item').filter({ has: this.page.locator('.el-form-item__label', { hasText: new RegExp(`^\\s*\\*?\\s*${escapeRegExp(label)}\\s*$`) }) }).first();
-      if (!(await item.count()) && f.role) {
+      const found = await this.看得到(item, f.role ? 1_500 : 8_000);
+      // 頁面物件記的欄位畫面上沒有（也沒有 role 可退）＝欄位改名或拿掉了
+      if (!found && !f.role) await this.視窗對不上(dlg, 標題, 名稱, '欄位', `「${標題}」找不到「${名稱}」欄位`);
+      if (!found && f.role) {
         const el = dlg.getByRole(f.role as Parameters<Locator['getByRole']>[0], { name: f.ariaName ?? 名稱, exact: true });
         if (f.role === 'combobox') { await el.click(); await this.page.locator('.el-select-dropdown__item').filter({ visible: true }).filter({ hasText: v }).first().click(); }
         else if (['radio', 'checkbox', 'switch'].includes(f.role)) { if (v === 'true') await el.click(); }
@@ -839,7 +880,9 @@ export class ListPage {
   async 按頁面按鈕(名稱: string) {
     // 按鈕名稱前面有圖示字元（〔實測 11-03〕資產負責人變更的「新增」可存取名稱是「 新增」），只比文字本身
     const name = new RegExp(`^[^\\p{L}\\p{N}]*${escapeRegExp(名稱)}\\s*$`, 'u');
-    await this.page.locator('.mainContent').getByRole('button', { name }).filter({ visible: true }).first().click();
+    const btn = this.page.locator('.mainContent').getByRole('button', { name }).filter({ visible: true }).first();
+    if (!(await this.看得到(btn, 15_000))) await this.頁面對不上(名稱, '按鈕', `頁面上方找不到「${名稱}」按鈕`);
+    await btn.click();
     await this.目前彈窗().waitFor();
   }
 
@@ -848,7 +891,17 @@ export class ListPage {
     const d = this.cfg.dialogs?.[標題];
     // 名稱前的圖示字元不算（〔11-03 業務流程 session〕「新增IP配發申請表」明細的「新增」記成「 新增」，傳「新增」找不到）
     const bare = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, '').trim();
-    if (!d?.buttons.some((b) => bare(b) === bare(按鈕))) throw new Error(`「${標題}」沒有「${按鈕}」按鈕，可用：${d?.buttons.map(bare).join('、') ?? '（無）'}`);
-    await this.視窗(標題).getByRole('button', { name: new RegExp(`^[^\\p{L}\\p{N}]*${escapeRegExp(bare(按鈕))}\\s*$`, 'u') }).first().click();
+    const miss = `「${標題}」沒有「${按鈕}」按鈕，可用：${d?.buttons.map(bare).join('、') ?? '（無）'}`;
+    if (!d) await this.視窗對不上(this.目前彈窗(), 標題, 標題, '視窗', miss);
+    const dlg = this.視窗(標題);
+    // 只有「別的視窗開著」才算；什麼都沒開可能只是慢，照舊交給後面的動作等
+    if (!(await this.看得到(dlg)) && (await this.看得到(this.目前彈窗(), 1_000))) await this.視窗對不上(this.目前彈窗(), 標題, 標題, '視窗', `「${標題}」視窗沒有出現`);
+    const btn = dlg.getByRole('button', { name: new RegExp(`^[^\\p{L}\\p{N}]*${escapeRegExp(bare(按鈕))}\\s*$`, 'u') }).first();
+    const known = d!.buttons.some((b) => bare(b) === bare(按鈕));
+    const live = await this.看得到(btn, known ? 8_000 : 1_000);
+    // 頁面物件沒有、畫面也沒有＝測試寫錯；只有一邊有＝對不上
+    if (!known && !live) throw new Error(miss);
+    if (!known || !live) await this.視窗對不上(dlg, 標題, 按鈕, '按鈕', miss);
+    await btn.click();
   }
 }

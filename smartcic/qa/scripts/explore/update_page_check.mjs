@@ -79,9 +79,13 @@ for (const p of PAGES) {
 // 2. 重產頁面物件（只做這幾頁）
 // 唯讀 → 4 併發（run_round 唯讀用 5；監督 11-12）。逾時照頁數放寬：2 併發時一頁約 40 秒，4 併發抓寬一點 0.8 分／頁
 // 11-12 自測S22：整個模組 27 頁卡在固定 15 分，最後 5 頁沒跑到
-console.log(`[2] 重產頁面物件 ${PAGES.length} 頁（一頁約 1 分鐘） 開始 ${hm()}`);
-const reg = sh(['scripts/pom-gen/regen_pom.mjs', `--only=${PAGES.join(',')}`, `--cand=${CAND}`, `--out=${P.pomList}`, `--progress=${path.join(SNAP_NEW, '即時進度.md')}`, '--parallel=4'], Math.max(15, Math.ceil(PAGES.length * 0.8)));
-console.log(reg.out.split('\n').filter((l) => /✅|❌/.test(l)).join('\n'));
+// --no-pom（12-15）：確認畫面（比對文件開跑前）只要快照；頁面物件改成測試跑到對不上才修（scripts/pom-gen/pom_mismatch.mjs）
+const NO_POM = process.argv.includes('--no-pom');
+if (!NO_POM) {
+  console.log(`[2] 重產頁面物件 ${PAGES.length} 頁（一頁約 1 分鐘） 開始 ${hm()}`);
+  const reg = sh(['scripts/pom-gen/regen_pom.mjs', `--only=${PAGES.join(',')}`, `--cand=${CAND}`, `--out=${P.pomList}`, `--progress=${path.join(SNAP_NEW, '即時進度.md')}`, '--parallel=4'], Math.max(15, Math.ceil(PAGES.length * 0.8)));
+  console.log(reg.out.split('\n').filter((l) => /✅|❌/.test(l)).join('\n'));
+}
 
 // 3. 每頁比對
 console.log(`[3] 跟更版前比 開始 ${hm()}`);
@@ -148,10 +152,11 @@ for (const p of PAGES) {
     lines.push('', '只有按鈕變化可能是資料狀態造成（某列能不能編輯），文件員要看截圖確認。');
   }
   // 3b. 頁面物件（篩選欄位、頁籤、列按鈕、視窗）
-  lines.push('', '## 頁面物件（篩選欄位、頁籤、列按鈕、視窗）', '');
+  if (!NO_POM) lines.push('', '## 頁面物件（篩選欄位、頁籤、列按鈕、視窗）', '');
   let cand = null;
   try { cand = JSON.parse(fs.readFileSync(path.join(CAND, 'models', safe(name) + '.json'), 'utf8')); } catch {}
-  if (!m) lines.push('- pom/models 沒有這頁的頁面物件（新頁？）→ 交業務流程員判斷要不要補');
+  if (NO_POM) { /* 不比頁面物件 */ }
+  else if (!m) lines.push('- pom/models 沒有這頁的頁面物件（新頁？）→ 交業務流程員判斷要不要補');
   // 11-12 自測S22：重產失敗原本沒進 changes，卡片 summary 寫成「沒有變化」
   else if (!cand) { lines.push(`- ❌ 重產失敗，見 \`${path.basename(P.pomList)}\``); failed++; changes.push('❌ 頁面物件重產失敗，篩選／視窗沒比對'); }
   else {
@@ -188,7 +193,7 @@ for (const p of PAGES) {
   fs.writeFileSync(out, lines.join('\n') + '\n', 'utf8');
   summary.push(`${name}：${changes.length ? changes.join('；') : '沒有變化'}（${out.replace(/\\/g, '/')}）`);
   // ok：拍到、而且（沒有頁面物件，或重產成功）——確認畫面只把 ok 的頁記成今天做過（P17）
-  results.push({ url: p, name, change: changes.length ? changes.join('；') : '沒有變化', file: out.replace(/\\/g, '/'), ok: !!snapOk[p] && (!m || !!cand), hasModel: !!m });
+  results.push({ url: p, name, change: changes.length ? changes.join('；') : '沒有變化', file: out.replace(/\\/g, '/'), ok: !!snapOk[p] && (NO_POM || !m || !!cand), hasModel: !!m });
   console.log(`📄 ${out}`);
 }
 fs.writeFileSync(path.join(SNAP_NEW, '結果.json'), JSON.stringify({ run: RUN, snap: SNAP_NEW.replace(/\\/g, '/'), cand: CAND.replace(/\\/g, '/'), pages: results }, null, 1), 'utf8');
