@@ -154,7 +154,10 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     const codes = seedCodes(s);
     if (!codes.length) return { seedNote: '推不出是哪個模組，沒補種子' };
     d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；補 ${codes.join('、')} 的種子中` });
-    return { seedNote: (d.ensureSeeds || ensureSeeds)(codes, { root: ROOT, logDir: path.join(logDir, `${s.jobId}_work`) }).note };
+    const note = (d.ensureSeeds || ensureSeeds)(codes, { root: ROOT, logDir: path.join(logDir, `${s.jobId}_work`) }).note;
+    // 補完要把進度換掉（12-15 使用者：已經在跑環境檢查了，進度還寫「補種子中」，看不出在跑什麼）
+    d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；種子補完（${note || '都在'}），開始${s.rule === '探索幾頁' ? `探索 ${(s.tests || []).length} 頁` : `跑 ${(s.tests || []).length} 支測試`}` });
+    return { seedNote: note };
   }
 
   async function readJob(s) {

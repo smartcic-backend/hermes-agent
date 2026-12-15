@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
 loadEnv();
 
 const args = process.argv.slice(2);
@@ -118,14 +119,16 @@ if (!B || !process.env.TEST_USERNAME || !process.env.TEST_PASSWORD) {
   console.error('請先在 .env 設定 TEST_BASE_URL / TEST_USERNAME / TEST_PASSWORD');
   process.exit(1);
 }
-const MASTER = paths.state('materials', 'pages.json');
-if (!fs.existsSync(MASTER)) {
-  console.error(`沒有頁面清單 ${path.relative(ROOT, MASTER)}：先跑 node scripts/explore/explore.mjs --list-only`);
+// 要抽哪些頁：讀頁面 metadata（系統知識/頁面，12-15 使用者：頁面清單一律讀 metadata）。
+//   以前讀 state/materials/pages.json（探索的副產品），.112 上那份只剩 fwaudit、basicsetting，探索資產管理被寫「環境檢查：沒有這個模組的結果」擋掉
+const master = {};
+for (const p of metaPages()) (master[p.code] ||= { pages: [] }).pages.push({ page: p.url, name: p.name, status: 'list', layout: p.layout });
+if (!Object.keys(master).length) {
+  console.error('讀不到頁面 metadata（系統知識/頁面）：先從 .112 同步，或跑 build_metadata.mjs');
   process.exit(1);
 }
-const master = JSON.parse(fs.readFileSync(MASTER, 'utf8')).modules;
 const ONLY = getArg('module', '').split(',').map((s) => s.trim()).filter(Boolean);
-const modules = Object.keys(master).filter((m) => !ONLY.length || ONLY.includes(m));
+const modules = [...new Set([...Object.keys(master), ...ONLY])].filter((m) => !ONLY.length || ONLY.includes(m));
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext()).newPage();
@@ -176,7 +179,7 @@ await login();
 const results = [];
 for (const m of modules) {
   // 優先抽列表頁（版型是材料包「只看不點」那層記的）；還沒記版型的模組就抽清單內的頁
-  const cand = master[m].pages.filter((x) => x.status === 'list' && !/#\/$/.test(x.page));
+  const cand = (master[m]?.pages || []).filter((x) => x.status === 'list' && !/#\/$/.test(x.page));
   const pages = (cand.some((x) => x.layout === '列表頁') ? cand.filter((x) => x.layout === '列表頁') : cand).slice(0, PAGES_PER_MODULE);
   const mod = { module: m, checked: pages.length, unreachable: [], sizes: [] };
   for (const x of pages) {
