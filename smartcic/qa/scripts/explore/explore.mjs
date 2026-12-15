@@ -63,6 +63,7 @@ import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { classify, loadLimits } from '../round/classify_findings.mjs';
 import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines } from './explore_scope.mjs';
+import { pageDetail } from './explore_report.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { liveView } from '../lib/live_view.cjs';
@@ -1282,6 +1283,9 @@ for (const m of modules) {
   }
   resLines.push('');
 }
+// 每頁做了什麼（12-15 使用者：報告只有「通過 1」，點了什麼、結果怎樣只在 log 裡，看不懂）→ explore_report.mjs
+const detail = verdicts.filter((v) => !(v.verdict === '失敗' && !v.rules)).flatMap((v) => pageDetail(v, { rec: readJson(pageFile(v.page)) || {}, deep: readJson(deepFileOf(v.page)), clues: clues.filter((r) => r.page === v.page) }));
+if (detail.length) resLines.push('## 每頁做了什麼', '', ...detail);
 fs.writeFileSync(path.join(OUT, '結果.md'), resLines.join('\n'), 'utf8');
 // 這輪自己的一份（--round-dir）：state/materials/<日期>/ 同一天各模組共用，誰最後跑完就蓋掉，run_round 事後再複製可能拿到別的模組的
 if (ROUND_DIR) {

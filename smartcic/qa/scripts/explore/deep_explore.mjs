@@ -1988,6 +1988,7 @@ async function main() {
         .then(() => true)
         .catch((e) => {
           log(`    點擊失敗 ${label}: ${String(e.message).split('\n')[0]}`);
+          screens.push({ path: pathLabels, result: `點擊失敗（${String(e.message).split('\n')[0].slice(0, 80)}）` }); // 12-15：報告要列出點不到的
           return false;
         });
       if (!ok) continue;
@@ -2126,7 +2127,7 @@ async function main() {
       const ok = await clickStep(page, step).catch((e) => {
         if (e.disabled) screens.push({ path: [...node.prefix, step].map((s) => s.label), result: 'disabled（停用，不操作）' });
         else if (e.protected) screens.push({ path: [...node.prefix, step].map((s) => s.label), result: 'protected（受保護的資料列，不操作）' });
-        else log(`    點擊失敗 ${step.label}: ${String(e.message).split('\n')[0]}`);
+        else { log(`    點擊失敗 ${step.label}: ${String(e.message).split('\n')[0]}`); screens.push({ path: [...node.prefix, step].map((x) => x.label), result: `點擊失敗（${String(e.message).split('\n')[0].slice(0, 80)}）` }); }
         return false;
       });
       if (!ok) continue;
