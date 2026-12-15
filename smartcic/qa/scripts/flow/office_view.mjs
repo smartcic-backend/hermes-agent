@@ -81,7 +81,8 @@ export function flowLogs(id) {
   try { if (fs.statSync(work).isDirectory()) walk(work); } catch { /* 沒有工作資料夾 */ }
   const byNew = (a, b) => mtime(b) - mtime(a);
   const extra = [flowPath(`${id}_run.log`), flowPath(`${id}.log`)].filter((f) => fs.existsSync(f));
-  return [...all.sort(byNew), ...extra.sort(byNew)];
+  // 12-15：全部照更新時間排（以前工作資料夾的 log 一律排前面 → 補完種子在跑測試了，log 還停在種子那份）
+  return [...all, ...extra].sort(byNew);
 }
 
 // 現在在做什麼：最新輸出檔最後一行＋多久沒動；run_round 的「[1F] … 開始」＝在哪一步，再看報告資料夾裡同代號的細 log
