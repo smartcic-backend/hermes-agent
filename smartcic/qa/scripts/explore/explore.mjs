@@ -514,7 +514,10 @@ function watchNetwork(page) {
     if (u.origin !== new URL(B).origin) return;
     const prefix = u.pathname.split('/').filter(Boolean)[0];
     if (prefix) state.prefixes.add(prefix);
-    state.loadApis.push({ method: r.request().method(), path: u.pathname, status: r.status() });
+    // POST 查詢（agg-query 這類）的請求內容也記：列表的查詢條件在裡面（12-15：資產CPE查詢頁面物件沒有查詢條件，篩選測試問不到資料、整頁略過）
+    let body;
+    if (r.request().method() === 'POST') { try { const b = r.request().postDataJSON(); if (b && typeof b.filter_syntax === 'string') body = b; } catch { /* 不是 JSON */ } }
+    state.loadApis.push({ method: r.request().method(), path: u.pathname, status: r.status(), ...(body ? { body, query: u.search } : {}) });
   });
   page.on('request', (r) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return;
@@ -1190,6 +1193,8 @@ fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 2));
 // --only 只探索幾頁：帶 --partial，build_metadata 不清這個模組其他頁的舊檔（11-25：探索 部門資產統計 一頁，資產管理 另外 5 頁的檔被刪光）
 const metaArgs = [`--pkg=${OUT}`, ...(METADATA_OUT ? [`--out=${METADATA_OUT}`] : []), ...(ONLY ? ['--partial'] : [])];
 const meta = spawnSync(process.execPath, ['scripts/round/build_metadata.mjs', `--module=${modules.join(',')}`, ...metaArgs], { windowsHide: true, encoding: 'utf8' });
+// metadata 更新了 → 頁面物件跟著重產（12-15：探索記到的列表查詢條件要進頁面物件，篩選測試才查得到資料）
+if (!METADATA_OUT && meta.status === 0) spawnSync(process.execPath, ['scripts/pom-gen/build_pom.mjs'], { windowsHide: true, encoding: 'utf8' });
 const metaCheck = spawnSync(process.execPath, ['scripts/round/build_metadata.mjs', '--check-no-data', ...(METADATA_OUT ? [`--out=${METADATA_OUT}`] : [])], { windowsHide: true, encoding: 'utf8' });
 
 // 還沒完成.md：給人看的清單（每個有進度的模組，不只這次跑的）

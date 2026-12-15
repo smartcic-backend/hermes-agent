@@ -115,6 +115,8 @@ function build(mod, r) {
     },
     API: {
       開頁打的: apis,
+      // 開頁第一個分頁的 POST 查詢的請求內容（filter_syntax 那類）：頁面物件沒錄到 listBody 時用這個（12-15）
+      ...((() => { const q = r.load.apis.find((a) => a.body && /[?&]page=/.test(a.query || '')) || r.load.apis.find((a) => a.body); return q ? { 列表查詢條件: { API: q.path, 內容: JSON.parse(mask(JSON.stringify(q.body))) } } : {}; })()),
       開頁錯誤: uniq(r.load.errors.map((e) => mask(idPath(e)))),
       API文件的查詢參數: Object.fromEntries(apis.filter((a) => a.startsWith('GET ')).map((a) => [a.slice(4), schemaParams[a.slice(4)] ?? '（API 文件沒有這支）'])),
       篩選欄位對應的參數: '（還沒有：材料包不記查詢字串，要產生器實測後填）',

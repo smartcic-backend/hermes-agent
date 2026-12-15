@@ -1170,13 +1170,13 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [label, tone] = KIND_LABEL[x.kind] || ['', 'none']
     const noTrace = ranTests && !x.trace
     const canAI = analyzable && x.kind === 'new' && !x.ai
-    // 頁面物件對不上（12-15）：x.card＝問題卡號；! 開頭＝開卡失敗的原因
+    // 頁面物件對不上（12-15）：x.card＝問人的卡號；! 開頭＝開卡失敗的原因
     const pom = x.kind === 'pom'
     const [pomNote, setPomNote] = useState('')
     const POM_OPT = { 改版: '改版（照現在的畫面修頁面物件，修完重跑）', 缺陷: '缺陷（畫面不該變，開缺陷單）' }
     const answerPom = (k) => a.run(k, `/todo-answer?${qs({ id: x.card, choice: POM_OPT[k] })}`, (r) => { setPomNote(r?.pom || `已回答：${k}`); onChanged() })
     const pomRow = !pom ? null
-      : x.card?.startsWith('!') ? jsx('div', { key: 'pe', style: { color: TONE.warn, wordBreak: 'break-word' }, children: `問題卡沒開成（${x.card.slice(1)}），要人看` })
+      : x.card?.startsWith('!') ? jsx('div', { key: 'pe', style: { color: TONE.warn, wordBreak: 'break-word' }, children: `問你的卡沒開成（${x.card.slice(1)}），要人看` })
       : pomNote ? jsx('div', { key: 'pn', style: { color: TONE.info }, children: pomNote })
       : x.card ? jsxs('div', { key: 'pa', style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }, children: [
           jsx('span', { key: 'q', style: muted, children: '這是…' }),

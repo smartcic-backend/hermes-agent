@@ -22,6 +22,9 @@ export function buildPom({ root = ROOT, dirs = POM_DIRS(root) } = {}) {
     try { meta = JSON.parse(fs.readFileSync(p.file, 'utf8')); } catch { continue; }
     const model = meta.頁面物件;
     if (!model?.name) continue;
+    // 錄影沒錄到查詢條件（listBody）→ 用探索開頁時記的（metadata API.列表查詢條件，同一支 API 才用；12-15）
+    const q = meta.API?.列表查詢條件;
+    if (!model.listBody && q?.內容 && model.listApi && q.API === model.listApi) model.listBody = (({ path: _p, ...rest }) => rest)(q.內容);
     const r = renderPom(model, dirs, { root });
     fs.writeFileSync(r.files.model, JSON.stringify(model, null, 2), 'utf8');
     out.push({ name: model.name, files: r.files });

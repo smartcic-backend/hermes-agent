@@ -160,7 +160,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
       // 頁面物件對不上：哪裡找不到什麼＋問題卡（回答改版會修好、重跑這張單）
       const what = pomWhat(x.sig);
       const card = s.pomCards?.[x.mismatch];
-      lines.push(`・頁面物件跟畫面對不上：${shortName(x.line)}，${what}${card?.startsWith('!') ? `；開「改版還是缺陷」問題卡失敗（${card.slice(1)}），要人看` : card ? `；已問你改版還是缺陷（${card}），回答改版會修好頁面物件、重跑這張單` : ''}`);
+      lines.push(`・頁面物件跟畫面對不上：${shortName(x.line)}，${what}${card?.startsWith('!') ? `；開「改版還是缺陷」的卡失敗（${card.slice(1)}），要人看` : card ? `；已問你改版還是缺陷（${card}），回答改版會修好頁面物件、重跑這張單` : ''}`);
     }
   }
   const other = [
