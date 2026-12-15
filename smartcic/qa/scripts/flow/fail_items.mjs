@@ -82,6 +82,7 @@ export function shortName(line) {
 export function reasonOf(sig) {
   const s = String(sig || '').replace(/<數>/g, '…').trim(); // 特徵把流水號換成 <數>，給人看用「…」
   if (!s) return '（沒抓到失敗訊息）';
+  if (POM_MISMATCH.test(s)) return pomWhat(s);
   const own = s.match(/^(?:Error|AssertionError):\s*(.+?)\s+expect\(/)?.[1];
   if (own && !/^expect/.test(own)) return own.slice(0, 80);
   if (/waitForResponse/.test(s) && /Timeout/.test(s)) return '等 API 回應逾時';
@@ -92,6 +93,9 @@ export function reasonOf(sig) {
   if (/toBeVisible\(\) failed/.test(s)) return '畫面上找不到該出現的東西';
   return s.replace(/^Error:\s*/, '').slice(0, 80);
 }
+
+// 頁面物件對不上的那句：「「新增network」視窗找不到欄位「Gateway」」（拿掉標記、id、括號說明）
+export const pomWhat = (sig) => String(sig).replace(/^.*?【頁面物件不符】\S+\s*/, '').replace(/（頁面物件跟畫面不一樣）.*$/s, '').trim();
 
 // applyAnswer 的一句話開頭帶「失敗 1：」：每條各自列時拿掉（也避免辦公室把「失敗 1」算進失敗數）
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
@@ -118,6 +122,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   const paren = cnt ? `（${cnt}${extra ? `，其中${extra}` : ''}）` : '';
   let first;
   if (allSkipped) first = `⚠ 全部略過，這次沒有真的測到東西${paren}`;
+  else if (env.length && env.every((x) => x.kind === 'pom') && !news.length && !known.length) first = `⚠ 畫面跟頁面物件對不上，等你決定改版還是缺陷${paren}`;
   else if (env.length && !news.length && !known.length) first = `✗ 沒跑完：${env.map((x) => KIND_NOTE[x.kind].replace(/^.*：/, '')).filter((v, i, a) => a.indexOf(v) === i).join('、')}${paren}`;
   else if (open.length) first = `⚠ ${open.length} 條新失敗要看${paren}`;
   else if (news.length) first = `✓ 新失敗都分析過了${paren}`;
@@ -153,9 +158,9 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
     for (const x of env) {
       if (x.kind !== 'pom') { lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}`); continue; }
       // 頁面物件對不上：哪裡找不到什麼＋問題卡（回答改版會修好、重跑這張單）
-      const what = String(x.sig).replace(/^.*?【頁面物件不符】\S+\s*/, '').replace(/（頁面物件跟畫面不一樣）.*$/, '');
+      const what = pomWhat(x.sig);
       const card = s.pomCards?.[x.mismatch];
-      lines.push(`・頁面物件跟畫面對不上：${shortName(x.line)}，${what}${card ? `；已問你改版還是缺陷（${card}），回答改版會修好頁面物件、重跑這張單` : ''}`);
+      lines.push(`・頁面物件跟畫面對不上：${shortName(x.line)}，${what}${card?.startsWith('!') ? `；開「改版還是缺陷」問題卡失敗（${card.slice(1)}），要人看` : card ? `；已問你改版還是缺陷（${card}），回答改版會修好頁面物件、重跑這張單` : ''}`);
     }
   }
   const other = [
@@ -209,7 +214,7 @@ export function itemsFor(s, ai, known) {
   return classify(s.run, known).map((x) => {
     const tr = s.run.trace ? traceOf(s.run, x.n) : '';
     const pl = parseLine(x.line);
-    return { ...x, name: shortName(x.line), reason: reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
+    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), reason: reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
   });
 }
 

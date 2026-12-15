@@ -204,7 +204,7 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     const pomCards = {};
     for (const x of items.filter((i) => i.kind === 'pom')) {
       if (x.mismatch in pomCards) continue;
-      try { pomCards[x.mismatch] = d.askMismatch({ id: x.mismatch, jobId: s.jobId, line: x.line }); } catch (e) { pomCards[x.mismatch] = ''; knownNotes.push(`頁面物件對不上，開問題失敗：${e.message}`); }
+      try { pomCards[x.mismatch] = d.askMismatch({ id: x.mismatch, jobId: s.jobId, line: x.line }); } catch (e) { pomCards[x.mismatch] = `!${e.message}`; } // ! 開頭＝開卡失敗，結果上顯示原因
     }
     return { items, verified, knownNotes, pomCards, newFails: items.filter((i) => i.kind === 'new').map(({ line, sig }) => ({ line, sig })) };
   }

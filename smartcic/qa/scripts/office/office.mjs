@@ -234,7 +234,17 @@ export async function ready({ modules = '' } = {}, deps = {}) {
   const login = await fetchFn(`${base}/esmanageapi/auth/login/`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000),
     body: JSON.stringify({ username: env.TEST_USERNAME, password: env.TEST_PASSWORD, auth_type: 'local', ldap_set: null }),
-  }).then((r) => r.json()).catch(() => null);
+  }).then(async (r) => {
+    if (r.status < 500) return r.json();
+    // 受測系統自己壞了（12-15 實測：.89 資料庫少欄位，登入 API 回 500）：不是帳密的問題，別叫人去改密碼
+    const t = await r.text().catch(() => '');
+    const why = (t.match(/<pre class="exception_value">([^<\n]+)/)?.[1] || '').trim();
+    return { serverError: `回 ${r.status}${why ? `：${why}` : ''}` };
+  }).catch(() => null);
+  if (login?.serverError) return { ok: false, blockers: [{
+    what: `.89 的登入壞了，誰都登不進去，開單也只會卡在登入。不是帳密的問題：.89 自己出錯${/does not exist/.test(login.serverError) ? '，多半是更新後資料庫沒升級' : ''}。`,
+    fix: '請開發修好 .89 再開單', detail: `錯誤：${login.serverError.replace(/^回 \d+：/, '')}`,
+  }], notes };
   if (!login?.access_token) return { ok: false, blockers: [{ what: `用帳號 ${env.TEST_USERNAME || '（沒設）'} 登入 ${base} 失敗`, fix: '到最上面「環境」的設定改帳號密碼' }], notes };
   const codes = String(modules).split(/[|,]/).map((m) => m.trim()).filter(Boolean).map((m) => MODULE_CODE[m] || m);
   if (!codes.length || codes.includes('assetsmanager')) {

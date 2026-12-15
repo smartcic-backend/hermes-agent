@@ -47,6 +47,8 @@ const rest = (p) => {
   // PREVIEW_PROGRESS／PREVIEW_OFFICE：指到 /jobs-progress、/office 格式的 JSON（假的執行中工單、員工在做第幾步）；沒給就照舊「預覽沒有」
   if (u.pathname === '/jobs-progress' && process.env.PREVIEW_PROGRESS) return JSON.parse(fs.readFileSync(process.env.PREVIEW_PROGRESS, 'utf8'));
   if (u.pathname === '/office' && process.env.PREVIEW_OFFICE) return JSON.parse(fs.readFileSync(process.env.PREVIEW_OFFICE, 'utf8'));
+  // PREVIEW_READY=<檔>：開跑前檢查（/ready）回這份（看「現在還不能開始」的擋窗，12-15）
+  if (u.pathname === '/ready' && process.env.PREVIEW_READY) return JSON.parse(fs.readFileSync(process.env.PREVIEW_READY, 'utf8'));
   // PREVIEW_ASK=1：寫測試要先問你的彈窗（11-27），AI 回覆用假的「談出結論」，不叫真的 AI；送出答案也只回假的（不寫 Notion）
   if (process.env.PREVIEW_ASK && u.pathname === '/write-chat') return { id: 'preview' };
   if (process.env.PREVIEW_ASK && u.pathname === '/write-chat-result') return { reply: '規格沒寫，照你說的：新帳號登入後左側選單只有「首頁」「個人設定」。沒問題就按「送出結論」或回「好」', ready: true, 結論: '新帳號登入後左側選單只有「首頁」「個人設定」兩項，其他選單都看不到' };

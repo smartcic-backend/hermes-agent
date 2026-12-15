@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
+import { paths } from '../../scripts/lib/paths.cjs';
 
 /**
  * 頁面物件跟畫面對不上（12-15 使用者：走到哪頁對到哪頁，對不上就中斷、問要不要修頁面物件）。
@@ -9,7 +10,7 @@ import type { Locator, Page } from '@playwright/test';
  * 容器本身沒出現＝可能只是慢，照一般錯誤丟，不算對不上。
  *
  * 判定時把現場記下來（視窗的欄位、按鈕；頁面的分頁、上方按鈕），寫到 state/pom-mismatch/<id>.json，
- * 錯誤訊息帶「【頁面物件不符】<id>」。工單看到它就開問題卡；回答「改版」用這份現場修頁面物件（scripts/pom-gen/fix_pom.mjs）。
+ * 錯誤訊息帶「【頁面物件不符】<id>」。工單看到它就開問題卡；回答「改版」用這份現場修頁面物件（scripts/pom-gen/pom_mismatch.mjs）。
  */
 export const MISMATCH_TAG = '【頁面物件不符】';
 
@@ -65,7 +66,8 @@ export async function 讀頁面現場(page: Page): Promise<Mismatch['live']> {
 export async function 對不上(page: Page, m: Omit<Mismatch, 'live' | 'at'>, live: Mismatch['live']): Promise<never> {
   // id 只用小寫字母：失敗特徵（errorSig）會把 4 位以上的數字換成 <數>，帶數字的 id 會被吃掉
   const id = Array.from({ length: 12 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
-  const dir = path.join(process.cwd(), 'state', 'pom-mismatch');
+  // 專案根目錄的 state（12-15 實測：Playwright 跑測試時 cwd 是測試檔那層，用 process.cwd() 會寫到 tests/specs/…/state）
+  const dir = paths.root('state', 'pom-mismatch');
   try {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ ...m, live, at: new Date().toISOString(), url: page.url() }, null, 2), 'utf8');
