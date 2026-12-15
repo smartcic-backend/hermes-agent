@@ -170,6 +170,7 @@ test('固定流程：F23 特徵空 → 判已知、回寫還在；test.fail 已�
       loadKnown: () => known,
       bugVerify: (a) => { calls.verify.push(a); return { status: 0, line: 'ok' }; },
       report: () => {},
+      ensureSeeds: () => ({ note: '', failed: [] }), // 12-15：不能真的跑種子腳本
     };
     const g = buildRetest(deps, { checkpointer: new MemorySaver(), logDir });
     const out = await g.invoke({ jobId: 'f'.repeat(32) }, { configurable: { thread_id: `${Math.random()}` } });

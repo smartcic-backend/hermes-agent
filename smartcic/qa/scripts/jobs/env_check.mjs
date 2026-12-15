@@ -48,6 +48,8 @@ export function judgeModule(mod, syscodeLoaded) {
     if (!seeded) return { verdict: '資料不夠', why: '空環境，還沒灌種子', fix: 'node scripts/seed/seed_gcb.mjs' };
     return { verdict: '可以做', why: '種子已灌' };
   }
+  // 頁都打得開、卻一個表格都沒看到：不知道有多少資料，不能說「資料不夠」（12-15 實測：.89 剛更版時 6 頁都沒畫出列表，被判資料不夠、叫人倒資料）
+  if (mod.checked && !mod.sizes.length) return { verdict: '讀不到列表', why: `打開 ${mod.checked} 頁都沒看到列表`, fix: '.89 畫面可能還沒好，或抽到的不是列表頁；不用補資料，確認 .89 正常後重跑' };
   const real = mod.sizes.filter((s) => !s.seedOnly).map((s) => s.total);
   const max = Math.max(0, ...real);
   if (max <= DATA_MIN) return { verdict: '資料不夠', why: `抽了 ${mod.sizes.length} 個列表，扣掉種子最多 ${max} 筆`, fix: '倒這個模組的既有資料', max };
@@ -97,6 +99,7 @@ function selftest() {
     ['gcb 查到 QA-SEED 範本＝可以做', judgeModule({ module: 'gcb', checked: 2, unreachable: [], sizes: [], seed: { seeded: true } }, true).verdict, '可以做'],
     ['gcb 查不到範本＝資料不夠（不看畫面）', judgeModule({ module: 'gcb', checked: 2, unreachable: [], sizes: [{ total: 3, seedOnly: true }], seed: { seeded: false } }, true).verdict, '資料不夠'],
     ['IPAM 沒代碼表', judgeModule({ module: 'ipamFixed', checked: 2, unreachable: [], sizes: [], ipam: { syscode: false, seeded: false } }, false).verdict, '代碼表沒載入'],
+    ['頁打得開但一個列表都沒看到＝讀不到列表，不是資料不夠（12-15）', j('assetsmanager', []), '讀不到列表'],
     ['全部打不開', judgeModule({ module: 'vms', checked: 2, unreachable: [{ why: '#/404' }, { why: '#/404' }], sizes: [] }, true).verdict, '打不開'],
   ];
   for (const [name, got, want] of unit) {

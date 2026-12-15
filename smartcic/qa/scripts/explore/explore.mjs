@@ -673,7 +673,8 @@ if (LIST_ONLY) {
 const ENV_CHECK = paths.state('env-check.json');
 const readEnvCheck = () => { try { return JSON.parse(fs.readFileSync(ENV_CHECK, 'utf8')); } catch { return null; } };
 // 可用＝同一個環境、1 小時內、這次的模組都有；env_check 跑失敗時舊檔不能拿來放行（10-28 Critic）
-const envCheckOk = (e) => e && e.base === B && Date.now() - Date.parse(e.at) < 3600e3 && modules.every((m) => e.modules?.some((x) => x.module === m));
+// 12-15：這次的模組有任何一個不是「可以做」就重查，不沿用（.89 修好後 1 小時內重跑，一直被舊的「資料不夠」擋）
+const envCheckOk = (e) => e && e.base === B && Date.now() - Date.parse(e.at) < 3600e3 && modules.every((m) => e.modules?.some((x) => x.module === m && x.verdict === '可以做'));
 let envCheck = null;
 if (!FORCE) {
   envCheck = readEnvCheck();

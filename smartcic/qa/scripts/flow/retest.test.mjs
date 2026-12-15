@@ -30,6 +30,7 @@ function fakes({ rule = '重測功能', failed = [LINE], sigs = [SIG], known = {
     apply: (a) => { calls.apply.push(a); return '失敗 1（第6類）：新缺陷，已建'; },
     questionCard: (a) => { calls.card.push(a); return 'QC-99'; },
     report: (step, s, phase) => calls.report.push(`${step}:${phase}`),
+    ensureSeeds: (codes) => { calls.seeds = codes; return { note: '種子補齊（假）', failed: [] }; }, // 12-15 起每種工單都補：一律換假的
   };
   return { deps, calls };
 }
@@ -141,11 +142,20 @@ test('篩選工單：跑測試前照背景的模組代碼補種子，結果寫�
   assert.match(calls.update.at(-1).result, /種子：種子補齊 3／3（假）/);
 });
 
-test('不是篩選的工單不補種子', async () => {
+test('業務流程工單也補種子（12-15 起每種工單都補）：模組從測試路徑推', async () => {
   const { deps, calls } = fakes({ failed: [], sigs: [] });
-  deps.ensureSeeds = () => { calls.seeds = 'called'; return { note: '' }; };
-  await run(deps);
-  assert.equal(calls.seeds, undefined);
+  const { out } = await run(deps);
+  assert.deepEqual(calls.seeds, ['assetsmanager']);
+  assert.match(calls.update.at(-1).result, /種子：種子補齊（假）/);
+  assert.equal(out.status, '完成');
+});
+
+test('seedCodes：背景模組代碼、探索網址、測試路徑、工單模組欄都推得出來', async () => {
+  const { seedCodes } = await import('./retest.mjs');
+  assert.deepEqual(seedCodes({ tests: ['/assetsmanager/#/assetsManager/userIpRevoke/apply'] }), ['assetsmanager']);
+  assert.deepEqual(seedCodes({ tests: ['tests\\specs\\_api\\IPAM固網管理\\x.spec.ts'], job: { 模組: ['弱點管理'] } }), ['ipamFixed', 'vms']);
+  assert.deepEqual(seedCodes({ job: { 背景: '模組代碼：fwaudit,vpnaudit' }, tests: ['tests/specs/_data/篩選.api.spec.ts'] }), ['fwaudit', 'vpnaudit']);
+  assert.deepEqual(seedCodes({ tests: ['tests/specs/_data/篩選.api.spec.ts'] }), []);
 });
 
 test('「找不到種子資料」＝環境問題：不交 AI、不建單，其他新失敗照常判', async () => {

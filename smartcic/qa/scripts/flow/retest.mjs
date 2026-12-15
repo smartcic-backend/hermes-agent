@@ -19,6 +19,7 @@ import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
 import { askMismatch } from '../pom-gen/pom_mismatch.mjs';
 import { onlyGrep } from './catalog.mjs';
 import { ensureSeeds } from './seed_step.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT } from '../lib/paths.mjs';
 export { ROOT };
@@ -78,7 +79,18 @@ export function browserClosed(traceDir) {
 }
 
 // 篩選畫面/<模組>/ 的每頁檔也要補（重跑失敗可能只剩這幾支，11-27 P18）
-const SEED_SPEC = /_data\/(篩選\.(api|ui)\.spec\.ts$|篩選畫面\/[^/]+)/;
+const SELF_SEEDING = ['跑一輪', '測試整個模組']; // run_round 第 0.5 步自己補種子
+/** 這張工單要補哪些模組的種子（12-15）：背景「模組代碼」＞測試／探索的網址推的＞工單的模組欄 */
+export function seedCodes(s) {
+  const bg = s.job?.背景 || '';
+  const fromBg = bg.match(/模組代碼[：:]\s*([A-Za-z,]+)/)?.[1]?.split(',') || [];
+  const fromTests = (s.tests || []).map((t) => {
+    const u = String(t).replace(/\\/g, '/');
+    return u.match(/^\/([A-Za-z]+)\/#/)?.[1] || MODULE_CODE[u.match(/tests\/specs\/_[a-z]+\/([^/]+)\//)?.[1]] || '';
+  });
+  const fromJob = [].concat(s.job?.模組 || []).map((m) => MODULE_CODE[m] || '');
+  return [...new Set([...fromBg, ...fromTests, ...fromJob].map((c) => c.trim()).filter(Boolean))];
+}
 export { NOT_RUN, NO_SEED };
 export const STEPS = stepNames('重測／業務流程');  // 步驟表只有一份：flow_steps.json
 const ORDER = ['readJob', 'seed', 'runTests', 'checkKnown', 'close'];
@@ -135,11 +147,12 @@ function logged(name, fn, logDir, d) {
 export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, logDir = flowDir(), variant } = {}) {
   const d = { ...defaultDeps, ...deps, logDir };
 
-  // 篩選測試（_data/篩選.api|ui.spec）開跑前補種子（11-24 使用者選「自動補」）：照背景「模組代碼」跑那個模組的種子腳本（拿鎖、已存在跳過）
+  // 開跑前補種子（11-24 篩選先做；12-15 使用者：很少直接跑一輪了，每種工單開頭都要檢查、補種子）：
+  //   照工單推出模組（seedCodes），跑那些模組的種子腳本（拿鎖、已存在跳過、缺的補）。跑一輪／測試整個模組由 run_round 第 0.5 步自己補，這裡不重複
   async function seed(s) {
-    if (!(s.tests || []).some((t) => SEED_SPEC.test(t))) return {};
-    const codes = (s.job?.背景 || '').match(/模組代碼[：:]\s*([A-Za-z,]+)/)?.[1]?.split(',') || [];
-    if (!codes.length) return { seedNote: '背景沒寫模組代碼，沒補種子' };
+    if (SELF_SEEDING.includes(variant?.label || s.rule)) return {};
+    const codes = seedCodes(s);
+    if (!codes.length) return { seedNote: '推不出是哪個模組，沒補種子' };
     d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；補 ${codes.join('、')} 的種子中` });
     return { seedNote: (d.ensureSeeds || ensureSeeds)(codes, { root: ROOT, logDir: path.join(logDir, `${s.jobId}_work`) }).note };
   }

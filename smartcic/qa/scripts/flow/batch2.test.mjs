@@ -31,6 +31,7 @@ function fakes(rule, job, extra = {}) {
     questionCard: (a) => { calls.card.push(a); return 'QC-1'; },
     report: () => {},
     openDraftJob: (o) => { calls.draft.push(o); return 'd'.repeat(32); },
+    ensureSeeds: (codes) => { calls.seeds = codes; return { note: '種子補齊（假）', failed: [] }; }, // 12-15：不能真的跑種子腳本
     ...extra.deps,
   };
   return { deps, calls };
@@ -69,8 +70,10 @@ test('探索幾頁：沒失敗 → AI 0 次、同模組的頁一次交給 explor
 test('探索幾頁：不同模組各跑一次', async () => {
   const job = { 工單: '測試', 背景: '/assetsmanager/#/subnet\n/vms/#/weaknessQuery\n/assetsmanager/#/datacenter' };
   const ran = [];
-  await go('探索幾頁', job, { deps: { explore: (code, url) => { ran.push([code, url]); return { status: 0, md: MD_OK }; } } });
+  const { calls } = await go('探索幾頁', job, { deps: { explore: (code, url) => { ran.push([code, url]); return { status: 0, md: MD_OK }; } } });
   assert.deepEqual(ran, [['assetsmanager', '/assetsmanager/#/subnet,/assetsmanager/#/datacenter'], ['vms', '/vms/#/weaknessQuery']]);
+  // 12-15：探索開頭也補種子，兩個模組都補
+  assert.deepEqual(calls.seeds, ['assetsmanager', 'vms']);
 });
 
 test('探索幾頁：有新失敗 → 不叫 AI、列出那頁、等人決定（11-26）', async () => {
@@ -122,6 +125,7 @@ test('跑一輪：交接檔的失敗列出來、不叫 AI；要更新文件的�
   };
   const { out, calls } = await go('跑一輪', job, { deps: { round } });
   assert.equal(out.status, '等人決定');
+  assert.equal(calls.seeds, undefined, '跑一輪由 run_round 第 0.5 步自己補種子，流程開頭不重複補');
   assert.equal(calls.ask, 0);
   assert.equal(calls.draft.length, 1);
   const res = calls.update.at(-1).result;

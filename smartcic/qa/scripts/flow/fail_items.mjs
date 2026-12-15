@@ -27,7 +27,7 @@ export const POM_MISMATCH = /【頁面物件不符】([a-z]{12})/; // id 只有�
 export const STALE_POM =/沒有「[^」]+」這個(視窗|列操作|分類|欄位|按鈕|頁籤)/;
 // 腳本：測試程式自己出錯（呼叫不存在的方法、讀 undefined）→ 修測試
 export const SCRIPT_BUG = /TypeError: .*(is not a function|Cannot read propert)|ReferenceError: /;
-export const NO_SEED = /找不到種子(資料)?，也沒寫在/; // 篩選.api「找不到種子資料，也沒寫在…」／篩選.ui「後端找不到種子，也沒寫在…」
+export const NO_SEED = /找不到種子(資料)?，也沒寫在|種子網段 \S+ 的可用 IP 不夠/; // 篩選.api「找不到種子資料，也沒寫在…」／篩選.ui「後端找不到種子，也沒寫在…」／資產管理 _lib.ts freeIps（12-15：.89 重置後種子網段不見，被當新失敗叫 AI）
 
 export const aiKey = (line, sig) => `${failureKey(line)}｜${sig || ''}`;
 
@@ -174,7 +174,8 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
 
   // 狀態：流程已經定了（人工停止、No tests found、沒跑起來）照舊；有新失敗還沒分析＝等人決定（11-26 使用者選 B）
   // 全部略過（通過 0、失敗 0、略過>0）＝這次沒真的測到，不能是綠色完成（11-27 篩選 19 條全略過）→ 等人決定
-  const status = s.status || (allSkipped || env.some((x) => x.kind !== 'seed') || open.length ? '等人決定' : '完成');
+  // 12-15：缺種子也等人決定（開跑前已經自動補過種子，還缺＝補種子本身出問題；以前算完成，測試沒過卻是綠色）
+  const status = s.status || (allSkipped || env.length || open.length ? '等人決定' : '完成');
   return { status, result: lines.join('\n') };
 }
 
