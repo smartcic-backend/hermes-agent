@@ -24,7 +24,7 @@ const check = async (name, fn) => {
 
 await check('gateway 在跑', () => {
   const r = run(HERMES, ['gateway', 'status']);
-  const ok = /process running/i.test(r.stdout || '');
+  const ok = /process running|gateway is running/i.test(r.stdout || ''); // 新版 Hermes 印「Gateway is running (PID …)」（12-15）
   return { ok, note: (r.stdout || r.stderr || '').trim().split('\n').find((l) => /running|stopped|not/i.test(l)) || '讀不到狀態', fix: ok ? '' : '問使用者後跑 hermes gateway restart（先確認看板沒有卡在跑）' };
 });
 
