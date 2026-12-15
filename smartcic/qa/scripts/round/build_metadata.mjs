@@ -159,6 +159,25 @@ for (const mod of targets) {
       for (const d of was) if (!now.some((x) => x.標題 === d.標題)) now.push({ ...d, 這輪沒走到: true, 最後看到: d.最後看到 || prev.來源?.材料包 });
     }
   };
+  // 12-15 使用者：這次畫面資料少（列表空、沒權限、沒點到）不能把以前看到的洗掉 → 畫面、API 兩段只加不減：
+  //   字串清單取聯集；物件清單（篩選欄位、下拉選單…）舊的這次沒看到就補回、標「這輪沒看到」；物件（參數對照）舊的鍵補回；
+  //   「開頁錯誤」是這次的狀況、不合併。視窗沿用 keepDialogs（標「這輪沒走到」）
+  const NO_MERGE = new Set(['開頁錯誤', '視窗']);
+  const keyOf = (x) => x?.名稱 ?? x?.標題 ?? x?.按鈕 ?? JSON.stringify(x);
+  const mergeSection = (now, was) => {
+    if (!now || !was || typeof now !== 'object' || typeof was !== 'object') return;
+    for (const [k, w] of Object.entries(was)) {
+      if (NO_MERGE.has(k)) continue;
+      const n = now[k];
+      if (n === undefined || (typeof n === 'string' && /^（/.test(n) && typeof w !== 'string')) { now[k] = w; continue; } // 這次沒有這項／只剩說明字 → 用舊的
+      if (Array.isArray(n) && Array.isArray(w)) {
+        for (const x of w) {
+          if (typeof x === 'string') { if (!n.includes(x)) n.push(x); continue; }
+          if (!n.some((y) => keyOf(y) === keyOf(x))) n.push({ ...x, 這輪沒看到: true });
+        }
+      } else if (n && w && typeof n === 'object' && typeof w === 'object' && !Array.isArray(n) && !Array.isArray(w)) now[k] = { ...w, ...n };
+    }
+  };
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'summary.json' && f !== 'progress.json');
   const seen = new Map();
   for (const f of files.sort()) {
@@ -171,6 +190,7 @@ for (const mod of targets) {
     const meta = build(mod, r);
     const prev = old.get(`${safeName(name)}.json`) || oldByUrl(meta.網址);
     keepDialogs(meta, prev);
+    if (prev) { mergeSection(meta.畫面, prev.畫面); mergeSection(meta.API, prev.API); }
     if (prev?.頁面物件) meta.頁面物件 = prev.頁面物件;
     if (Number.isInteger(prev?.選單順序)) meta.選單順序 = prev.選單順序; // nav_order.mjs 寫的，材料包沒有（12-15）
     fs.writeFileSync(path.join(outDir, `${safeName(name)}.json`), `${JSON.stringify(meta, null, 2)}\n`);
