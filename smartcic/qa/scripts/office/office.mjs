@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { catalog } from '../flow/catalog.mjs';
 import { tail, flowLogs, cached } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
-import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
+import { hermesBin, hermesHome, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { MODULE_CODE } from '../round/module_pages.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
@@ -269,7 +269,10 @@ export function 背景讀選單({ root = ROOT, now = Date.now(), spawn: sp = spa
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify({ ...last, at: now, running: true }));
   const out = fs.openSync(path.join(root, 'state', 'nav_sync.log'), 'w');
-  sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out] }).unref();
+  // 瀏覽器照排程的找法（scripts/cron/qa-cron.sh）：Hermes 資料夾底下的 pw-browsers；辦公室後台自己的環境變數指到別處（12-16 容器實測找不到瀏覽器）
+  const pw = path.join(hermesHome(), 'pw-browsers');
+  const env = fs.existsSync(pw) ? { ...process.env, PLAYWRIGHT_BROWSERS_PATH: pw } : process.env;
+  sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out], env }).unref();
   return true;
 }
 

@@ -20,13 +20,18 @@ const real = args.includes('--real');
 const DATA = process.env.PREVIEW_ROOT ? path.resolve(process.env.PREVIEW_ROOT) : ROOT;
 const out = args.find((a) => a.startsWith('--out='))?.slice(6) || paths.state('preview_office.png');
 
-const run = (a) => { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'jobs', 'todo_actions.mjs'), ...a], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })); } catch (e) { return { ok: false, error: String(e.message).split('\n')[0] }; } };
+// PREVIEW_CONTAINER=<容器名>：資料腳本改到 Hermes 容器裡跑（/opt/data/qa），看到的就是容器辦公室的真資料（看板、待處理）
+const CT = process.env.PREVIEW_CONTAINER;
+const node = (script, args, o) => CT
+  ? execFileSync('docker', ['exec', '-w', '/opt/data/qa', CT, 'node', script, ...args], { ...o, cwd: undefined, env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
+  : execFileSync(process.execPath, [path.join(DATA, script), ...args], o);
+const run = (a) => { try { return JSON.parse(node('scripts/jobs/todo_actions.mjs', [...a], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })); } catch (e) { return { ok: false, error: String(e.message).split('\n')[0] }; } };
 const rest = (p) => {
   const u = new URL(p, 'http://x');
   if (u.pathname === '/todo') return run(['list']);
   if (u.pathname === '/todo-bug-detail') return run(['bug', `--id=${u.searchParams.get('id')}`]);
   // 儀表板、這輪的問題（11-27 拿掉 5180）：同一支 dashboard_data.mjs；/dashboard 只給畫面用到的 health（其他欄位 plugin_api 才組）
-  const data = (a) => { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'office', 'dashboard_data.mjs'), ...a], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })); } catch (e) { return { error: String(e.message).split('\n')[0] }; } };
+  const data = (a) => { try { return JSON.parse(node('scripts/office/dashboard_data.mjs', [...a], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })); } catch (e) { return { error: String(e.message).split('\n')[0] }; } };
   if (u.pathname === '/round') return data(['round', ...(u.searchParams.get('id') ? [`--id=${u.searchParams.get('id')}`] : [])]);
   if (u.pathname === '/dashboard') {
     const d = data(['dashboard']), m = d.map || {}, k = d.known || {};
@@ -35,14 +40,14 @@ const rest = (p) => {
       modules: k.modules || [], known: (k.list || []).slice(0, 80), knownDate: k.lastDate, error: m.error || k.error }, todo: {}, staff: [], env: d.env || {} };
   }
   // 開始測試頁的選單（模組、頁面、流程、已有測試）
-  if (u.pathname === '/nav-status' || u.pathname === '/nav-refresh') { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'office', 'office.mjs'), u.pathname.slice(1)], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
-  if (u.pathname === '/catalog') { try { return { modules: JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'flow', 'catalog.mjs')], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })) }; } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
+  if (u.pathname === '/nav-status' || u.pathname === '/nav-refresh') { try { return JSON.parse(node('scripts/office/office.mjs', [u.pathname.slice(1)], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
+  if (u.pathname === '/catalog') { try { return { modules: JSON.parse(node('scripts/flow/catalog.mjs', [], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })) }; } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   // 工單每條失敗（11-26）：同一支 fail_items.mjs 讀真的流程紀錄
   // PREVIEW_ANALYZABLE=1：把舊單當成新主線跑的，看「AI 分析」按鈕長怎樣（只影響預覽）
   // PREVIEW_ITEMS=<檔>：/flow-items 回這份（假的失敗清單，看各種 kind 的標籤）
   if (u.pathname === '/flow-items' && process.env.PREVIEW_ITEMS) return JSON.parse(fs.readFileSync(process.env.PREVIEW_ITEMS, 'utf8'));
   if (u.pathname === '/flow-items' && process.env.PREVIEW_ANALYZABLE) { const r = rest(`/flow-items-real${u.search}`); return { ...r, analyzable: true }; }
-  if (u.pathname === '/flow-items' || u.pathname === '/flow-items-real') { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'flow', 'fail_items.mjs'), `--job=${u.searchParams.get('id')}`], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').at(-1)); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
+  if (u.pathname === '/flow-items' || u.pathname === '/flow-items-real') { try { return JSON.parse(node('scripts/flow/fail_items.mjs', [`--job=${u.searchParams.get('id')}`], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').at(-1)); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   // 工單清單：PREVIEW_JOBS 指到一份 /recent-jobs 格式的 JSON（真工單＋要看的結果文字）；沒給就照舊「預覽沒有」
   if (u.pathname === '/recent-jobs' && process.env.PREVIEW_JOBS) return JSON.parse(fs.readFileSync(process.env.PREVIEW_JOBS, 'utf8'));
   // PREVIEW_PROGRESS／PREVIEW_OFFICE：指到 /jobs-progress、/office 格式的 JSON（假的執行中工單、員工在做第幾步）；沒給就照舊「預覽沒有」
@@ -55,7 +60,7 @@ const rest = (p) => {
   if (process.env.PREVIEW_ASK && u.pathname === '/write-chat-result') return { reply: '規格沒寫，照你說的：新帳號登入後左側選單只有「首頁」「個人設定」。沒問題就按「送出結論」或回「好」', ready: true, 結論: '新帳號登入後左側選單只有「首頁」「個人設定」兩項，其他選單都看不到' };
   if (process.env.PREVIEW_ASK && u.pathname === '/todo-answer') return { ok: true, id: u.searchParams.get('id'), rerun: 'x' };
   // Hermes 更新擋窗：同一支判斷；要看擋窗就設 FLOW_HERMES_HOME 指到放了 installs/x/source-completion-pending 的假資料夾
-  if (u.pathname === '/hermes-update') { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'flow', 'hermes_update.mjs')], { cwd: DATA, encoding: 'utf8' })); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
+  if (u.pathname === '/hermes-update') { try { return JSON.parse(node('scripts/flow/hermes_update.mjs', [], { cwd: DATA, encoding: 'utf8' })); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   // PREVIEW_OPEN=1：開單（/job-open）回假的「已開單」，等 3 秒（真的約 10～15 秒）看「開單中」「已開單：<標題>」；不開真的工單
   if (process.env.PREVIEW_OPEN && u.pathname === '/job-open') {
     const q = Object.fromEntries(u.searchParams);
