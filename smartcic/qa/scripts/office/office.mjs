@@ -12,7 +12,8 @@
 //   node scripts/office/office.mjs env-cred [--user=... --password=...]
 //   node scripts/office/office.mjs health
 //   node scripts/office/office.mjs ready [--modules=資產管理|弱點管理]
-import { spawnSync } from 'node:child_process';
+//   node scripts/office/office.mjs nav-status | nav-refresh    .89 選單上次讀的結果／馬上重讀（背景）
+import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -255,13 +256,33 @@ export async function ready({ modules = '' } = {}, deps = {}) {
   return { ok: true, blockers, notes };
 }
 
+/**
+ * 辦公室打開「要測哪幾頁」時，背景讀一次 .89 選單（nav_order：新頁面建 metadata、消失的標出來、更新順序）。
+ * 不等它：這次照現有 metadata 回，下次打開就是新的。30 分鐘最多一次（開瀏覽器要幾十秒）。12-16 使用者：選單以 .89 為準、掛在辦公室打開的時候
+ */
+export function 背景讀選單({ root = ROOT, now = Date.now(), spawn: sp = spawn, force = false } = {}) {
+  const f = path.join(root, 'state', 'nav_sync.json');
+  const last = readJson(f);
+  // 正在讀就不再開；按刷新（force）不管 30 分鐘。跑到一半當掉的（running 超過 10 分鐘）當沒在跑
+  if (last.running && now - last.at < 10 * 60e3) return false;
+  if (!force && now - (last.at || 0) < 30 * 60e3) return false;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ ...last, at: now, running: true }));
+  const out = fs.openSync(path.join(root, 'state', 'nav_sync.log'), 'w');
+  sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out] }).unref();
+  return true;
+}
+
 // ---- 命令列 ----
 const readStdin = () => { try { return fs.readFileSync(0, 'utf8'); } catch { return ''; } };
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [cmd, ...rest] = process.argv.slice(2);
   const a = (k) => rest.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3);
   const CMDS = {
-    catalog: () => ({ modules: catalog(), headless: webMode() }),
+    catalog: () => { 背景讀選單(); return { modules: catalog(), headless: webMode() }; },
+    // 環境列的「.89 選單」：上次讀的結果；刷新鈕＝馬上讀一次
+    'nav-status': () => readJson(path.join(ROOT, 'state', 'nav_sync.json')),
+    'nav-refresh': () => ({ started: 背景讀選單({ force: true }) }),
     'write-image': () => { let b = {}; try { b = JSON.parse(readStdin() || '{}'); } catch { /* 空 */ } return writeImage(b); },
     'issue-adopt': () => issueAdopt(a('n')),
     'bug-detail': () => bugDetail(a('id')),

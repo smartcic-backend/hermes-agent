@@ -5,8 +5,9 @@
 //   pom/lib/對不上.ts 在測試裡判定、把現場寫到 state/pom-mismatch/<id>.json，錯誤訊息帶「【頁面物件不符】<id>」
 //   → 工單（retest.mjs checkKnown）看到就 askMismatch：開問題卡「改版還是缺陷」（同一個地方只開一張）
 //   → 辦公室回答（todo_actions answer）→ onAnswer：
-//       改版：fixPom 修頁面物件（視窗＝用現場直接改那個視窗；頁面上方＝這一頁重新實測、只換頁面上方那些）
-//             → 寫進 metadata「頁面物件」→ commit 知識庫 → build_pom。
+//       改版：fixPom 修（視窗＝用現場直接改那個視窗；頁面上方＝這一頁重新實測、只換頁面上方那些；
+//             篩選面板／列表（12-16 篩選測試也邊跑邊修）＝這一頁重跑篩選實測 gen_filter_specs --實測）
+//             → 寫進 metadata → commit 知識庫 → build_pom。
 //             測試要的東西修完後有了 → 重跑那張單；畫面上已經沒有（改名、拿掉）→ 開改測試單
 //       缺陷：開待核對缺陷，頁面物件不動
 //
@@ -20,8 +21,11 @@ import { ROOT } from '../lib/paths.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
 import { commitKnowledge } from '../lib/knowledge_store.mjs';
 import { buildPom } from './build_pom.mjs';
+import { 讀頁面, 寫頁面區塊 } from '../lib/page_store.mjs';
 
 export const MISMATCH_RE = /【頁面物件不符】([a-z]{12})/; // 同 pom/lib/對不上.ts 的 id
+/** 對不上的地方怎麼講（同 pom/lib/對不上.ts 地方） */
+export const 地方 = (where) => (where === '頁面' ? '頁面上方' : where === '篩選' ? '篩選面板／列表' : `「${where}」視窗`);
 const dirOf = (root) => path.join(root, 'state', 'pom-mismatch');
 const cardsFile = (root) => path.join(dirOf(root), '_cards.json');
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
@@ -119,19 +123,31 @@ export function measurePage(m, root = ROOT) {
 }
 
 /** 修頁面物件：寫進 metadata、commit、build_pom。回 { name, url, still, where } */
-export function fixPom(id, { root = ROOT, measure = measurePage, build = buildPom, commit = commitKnowledge } = {}) {
+/** 這一頁重跑篩選實測、寫進 metadata（畫面篩選、每頁筆數、補參數）、重產測試 */
+export function probeFilters(name, root = ROOT) {
+  const r = spawnSync(process.execPath, ['scripts/pom-gen/gen_filter_specs.mjs', '--實測', `--pages=${name}`], { cwd: root, windowsHide: true, encoding: 'utf8', timeout: 30 * 60e3, env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
+  if (r.status) throw new Error(`重跑 ${name} 篩選實測失敗：${(r.stderr || r.stdout || '').trim().split('\n').slice(-2).join(' ')}`);
+}
+
+export function fixPom(id, { root = ROOT, measure = measurePage, build = buildPom, commit = commitKnowledge, probe = probeFilters } = {}) {
   const cap = readCapture(id, root);
   const hit = metaOf(cap.page, root);
   if (!hit) throw new Error(`系統知識/頁面 沒有 ${cap.page} 的 metadata，沒地方存頁面物件`);
-  const meta = JSON.parse(fs.readFileSync(hit.file, 'utf8'));
+  const { meta } = 讀頁面(hit.url, { root });
   if (!meta.頁面物件) throw new Error(`${hit.name} 的 metadata 沒有頁面物件（手寫的頁面物件要人改）`);
+  // 篩選測試是從 metadata 產的，不用改測試：先重新實測頁面上方（篩選欄位改名、拿掉要從頁面物件換，
+  // 不然篩選實測照舊名字篩、一直對不上），再重跑這頁篩選實測、重產測試
+  if (cap.where === '篩選') {
+    const fixed = fixTop(meta.頁面物件, measure(meta.頁面物件, root));
+    fixed.generatedAt = new Date().toISOString();
+    寫頁面區塊([{ url: hit.url, 區塊: { 頁面物件: fixed } }], { 原因: `修頁面物件（篩選對不上）：${hit.name} ${cap.what}「${cap.item}」`, root, commit, build });
+    probe(hit.name, root);
+    return { name: hit.name, url: hit.url, where: 地方(cap.where), still: true };
+  }
   const fixed = cap.where === '頁面' ? fixTop(meta.頁面物件, measure(meta.頁面物件, root)) : fixDialog(meta.頁面物件, cap).model;
   fixed.generatedAt = new Date().toISOString();
-  meta.頁面物件 = fixed;
-  fs.writeFileSync(hit.file, JSON.stringify(meta, null, 2) + '\n');
-  const where = cap.where === '頁面' ? '頁面上方' : `「${cap.where}」視窗`;
-  commit(`修頁面物件（測試對不上）：${hit.name} ${where}${cap.what}「${cap.item}」`, { root });
-  build({ root });
+  const where = 地方(cap.where);
+  寫頁面區塊([{ url: hit.url, 區塊: { 頁面物件: fixed } }], { 原因: `修頁面物件（測試對不上）：${hit.name} ${where}${cap.what}「${cap.item}」`, root, commit, build });
   return { name: hit.name, url: hit.url, where, still: stillThere(fixed, cap) };
 }
 
@@ -152,8 +168,9 @@ export function askMismatch({ id, jobId, line }, { root = ROOT, open = defaultOp
   const hit = metaOf(cap.page, root);
   const name = hit?.name || cap.page;
   const key = cardKey(cap);
-  const where = cap.where === '頁面' ? '頁面上方' : `「${cap.where}」視窗`;
-  const now = cap.where === '頁面' ? `畫面上的分頁：${(cap.live?.tabs || []).join('、') || '（無）'}；按鈕：${(cap.live?.pageButtons || []).join('、') || '（無）'}`
+  const where = 地方(cap.where);
+  const now = cap.where === '篩選' ? `畫面上的篩選欄位：${(cap.live?.fields || []).map((f) => f.name).join('、') || '（無）'}；表頭：${(cap.live?.heads || []).join('、') || '（沒讀）'}`
+    : cap.where === '頁面' ? `畫面上的分頁：${(cap.live?.tabs || []).join('、') || '（無）'}；按鈕：${(cap.live?.pageButtons || []).join('、') || '（無）'}`
     : `畫面上的${cap.live?.title ? `「${cap.live.title}」` : ''}視窗欄位：${(cap.live?.fields || []).map((f) => f.name).join('、') || '（無）'}；按鈕：${(cap.live?.buttons || []).join('、') || '（無）'}`;
   const card = open([`--type=判斷`, '--who=使用者', `--module=${hit?.module || '全部'}`, `--page=${name}`, `--key=${key}`,
     `--question=${name} ${where}找不到${cap.what}「${cap.item}」，跟頁面物件不一樣。這是改版（修頁面物件），還是缺陷？`,
@@ -189,7 +206,7 @@ export function onAnswer(key, choice, { root = ROOT, fix = fixPom, editTest = de
   } else if (/^\s*缺陷/.test(choice)) {
     const cap = readCapture(rec.capture, root);
     const hit = metaOf(cap.page, root);
-    const bug = createBug({ module: hit?.module || '', name: hit?.name || cap.page, text: `${cap.where === '頁面' ? '頁面上方' : `「${cap.where}」視窗`}找不到${cap.what}「${cap.item}」`, tests: rec.tests });
+    const bug = createBug({ module: hit?.module || '', name: hit?.name || cap.page, text: `${地方(cap.where)}找不到${cap.what}「${cap.item}」`, tests: rec.tests });
     out = { rerun: [], note: `開了缺陷（${bug}），頁面物件不動` };
   } else return { rerun: [], note: '答案不是改版也不是缺陷，沒動作' };
   delete all[key];

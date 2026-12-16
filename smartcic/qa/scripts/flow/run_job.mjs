@@ -45,6 +45,12 @@ function settleCard(status, text) {
 const dir = flowDir();
 const deps = process.env.FLOW_DEPS ? (await import(pathToFileURL(process.env.FLOW_DEPS).href)).default : undefined;
 fs.mkdirSync(dir, { recursive: true });
+// 即時畫面的暫存（_live.jpg、.watch、寫到一半被砍留下的 .tmp）只在這張工單跑的時候有用；不管從哪個出口結束都清掉。
+// 不補硬砍（SIGKILL）：那種沒有 exit 事件，留的檔下次這張工單重跑結束時會一起清。
+process.on('exit', () => {
+  const live = path.basename(process.env.QA_LIVE_FILE);
+  for (const f of fs.readdirSync(dir)) if (f === live || f.startsWith(`${live}.`)) fs.rmSync(path.join(dir, f), { force: true });
+});
 
 // 拉 GitHub main 改在 scripts/flow/start.mjs 的 startFlow 做（D3，12-01）：只在沒有別的流程在跑時拉，見 scripts/github/git_sync.mjs
 // 看板模式（qa_runner 帶 --card 開進來）不經 startFlow → 這兩件在這裡做：pid 檔照 proc_id 格式寫（辦公室、job_closer、git_sync 判斷死活用）、拉 main

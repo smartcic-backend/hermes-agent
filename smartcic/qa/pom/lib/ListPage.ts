@@ -102,6 +102,19 @@ export class ListPage {
     throw new Error(fallback);
   }
 
+  /**
+   * 篩選面板找不到這個欄位（12-16：篩選測試也邊跑邊修）：面板打開了、欄位不在＝對不上，開卡問改版還是缺陷；
+   * 回答改版會重新實測這頁篩選、重產測試（scripts/pom-gen/pom_mismatch.mjs）。標籤、提示字、選取框提示字都算
+   */
+  protected async 篩選欄位要在(欄位: string) {
+    const panel = this.篩選面板();
+    const item = panel.locator('.el-form-item').filter({ hasText: 欄位 }).or(panel.getByPlaceholder(欄位, { exact: true })).or(panel.getByRole('textbox', { name: 欄位, exact: true }));
+    if (await this.看得到(item, 3_000)) return;
+    const live = await 讀視窗現場(panel);
+    const 提示字 = await panel.locator('input[placeholder]').evaluateAll((xs) => xs.map((x) => x.getAttribute('placeholder') || '')).catch(() => [] as string[]);
+    await 對不上(this.page, { page: this.cfg.path, where: '篩選', item: 欄位, what: '欄位' }, { ...live, fields: [...(live.fields || []), ...提示字.filter(Boolean).map((name) => ({ name, kind: 'text' }))] });
+  }
+
   // ───────── 等待 ─────────
 
   /** 等列表查詢 API 回應；params 有給就要求那些查詢參數完全相符。一定要在觸發動作「之前」呼叫。 */
@@ -246,7 +259,7 @@ export class ListPage {
   }
 
   /** 目前分頁的內容區塊；沒有分頁籤的頁面就是整頁 */
-  protected 目前區塊(): Locator {
+  目前區塊(): Locator {
     if (this.cfg.tabs && this.currentTab) return this.page.locator(`#pane-${this.cfg.tabs[this.currentTab]}`);
     return this.page.locator('body');
   }
@@ -272,6 +285,7 @@ export class ListPage {
   async 篩選文字(欄位: string, 值: string) {
     if (!this.cfg.textFields || !(欄位 in this.cfg.textFields)) throw new Error(`「${欄位}」不是文字篩選欄位`);
     await this.打開篩選();
+    await this.篩選欄位要在(欄位);
     // 標籤沒綁到輸入框時（弱點描述管理「弱點中文名稱：」，11-20），用名稱找不到：改找含這個欄位名的表單列裡的輸入框
     const byName = this.篩選面板().getByRole('textbox', { name: 欄位, exact: true });
     // 標籤全文比對（「名稱」不能對到「弱點中文名稱」，11-20 Critic）
@@ -327,6 +341,7 @@ export class ListPage {
     const 舊 = (await this.篩選標籤(欄位).allInnerTexts()).map((t) => t.trim());
     if (舊.some((t) => !預設.has(ListPage.標籤欄名(t)))) await this.移除篩選標籤(欄位);
     await this.打開篩選();
+    await this.篩選欄位要在(欄位);
     await this.篩選面板().locator('.el-form-item').filter({ hasText: 欄位 }).locator('.el-select').click();
     const option = this.page.getByRole('option', { name: new RegExp(`^${escapeRegExp(帳號或選項)}(\\(|$)`) });
     const param = this.cfg.selectFields[欄位];
@@ -339,11 +354,18 @@ export class ListPage {
       await option.click();
       await this.等總筆數跟上(await done);
     }
-    // 有的頁點了選項面板就自己關了（IPAM固定網路配發 TWNIC Pool，11-20 等確認鈕等到逾時）：還開著才按
-    const ok = this.篩選面板().getByRole('button', { name: '確認', exact: true });
-    // 看得到的瞬間面板可能正在淡出，click 會一直等（11-20 第二次逾時）：最多點 3 秒
-    if (await ok.isVisible()) await ok.click({ timeout: 3000 }).catch(() => {});
+    await this.按篩選確認();
     await this.篩選面板().waitFor({ state: 'hidden' });
+  }
+
+  /**
+   * 篩選面板還開著才按確認：有的頁點了選項面板就自己關了（IPAM固定網路配發 TWNIC Pool，11-20）；看得到的瞬間可能正在淡出，最多點 3 秒。
+   * 複選下拉選完選單不會收，蓋住確認鈕（12-16 資產CPE查詢 CVSS風險等級，等面板關閉等到逾時）：先收選單
+   */
+  private async 按篩選確認() {
+    if (await this.page.getByRole('option').filter({ visible: true }).count()) await this.篩選面板().locator('.el-form-item__label, .el-form-item').first().click({ position: { x: 2, y: 2 } }).catch(() => {});
+    const ok = this.篩選面板().getByRole('button', { name: '確認', exact: true });
+    if (await ok.isVisible()) await ok.click({ timeout: 3000 }).catch(() => {});
   }
 
   /**
@@ -500,6 +522,7 @@ export class ListPage {
   /** 讀下拉欄位目前可選的選項文字（用來在執行時挑一個真實存在的值，不寫死） */
   async 讀取下拉選項(欄位: string): Promise<string[]> {
     await this.打開篩選();
+    await this.篩選欄位要在(欄位);
     await this.篩選面板().locator('.el-form-item').filter({ hasText: 欄位 }).locator('.el-select').click();
     const opts = this.page.getByRole('option');
     await opts.first().waitFor();

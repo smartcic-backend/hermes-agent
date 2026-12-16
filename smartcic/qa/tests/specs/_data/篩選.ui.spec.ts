@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { ListPage } from '../../../pom/lib/ListPage';
-import { loadPageModels, lookupOf, cellOf } from '../../../pom/lib/models';
+import { loadPageModels, lookupOf, cellOf, externalReason } from '../../../pom/lib/models';
 import { ListApi } from '../../../pom/lib/ListApi';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../playwright/.auth/agents-admin.json');
@@ -68,16 +68,9 @@ const FM = process.env.FILTER_MODULE;
 const FP = (process.env.FILTER_PAGES || '').split(/[、,]/).map((s) => s.trim()).filter(Boolean);
 // FILTER_IPAM=only／skip：IPAM 有限流，每輪把 IPAM 頁拆出來用 1 個 worker 跑（run_round.ps1 2_篩選檢查，11-20）
 const ipamOk = (p: string) => (process.env.FILTER_IPAM === 'only' ? /^\/ipam/.test(p) : process.env.FILTER_IPAM === 'skip' ? !/^\/ipam/.test(p) : true);
-// 種子標記、需要外部資料清單：跟後端版 篩選.api.spec.ts 同一套
+// 種子標記：跟後端版 篩選.api.spec.ts 同一套；需要外部資料讀頁面 metadata（pom/lib/models.ts externalReason）
 const SEED_MARKS = ['QA-SEED', 'qa-seed', 'QA-IPAM', 'qa_', '10.99.1.', '203.0.113.', '198.51.100.', '192.0.2.', '2001:db8', 'CMGA01', 'SRMGA0', 'UPFA01'];  // 最後三個：IPAM PGW 種子（seed_ipam.mjs PGW_CONFIGS，名稱沒帶 QA 標記）
 const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|10.99.1.|203.0.113.|198.51.100.|192.0.2.|2001:db8|CMGA01|SRMGA0|UPFA01|"username":"qa_/i;
-const EXTERNAL = (() => {
-  try {
-    return fs.readFileSync(path.resolve(__dirname, '../../../config/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('#')).map((l) => { const [pg, ...rest] = l.split(/\s+/); const s = rest.join(' '); const mm = s.match(/^(.*?)\s*需要外部資料[：:]\s*(.+)$/); return { page: pg, tab: mm?.[1]?.trim() || '', why: mm?.[2] || s }; });
-  } catch { return []; }
-})();
-const externalReason = (page: string, tab: string) => EXTERNAL.find((e) => e.page === page && (!e.tab || e.tab === tab))?.why;
 // 用後端找這頁籤的種子：任一「包含」類篩選參數打種子標記，結果再用 SEED_RE 過濾（同 篩選.api.spec.ts 的 findSeeds）
 // 有記單號的種子（state/seed_asset.json，seed_asset.mjs 寫）：直接用單號查，不用拿標記去每個欄位猜（11-25 使用者：盡量用種子查）。
 // 以前一律猜標記：IP配發申請 7 欄 × 11 標記 ≈ 70 次模糊查詢掃六千多筆，畫面停很久
@@ -143,7 +136,7 @@ function columnOf(heads: string[], label: string): string {
 // 開跑前檢查（11-24 使用者：篩選也要像業務流程一樣先檢查環境）：每頁籤先用後端打一次列表 API，
 // 回錯誤（例：資產弱點查詢的弱掃表 .89 不存在、回 500）或 0 筆就整組跳過並寫原因，不再每支開頁等 120 秒逾時。
 // 每個 worker 每頁籤只查一次。查詢本身連不上（網路／登入）不跳過，照常跑讓真的錯浮出來。
-// 需要外部資料的頁（config/seed_external_pages.txt，11-24 使用者）：一定先查有沒有資料——有資料照跑；
+// 需要外部資料的頁（metadata「需要外部資料」，scripts/page_blocks/需要外部資料.mjs，11-24 使用者）：一定先查有沒有資料——有資料照跑；
 //   0 筆、查詢回任何錯誤（含頁面物件沒記 POST body 時的 405）、或頁面物件沒有列表 API 查不了 → 整組跳過，原因寫「需要外部資料」
 //   （11-24 資產弱點查詢：表不存在，但檢查打出 405 沒被認成錯誤，11 支每支開頁等 120 秒，最後交 AI）
 const PRE = new Map<string, Promise<string>>();
@@ -291,7 +284,6 @@ for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(
       // 11-20 第一版改過：畫面只能在表格有的欄位打標記找種子，11 頁找不到、4 頁誤判混進來
       test(`${tab} × 種子精確`, async ({ page }, testInfo) => {
         const why = externalReason(m.config.path, tab);
-        test.skip(!!why, `需要外部資料：${why}`);
         // IPAM 限流：平行跑時常要等 30～60 秒才放行，時間給 3 倍（11-20 整輪 4 支逾時）
         test.slow(/^\/ipam/.test(m.config.path));
         test.skip(!m.config.listApi || !m.fields.some((f) => f.param), '頁面物件沒有後端篩選欄位，種子精確不適用');
@@ -299,8 +291,12 @@ for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(
         try {
           const status = tab === '(本頁)' ? '' : String((m.config.tabs as any)?.[tab] ?? '');
           const base: Record<string, string> = status && m.config.statusParam ? { [m.config.statusParam]: status } : {};
-          const seeds = await findSeedsApi(api, m, base);
-          expect(seeds.length, `「${m.name} › ${tab}」後端找不到種子，也沒寫在 config/seed_external_pages.txt：要補種子，或寫「需要外部資料」的原因`).toBeGreaterThan(0);
+          let seeds = await findSeedsApi(api, m, base);
+          // 需要外部資料的頁（12-16 使用者）：種子建不出來但有真資料 → 拿列表第一筆當種子（不寫死）；沒資料的頁開跑前檢查已經跳過
+          const 外部 = !seeds.length && !!why;
+          if (外部) seeds = (await api.query(base, 1, 1)).results.slice(0, 1);
+          expect(seeds.length, `「${m.name} › ${tab}」後端找不到種子，也沒寫在頁面 metadata「需要外部資料」：要補種子，或寫「需要外部資料」的原因`).toBeGreaterThan(0);
+          if (外部) test.info().annotations.push({ type: '種子', description: `需要外部資料（${why}）：拿列表第一筆當種子` });
           const p = new ListPage(page, m.config);
           await p.開啟();
           if (tab !== '(本頁)') await p.切換分頁(tab);

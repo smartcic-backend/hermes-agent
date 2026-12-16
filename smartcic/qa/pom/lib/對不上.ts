@@ -17,13 +17,13 @@ export const MISMATCH_TAG = '【頁面物件不符】';
 export type LiveField = { name: string; kind: string; required?: boolean; inputs?: number };
 export type Mismatch = {
   page: string;
-  /** 對不上的地方：'頁面'＝頁面上方（分頁、按鈕、列操作）；其他＝視窗標題（頁面物件 dialogs 的鍵） */
+  /** 對不上的地方：'頁面'＝頁面上方（分頁、按鈕、列操作）；'篩選'＝篩選面板或列表表格（12-16）；其他＝視窗標題（頁面物件 dialogs 的鍵） */
   where: string;
   /** 找不到的東西（欄位名、按鈕名、視窗標題…） */
   item: string;
-  what: '視窗' | '欄位' | '按鈕' | '列操作' | '分頁';
+  what: '視窗' | '欄位' | '按鈕' | '列操作' | '分頁' | '表格欄';
   /** 現場：視窗＝實際標題、欄位、按鈕；頁面＝分頁、上方按鈕 */
-  live: { title?: string; fields?: LiveField[]; buttons?: string[]; tabs?: string[]; pageButtons?: string[] };
+  live: { title?: string; fields?: LiveField[]; buttons?: string[]; tabs?: string[]; pageButtons?: string[]; heads?: string[] };
   at: string;
 };
 
@@ -62,6 +62,9 @@ export async function 讀頁面現場(page: Page): Promise<Mismatch['live']> {
   return { tabs, pageButtons };
 }
 
+/** 對不上的地方怎麼講：卡片、錯誤訊息共用（scripts/pom-gen/pom_mismatch.mjs 同一份規則） */
+export const 地方 = (where: string) => (where === '頁面' ? '頁面上方' : where === '篩選' ? '篩選面板／列表' : `「${where}」視窗`);
+
 /** 記下現場、丟【頁面物件不符】錯誤 */
 export async function 對不上(page: Page, m: Omit<Mismatch, 'live' | 'at'>, live: Mismatch['live']): Promise<never> {
   // id 只用小寫字母：失敗特徵（errorSig）會把 4 位以上的數字換成 <數>，帶數字的 id 會被吃掉
@@ -72,6 +75,6 @@ export async function 對不上(page: Page, m: Omit<Mismatch, 'live' | 'at'>, li
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ ...m, live, at: new Date().toISOString(), url: page.url() }, null, 2), 'utf8');
   } catch { /* 寫不進去照樣中斷：訊息還看得出哪裡對不上 */ }
-  const where = m.where === '頁面' ? '頁面上方' : `「${m.where}」視窗`;
+  const where = 地方(m.where);
   throw new Error(`${MISMATCH_TAG}${id} ${where}找不到${m.what}「${m.item}」（頁面物件跟畫面不一樣）`);
 }

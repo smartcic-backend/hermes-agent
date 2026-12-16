@@ -15,10 +15,7 @@ import { MODULE_CODE } from '../round/module_pages.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
-import { metaPages } from '../lib/page_meta.mjs';
-import { renderPom } from '../pom-gen/render_pom.mjs';
-import { POM_DIRS } from '../pom-gen/build_pom.mjs';
-import { commitKnowledge } from '../lib/knowledge_store.mjs';
+import { 讀頁面, 寫頁面區塊 } from '../lib/page_store.mjs';
 
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
@@ -359,20 +356,15 @@ export function promotePom(url, opts = {}, legacyDay) {
   if (o.dry) return { done: false, diff: true, name, why: '跟現有不一樣（只比、沒換上）', moved: [], kept: kept.map((k) => k.field) };
   // 12-11：頁面物件從 metadata 產（scripts/pom-gen/build_pom.mjs）。換上＝新模型寫進這頁 metadata 的「頁面物件」，再照它重產 pom/ 那幾個檔。
   //   舊的 pom/ 檔照舊備份一份到 pom/舊版/（metadata 的版本由知識庫自己記）
-  const metaFile = metaPages({ root }).find((p) => p.url.toLowerCase() === String(url).toLowerCase())?.file;
-  if (!metaFile) return { done: false, name, why: 'metadata 沒有這頁，沒地方存頁面物件（要先跑材料更新）' };
+  if (!讀頁面(url, { root })) return { done: false, name, why: 'metadata 沒有這頁，沒地方存頁面物件（要先跑材料更新）' };
   const moved = [];
   for (const [sub, f] of files) {
     const to = path.join(root, 'pom', sub, f);
     if (fs.existsSync(to)) { fs.mkdirSync(path.join(bak, sub), { recursive: true }); fs.writeFileSync(path.join(bak, sub, f), fs.readFileSync(to)); }
   }
-  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
-  meta.頁面物件 = model;
-  fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2) + '\n');
-  commitKnowledge(`換上頁面物件：${name}（${url}）`, { root });
-  const r = renderPom(model, POM_DIRS(root), { root });
-  fs.writeFileSync(r.files.model, JSON.stringify(model, null, 2));
-  for (const p of Object.values(r.files)) moved.push(path.relative(root, p).split(path.sep).join('/'));
+  // 經 page_store：寫 metadata、commit 知識庫、build_pom 全部重產（以前只重產這頁的 pom/，畫面版篩選 spec 不會跟著；12-16）
+  const w = 寫頁面區塊([{ url, 區塊: { 頁面物件: model } }], { 原因: `換上頁面物件：${name}（${url}）`, root });
+  for (const p of Object.values(w.built?.find((b) => b.name === model.name)?.files || {})) moved.push(path.relative(root, p).split(path.sep).join('/'));
   return { done: true, name, moved, kept: kept.map((k) => k.field), backup: path.relative(root, bak).split(path.sep).join('/') };
 }
 // 新版 textFields／selectFields 參數是 null、舊版有 → 用舊的（回傳合併後的模型＋沿用了哪些）

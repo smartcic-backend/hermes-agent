@@ -170,6 +170,8 @@ async function answer() {
     spawn(process.execPath, [path.join(ROOT, 'scripts', 'pom-gen', 'pom_mismatch.mjs'), 'answer', `--key=${card.key}`, `--choice=${choice}`], { cwd: ROOT, windowsHide: true, detached: true, stdio: ['ignore', fd, fd] }).unref();
     pom = /^\s*改版/.test(choice) ? '修頁面物件中，修好自動重跑工單（看「進行中」）' : /^\s*缺陷/.test(choice) ? '開缺陷單中，頁面物件不動' : '';
   }
+  // .89 選單沒有這頁的卡（查重鍵「選單沒有:<網址>」，12-16）：寫進這頁 metadata 的選單狀態
+  if (String(card.key || '').startsWith('選單沒有:')) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'explore', 'nav_answer.mjs'), `--key=${card.key}`, `--choice=${choice}`], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
   return { id, choice, note: arg('note') || '', rerun, publish, pom };
 }
 

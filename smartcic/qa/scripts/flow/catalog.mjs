@@ -46,7 +46,8 @@ const NO_POM = { 系統設定: 'basicsetting' };
 function indexPages(root, code) {
   const all = metaPages({ root }).filter((p) => p.code === code && !/#\/?$/.test(p.url));
   const parentOf = (p) => all.filter((o) => o !== p && p.url.startsWith(`${o.url}/`)).sort((x, y) => y.url.length - x.url.length)[0];
-  return all.map((p) => { const up = parentOf(p); return { name: up ? `${up.name} › ${p.name}` : p.name, url: p.url }; });
+  // menu＝.89 選單狀態（新頁面／選單沒有，nav_order 寫）：辦公室在頁名旁標出來
+  return all.map((p) => { const up = parentOf(p); return { name: up ? `${up.name} › ${p.name}` : p.name, url: p.url, ...(p.menu ? { menu: p.menu } : {}) }; });
 }
 // 探索不碰的頁沒有 metadata（沒探索過）：照不碰規則補列、灰掉（頁名＝原因開頭到第一個「，：」）。
 // 暫時的：知識庫記「不碰」之後，這些頁會在 metadata 裡（架構檢討 第一件事）
@@ -87,11 +88,12 @@ export function catalog(root = ROOT) {
   return Object.entries({ ...MODULE_CODE, ...NO_POM }).map(([module, code]) => {
     // 頁面物件＋知識索引合併（11-18 使用者：FW 探索只有一頁——只有 1 頁有頁面物件，索引有 7 頁）；同網址以頁面物件為準
     const fromPom = models.filter((m) => m.page.startsWith(`/${code}/#/`)).map((m) => ({ name: m.name, url: m.page, ...(m.listApi ? { filter: true } : {}) })); // filter：可以測篩選（篩選.api.spec 讀頁面物件，11-18）
-    const known = [...fromPom, ...indexPages(root, code).filter((p) => !fromPom.some((x) => x.url === p.url))];
+    const idx = indexPages(root, code);
+    const known = [...fromPom.map((m) => ({ ...m, ...(idx.find((p) => p.url === m.url)?.menu ? { menu: idx.find((p) => p.url === m.url).menu } : {}) })), ...idx.filter((p) => !fromPom.some((x) => x.url === p.url))];
     const found = found0(found0(known, excludedPages(rules, code)), deepSkipPages(root, code));
     // 模組本身有頁面物件才補（測試用的假專案沒有 IPAM，不該冒出來）
     const pages = (found.length ? [...found, ...(EXTRA_PAGES[module] || [])] : found)
-      .map((p) => { const why = skipOf(p.url); return why ? { ...p, skip: why } : p; })
+      .map((p) => { const why = skipOf(p.url) || (p.menu === '已拿掉' ? '.89 選單已經拿掉這頁（人確認過）' : ''); return why ? { ...p, skip: why } : p; })
       // 照畫面導覽列順序（metadata「選單順序」，scripts/explore/nav_order.mjs 寫；11-18 使用者）；導覽列沒有的放後面、照名字
       .sort((a, b) => navPos(order, a.url) - navPos(order, b.url) || a.name.localeCompare(b.name, 'zh-Hant'));
     const folder = RETEST[module];

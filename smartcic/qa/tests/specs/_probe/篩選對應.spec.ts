@@ -1,9 +1,11 @@
 // 篩選對應實測（唯讀，11-26）：給「畫面版篩選每頁獨立」的產生器（scripts/pom-gen/gen_filter_specs.mjs）收資料。
 // 每頁 × 每個頁籤：表頭、總筆數、篩選面板所有欄位（文字／下拉／勾選／日期…）、下拉選項；
 // 每個文字／下拉欄位實際篩一次，記下哪幾欄的每一列都包含篩選值（＝這個欄位對到的表格欄）。
-// 只在 FILTER_PROBE=1 時跑（不會混進每輪測試）。結果寫 state/filter_probe/<頁名>.json。
-//   FILTER_PROBE=1 FILTER_IPAM=skip npx playwright test --project=agents-trial tests/specs/_probe --workers=5
-//   FILTER_PROBE=1 FILTER_IPAM=only npx playwright test --project=agents-trial tests/specs/_probe --workers=1（IPAM 有限流）
+// 12-16 看仔細：也記列表請求（每頁筆數、每個欄位實際送出的條件；頁面物件沒參數的下拉也照篩，篩選下拉會按確認）、
+// 點表格格子開的明細視窗裡有哪些欄（表頭、展開後的「名稱：」）。
+// 只在 FILTER_PROBE=1 時跑（不會混進每輪測試）。結果寫 state/filter_probe/<頁名>.json（原始實測）；
+//   一個指令跑完（實測 → 寫 metadata → 產測試）：node scripts/pom-gen/gen_filter_specs.mjs --實測 [--pages=…] [--workers=5]
+//   FILTER_IPAM=skip／only（IPAM 有限流，only 時用 --workers=1）
 //   只跑某幾頁：FILTER_PAGES=IP配發申請、帳號管理
 //   只補日期（11-26）：FILTER_PROBE_KIND=日期 → 不重篩文字／下拉，日期結果併進原本的 <頁名>.json（頁籤.<頁籤>.日期）
 import { test, type Page } from '@playwright/test';
@@ -11,7 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ListPage } from '../../../pom/lib/ListPage';
 import { ListApi } from '../../../pom/lib/ListApi';
-import { loadPageModels, lookupOf, cellOf } from '../../../pom/lib/models';
+import { loadPageModels, lookupOf, cellOf, pageMeta } from '../../../pom/lib/models';
+import type { Request } from '@playwright/test';
 import { 等畫面穩定, 日子 as ymdOf } from '../_data/篩選畫面/_lib';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -25,7 +28,7 @@ const KIND = (process.env.FILTER_PROBE_KIND || '').split(/[、,]/).filter(Boolea
 const 要測 = (k: string) => !KIND.length || KIND.includes(k);
 const norm = (t: string) => String(t || '').replace(/^請(輸入|選擇)/, '').replace(/\s+/g, '').toLowerCase();
 
-type 欄紀錄 = { 名稱: string; 種類: string; 參數?: string | null; 值?: string; 值來源?: string; 篩選前?: number; 篩選後?: number | null; 列數?: number; 對到的欄?: string[]; 選項?: string[]; 錯誤?: string; 備註?: string };
+type 欄紀錄 = { 名稱: string; 種類: string; 參數?: string | null; 送出?: string[]; 值?: string; 值來源?: string; 篩選前?: number; 篩選後?: number | null; 列數?: number; 對到的欄?: string[]; 選項?: string[]; 錯誤?: string; 備註?: string };
 
 // 面板裡每個欄位的名稱與種類（DOM 判斷），補頁面物件沒記的勾選／日期欄
 async function 面板欄位(page: Page): Promise<{ 名稱: string; 種類: string }[]> {
@@ -49,10 +52,52 @@ async function 後端取值(api: ListApi | null, base: Record<string, string>, p
   return any ? { 值: val(any), 來源: '後端第一筆有值的列' } : null;
 }
 
+// 列表請求攤平成 { 參數: 值 }；POST 的 filter_syntax 拆成一條一條「條件:…」
+function 請求內容(r: Request): Record<string, string> {
+  const q: Record<string, string> = Object.fromEntries(new URL(r.url()).searchParams);
+  let body: Record<string, unknown> = {};
+  try { body = JSON.parse(r.postData() || '{}'); } catch { /* 不是 JSON */ }
+  for (const [k, v] of Object.entries(body)) {
+    if (k === 'filter_syntax' && typeof v === 'string') for (const c of v.split(/\s+and\s+/i)) q[`條件:${c.trim()}`] = '';
+    else q[k] = typeof v === 'string' ? v : JSON.stringify(v);
+  }
+  return q;
+}
+const 不比 = /^(page|size|page_size|limit|offset|ordering|sort|sort_by|path|app)$/;
+/** 篩選後比篩選前多（或變了）的條件：GET 是「參數=值」，POST 是 filter_syntax 多出來的那條 */
+const 差異 = (前: Record<string, string>, 後: Record<string, string>) =>
+  Object.entries(後).filter(([k, v]) => !不比.test(k) && 前[k] !== v).map(([k, v]) => (k.startsWith('條件:') ? k.slice(3) : `${k}=${v}`));
+const 筆數of = (q?: Record<string, string>) => Number(q?.size ?? q?.page_size ?? q?.limit) || null;
+
 function 吻合的欄(heads: string[], rows: string[][], v: string): string[] {
   const want = v.toLowerCase();
   if (!rows.length) return [];
   return heads.filter((h, i) => !SKIP_HEAD(h) && rows.every((r) => (r[i] ?? '').toLowerCase().includes(want)));
+}
+
+// 點表格格子打開的明細視窗（頁面物件 dialogs 的 openedBy 是欄位置；編輯／新增類不點）：記開啟欄、視窗表頭、展開後的「名稱：」，
+// 還有開視窗時打同一支列表 API 的查詢（請求；資產CPE查詢 換 search_source、加 softwarematch_id 條件查裝在哪些主機，後端版靠它驗明細欄位）
+async function 明細視窗(page: Page, p: ListPage, url: string, heads: string[], 請求: Record<string, string>[]) {
+  const out: Record<string, { 開啟欄: string; 表頭?: string[]; 項目?: string[]; 請求?: Record<string, string>; 錯誤?: string }> = {};
+  const dialogs = Object.entries((pageMeta(url) as any)?.頁面物件?.dialogs || {}) as [string, { openedBy?: string[] }][];
+  for (const [視窗, d] of dialogs) {
+    const col = Number((d.openedBy || []).find((x) => /^\d+$/.test(x)));
+    if (/^(編輯|新增|刪除)/.test(視窗) || !heads[col]) continue;
+    const n0 = 請求.length;
+    try {
+    await p.目前區塊().locator('.el-table__body-wrapper tbody tr').first().locator('td').nth(col).locator('a, button, span, div').first().click();
+    const dlg = p.視窗(視窗);
+    await dlg.waitFor({ timeout: 15_000 });
+    await dlg.locator('.el-table__body tr').first().waitFor({ timeout: 15_000 }).catch(() => {});
+    const 表頭 = (await dlg.locator('.el-table__header th').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    const icon = dlg.locator('.el-table__expand-icon').first();
+    if (await icon.count()) { await icon.click(); await page.waitForTimeout(800); }
+    const 項目 = [...new Set([...(await dlg.innerText()).matchAll(/([^\s：:]{1,12})：/g)].map((x) => x[1]!))];
+    out[視窗] = { 開啟欄: heads[col]!, 表頭, 項目, ...(請求.length > n0 ? { 請求: 請求.at(-1)! } : {}) };
+    await p.關閉彈窗().catch(() => {});
+    } catch (e) { out[視窗] = { 開啟欄: heads[col]!, 錯誤: String(e).split('\n')[0]!.slice(0, 200) }; await p.開啟(); } // 一個視窗打不開不影響其他的
+  }
+  return out;
 }
 
 for (const m of loadPageModels().filter((x) => (x.config.filterOpener || x.keyword) && (!FP.length || FP.includes(x.name)) && ipamOk(x.config.path))) {
@@ -66,6 +111,9 @@ for (const m of loadPageModels().filter((x) => (x.config.filterOpener || x.keywo
     const out: any = { 頁名: m.name, 路徑: m.config.path, 列表API: m.config.listApi, 查詢方式: m.listMethod, 前端篩選: !m.config.listApi || !!m.config.frontendFilter, 關鍵字框: m.keyword ?? null, 有進階篩選: !!m.config.filterOpener, 實測時間: new Date().toISOString(), 頁籤: {} };
     const api = m.config.listApi ? await ListApi.create({ baseURL: String(testInfo.project.use.baseURL), storageStatePath: AUTH_FILE, listApi: m.config.listApi, statusParam: m.config.statusParam ?? undefined, listBody: m.listMethod === 'POST' ? m.listBody : undefined }).catch(() => null) : null;
     const p = new ListPage(page, m.config);
+    const 請求: Record<string, string>[] = [];
+    page.on('request', (r) => { if (m.config.listApi && r.url().includes(m.config.listApi) && r.method() !== 'OPTIONS') 請求.push(請求內容(r)); });
+    const 最後請求 = (從: number) => (請求.length > 從 ? 請求.at(-1)! : null);
     try {
       for (const tab of tabs) {
         const rec: any = prev?.頁籤?.[tab] ? { ...prev.頁籤[tab] } : { 欄位: [] as 欄紀錄[] };
@@ -79,11 +127,15 @@ for (const m of loadPageModels().filter((x) => (x.config.filterOpener || x.keywo
         let first: string[][] = [];
         try {
           await open();
+          rec.列表請求 = 請求.at(-1) ?? null;
+          out.每頁筆數 ??= 筆數of(rec.列表請求 ?? undefined);
           rec.表頭 = await p.讀取表頭();
           rec.總筆數 = await p.讀取總筆數().catch(() => null);
           first = await p.讀取資料列();
           rec.第一頁列數 = first.length;
           rec.樣本 = first.slice(0, 3);
+          rec.明細 = await 明細視窗(page, p, m.config.path, rec.表頭, 請求);
+          if (Object.keys(rec.明細).length) await open();
           if (!m.config.filterOpener) continue;
           await p.打開篩選();
           rec.面板 = await 面板欄位(page);
@@ -129,12 +181,15 @@ for (const m of loadPageModels().filter((x) => (x.config.filterOpener || x.keywo
             const within = <T,>(pr: Promise<T>) => Promise.race([pr, new Promise<never>((_, ng) => setTimeout(() => ng(new Error('篩選後 25 秒沒有查詢回應（頁面物件沒錄到這個欄位的參數，或前端擋了這個值）')), 25_000))]);
             for (const c of cands.slice(0, 3)) {
               if (r.對到的欄?.length) break;
+              const n0 = 請求.length;
               await within(f.kind === 'select' ? p.篩選下拉(f.label, c.值) : p.篩選文字(f.label, c.值));
               await 等畫面穩定(p);
+              const 送出 = 最後請求(n0) ? 差異(rec.列表請求 ?? {}, 最後請求(n0)!) : [];
+              (r as any).送出 = 送出;
               const rows = await p.讀取資料列();
               Object.assign(r, { 值: c.值, 值來源: c.來源, 篩選前: rec.總筆數, 篩選後: await p.讀取總筆數().catch(() => null), 列數: rows.length, 對到的欄: 吻合的欄(heads, rows, c.值) });
               // 每次嘗試都留紀錄（以前只留最後一次，看不出第一個值為什麼沒對上）
-              ((r as any).嘗試 ??= []).push({ 值: c.值, 來源: c.來源, 列數: rows.length, 對到的欄: r.對到的欄 });
+              ((r as any).嘗試 ??= []).push({ 值: c.值, 來源: c.來源, 列數: rows.length, 對到的欄: r.對到的欄, 送出 });
               await within(p.移除全部篩選()).catch(() => open());
             }
           } catch (e) { r.錯誤 = String(e).split('\n')[0]!.slice(0, 300); await open().catch(() => {}); }

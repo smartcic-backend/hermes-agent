@@ -6,7 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ListPage, type ListPageConfig } from '../../../../pom/lib/ListPage';
 import { ListApi } from '../../../../pom/lib/ListApi';
-import { cellOf, lookupOf } from '../../../../pom/lib/models';
+import { cellOf, externalReason, lookupOf } from '../../../../pom/lib/models';
+import { 明細檢查, type 明細欄位 } from './_明細';
+import { 對不上 } from '../../../../pom/lib/對不上';
+import { 勾選切換檢查, 面板下拉檢查, 階層請求檢查 } from './_面板';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../../playwright/.auth/agents-admin.json');
 const SEED_REC = path.resolve(__dirname, '../../../../state/seed_asset.json');
@@ -22,7 +25,15 @@ export type 欄位 =
   /** 表格上沒有這欄、值只在明細（查詢申請IP）：篩種子這筆的值，結果要含種子的單號（表格欄＝單號那欄）。見 種子單檢查 */
   | 種子單欄位
   /** 面板上沒有標題、頁面物件也沒錄的下拉（狀態、一級維運…，畫面上只看到預設值）：用第幾格認，選完篩選標籤要出現「名稱：」。見 無標題下拉檢查 */
-  | 無標題下拉欄位;
+  | 無標題下拉欄位
+  /** 面板勾選框（頁面物件沒錄的）：用第幾格認，切換後查詢要變、筆數往對的方向變、切回來恢復。見 勾選切換檢查 */
+  | 勾選欄位
+  /** 面板上頁面物件沒錄的下拉（名稱是畫面上的預設值）：執行時挑一個有資料的選項。見 面板下拉檢查 */
+  | 面板下拉欄位
+  /** 階層下拉、表格沒有欄可以認列（資產CPE查詢 部門樹）：找後端有資料的完整路徑，驗請求帶它、畫面筆數＝後端。見 階層請求檢查 */
+  | 階層請求欄位
+  /** 值在點某一格打開的明細視窗裡（資產CPE查詢的 IP）。見 _明細.ts */
+  | 明細欄位;
 
 export type 無標題下拉欄位 = {
   種類: '無標題下拉';
@@ -40,6 +51,10 @@ export type 無標題下拉欄位 = {
 
 export type 階層欄位 = { 種類: '階層下拉'; 表格欄: string; 回應欄位: string; 認列回應欄位: string; 頁籤?: string[]; 說明?: string };
 export type 種子單欄位 = { 種類: '種子單'; 參數: string; 單號參數: string; 表格欄: string; 頁籤?: string[]; 說明?: string };
+/** 第幾格＝篩選面板裡第幾個 .el-form-item（從 0 數，實測 篩選對應.spec.ts 的面板順序） */
+export type 勾選欄位 = { 種類: '勾選'; 第幾格: number; 表格欄?: undefined; 頁籤?: string[]; 說明?: string };
+export type 面板下拉欄位 = { 種類: '面板下拉'; 第幾格: number; 表格欄?: undefined; 頁籤?: string[]; 說明?: string };
+export type 階層請求欄位 = { 種類: '階層下拉'; 驗請求: true; 表格欄?: undefined; 頁籤?: string[]; 說明?: string };
 
 export const 不存在的值 = 'ZZ_不存在_9f3k2';
 
@@ -103,8 +118,8 @@ export async function 逐欄檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
   if (o.頁籤) await p.切換分頁(o.頁籤);
   const heads = await p.讀取表頭();
   const cols = [o.表格欄].flat();
-  // 表頭對不上＝頁面改版或 spec 寫錯：紅，不跳過（共用模板就是跳過才把問題藏起來）
-  for (const c of cols) expect(heads, `表格要有「${c}」欄（spec 寫的對應）；畫面表頭：${heads.join('、')}`).toContain(c);
+  // 表頭對不上＝頁面改版或缺陷：中斷、開卡問（12-16 篩選也邊跑邊修；回答改版會重新實測這頁、重產測試）
+  for (const c of cols) if (heads.length && !heads.includes(c)) await 對不上(page, { page: cfg.path, where: '篩選', item: c, what: '表格欄' }, { heads });
   // 前端篩選頁（帳號管理）開頁時「共 N 列」先是 0、資料畫完才變：等到有數字再讀（11-26 試點讀到 0）
   await expect.poll(() => p.讀取總筆數(), { timeout: 15_000, message: `「${o.頁籤 ?? '本頁'}」要有資料（種子在才測得到）` }).toBeGreaterThan(0);
   const before = await p.讀取總筆數();
@@ -145,7 +160,7 @@ export async function 種子單檢查(page: Page, cfg: ListPageConfig, o: { 頁�
   expect(seed, `「${o.頁籤 ?? '本頁'}」的種子不見了：跑 node scripts/seed/seed_asset.mjs 補種子`).toBeTruthy();
   const 值 = 種子值(seed!, o.參數);
   const 單號 = 種子值(seed!, o.單號參數);
-  expect(值, `「${o.頁籤 ?? '本頁'}」種子的「${o.欄位}」（${o.參數} → ${lookupOf(o.參數).field}）是空的：種子要補這欄，或 pom/參數_API文件補.json 的 _回應欄位 寫錯`).not.toBe('');
+  expect(值, `「${o.頁籤 ?? '本頁'}」種子的「${o.欄位}」（${o.參數} → ${lookupOf(o.參數).field}）是空的：種子要補這欄，或頁面 metadata「補參數.回應欄位」寫錯`).not.toBe('');
 
   const p = new ListPage(page, cfg);
   await p.開啟();
@@ -389,6 +404,13 @@ export async function 不存在檢查(page: Page, cfg: ListPageConfig, o: { 頁�
 
 const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|qa_|10\.99\.1\.|203\.0\.113\.|198\.51\.100\.|192\.0\.2\.|2001:db8/i;
 
+/** 表格第 i 欄挑一個能拿來篩的值：種子列優先；短的優先（長的多半是描述文字），整欄都長才用長的（12-16 資產CPE查詢 CPE 2.3：cpe:2.3:a:… 每格都超過 40 字） */
+function 挑表格值(rows: string[][], i: number): string {
+  const cells = [...rows].sort((a, b) => Number(SEED_RE.test(b.join(' '))) - Number(SEED_RE.test(a.join(' '))))
+    .map((r) => (r[i] ?? '').trim().split(/\n/)[0]!.trim()).filter((x) => x && /[\p{L}\p{N}]/u.test(x) && !/^(是|否|—|-|N\/A)$/i.test(x));
+  return cells.find((x) => x.length <= 40) ?? cells.find((x) => x.length <= 200) ?? '';
+}
+
 /**
  * 執行時挑篩選值（不寫死）：GET 列表頁用後端這個頁籤的資料（有種子標記的列優先）；
  * 前端篩選頁／POST 頁／沒參數的用表格這一欄的值（種子優先）。下拉欄位再換成下拉裡真的有的選項。
@@ -401,14 +423,7 @@ export async function 取值(page: Page, cfg: ListPageConfig, 頁籤: string | u
   await p0.開啟();
   if (頁籤) await p0.切換分頁(頁籤);
   await expect.poll(() => p0.讀取總筆數(), { timeout: 15_000 }).toBeGreaterThan(0);
-  {
-    const heads = await p0.讀取表頭();
-    const i = heads.indexOf([表格欄].flat()[0]!);
-    const rows = await p0.讀取資料列();
-    const cells = [...rows].sort((a, b) => Number(SEED_RE.test(b.join(' '))) - Number(SEED_RE.test(a.join(' '))))
-      .map((r) => (r[i] ?? '').trim().split(/\n/)[0]!.trim()).filter((x) => x && x.length <= 40 && /[\p{L}\p{N}]/u.test(x) && !/^(是|否|—|-|N\/A)$/i.test(x));
-    值 = cells[0] ?? '';
-  }
+  值 = 挑表格值(await p0.讀取資料列(), (await p0.讀取表頭()).indexOf([表格欄].flat()[0]!));
   if (!值 && cfg.listApi && param && cfg.listMethod !== 'POST' && !/\{v\}/.test(param)) {
     const status = 頁籤 ? String((cfg.tabs as Record<string, string>)[頁籤] ?? '') : '';
     const api = await ListApi.create({ baseURL, storageStatePath: AUTH_FILE, listApi: cfg.listApi, statusParam: cfg.statusParam ?? undefined });
@@ -433,7 +448,7 @@ export async function 取值(page: Page, cfg: ListPageConfig, 頁籤: string | u
   return 值;
 }
 
-/** 一頁的寫法：每個頁籤列出每個篩選欄位對哪一欄（或為什麼畫面測不了）；產生器 scripts/pom-gen/gen_filter_specs.mjs 依實測產生，可以直接手改 */
+/** 一頁的寫法：每個頁籤列出每個篩選欄位對哪一欄（或為什麼畫面測不了）；由 build_pom 照頁面 metadata「畫面篩選」產生（實測寫進 metadata：scripts/pom-gen/gen_filter_specs.mjs），要改就改 metadata */
 export type 頁設定 = {
   頁籤: Record<string, Record<string, 欄位>>;
   /** 拿來測「不存在的值」的文字欄位（沒有文字欄位的頁不給） */
@@ -441,14 +456,6 @@ export type 頁設定 = {
   /** 頁面物件沒有、但面板上有的欄位（日期、勾選…）：畫面版還沒測，原因寫這裡 */
   未測欄位?: Record<string, string>;
 };
-
-// 需要外部資料的頁（config/seed_external_pages.txt）：跟共用模板同一份
-const EXTERNAL = (() => {
-  try {
-    return fs.readFileSync(path.resolve(__dirname, '../../../../config/seed_external_pages.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('#')).map((l) => { const [pg, ...rest] = l.split(/\s+/); const s = rest.join(' '); const mm = s.match(/^(.*?)\s*需要外部資料[：:]\s*(.+)$/); return { page: pg, tab: mm?.[1]?.trim() || '', why: mm?.[2] || s }; });
-  } catch { return []; }
-})();
 
 /**
  * 開跑前檢查（同共用模板 precheck）：這個頁籤後端 0 筆或列表 API 回錯誤 → 整組跳過寫原因，不每支開頁等逾時。
@@ -467,7 +474,7 @@ function listBodyOf(cfg: ListPageConfig): Record<string, unknown> | undefined {
 
 const PRE = new Map<string, Promise<string>>();
 function 開跑前檢查(cfg: ListPageConfig, 頁籤: string | undefined, baseURL: string, listBody?: Record<string, unknown>): Promise<string> {
-  const ext = EXTERNAL.find((e) => e.page === cfg.path && (!e.tab || e.tab === (頁籤 ?? '(本頁)')))?.why;
+  const ext = externalReason(cfg.path, 頁籤 ?? '(本頁)');
   if (!cfg.listApi) return Promise.resolve(ext ? `需要外部資料：${ext}（頁面物件沒有列表 API，查不了有沒有資料）` : '');
   const key = `${cfg.path}|${頁籤}`;
   if (!PRE.has(key)) PRE.set(key, (async () => {
@@ -501,6 +508,26 @@ export function 篩選頁測試(標題: string, cfg: ListPageConfig, 設定: 頁
         if (f.種類 === '無標題下拉') {
           const { 種類: _, ...rest } = f;
           test(`${頁籤名} × ${名稱}`, async ({ page }) => { await 無標題下拉檢查(page, cfg, { 頁籤, 名稱, ...rest }); });
+          continue;
+        }
+        // 面板上、頁面物件沒錄的勾選框／下拉／沒有欄可以認列的階層下拉（12-16，見 _面板.ts）
+        if ('第幾格' in f && f.種類 === '勾選') {
+          const 第幾格 = f.第幾格;
+          test(`${頁籤名} × ${名稱}`, async ({ page }) => { await 勾選切換檢查(page, cfg, { 頁籤, 名稱, 第幾格 }); });
+          continue;
+        }
+        if (f.種類 === '面板下拉') {
+          const 第幾格 = f.第幾格;
+          test(`${頁籤名} × ${名稱}`, async ({ page }, testInfo) => { await 面板下拉檢查(page, cfg, { 頁籤, 名稱, 第幾格 }, String(testInfo.project.use.baseURL)); });
+          continue;
+        }
+        if ('驗請求' in f) {
+          test(`${頁籤名} × ${名稱}`, async ({ page }, testInfo) => { await 階層請求檢查(page, cfg, { 頁籤, 欄位: 名稱 }, String(testInfo.project.use.baseURL)); });
+          continue;
+        }
+        if (f.種類 === '明細') {
+          const { 種類: _, ...rest } = f;
+          test(`${頁籤名} × ${名稱}`, async ({ page }) => { await 明細檢查(page, cfg, { 種類: '明細', 頁籤, 欄位: 名稱, ...rest }); });
           continue;
         }
         if (f.表格欄 === null) {

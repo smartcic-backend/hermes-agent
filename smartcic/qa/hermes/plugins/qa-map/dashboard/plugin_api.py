@@ -268,7 +268,9 @@ F = "scripts/flow/"
 # mode：json（預設）｜text（印文字的腳本，回 ok／message）｜poll（start=1 背景跑，回 running／result）｜job（背景跑，回 id）
 ROUTES = {
     "hermes-update": dict(args=[F + "hermes_update.mjs"], ttl=8, timeout=20),
-    "catalog": dict(args=[O, "catalog"], ttl=600),
+    "catalog": dict(args=[O, "catalog"], ttl=30),  # 30 秒：.89 選單在背景更新（nav-status），刷新後很快看得到
+    "nav-status": dict(args=[O, "nav-status"], ttl=2),
+    "nav-refresh": dict(args=[O, "nav-refresh"], forget=("nav-status",), timeout=20),
     "flow-board": dict(args=[F + "office_view.mjs", "board"], ttl=5),
     "jobs-progress": dict(args=[F + "office_view.mjs", "jobs"], ttl=4),
     "dashboard": dict(args=[F + "office_panels.mjs", "dashboard"], ttl=20, timeout=120),

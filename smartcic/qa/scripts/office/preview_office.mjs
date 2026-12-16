@@ -35,6 +35,7 @@ const rest = (p) => {
       modules: k.modules || [], known: (k.list || []).slice(0, 80), knownDate: k.lastDate, error: m.error || k.error }, todo: {}, staff: [], env: d.env || {} };
   }
   // 開始測試頁的選單（模組、頁面、流程、已有測試）
+  if (u.pathname === '/nav-status' || u.pathname === '/nav-refresh') { try { return JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'office', 'office.mjs'), u.pathname.slice(1)], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   if (u.pathname === '/catalog') { try { return { modules: JSON.parse(execFileSync(process.execPath, [path.join(DATA, 'scripts', 'flow', 'catalog.mjs')], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })) }; } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   // 工單每條失敗（11-26）：同一支 fail_items.mjs 讀真的流程紀錄
   // PREVIEW_ANALYZABLE=1：把舊單當成新主線跑的，看「AI 分析」按鈕長怎樣（只影響預覽）

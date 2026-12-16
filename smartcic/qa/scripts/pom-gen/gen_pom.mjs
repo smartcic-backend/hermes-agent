@@ -27,8 +27,8 @@ import path from 'node:path';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { renderPom } from './render_pom.mjs';
-import { metaPages } from '../lib/page_meta.mjs';
-import { commitKnowledge } from '../lib/knowledge_store.mjs';
+import { 寫頁面區塊 } from '../lib/page_store.mjs';
+import { 每頁筆數of錄製 } from '../page_blocks/每頁筆數.mjs';
 
 // 每頁都會打的外框 API 不算列表。系統設定的列表就在 /authcoreapi/ 底下（access-logs、user…），不能整個排除（12-11）
 const SHELL_API = /^\/authcoreapi\/(role-menu|common_use|sys\/mail-feedback|module-license)\//;
@@ -758,13 +758,10 @@ model.pageButtons = pr?.pageButtons || [];
 const { fileBase, files: OUT, counts: C } = renderPom(model, DIR);
 // 12-11：直接產（不是 --out-root 候選）＝模型存進這頁 metadata 的「頁面物件」，知識才有它（build_pom、同步都從那裡來）
 if (!OUT_ROOT) {
-  const hit = metaPages().find((p) => p.url.toLowerCase() === String(PAGE).toLowerCase());
-  if (hit) {
-    const meta = JSON.parse(fs.readFileSync(hit.file, 'utf8'));
-    meta.頁面物件 = model;
-    fs.writeFileSync(hit.file, JSON.stringify(meta, null, 2) + '\n');
-    commitKnowledge(`產頁面物件：${NAME}（${PAGE}）`);
-  } else console.log(`⚠ 系統知識/頁面 沒有 ${PAGE} 的 metadata：頁面物件只存在 pom/，同步或 build_pom 不會帶到（要先跑材料更新）`);
+  // 經 page_store：寫 metadata、commit 知識庫、build_pom 一次做完（12-16）
+  const size = 每頁筆數of錄製(model.listApi); // 算不到不寫（undefined＝拿掉這塊）
+  const w = 寫頁面區塊([{ url: PAGE, 區塊: { 頁面物件: model, ...(size ? { 每頁筆數: size } : {}) } }], { 原因: `產頁面物件：${NAME}（${PAGE}）` });
+  if (w.找不到.length) console.log(`⚠ 系統知識/頁面 沒有 ${PAGE} 的 metadata：頁面物件只存在 pom/，同步或 build_pom 不會帶到（要先跑材料更新）`);
 }
 console.log(`✅ ${NAME}`);
 console.log(`   分頁 ${C.tabs}、文字欄位 ${C.text}、下拉欄位 ${C.sel}、未產生 ${C.skipped}、列操作 ${C.actions} 種、列表上方切換 ${C.radios}／下拉 ${C.pageSelects}`);

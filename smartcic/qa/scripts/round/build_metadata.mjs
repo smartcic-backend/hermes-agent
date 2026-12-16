@@ -13,6 +13,7 @@ import YAML from 'yaml';
 import { structure } from '../lib/aria_structure.mjs';
 import { paths } from '../lib/paths.mjs';
 import { commitKnowledge, KNOWLEDGE_DIR } from '../lib/knowledge_store.mjs';
+import { 保留非材料區塊 } from '../lib/page_store.mjs';
 
 const args = process.argv.slice(2);
 const PARTIAL = process.argv.includes('--partial'); // 12-11 起一律不刪舊檔，這個參數沒作用了，留著相容（explore.mjs 會帶）
@@ -144,7 +145,6 @@ for (const mod of targets) {
   fs.mkdirSync(outDir, { recursive: true });
   // 12-11 只加不刪：這一輪沒看到的頁不刪檔（可能只是這次沒探索到；真的消失要問人，見 scripts/lib/meta_diff.mjs 那套）。
   // 先讀舊檔：這一輪沒走到的視窗（資料被刪、表單送不出去）要從舊檔補回來，不能被洗掉（11-03）；
-  // 頁面物件（實測的篩選參數、列操作提示文字，scripts/pom-gen/build_pom.mjs 從這裡產）、等人回答的決定照舊帶著
   const old = new Map();
   for (const f of fs.readdirSync(outDir).filter((x) => x.endsWith('.json'))) {
     try { old.set(f, JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'))); } catch {}
@@ -191,8 +191,8 @@ for (const mod of targets) {
     const prev = old.get(`${safeName(name)}.json`) || oldByUrl(meta.網址);
     keepDialogs(meta, prev);
     if (prev) { mergeSection(meta.畫面, prev.畫面); mergeSection(meta.API, prev.API); }
-    if (prev?.頁面物件) meta.頁面物件 = prev.頁面物件;
-    if (Number.isInteger(prev?.選單順序)) meta.選單順序 = prev.選單順序; // nav_order.mjs 寫的，材料包沒有（12-15）
+    // 不是材料包的區塊（頁面物件、畫面篩選…）原樣帶著（scripts/page_blocks/材料包.mjs 以外的外掛）
+    保留非材料區塊(meta, prev);
     fs.writeFileSync(path.join(outDir, `${safeName(name)}.json`), `${JSON.stringify(meta, null, 2)}\n`);
     total++;
   }

@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { ROOT: ROOT_DIR, paths } = require('../scripts/lib/paths.cjs');
-const OUT_DIR = paths.state('filter-discovery'); // 跟 pom/lib/models.ts pageSizeOf 讀的同一處
+const OUT_DIR = paths.state('filter-discovery'); // gen_pom 從這裡算每頁筆數寫進頁面 metadata（scripts/page_blocks/每頁筆數.mjs）
 
 // 在頁面裡跑的部分。capture 階段的 click 監聽會比 Vue 自己的 handler 先執行，
 // 所以這時候量到的「可見輸入欄位」一定是點擊之前的狀態，不會被這次點擊的效果污染。

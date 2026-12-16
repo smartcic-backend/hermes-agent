@@ -1396,6 +1396,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
                 // 選了的頁：湖青底＋左邊色條＋字變亮（11-18 使用者：選了看不出來）
                 style: has(p.name) ? { background: 'rgba(111,184,196,.16)', boxShadow: 'inset 3px 0 0 #6FB8C4', color: 'var(--ui-text-primary)', fontWeight: 600 } : undefined, children: [
                 jsx('span', { style: { flex: 1 }, children: p.name }),
+                // .89 選單狀態（12-16 選單以 .89 為準，nav_order 寫）：新頁面＝還沒探索；選單沒有＝.89 上可能拿掉了，要人確認
+                p.menu ? jsx('span', { title: p.menu === '新頁面' ? '.89 選單上新出現、還沒探索：測之前會先探索這頁' : '.89 選單上已經沒有這頁：可能拿掉或改名，要人確認', style: { fontSize: 10, whiteSpace: 'nowrap', color: p.menu === '新頁面' ? TONE.info : 'var(--ui-text-tertiary)' }, children: p.menu }) : null,
                 has(p.name) ? jsx('span', { style: { color: TONE.info, fontSize: 13 }, children: '✓' }) : null
               ] }, p.name))
             ] }, g.module))
@@ -1413,7 +1415,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   // 11-24 改版：頁籤改成類型卡，每張一句說明＋圖示
   const ASSIGN_INFO = { test: ['search', '每頁點一遍，邊做邊判定'], retest: ['branch', '跑一條流程的 API＋畫面版'], filter: ['tag', '每個篩選欄位打 API 驗'], doc: ['refresh', '重拍＋換頁面物件＋比文件'], write: ['wrench', '描述流程，交 AI 寫兩版'] }
   function AssignCard({ ctx, onOpened, bare, busyMods = [] }) {
-    const cat = useQuery({ ...Q, queryKey: ['qa-map', 'catalog'], queryFn: () => ctx.rest('/catalog', REST), refetchInterval: (x) => (x.state.data?.modules ? false : 10_000) })
+    const cat = useQuery({ ...Q, queryKey: ['qa-map', 'catalog'], queryFn: () => ctx.rest('/catalog', REST), refetchInterval: (x) => (x.state.data?.modules ? 60_000 : 10_000) }) // 60 秒：.89 選單在背景更新（環境列「.89 選單」）
     const mods = cat.data?.modules || []
     const [tab0, setTab] = usePersist('tab', 'test')
     const tab = ASSIGN_TABS.some(([k]) => k === tab0) ? tab0 : 'test' // 舊版存的「update」（已更版，11-24 拿掉）退回探索測試
@@ -1927,6 +1929,12 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const hBad = h?.items?.filter((x) => !x.ok) || []
     // 11-24 改版：小膠囊，前面的圖示顏色＝狀態
     const ENV_ICON = { 受測系統: 'server', 帳密: 'tag', 環境鎖: 'flag', Hermes: 'check', 前置檢查: 'check' }
+    // .89 選單（12-16 使用者：選單以 .89 為準、放環境檢查這裡、加刷新鈕）：辦公室打開選單時背景讀，這裡看結果、按刷新馬上讀
+    const nav = useQuery({ ...Q, queryKey: ['qa-map', 'nav-status'], queryFn: () => ctx.rest('/nav-status', REST), refetchInterval: (x) => (x.state.data?.running ? 3_000 : 60_000) })
+    const nv = nav.data
+    const navText = !nv ? '讀取中' : nv.running ? '讀取 .89 選單中…' : !nv.at ? '還沒讀過' : !nv.ok && nv.msg ? nv.msg
+      : `${ago(new Date(nv.at).toISOString())}更新${nv.新頁面 ? `・新頁面 ${nv.新頁面}` : ''}${nv.選單沒有 ? `・選單沒有 ${nv.選單沒有}（要你回答）` : ''}`
+    const refreshNav = () => a.run('nav', '/nav-refresh', () => nav.refetch())
     const item = (label, value, tone, extra) => jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%', flex: '0 1 auto', padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.04)' }, children: [
       jsx('span', { className: tone === 'warn' && label === '環境鎖' ? 'qa-live' : '', style: { display: 'flex' }, children: jsx(Icon, { name: ENV_ICON[label] || 'check', size: 14, color: tone === 'none' ? 'rgba(127,127,127,.7)' : TONE[tone] }) }),
       jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: label }),
@@ -1986,7 +1994,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const bad = [
       h && (h.error || hBad.length) ? `Hermes ${h.error ? '檢查失敗' : `${hBad.length} 項不正常`}` : '',
       cred.data && !(cred.data.user && cred.data.hasPassword) ? '帳密沒設' : '',
-      env.data?.error ? '環境鎖讀不到' : ''
+      env.data?.error ? '環境鎖讀不到' : '',
+      nv && !nv.running && nv.at && !nv.ok ? `.89 選單：${nv.msg}` : ''
     ].filter(Boolean)
     const tone = running ? 'info' : bad.length ? 'warn' : h ? 'ok' : 'none'
     const status = running ? '檢查中…' : bad.length ? bad.join('・') : h ? `環境正常（${ranAgo(h)}）` : '還沒檢查'
@@ -2009,6 +2018,10 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         ] }),
         jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: `${host || '…'}・${cred.data?.user || '…'}` }),
         busyLocks.length ? jsx('span', { style: { ...muted, whiteSpace: 'nowrap', cursor: 'help' }, title: lockText, children: `使用中 ${busyLocks.length} 個模組` }) : null,
+        jsxs('span', { key: 'nav', style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }, children: [
+          jsx('span', { style: { ...muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, title: '要測哪幾頁的清單照 .89 左邊選單：新頁面＝選單上新出現、還沒探索；選單沒有＝.89 上找不到這頁，會開卡問你', children: `.89 選單・${navText}` }),
+          jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === 'nav' || !!nv?.running, disabled: !!a.busy || !!nv?.running, onClick: refreshNav, title: '馬上重讀 .89 選單（背景，幾十秒）', children: jsx(Icon, { name: 'refresh', size: 13 }) })
+        ] }),
         jsx('span', { key: 'sp', style: { flex: 1 } }),
         actions([
           jsx(Act, { key: 'k', sm: true, busy: running, onClick: checkAll, title: 'Hermes 後台／外掛／排程（只讀）。種子、帳密在按「開始測試」時才檢查', children: [jsx(Icon, { key: 'i', name: 'check', size: 13 }), '檢查'] }),
@@ -2056,7 +2069,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [, tick] = useState(0)
     useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t) }, [])
     // 模組名單（判斷哪些模組正在跑）：跟 AssignCard 共用 react-query 快取，不多打一次
-    const catQ = useQuery({ ...Q, queryKey: ['qa-map', 'catalog'], queryFn: () => ctx.rest('/catalog', REST), refetchInterval: (x) => (x.state.data?.modules ? false : 10_000) })
+    const catQ = useQuery({ ...Q, queryKey: ['qa-map', 'catalog'], queryFn: () => ctx.rest('/catalog', REST), refetchInterval: (x) => (x.state.data?.modules ? 60_000 : 10_000) }) // 60 秒：.89 選單在背景更新（環境列「.89 選單」）
     const catMods = { current: (catQ.data?.modules || []).map((m) => m.module) }
     const [bump, setBump] = useState(0)
     const [sec, setSec0] = useState(() => { try { return localStorage.getItem('qa-map.sec') || 'jobs' } catch { return 'jobs' } })

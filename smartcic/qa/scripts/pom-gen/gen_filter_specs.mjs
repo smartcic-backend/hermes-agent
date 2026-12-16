@@ -1,21 +1,22 @@
-// 畫面版篩選「每頁獨立」產生器（11-26）：讀 state/filter_probe/<頁名>.json（tests/specs/_probe/篩選對應.spec.ts 實測結果），
-// 每頁寫一支 tests/specs/_data/篩選畫面/<模組>/<頁名>.spec.ts：每個頁籤 × 篩選欄位對哪一欄明寫；
-// 對不上的寫原因（不悄悄跳過），並列進 state/filter_probe/_產生報告.md 給人／AI 看。
-//   node scripts/pom-gen/gen_filter_specs.mjs            已有的檔不覆蓋（手改過的試點頁、人修過的）
-//   node scripts/pom-gen/gen_filter_specs.mjs --force    全部重產
-//   node scripts/pom-gen/gen_filter_specs.mjs --dry-run  只印會做什麼
+// 畫面版篩選實測 → 頁面 metadata（畫面篩選、每頁筆數、補參數、明細查詢）。實測（state/filter_probe/<頁名>.json，tests/specs/_probe/篩選對應.spec.ts 產）只是材料：
+//   這支算出每個頁籤 × 篩選欄位對表格哪一欄（對不上的寫原因），經 page_store 寫進 metadata（會 commit、重產 spec）；待看清單寫 state/filter_probe/_產生報告.md。
+//   實測開頁出錯、metadata 已經有的頁不換；手寫 spec 的頁不碰。
+//   node scripts/pom-gen/gen_filter_specs.mjs --實測 [--pages=頁名、頁名] [--workers=5]   一個指令跑到底：先實測（唯讀）再寫
+//   node scripts/pom-gen/gen_filter_specs.mjs [--pages=頁名、頁名] [--dry-run]            只用現有實測結果寫
+//   FILTER_IPAM=skip／only 照舊傳給實測（IPAM 有限流，only 時用 --workers=1）
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { 讀頁面, 寫頁面區塊 } from '../lib/page_store.mjs';
+import { POM_DIRS } from './build_pom.mjs';
+import { 是產生的, 檔名 } from '../page_blocks/畫面篩選.mjs';
 
 const PROBE = paths.state('filter_probe');
-const OUT = path.join(ROOT, 'tests', 'specs', '_data', '篩選畫面');
-const PAGES = path.join(ROOT, 'pom', 'pages');
-const MODELS = path.join(ROOT, 'pom', 'models');
-const FORCE = process.argv.includes('--force');
+const OUT = POM_DIRS().filter;
 const DRY = process.argv.includes('--dry-run');
-export const 模組名 = { assetsmanager: '資產管理', basicsetting: '系統設定', gcb: '資產組態與風險', vms: '弱點管理', vpnaudit: 'RAS連線查閱', fwaudit: 'FW規則檢視', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理' };
+const ONLY = (process.argv.find((a) => a.startsWith('--pages='))?.slice(8) || '').split(/[、,]/).map((s) => s.trim()).filter(Boolean);
 
 const norm = (t) => String(t || '').replace(/^請(輸入|選擇)/, '').replace(/\s+/g, '').toLowerCase();
 
@@ -54,16 +55,16 @@ export function 決定對應(f, heads, 其他頁籤對到) {
 }
 
 /**
- * 頁面物件缺參數、但 pom/參數_API文件補.json 補到了（11-26 查詢申請IP → revoke_ip／swap_target），
+ * 頁面物件缺參數、但 metadata「補參數」補到了（11-26 查詢申請IP → revoke_ip／swap_target），
  * 而這頁籤表格有「申請序號」、頁面物件有它的參數：改成「篩種子單的值，結果要含種子單號」（_lib 的 種子單檢查）。
- * model.補參數＝補充表這頁那一段；model.params＝頁面物件每個欄位的參數。
+ * model.補參數＝metadata「補參數」的欄位；model.params＝頁面物件每個欄位的參數。
  */
 export function 種子單對應(d, f, heads, model) {
   if (d.待看 !== '頁面物件缺參數') return d;
   const 參數 = model.補參數?.[f.名稱];
   const 單號參數 = model.params?.['申請序號'];
   if (!參數 || !單號參數 || !heads.includes('申請序號')) return d;
-  return { 種子單: { 參數, 單號參數, 表格欄: '申請序號' }, 說明: `表格沒有這欄（值在單子明細）：參數 ${參數} 是 pom/參數_API文件補.json 補的，篩種子單自己的值，結果要含種子單號` };
+  return { 種子單: { 參數, 單號參數, 表格欄: '申請序號' }, 說明: `表格沒有這欄（值在單子明細）：參數 ${參數} 是 metadata「補參數」補的，篩種子單自己的值，結果要含種子單號` };
 }
 
 /**
@@ -88,24 +89,93 @@ export function 日期對應(r, heads, 其他頁籤對到) {
 
 /**
  * 階層下拉（標籤）：表格沒有標籤欄，值從後端 tags_list 挑、用 IP 認那一列（11-26 實測：資產管理的標籤頁都是 IP 資產列表）。
- * 表格沒有 IP 欄（資產CVE弱點查詢）→ 不產生，寫原因。
+ * 表格沒有 IP 欄（資產CPE查詢 一列是一個軟體、部門樹）→ 驗請求（_面板.ts 的 階層請求檢查）：勾第一層，
+ * 請求要帶這個值、畫面筆數＝後端同條件筆數、不比篩選前多（12-16）。
  */
 export function 階層對應(heads) {
   if (heads.includes('IP')) return { 表格欄: 'IP', 回應欄位: 'tags_list', 認列回應欄位: 'ip' };
-  return { 原因: '階層下拉（標籤）：表格沒有 IP 欄可以認列，畫面版還沒支援這種頁' };
+  return { 驗請求: true };
 }
 
-function 找設定檔(路徑) {
-  for (const f of fs.readdirSync(PAGES).filter((x) => x.endsWith('.ts'))) {
-    const t = fs.readFileSync(path.join(PAGES, f), 'utf8');
-    if (t.includes(`"path": "${路徑}"`)) return { file: f.replace(/\.ts$/, ''), name: t.match(/export const (\S+): ListPageConfig/)?.[1] };
-  }
+/**
+ * 面板上有、頁面物件沒錄的勾選框和下拉（12-16 資產CPE查詢：僅顯示有 CPE 的資產、機關下拉）→ 用面板第幾格認，執行時切換／挑選項。
+ * 單選鈕（.el-radio）也被實測記成「勾選」：執行時看到沒有勾選框會跳過寫原因。回欄位設定或 null。
+ */
+export function 面板對應(x, 第幾格) {
+  if (x.種類 === '勾選') return { 種類: '勾選', 第幾格, 說明: '勾選框：切換後送出的查詢要變、筆數往對的方向變（取消勾選不變少、勾選不變多），切回來筆數恢復' };
+  if (x.種類 === '下拉') return { 種類: '面板下拉', 第幾格, 說明: '頁面物件沒錄的下拉（名稱是畫面上的預設值）：執行時挑一個有資料的選項，查詢要變、篩選標籤要顯示它、筆數＝後端同條件筆數' };
   return null;
 }
 
 const lit = (v) => JSON.stringify(v);
 
-export function 產生(probe, model, cfgFile) {
+/** 表格沒有、實測點開的明細視窗裡有（表頭或展開後的「名稱：」）：{ 開啟欄, 視窗, 明細欄 } 或 null */
+export function 明細對應(名稱, 明細) {
+  for (const [視窗, w] of Object.entries(明細 || {})) {
+    const hit = [...(w.表頭 || []), ...(w.項目 || [])].find((h) => norm(h) === norm(名稱));
+    if (hit) return { 開啟欄: w.開啟欄, 視窗, 明細欄: hit };
+  }
+  return null;
+}
+
+/** 實測時篩這個欄位多送出的「參數=值」（GET）：頁面物件沒參數的欄位拿它補（POST 的條件句不補，測試照畫面驗） */
+export function 補參數of(probe, model) {
+  const out = {};
+  for (const r of Object.values(probe.頁籤 || {})) for (const f of r.欄位 || []) {
+    if (model.params[f.名稱] || model.補參數[f.名稱] || out[f.名稱]) continue;
+    const kv = (f.送出 || []).filter((x) => /^[\w.]+=/.test(x));
+    if (kv.length === 1) out[f.名稱] = kv[0].split('=')[0];
+  }
+  return out;
+}
+
+/**
+ * POST 頁（agg-query）實測篩這個欄位多送出的一條條件句（下拉 CVSS風險等級「無風險」→ agent_fk__software__softwarematch__total_cve = '0'）：
+ * 頁面物件沒參數的欄位拿它補成條件樣板「欄位 = '{v}'」（'%值'＝包含 → '%{v}'），跟 pom/lib/models.ts lookupOf、ListApi 一樣的寫法。
+ * 文字欄要條件裡看得到填的值才算；下拉的條件值常是代碼（'0'、'High'），只要剛好多一條就算。
+ */
+export function 條件句參數of(probe, model) {
+  const out = {};
+  if (probe.查詢方式 !== 'POST') return out;
+  for (const r of Object.values(probe.頁籤 || {})) for (const f of r.欄位 || []) {
+    if (model.params[f.名稱] || model.補參數[f.名稱] || out[f.名稱]) continue;
+    const cs = (f.送出 || []).map((x) => /^(\w+) = '(%?)([^']*)'$/.exec(x)).filter(Boolean);
+    if (cs.length !== 1 || (f.送出 || []).length !== 1) continue;
+    const [, 欄, 包含, 值] = cs[0];
+    if (f.種類 === '文字' && !值.includes(String(f.值 ?? '\0'))) continue;
+    out[f.名稱] = `${欄} = '${包含}{v}'`;
+  }
+  return out;
+}
+
+/**
+ * 實測點開明細視窗時前端打的查詢（頁籤.明細[視窗].請求，請求內容攤平的樣子）→ metadata「明細查詢」（外掛 scripts/page_blocks/明細查詢.mjs）。
+ * 條件裡比列表多出來的「欄 = 數字或值」換成 {欄}（點的那一列的同名欄）；認不出連到哪一列的視窗不寫。
+ */
+export function 明細查詢of(probe) {
+  const out = {};
+  for (const r of Object.values(probe.頁籤 || {})) for (const [視窗, w] of Object.entries(r.明細 || {})) {
+    if (out[視窗] || !w.請求) continue;
+    const 列表 = new Set(Object.keys(r.列表請求 || {}).filter((k) => k.startsWith('條件:')));
+    const 請求 = {}; const 條件 = []; let 連結 = 0;
+    for (const [k, v] of Object.entries(w.請求)) {
+      if (/^(page|size)$/.test(k)) continue;
+      if (!k.startsWith('條件:')) { 請求[k] = v; continue; }
+      const c = k.slice(3);
+      const m = !列表.has(k) && /^(\w+) = '?([^']*)'?$/.exec(c);
+      if (m) { 條件.push(`${m[1]} = ${c.includes("'") ? `'{${m[1]}}'` : `{${m[1]}}`}`); 連結++; } else 條件.push(c);
+    }
+    if (連結 !== 1) continue;
+    out[視窗] = { 開啟欄: w.開啟欄, 請求, 條件: 條件.join(' and '), ...(Number(w.請求.size) ? { 每頁筆數: Number(w.請求.size) } : {}) };
+  }
+  return out;
+}
+
+/**
+ * 實測（state/filter_probe/<頁名>.json）→ 畫面篩選設定，存進頁面 metadata 的「畫面篩選」；build_pom 照它產 spec（外掛 scripts/page_blocks/畫面篩選.mjs）。
+ * model＝{ fields, params, 補參數 }（頁面物件的篩選欄位、參數、metadata「補參數」的欄位，外掛 scripts/page_blocks/補參數.mjs）。回 { 設定, 待看 }
+ */
+export function 產生設定(probe, model) {
   const tabs = Object.entries(probe.頁籤);
   const 每欄其他頁籤 = {};
   for (const [, r] of tabs) for (const f of r.欄位 || []) if (f.對到的欄?.length && !每欄其他頁籤[f.名稱]) 每欄其他頁籤[f.名稱] = (f.對到的欄.find((h) => norm(h) === norm(f.名稱)) ? [f.對到的欄.find((h) => norm(h) === norm(f.名稱))] : f.對到的欄);
@@ -114,41 +184,51 @@ export function 產生(probe, model, cfgFile) {
   const 已測日期 = new Set(tabs.flatMap(([, r]) => (r.日期 || []).map((x) => x.名稱)));
   const known = new Set(model.fields.map((f) => norm(f.label)));
   const 已測階層 = new Set();
+  const 已測面板 = new Set();
   const 待看 = [];
-  const 頁籤段 = [];
+  const 頁籤 = {};
   for (const [tab, r] of tabs) {
     const heads = r.表頭 || [];
-    const 行 = [];
+    const 欄位 = {};
     for (const f of r.欄位 || []) {
       // 這頁籤開頁就失敗（多半是需要外部資料的頁，.89 沒資料、列表 API 等不到）：每欄同一個原因，報告只記一行
       const d0 = r.錯誤
-        ? { 原因: `實測開頁失敗（${r.錯誤.slice(0, 100)}）：需要外部資料的頁開跑前檢查會跳過；有資料後重跑實測（FILTER_PROBE=1）再產生` }
+        ? { 原因: `實測開頁失敗（${r.錯誤.slice(0, 100)}）：需要外部資料的頁開跑前檢查會跳過；有資料後重跑（gen_filter_specs --實測）` }
         : 決定對應(f, heads, 每欄其他頁籤[f.名稱]);
       const d = 種子單對應(d0, f, heads, model);
       if (d.待看) 待看.push({ 類: d.待看, 文: `${tab} × ${f.名稱}：${d.原因}` });
-      const 種類 = f.種類;
-      if (d.種子單) 行.push(`      ${lit(f.名稱)}: { 種類: "種子單", 參數: ${lit(d.種子單.參數)}, 單號參數: ${lit(d.種子單.單號參數)}, 表格欄: ${lit(d.種子單.表格欄)} }, // ${d.說明}`);
-      else if (d.表格欄) 行.push(`      ${lit(f.名稱)}: { 種類: ${lit(種類)}, 表格欄: ${lit(d.表格欄)} },${d.說明 ? ` // ${d.說明}` : ''}`);
-      else 行.push(`      ${lit(f.名稱)}: { 種類: ${lit(種類)}, 表格欄: null, 原因: ${lit(d.原因)} },`);
+      const 明細 = !d.表格欄 && !d.種子單 && /表格沒有/.test(d.原因 || '') && 明細對應(f.名稱, r.明細);
+      // 下拉篩了有送出條件、但表格上看不到選項文字（CVSS風險等級「無風險」送 total_cve = '0'）：照面板下拉驗（查詢要變、筆數＝後端同條件）
+      const 第幾格 = (r.面板 || []).findIndex((x) => norm(x.名稱) === norm(f.名稱));
+      const 照面板 = !d.表格欄 && !d.種子單 && !明細 && f.種類 === '下拉' && f.送出?.length && 第幾格 >= 0;
+      if (明細) 欄位[f.名稱] = { 種類: '明細', ...明細 };
+      else if (照面板) 欄位[f.名稱] = 面板對應({ 種類: '下拉' }, 第幾格);
+      else if (d.種子單) 欄位[f.名稱] = { 種類: '種子單', 參數: d.種子單.參數, 單號參數: d.種子單.單號參數, 表格欄: d.種子單.表格欄, 說明: d.說明 };
+      else if (d.表格欄) 欄位[f.名稱] = { 種類: f.種類, 表格欄: d.表格欄, ...(d.說明 ? { 說明: d.說明 } : {}) };
+      else 欄位[f.名稱] = { 種類: f.種類, 表格欄: null, 原因: d.原因 };
     }
     for (const x of r.錯誤 ? [] : (r.面板 || []).filter((y) => y.種類 === '階層下拉' && !known.has(norm(y.名稱)))) {
       const d = 階層對應(heads);
-      if (d.表格欄) { 已測階層.add(x.名稱); 行.push(`      ${lit(x.名稱)}: { 種類: "階層下拉", 表格欄: ${lit(d.表格欄)}, 回應欄位: ${lit(d.回應欄位)}, 認列回應欄位: ${lit(d.認列回應欄位)} }, // 標籤：值從後端 ${d.回應欄位} 挑（兩層優先），用 ${d.表格欄} 認那一列`); }
+      if (d.表格欄) { 已測階層.add(x.名稱); 欄位[x.名稱] = { 種類: '階層下拉', 表格欄: d.表格欄, 回應欄位: d.回應欄位, 認列回應欄位: d.認列回應欄位, 說明: `標籤：值從後端 ${d.回應欄位} 挑（兩層優先），用 ${d.表格欄} 認那一列` }; }
+      else if (d.驗請求) { 已測階層.add(x.名稱); 欄位[x.名稱] = { 種類: '階層下拉', 驗請求: true, 說明: '表格沒有 IP 欄可以認列：勾第一層，驗請求帶這個值、畫面筆數＝後端同條件筆數、不比篩選前多' }; }
     }
+    (r.錯誤 ? [] : r.面板 || []).forEach((x, i) => {
+      if (!x.名稱 || known.has(norm(x.名稱)) || 欄位[x.名稱]) return;
+      const d = 面板對應(x, i);
+      if (d) { 已測面板.add(x.名稱); 欄位[x.名稱] = d; }
+    });
     for (const x of r.錯誤 ? [] : r.日期 || []) {
       const d = 日期對應(x, heads, 日期其他頁籤[x.名稱]);
       if (d.待看) 待看.push({ 類: d.待看, 文: `${tab} × ${x.名稱}：${d.原因}` });
-      if (d.表格欄) 行.push(`      ${lit(x.名稱)}: { 種類: "日期", 表格欄: ${lit(d.表格欄)} },${d.說明 ? ` // ${d.說明}` : ''}`);
-      else 行.push(`      ${lit(x.名稱)}: { 種類: "日期", 表格欄: null, 原因: ${lit(d.原因)} },`);
+      欄位[x.名稱] = d.表格欄 ? { 種類: '日期', 表格欄: d.表格欄, ...(d.說明 ? { 說明: d.說明 } : {}) } : { 種類: '日期', 表格欄: null, 原因: d.原因 };
     }
-    頁籤段.push(`    // 實測表頭：${heads.join('｜') || '（沒讀到）'}${r.錯誤 ? `；實測出錯：${r.錯誤.slice(0, 120)}` : ''}\n    ${lit(tab)}: {\n${行.join('\n')}\n    },`);
+    頁籤[tab] = { 表頭: heads, ...(r.錯誤 ? { 出錯: r.錯誤.slice(0, 120) } : {}), 欄位 };
     if (r.錯誤) 待看.push({ 類: '開頁失敗', 文: `${tab}：${r.錯誤.slice(0, 160)}` });
   }
   // 面板上有、頁面物件沒有的欄位（日期、勾選、階層下拉…）：明寫還沒測
-  const 面板 = tabs.flatMap(([, r]) => r.面板 || []);
   const 未測 = {};
-  for (const x of 面板) {
-    if (!x.名稱 || known.has(norm(x.名稱)) || 未測[x.名稱] || 已測日期.has(x.名稱) || 已測階層.has(x.名稱)) continue;
+  for (const x of tabs.flatMap(([, r]) => r.面板 || [])) {
+    if (!x.名稱 || known.has(norm(x.名稱)) || 未測[x.名稱] || 已測日期.has(x.名稱) || 已測階層.has(x.名稱) || 已測面板.has(x.名稱)) continue;
     未測[x.名稱] = x.種類 === '日期' ? '日期篩選：畫面版還沒做（專案管理/契約_畫面版日期標籤篩選.md），後端版 篩選.api 有驗日期參數'
       : x.種類 === '階層下拉' ? '階層下拉（標籤／部門樹）：畫面版還沒做（契約_畫面版日期標籤篩選.md）'
       : x.種類 === '勾選' ? '勾選框：ListPage 還沒有勾選動作，待補'
@@ -156,57 +236,80 @@ export function 產生(probe, model, cfgFile) {
   }
   // 頁面物件記成下拉、實際是勾選的（帳號管理 帳號類型）：實測會出錯，上面已列待看
   const firstText = model.fields.find((f) => f.kind === 'text');
-  const 設定 = [`  頁籤: {\n${頁籤段.join('\n')}\n  },`];
-  if (firstText) 設定.push(`  不存在欄位: ${lit(firstText.label)},`);
-  if (Object.keys(未測).length) 設定.push(`  未測欄位: ${JSON.stringify(未測, null, 2).replace(/\n/g, '\n  ')},`);
-  const mod = 模組名[probe.路徑.split('/')[1]] || probe.路徑.split('/')[1];
-  const src = `// ${mod} › ${probe.頁名}：畫面版篩選（每頁獨立）。
-// 由 scripts/pom-gen/gen_filter_specs.mjs 依 ${probe.實測時間.slice(0, 10)} 在 .89 的實測產生（state/filter_probe/${probe.頁名}.json），可以直接手改；
-// 重產（--force）會蓋掉手改，改過的頁不要加 --force。每個頁籤 × 欄位對哪一欄是實際篩過看出來的，表頭對不上會紅、不會悄悄跳過。
-// 篩選值執行時挑（後端種子列優先，前端篩選頁用表格的值），只讀、不按會寫入的按鈕。
-import { ${cfgFile.name} as cfg } from '../../../../../../pom/pages/${cfgFile.file}';
-import { 篩選頁測試 } from '../../_lib';
+  const 設定 = { 實測時間: probe.實測時間.slice(0, 10), 頁籤, ...(firstText ? { 不存在欄位: firstText.label } : {}), ...(Object.keys(未測).length ? { 未測欄位: 未測 } : {}) };
+  return { 設定, 待看 };
+}
 
-篩選頁測試(${lit(probe.頁名 + '（畫面）')}, cfg, {
-${設定.join('\n')}
+/** 頁面 metadata 的「頁面物件」→ 產生設定要的 model */
+const modelOf = (pom, 補) => ({
+  fields: [...Object.keys(pom.textFields || {}).map((label) => ({ label, kind: 'text' })), ...Object.keys(pom.selectFields || {}).map((label) => ({ label, kind: 'select' }))],
+  params: Object.fromEntries(Object.entries({ ...pom.textFields, ...pom.selectFields }).map(([k, v]) => [k, v?.param ?? null])),
+  補參數: 補?.欄位 || {},
 });
-`;
-  return { mod, src, 待看 };
+
+/**
+ * 這次實測要不要換掉 metadata 裡的：沒有就寫；有的話，這次開頁出錯（有頁籤 錯誤）不換——
+ * 12-15 使用者：不完整的實測不能把以前量好的洗掉（資產CPE查詢 11-26 開頁逾時，一整頁變空）
+ */
+export const 要換 = (舊, probe) => !舊 || !Object.values(probe.頁籤 || {}).some((r) => r.錯誤);
+
+/**
+ * 這次測不了（表格欄 null）、以前能測的欄位留舊的：實測不完整（明細視窗逾時、值挑不到）不能把量好的洗掉（12-16 同上原則）。
+ * 畫面上真的沒了（舊的對到的表格欄不在這次表頭）就不留：不然對不上 → 回答改版 → 又留舊的 → 又對不上，一直繞
+ */
+export function 留住能測的(舊, 新) {
+  const out = structuredClone(新);
+  for (const [tab, t] of Object.entries(out.頁籤 || {})) for (const [k, v] of Object.entries(t.欄位 || {})) {
+    const old = 舊?.頁籤?.[tab]?.欄位?.[k];
+    const 欄還在 = [old?.表格欄].flat().filter(Boolean).every((c) => (t.表頭 || []).includes(c));
+    if (v.表格欄 === null && old && old.表格欄 !== null && 欄還在) t.欄位[k] = old;
+  }
+  return out;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  // 頁面模型（pom/models/*.json）：篩選欄位名稱／種類／參數、POST 查詢的 listBody；補充表（pom/參數_API文件補.json）這頁那段
-  const docParams = JSON.parse(fs.readFileSync(path.join(ROOT, 'pom', '參數_API文件補.json'), 'utf8'));
-  const models = Object.fromEntries(fs.readdirSync(MODELS).filter((x) => x.endsWith('.json')).map((x) => {
-    const m = JSON.parse(fs.readFileSync(path.join(MODELS, x), 'utf8'));
-    const fields = [...Object.keys(m.textFields || {}).map((label) => ({ label, kind: 'text' })), ...Object.keys(m.selectFields || {}).map((label) => ({ label, kind: 'select' }))];
-    const params = Object.fromEntries(Object.entries({ ...m.textFields, ...m.selectFields }).map(([k, v]) => [k, v?.param ?? null]));
-    return [m.name, { fields, listBody: m.listBody, params, 補參數: docParams[m.name] || {} }];
-  }));
+  if (process.argv.includes('--實測')) {
+    const workers = process.argv.find((a) => a.startsWith('--workers='))?.slice(10) ?? '1';
+    spawnSync(process.execPath, [path.join(ROOT, 'node_modules/@playwright/test/cli.js'), 'test', 'tests/specs/_probe', '--project=agents-trial', `--workers=${workers}`],
+      { cwd: ROOT, stdio: 'inherit', env: { ...process.env, FILTER_PROBE: '1', FILTER_PAGES: ONLY.join('、') } });
+  }
   const rep = ['# 畫面版篩選每頁獨立：產生報告', '', `產生時間：${new Date().toISOString()}`, ''];
   const 待看全部 = [];
-  let n = 0, kept = 0, missing = [];
+  const 寫了 = [], kept = [], missing = [], updates = [];
   for (const f of fs.readdirSync(PROBE).filter((x) => x.endsWith('.json') && !x.startsWith('_'))) {
     const probe = JSON.parse(fs.readFileSync(path.join(PROBE, f), 'utf8'));
+    if (ONLY.length && !ONLY.includes(probe.頁名)) continue;
     if (!probe.有進階篩選) { missing.push(`${probe.頁名}：沒有進階篩選（只有關鍵字框），留在共用模板測關鍵字`); continue; }
-    const model = models[probe.頁名];
-    const cfgFile = 找設定檔(probe.路徑);
-    if (!model || !cfgFile?.name) { missing.push(`${probe.頁名}：找不到頁面物件`); continue; }
-    const { mod, src, 待看 } = 產生(probe, model, cfgFile);
-    const dst = path.join(OUT, mod, `${probe.頁名.replace(/[\/:*?"<>|]/g, "_")}.spec.ts`);
-    // 手寫的頁（沒有產生器標記，例：11-26 試點 3 頁）連 --force 都不蓋
-    if (fs.existsSync(dst) && (!FORCE || !fs.readFileSync(dst, 'utf8').includes('由 scripts/pom-gen/gen_filter_specs.mjs'))) { kept++; rep.push(`- 保留（已有）：${mod} › ${probe.頁名}`); continue; }
-    if (!DRY) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.writeFileSync(dst, src, 'utf8'); }
-    n++;
-    for (const w of 待看) 待看全部.push({ 類: w.類, 文: `- ${mod} › ${probe.頁名} › ${w.文}` });
+    const hit = 讀頁面(probe.路徑);
+    const meta = hit?.meta;
+    if (!meta?.頁面物件?.name) { missing.push(`${probe.頁名}：metadata 沒有頁面物件`); continue; }
+    const spec = path.join(OUT, meta.模組 || hit.module, 檔名(meta.頁面物件.name));
+    if (fs.existsSync(spec) && !是產生的(fs.readFileSync(spec, 'utf8'))) { kept.push(`${probe.頁名}：手寫的 spec，不從 metadata 產`); continue; }
+    if (!要換(meta.畫面篩選, probe)) { kept.push(`${probe.頁名}：這次實測開頁出錯，metadata 留著 ${meta.畫面篩選.實測時間} 量的`); continue; }
+    const model = modelOf(meta.頁面物件, meta.補參數);
+    const { 設定, 待看 } = 產生設定(probe, model);
+    const 補 = { ...補參數of(probe, model), ...條件句參數of(probe, model) };
+    const 明細 = 明細查詢of(probe);
+    updates.push({ url: hit.url, 區塊: {
+      畫面篩選: 留住能測的(meta.畫面篩選, 設定),
+      ...(probe.每頁筆數 ? { 每頁筆數: probe.每頁筆數 } : {}),
+      ...(Object.keys(補).length ? { 補參數: { ...meta.補參數, 欄位: { ...meta.補參數?.欄位, ...補 } } } : {}),
+      ...(Object.keys(明細).length ? { 明細查詢: { ...meta.明細查詢, ...明細 } } : {}),
+    } });
+    寫了.push(probe.頁名);
+    for (const w of 待看) 待看全部.push({ 類: w.類, 文: `- ${hit.module} › ${probe.頁名} › ${w.文}` });
   }
-  rep.push('', `產生 ${n} 頁、保留 ${kept} 頁`, '');
+  rep.push(`算出畫面篩選 ${寫了.length} 頁（跟 metadata 一樣的不重寫）${寫了.length ? `：${寫了.join('、')}` : ''}`, '', ...kept.map((x) => `- 沒換：${x}`), '');
   const 說明 = { 可能缺陷: '表格有同名欄、用畫面上看得到的值篩卻篩不到——要上 .89 重現', 頁面物件缺參數: '篩了沒送出查詢——重產頁面物件或補參數', 表格讀不到: '表頭空白（不是一般表格）——ListPage 要支援這種表格', 開頁失敗: '多半是需要外部資料的頁——開跑前檢查會跳過', 實測出錯: '其他錯誤——看實測紀錄' };
   for (const 類 of Object.keys(說明)) {
     const xs = 待看全部.filter((w) => w.類 === 類);
     if (xs.length) rep.push(`## ${類}（${xs.length}）：${說明[類]}`, '', ...xs.map((w) => w.文), '');
   }
   rep.push('## 沒產生', '', ...(missing.length ? missing.map((x) => `- ${x}`) : ['（無）']), '');
-  if (!DRY) fs.writeFileSync(path.join(PROBE, '_產生報告.md'), rep.join('\n'), 'utf8');
+  if (!DRY) {
+    fs.writeFileSync(path.join(PROBE, '_產生報告.md'), rep.join('\n'), 'utf8');
+    const w = 寫頁面區塊(updates, { 原因: `畫面版篩選實測：${寫了.join('、')}` });
+    if (w.改了.length) rep.push(`知識庫 commit：${w.commit || '（本機不是知識庫，沒有 commit）'}`, `build_pom：${w.built.filter((x) => x.files.filter).length} 支畫面版篩選 spec`);
+  }
   console.log(rep.join('\n'));
 }

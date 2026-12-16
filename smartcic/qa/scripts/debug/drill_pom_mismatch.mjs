@@ -7,8 +7,7 @@
 import fs from 'node:fs';
 import { ROOT } from '../lib/paths.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
-import { commitKnowledge } from '../lib/knowledge_store.mjs';
-import { buildPom } from '../pom-gen/build_pom.mjs';
+import { 寫頁面區塊 } from '../lib/page_store.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const root = arg('root', ROOT);
@@ -24,7 +23,5 @@ if (!dlg) { console.error(`「${page}」的頁面物件沒有「${dialog}」視�
 const before = dlg.fields.length;
 dlg.fields = dlg.fields.filter((f) => f.name !== field);
 if (dlg.fields.length === before) { console.error(`「${dialog}」視窗本來就沒有「${field}」`); process.exit(1); }
-fs.writeFileSync(hit.file, JSON.stringify(meta, null, 2) + '\n');
-const c = commitKnowledge(`演練：${page}「${dialog}」拿掉「${field}」`, { root });
-buildPom({ root });
+const c = 寫頁面區塊([{ url: hit.url, 區塊: { 頁面物件: meta.頁面物件 } }], { 原因: `演練：${page}「${dialog}」拿掉「${field}」`, root }).commit;
 console.log(`已從 ${page}「${dialog}」拿掉「${field}」${c ? `（知識庫 commit ${c}）` : ''}，頁面物件已重產`);

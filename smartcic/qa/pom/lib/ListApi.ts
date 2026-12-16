@@ -43,6 +43,14 @@ export class ListApi {
     return new ListApi(ctx, opts.listApi, opts.statusParam, opts.listBody ? { body: opts.listBody } : undefined);
   }
 
+  /**
+   * 同一支 API、同一個登入，換一份 POST 請求內容（明細視窗的查詢：metadata「明細查詢」，資產CPE查詢 換 search_source、加 softwarematch_id 條件）。
+   * 不用另外 dispose：跟原本的共用連線
+   */
+  withBody(body: Record<string, unknown>) {
+    return new ListApi(this.ctx, this.listApi, undefined, { body });
+  }
+
   /** 查一頁。size 傳 null＝不指定每頁筆數（注意：有些 API 不帶 size 會整張表回傳） */
   async query(params: Record<string, string>, page = 1, size: number | null = 1000) {
     const paging: Record<string, string> = { page: String(page) };

@@ -96,3 +96,11 @@ __pycache__/
 !/tests/specs/_pom_smoke/部門作業系統分析.smoke.spec.ts
 !/tests/specs/_pom_smoke/部門資產統計.smoke.spec.ts
 !/tests/specs/_pom_smoke/防火牆盤點統計.smoke.spec.ts
+# 畫面版篩選每頁 spec：build_pom 從 metadata「畫面篩選」產（12-16）；手寫的試點 3 頁照舊進 git
+/pom/.產出清單.json
+/tests/specs/_data/篩選畫面/*/*.spec.ts
+!/tests/specs/_data/篩選畫面/系統設定/帳號管理.spec.ts
+!/tests/specs/_data/篩選畫面/資產管理/IP配發申請.spec.ts
+!/tests/specs/_data/篩選畫面/資產管理/資產負責人核可.spec.ts
+# 測 QA 工具本身的測試只留本機（12-16 使用者）
+/scripts/**/*.test.mjs

@@ -24,8 +24,7 @@ import { ROOT, paths } from '../lib/paths.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
 import { affectedTests, describeDiff, metaDiff } from '../lib/meta_diff.mjs';
 import crypto from 'node:crypto';
-import { commitKnowledge } from '../lib/knowledge_store.mjs';
-import { buildPom } from '../pom-gen/build_pom.mjs';
+import { 寫頁面區塊 } from '../lib/page_store.mjs';
 // 系統設定沒有頁面物件、不在 MODULE_CODE（catalog 的 NO_POM），頁面從知識索引來
 const MODULE_CODE = { ...MC, 系統設定: 'basicsetting' };
 
@@ -84,11 +83,8 @@ export const defaultDeps = {
   },
   // 改版：知識照新的畫面改（只動比過的那幾項），寫回 metadata 檔
   writeMeta(url, meta, why = '') {
-    const p = metaPages().find((x) => x.url.toLowerCase() === String(url).toLowerCase());
-    if (!p) return;
-    fs.writeFileSync(p.file, JSON.stringify(meta, null, 2) + '\n');
-    commitKnowledge(`確認畫面：${meta.頁名 || url} ${why}`.trim());
-    buildPom(); // 頁面物件照新的知識重產
+    // 經 page_store：寫檔、commit 知識庫、build_pom 一起做（12-16）
+    寫頁面區塊([{ url, 區塊: meta }], { 原因: `確認畫面：${meta.頁名 || url} ${why}`.trim(), 改版確認: true });
   },
   // 改版：受影響的測試開「改測試」單
   editTest({ module, test, need }) {
