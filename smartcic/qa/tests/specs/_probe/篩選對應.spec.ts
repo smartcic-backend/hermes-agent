@@ -77,6 +77,7 @@ function 吻合的欄(heads: string[], rows: string[][], v: string): string[] {
 
 // 點表格格子打開的明細視窗（頁面物件 dialogs 的 openedBy 是欄位置；編輯／新增類不點）：記開啟欄、視窗表頭、展開後的「名稱：」，
 // 還有開視窗時打同一支列表 API 的查詢（請求；資產CPE查詢 換 search_source、加 softwarematch_id 條件查裝在哪些主機，後端版靠它驗明細欄位）
+const 展開列 = '(展開列)';
 async function 明細視窗(page: Page, p: ListPage, url: string, heads: string[], 請求: Record<string, string>[]) {
   const out: Record<string, { 開啟欄: string; 表頭?: string[]; 項目?: string[]; 請求?: Record<string, string>; 錯誤?: string }> = {};
   const dialogs = Object.entries((pageMeta(url) as any)?.頁面物件?.dialogs || {}) as [string, { openedBy?: string[] }][];
@@ -96,6 +97,18 @@ async function 明細視窗(page: Page, p: ListPage, url: string, heads: string[
     out[視窗] = { 開啟欄: heads[col]!, 表頭, 項目, ...(請求.length > n0 ? { 請求: 請求.at(-1)! } : {}) };
     await p.關閉彈窗().catch(() => {});
     } catch (e) { out[視窗] = { 開啟欄: heads[col]!, 錯誤: String(e).split('\n')[0]!.slice(0, 200) }; await p.開啟(); } // 一個視窗打不開不影響其他的
+  }
+  // 主表格的列可以展開（軟體查詢：點列最左邊的箭頭，列底下出現「作業系統：…、軟體安裝位置：…」）：當成「(展開列)」記
+  const arrow = p.目前區塊().locator('.el-table__body-wrapper tbody tr').first().locator('.el-table__expand-icon');
+  if (await arrow.count()) {
+    try {
+      await arrow.click();
+      const 展開 = p.目前區塊().locator('.el-table__body-wrapper td.el-table__expanded-cell').first();
+      await 展開.waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(500);
+      out[展開列] = { 開啟欄: 展開列, 項目: [...new Set([...(await 展開.innerText()).matchAll(/([^\s：:]{1,12})：/g)].map((x) => x[1]!))] };
+      await arrow.click();
+    } catch (e) { out[展開列] = { 開啟欄: 展開列, 錯誤: String(e).split('\n')[0]!.slice(0, 200) }; }
   }
   return out;
 }

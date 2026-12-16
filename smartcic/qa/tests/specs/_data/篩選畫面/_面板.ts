@@ -32,7 +32,7 @@ async function 按確認(page: Page) {
  * 一次列表請求的篩選條件：POST（agg-query）＝filter_syntax 用 and 拆開＋內容裡其他的鍵（標籤是 tags_in 這種，不在 filter_syntax）；
  * GET＝網址參數（不含分頁、排序）
  */
-type 條件 = { post: boolean; 子句: string[]; 參數: Record<string, string>; 文字: string };
+type 條件 = { post: boolean; 子句: string[]; 參數: Record<string, string>; 文字: string; 內容: Record<string, unknown> | null };
 function 條件of(r: Request): 條件 {
   const u = new URL(r.url());
   const 參數 = Object.fromEntries([...u.searchParams].filter(([k]) => !['page', 'size', 'ordering'].includes(k)));
@@ -41,7 +41,7 @@ function 條件of(r: Request): 條件 {
   const fs = typeof body?.filter_syntax === 'string' ? body.filter_syntax : '';
   for (const [k, v] of Object.entries(body ?? {})) if (k !== 'filter_syntax' && v !== '' && v != null) 參數[k] = typeof v === 'string' ? v : JSON.stringify(v);
   const 子句 = fs ? fs.split(/\s+and\s+/).map((s) => s.trim()) : [];
-  return { post: r.method() === 'POST', 子句, 參數, 文字: `${decodeURIComponent(u.search)} ${fs} ${JSON.stringify(Object.fromEntries(Object.entries(body ?? {}).filter(([k]) => k !== 'filter_syntax')))}`.trim() };
+  return { post: r.method() === 'POST', 子句, 參數, 內容: body, 文字: `${decodeURIComponent(u.search)} ${fs} ${JSON.stringify(Object.fromEntries(Object.entries(body ?? {}).filter(([k]) => k !== 'filter_syntax')))}`.trim() };
 }
 /** b 比 a 多出來的條件（子句或 參數=值） */
 const 多出來 = (a: 條件, b: 條件) => [...b.子句.filter((x) => !a.子句.includes(x)), ...Object.entries(b.參數).filter(([k, v]) => a.參數[k] !== v).map(([k, v]) => `${k}=${v}`)];
@@ -118,9 +118,8 @@ async function 後端筆數(cfg: ListPageConfig, baseURL: string, c: 條件) {
   const api = await 後端(cfg, baseURL);
   try {
     if (!c.post) return await api.count(c.參數);
-    const tpl = c.子句.join(' and ');
-    // ListApi 會把 listBody 的 filter_syntax 接在前面：畫面的條件已經是完整的，同條件再 and 一次不影響結果
-    return await api.count({ [tpl]: '' });
+    // 整份照畫面送的內容查（12-16 軟體查詢：畫面多帶 path=/software，只用 listBody 查的筆數對不上）；filter_syntax 由 count 的條件句帶
+    return await api.withBody({ ...c.內容, filter_syntax: '' }).count({ [c.子句.join(' and ')]: '' });
   } finally { await api.dispose(); }
 }
 

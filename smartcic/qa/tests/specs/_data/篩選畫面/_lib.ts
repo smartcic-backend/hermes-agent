@@ -1,7 +1,7 @@
 // 每頁獨立的畫面版篩選測試（11-26 試點：IP配發申請、資產負責人核可、帳號管理）共用的「動作＋檢查」。
 // 這裡不猜任何東西：篩哪個欄位、對表格哪一欄、用什麼值，都由每頁的 spec 明寫後傳進來。
 // 共用模板 篩選.ui.spec.ts 的問題是用名稱猜欄位、猜不到就跳過（11-25：53 支跳過裡 6 支是猜錯）。
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ListPage, type ListPageConfig } from '../../../../pom/lib/ListPage';
@@ -343,8 +343,57 @@ export async function 勾選檢查(page: Page, cfg: ListPageConfig, o: { 第幾�
  * 階層下拉（標籤，契約 Q2：測到第二層）：後端這頁資料（前 1000 筆）挑一筆有標籤的（兩層的優先）→ 畫面一層一層勾它的標籤 →
  * 前端送出的請求帶完整路徑（非DCN使用/主機內部使用）、篩出來至少 1 筆、那一筆（用 IP 認）在、
  * 列表回應的每一筆標籤都含這個路徑、篩選標籤顯示完整路徑 → 移除後筆數恢復。表格沒有標籤欄，逐列檢查用列表回應。
- * 後端前 1000 筆都沒有標籤＝沒資料可測，跳過寫原因（種子沒有建標籤）。
+ * 後端前 1000 筆都沒有標籤（種子建不了標籤）：自己幫列表第一筆加一個（展開列「標籤：＋」→ 勾第一個可勾的標籤 → 儲存），
+ * 加了就留著（12-16 使用者：不用拿掉，下次跑後端就挑得到有標籤的資料；不寫死哪一筆，用第一筆）。頁面沒有「標籤：＋」才跳過。
  */
+const 展開資料列 = '.el-table__body-wrapper tbody tr:not(:has(> td.el-table__expanded-cell))';
+
+/** 展開第一列 → 按「標籤：＋」開「編輯標籤」→ 打開標籤下拉；回 { 視窗, 列id }，頁面沒有標籤＋回 null */
+async function 開編輯標籤(page: Page, p: ListPage, 表格欄: string) {
+  const col = (await p.讀取表頭()).indexOf(表格欄);
+  const row = p.目前區塊().locator(展開資料列).first();
+  const 列id = (await row.locator('td').nth(col).innerText()).trim();
+  const arrow = row.locator('.el-table__expand-icon');
+  if (!(await arrow.count())) return null;
+  if (!(await arrow.evaluate((e) => e.classList.contains('el-table__expand-icon--expanded')))) await arrow.click();
+  const plus = row.locator('xpath=following-sibling::tr[1]').locator('td.el-table__expanded-cell .tags button');
+  if (!(await plus.count())) return null;
+  await plus.click();
+  // 頁面上還有別的（隱藏）視窗：認有「請選擇標籤」下拉的那個
+  const box = page.getByPlaceholder('請選擇標籤').filter({ visible: true }).first();
+  await box.locator('xpath=ancestor::div[contains(@class,"el-cascader")][1]').click({ timeout: 15_000 });
+  await page.locator('.el-cascader-menu').filter({ visible: true }).first().waitFor({ timeout: 15_000 });
+  return { 列id };
+}
+
+/** 標籤下拉從第一層往下找第一個可勾的節點，勾它；回路徑（各層名稱） */
+async function 勾第一個標籤(page: Page): Promise<string[]> {
+  const menus = page.locator('.el-cascader-menu').filter({ visible: true });
+  const out: string[] = [];
+  for (let lv = 0; lv < 5; lv++) {
+    const nodes = menus.nth(lv).locator('.el-cascader-node');
+    await nodes.first().waitFor();
+    let node: Locator | null = null;
+    for (let i = 0, n = await nodes.count(); i < n && !node; i++) {
+      const x = nodes.nth(i);
+      if (!(await x.locator('.el-checkbox.is-disabled').count()) || (await x.getAttribute('aria-haspopup')) === 'true') node = x;
+    }
+    out.push((await node!.locator('.el-cascader-node__label').innerText()).trim());
+    const 可勾 = !(await node!.locator('.el-checkbox.is-disabled').count());
+    if (可勾) { await node!.locator('.el-checkbox').click(); return out; }
+    await node!.click(); // 有下一層：點開
+  }
+  throw new Error(`標籤下拉找不到可勾的節點：${out.join(' › ')}`);
+}
+
+/** 「編輯標籤」不是 el-dialog（自訂視窗，有縮小／放大鈕）：照畫面上的字找。點標題收下拉（Esc 會連視窗一起關掉）→ 儲存 → 視窗關掉 */
+async function 存標籤(page: Page) {
+  await page.getByText('編輯標籤', { exact: true }).filter({ visible: true }).last().click({ timeout: 15_000 });
+  const 儲存 = page.getByRole('button', { name: '儲存' }).filter({ visible: true }).last();
+  await 儲存.click({ timeout: 15_000 });
+  await expect(page.getByText('編輯標籤', { exact: true }).filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
+}
+
 export async function 階層檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?: string; 欄位: string } & Omit<階層欄位, '種類'>, baseURL: string) {
   const status = o.頁籤 ? String((cfg.tabs as Record<string, string>)[o.頁籤] ?? '') : '';
   const api = await ListApi.create({ baseURL, storageStatePath: AUTH_FILE, listApi: cfg.listApi!, statusParam: cfg.statusParam ?? undefined, listBody: listBodyOf(cfg) });
@@ -354,14 +403,23 @@ export async function 階層檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
     const rows = (await api.query(status && cfg.statusParam ? { [cfg.statusParam]: status } : {}, 1, 1000)).results as Record<string, unknown>[];
     const tags = (r: Record<string, unknown>) => { const c = cellOf(r, o.回應欄位); return (Array.isArray(c) ? c : c ? [c] : []).map(String).filter(Boolean); };
     row = rows.find((r) => tags(r).some((t) => t.includes('/'))) ?? rows.find((r) => tags(r).length);
-    test.skip(!row, `後端這頁前 ${rows.length} 筆都沒有標籤（${o.回應欄位}），沒資料可測（種子沒有建標籤）`);
-    路徑 = tags(row!).find((t) => t.includes('/')) ?? tags(row!)[0]!;
+    if (row) 路徑 = tags(row).find((t) => t.includes('/')) ?? tags(row)[0]!;
   } finally { await api.dispose(); }
-  const id = String(cellOf(row!, o.認列回應欄位) ?? '');
+  let id = row ? String(cellOf(row, o.認列回應欄位) ?? '') : '';
 
   const p = new ListPage(page, cfg);
-  await p.開啟();
-  if (o.頁籤) await p.切換分頁(o.頁籤);
+  const 開頁 = async () => { await p.開啟(); if (o.頁籤) await p.切換分頁(o.頁籤); };
+  await 開頁();
+  if (!row) {
+    const ed = await 開編輯標籤(page, p, o.表格欄);
+    test.skip(!ed, `後端這頁前 1000 筆都沒有標籤（${o.回應欄位}），頁面也沒有「標籤：＋」可以自己加`);
+    const 勾的 = await 勾第一個標籤(page);
+    await 存標籤(page);
+    id = ed!.列id;
+    路徑 = 勾的.join('/');
+    test.info().annotations.push({ type: '自己加的標籤', description: `${o.表格欄}=${id} 加「${路徑}」（留著，下次直接用）` });
+    await 開頁();
+  }
   const heads = await p.讀取表頭();
   expect(heads, `表格要有「${o.表格欄}」欄（認列用）；畫面表頭：${heads.join('、')}`).toContain(o.表格欄);
   const before = await p.讀取總筆數();
