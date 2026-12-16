@@ -244,7 +244,9 @@ function dialogsOf(files) {
           // aria 名稱常帶必填星號和冒號（「* 標題 ：」），跟 label「標題」是同一欄：去掉再比，不要重複列（11-03 協辦單 15 欄列成 30 欄）
           const bare = (s) => String(s).replace(/[\s*＊:：]/g, '');
           const hit = fields.find((x) => bare(x.name) === bare(a[2]));
-          if (hit) { hit.role = a[1]; hit.ariaName = a[2]; }
+          // 有 label 的欄位只用 label 找（ListPage 填視窗）、不另外記 role／ariaName：12-16 使用者「不要再多一個備用名字要維護」。
+          // 以前記了當備用，label 正則沒容冒號時一直靠它找；欄位改名時退去找它又沒逾時，乾等到整支測試逾時、不開卡
+          if (hit) continue;
           else fields.push({ name: a[2].replace(/^[\s*＊]+|[\s:：]+$/g, ''), role: a[1], ariaName: a[2] });
         } else if (a[1] === 'button' && !/^(關閉此對話框|Close|上一頁|下一頁|Previous|Next)$/i.test(a[2].trim())) buttons.push(a[2].trim());
       }

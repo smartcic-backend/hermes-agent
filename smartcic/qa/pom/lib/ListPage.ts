@@ -794,12 +794,17 @@ export class ListPage {
         }
         continue;
       }
-      const item = scope.locator('.el-form-item').filter({ has: this.page.locator('.el-form-item__label', { hasText: new RegExp(`^\\s*\\*?\\s*${escapeRegExp(label)}\\s*$`) }) }).first();
-      const found = await this.看得到(item, f.role ? 1_500 : 8_000);
-      // 頁面物件記的欄位畫面上沒有（也沒有 role 可退）＝欄位改名或拿掉了
-      if (!found && !f.role) await this.視窗對不上(dlg, 標題, 名稱, '欄位', `「${標題}」找不到「${名稱}」欄位`);
-      if (!found && f.role) {
+      // label 後面常帶冒號（「申請人員 ：」「* 標題 ：」，12-16 數過 85 欄只差這個）：前面的星號、後面的冒號都不算
+      const item = scope.locator('.el-form-item').filter({ has: this.page.locator('.el-form-item__label', { hasText: new RegExp(`^\\s*\\*?\\s*${escapeRegExp(label)}\\s*[:：]?\\s*$`) }) }).first();
+      // 一個欄位只用一種找法（12-16 使用者：不要再多一個備用名字要維護）：有 label 的（kind 有值）只用 label 找；
+      // 畫面上沒有 label、只從無障礙樹錄到的（gen_pom 只記 role）才用 role 找。找不到＝欄位改名或拿掉了，開卡問改版還是缺陷。
+      // 以前有 label 的找不到會改用 role 再找，role 也沒有就直接 click 乾等到整支測試逾時（.112 IP配發申請「一級維運」改「負責人」卡 5 分鐘、不開卡）
+      const 只有role = !f.kind && !!f.role;
+      const found = !只有role && (await this.看得到(item, 8_000));
+      if (!found && !只有role) await this.視窗對不上(dlg, 標題, 名稱, '欄位', `「${標題}」找不到「${名稱}」欄位`);
+      if (只有role) {
         const el = dlg.getByRole(f.role as Parameters<Locator['getByRole']>[0], { name: f.ariaName ?? 名稱, exact: true });
+        if (!(await this.看得到(el, 8_000))) await this.視窗對不上(dlg, 標題, 名稱, '欄位', `「${標題}」找不到「${名稱}」欄位`);
         if (f.role === 'combobox') { await el.click(); await this.page.locator('.el-select-dropdown__item').filter({ visible: true }).filter({ hasText: v }).first().click(); }
         else if (['radio', 'checkbox', 'switch'].includes(f.role)) { if (v === 'true') await el.click(); }
         else await el.fill(v);
