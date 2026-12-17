@@ -45,7 +45,7 @@ export function matchJob(job, { rules = RULES, root = ROOT } = {}) {
     } else if (r.類型 === '更版') {
       // 背景有網址＝那幾頁；沒有＝標題要寫模組（整個模組）。兩個都沒有交總管
       const urls = [...new Set(text.match(/\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g) || [])];
-      const mod = Object.keys({ ...MODULE_CODE, 系統設定: 1 }).find((n) => String(job.title || '').includes(n));
+      const mod = Object.keys(MODULE_CODE).find((n) => String(job.title || '').includes(n));
       if (!urls.length && !mod) continue;
       v.範圍 = urls.length ? urls.join('、') : `整個${mod}`;
     }

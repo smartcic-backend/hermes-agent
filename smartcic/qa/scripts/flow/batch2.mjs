@@ -19,11 +19,9 @@ import { 讀頁面, 寫頁面區塊 } from '../lib/page_store.mjs';
 
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-// 系統設定沒有頁面物件、也不在 MODULE_CODE（catalog.mjs 的 NO_POM），這裡要認得它的網址
-const CODES = { ...MODULE_CODE, 系統設定: 'basicsetting' };
 const URL_RE = /\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g;
 const jobText = (j) => [j.工單, j.背景, j.頁面].filter(Boolean).join('\n');
-const modulesIn = (j) => ((j.模組 || []).length ? Object.keys(CODES).filter((n) => j.模組.includes(n)) : Object.keys(CODES).filter((n) => String(j.工單 || '').includes(n)));
+const modulesIn = (j) => ((j.模組 || []).length ? Object.keys(MODULE_CODE).filter((n) => j.模組.includes(n)) : Object.keys(MODULE_CODE).filter((n) => String(j.工單 || '').includes(n)));
 
 // 跑專案腳本：輸出導到檔案（run_round、explore 輸出很大，不經 pipe）；回 { status, text }
 export function runScript(cmd, args, logFile, { env, timeout } = {}) {
@@ -217,7 +215,7 @@ const round = {
   async readJob(s, d) {
     const { j, bad, start } = begin(d, s, '跑一輪', '固定流程');
     if (bad) return bad;
-    const codes = modulesIn(j).map((n) => CODES[n]);
+    const codes = modulesIn(j).map((n) => MODULE_CODE[n]);
     const eta = d.estimateRound ? d.estimateRound(codes) : d.round ? null : estimateRound(codes);
     d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（跑一輪）；${codes.join('、') || '全部模組'} 跑一輪中（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次跑這組模組，還沒有時間可參考'}）`, eta });
     return { job: j, rule: '跑一輪', tests: codes, extra: { codes } };

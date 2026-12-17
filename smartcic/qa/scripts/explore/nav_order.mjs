@@ -18,7 +18,7 @@ import { 選單更新 } from './nav_menu.mjs';
 loadEnv();
 const base = (process.env.TEST_BASE_URL || 'http://10.11.233.89/').replace(/\/?$/, '/');
 const only = (process.argv.find((a) => a.startsWith('--module=')) || '').slice(9).split(',').filter(Boolean);
-const 模組of = { ...Object.fromEntries(Object.entries(MODULE_CODE).map(([k, v]) => [v, k])), basicsetting: '系統設定' };
+const 模組of = Object.fromEntries(Object.entries(MODULE_CODE).map(([k, v]) => [v, k]));
 const codes = only.length ? only : Object.keys(模組of);
 
 const rec = {};

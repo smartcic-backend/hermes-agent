@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../lib/paths.mjs';
 
-export const MODULE_CODE = { 資產管理: 'assetsmanager', IPAM固網管理: 'ipamFixed', IPAM行動網路管理: 'ipamMobile', 資產組態與風險: 'gcb', 弱點管理: 'vms', FW規則檢視: 'fwaudit', RAS連線查閱: 'vpnaudit' };
+export const MODULE_CODE = { 資產管理: 'assetsmanager', IPAM固網管理: 'ipamFixed', IPAM行動網路管理: 'ipamMobile', 資產組態與風險: 'gcb', 弱點管理: 'vms', FW規則檢視: 'fwaudit', RAS連線查閱: 'vpnaudit', 系統設定: 'basicsetting' };
 
 // text 裡提到的模組（中文名）→ [{ module, pages: ['/assetsmanager/#/…', …] }]
 export function modulePagesIn(text) {

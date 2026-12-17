@@ -17,7 +17,7 @@ import path from 'node:path';
 import { defaultDeps as docDeps, judgePages } from './doc_compare.mjs';
 import { promotePom, runScript, testsTouching } from './batch2.mjs';
 import { catalog } from './catalog.mjs';
-import { MODULE_CODE as MC } from '../round/module_pages.mjs';
+import { MODULE_CODE } from '../round/module_pages.mjs';
 import { runTag, uniqueRun, updatePaths } from '../lib/update_paths.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -25,8 +25,6 @@ import { metaPages } from '../lib/page_meta.mjs';
 import { affectedTests, describeDiff, metaDiff } from '../lib/meta_diff.mjs';
 import crypto from 'node:crypto';
 import { 寫頁面區塊 } from '../lib/page_store.mjs';
-// 系統設定沒有頁面物件、不在 MODULE_CODE（catalog 的 NO_POM），頁面從知識索引來
-const MODULE_CODE = { ...MC, 系統設定: 'basicsetting' };
 
 // 「已更版一頁」＝舊工單（11-24 前開的）：對照表已改名成「已更版」，同一條比對規則，舊單一樣導到這裡
 export const UPDATE_RULES = ['已更版', '已更版一頁'];
