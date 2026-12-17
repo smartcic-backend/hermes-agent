@@ -18,7 +18,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = REPO_ROOT.replace(/^[a-z]:/, (d) => d.toUpperCase());
 const ROOT_FWD = ROOT.replace(/\\/g, '/');
 const DRY = process.argv.includes('--dry-run');
-const { profiles: STAFF, 模型: MODEL } = JSON.parse(fs.readFileSync(path.join(HERE, 'profile.json'), 'utf8'));
+const { profiles: STAFF } = JSON.parse(fs.readFileSync(path.join(HERE, 'profile.json'), 'utf8'));
 
 const HERMES = hermesBin();
 
@@ -55,8 +55,6 @@ function soul(s) {
 }
 
 const settings = (s) => [
-  // 模型只看 profile.json「模型」（D30）；profile create --clone 會沿用建立當下的模型，不可靠
-  ...(MODEL ? [['model.default', MODEL.default], ['model.provider', MODEL.provider], ['auxiliary.approval.provider', MODEL.approval.provider], ['auxiliary.approval.model', MODEL.approval.model]] : []),
   ['memory.memory_enabled', 'false'],
   ['memory.user_profile_enabled', 'false'],
   ['skills.creation_nudge_interval', '0'],
@@ -106,19 +104,6 @@ for (const s of STAFF) {
       const r = hermes(['profile', 'create', s.profile, '--clone', '--no-alias', '--description', s.用途]);
       if (!r.ok) { console.log(`  ✗ 建不起來：${r.out}`); failed++; continue; }
       home = profileHome(s.profile);
-    }
-  }
-
-  // 12-04：Claude 訂閱外掛（模型 provider 靠它）只裝在 QA 的 profile；要先裝好，下面設 model.provider 才找得到。
-  // 目錄名是外掛 manifest 的名字 claude-subscription-directsdk-experimental（目錄上的名字沒有 -experimental）；
-  // 它是 model-provider，Hermes 直接載入，不用加進 plugins.enabled。登入：qa profile .env 的 CLAUDE_CODE_OAUTH_TOKEN（setup.sh 第 5 步檢查）
-  if (MODEL?.provider?.startsWith('claude-subscription-directsdk')) {
-    const sdk = 'claude-subscription-directsdk';
-    const have = home && ['claude-subscription-directsdk-experimental', sdk].some((d) => fs.existsSync(path.join(home, 'plugins', d)));
-    console.log(`  外掛 ${sdk} ${have ? '已裝' : '安裝'}`);
-    if (!have && !DRY) {
-      const r = hermes(['-p', s.profile, 'plugins', 'install', sdk, '--enable']);
-      if (!r.ok) { console.log(`  ✗ 裝不起來 ${sdk}：${r.out}`); failed++; }
     }
   }
 

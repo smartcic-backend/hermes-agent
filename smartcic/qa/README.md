@@ -17,8 +17,8 @@ docker exec -it hermes bash /opt/data/qa/setup.sh
 ```
 
 **自動完成：**
-- npm ci、Playwright Chromium、中文字型、Claude Code CLI
-- 建立 `qa` profile、裝外掛（qa-map、Claude 訂閱）
+- npm ci、Playwright Chromium、中文字型
+- 建立 `qa` profile、裝外掛（qa-map）
 - 建立 4 個 cron 排程（runner、notion、chores、backup）
 
 ### 3️⃣ Hermes 網頁後台：填入機密
@@ -26,7 +26,6 @@ docker exec -it hermes bash /opt/data/qa/setup.sh
 - `TEST_USERNAME`、`TEST_PASSWORD` — .89 測試系統帳號密碼
 - `QA_PASSWORD` — qa_ 帳號密碼
 - `NOTION_TOKEN` — Bug Tracker token
-- `CLAUDE_CODE_OAUTH_TOKEN` — Claude 訂閱 token（`claude setup-token` 產生）
 
 ## 目錄結構
 
