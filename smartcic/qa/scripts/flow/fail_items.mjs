@@ -105,7 +105,7 @@ const KIND_NOTE = { seed: '環境：種子沒建好', login: '環境：登入步
 
 /**
  * 工單結果文字＋狀態（純函式）。s：流程 state（run、tests、rule、knownNotes 以外另看 verified、freshNote、seedNote、status、extra）。
- * opts.head：variant 自己的「跑了什麼」幾行；opts.tail：variant 的其他行；opts.counts：沒有 passed 時（跑一輪）用 summary 的字
+ * opts.head：variant 自己的「跑了什麼」幾行；opts.tail：variant 的其他行；opts.counts：沒有 passed 時用 summary 的字
  */
 export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   const r = s.run || { failed: [] };

@@ -79,7 +79,6 @@ export function browserClosed(traceDir) {
 }
 
 // 篩選畫面/<模組>/ 的每頁檔也要補（重跑失敗可能只剩這幾支，11-27 P18）
-const SELF_SEEDING = ['跑一輪', '測試整個模組']; // run_round 第 0.5 步自己補種子
 /** 這張工單要補哪些模組的種子（12-15）：背景「模組代碼」＞測試／探索的網址推的＞工單的模組欄 */
 export function seedCodes(s) {
   const bg = s.job?.背景 || '';
@@ -143,16 +142,15 @@ function logged(name, fn, logDir, d) {
   };
 }
 
-// variant（第二批，11-17）：跑一輪、探索幾頁、缺陷已修重測共用「已知比對 → 回寫工單」，只換掉這幾步：
+// variant（第二批，11-17）：探索幾頁、缺陷已修重測共用「已知比對 → 回寫工單」，只換掉這幾步：
 //   readJob(s, d)：回 { job, rule, tests, ... } 或 { status, result }；runTests(s, d)：回 { run }（run 要有 failed、failedSig、trace、scope）或 { status, result }
 //   close(s, d)：回 { status, result }（不給＝用重測功能的寫法）；render(s, ai)：純函式的工單結果（AI 分析後重寫用）；label：紀錄檔的流程名
 export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, logDir = flowDir(), variant } = {}) {
   const d = { ...defaultDeps, ...deps, logDir };
 
   // 開跑前補種子（11-24 篩選先做；12-15 使用者：很少直接跑一輪了，每種工單開頭都要檢查、補種子）：
-  //   照工單推出模組（seedCodes），跑那些模組的種子腳本（拿鎖、已存在跳過、缺的補）。跑一輪／測試整個模組由 run_round 第 0.5 步自己補，這裡不重複
+  //   照工單推出模組（seedCodes），跑那些模組的種子腳本（拿鎖、已存在跳過、缺的補）
   async function seed(s) {
-    if (SELF_SEEDING.includes(variant?.label || s.rule)) return {};
     const codes = seedCodes(s);
     if (!codes.length) return { seedNote: '推不出是哪個模組，沒補種子' };
     d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；補 ${codes.join('、')} 的種子中` });

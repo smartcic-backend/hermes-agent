@@ -1402,8 +1402,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
                 // 選了的頁：湖青底＋左邊色條＋字變亮（11-18 使用者：選了看不出來）
                 style: has(p.name) ? { background: 'rgba(111,184,196,.16)', boxShadow: 'inset 3px 0 0 #6FB8C4', color: 'var(--ui-text-primary)', fontWeight: 600 } : undefined, children: [
                 jsx('span', { style: { flex: 1 }, children: p.name }),
-                // 系統選單狀態（nav_order 寫）：新頁面＝整列淡湖青底（上面 className，12-17 使用者：用顏色分）；選單沒有＝系統上可能拿掉了，要人確認
-                p.menu === '選單沒有' ? jsx('span', { title: '系統選單上找不到這頁：可能拿掉或改名，到「待處理」回答', style: { fontSize: 10, whiteSpace: 'nowrap', color: 'var(--ui-text-tertiary)' }, children: '選單上找不到' }) : null,
+                // 系統選單狀態（nav_order 寫）：新頁面＝整列淡湖青底（上面 className，12-17 使用者：用顏色分）；選單沒有＝系統上可能拿掉了（不開卡，又出現就自動清掉）
+                p.menu === '選單沒有' ? jsx('span', { title: '系統選單上找不到這頁：可能拿掉或改名；又出現在選單上會自動清掉', style: { fontSize: 10, whiteSpace: 'nowrap', color: 'var(--ui-text-tertiary)' }, children: '選單上找不到' }) : null,
                 has(p.name) ? jsx('span', { style: { color: TONE.info, fontSize: 13 }, children: '✓' }) : null
               ] }, p.name))
             ] }, g.module))

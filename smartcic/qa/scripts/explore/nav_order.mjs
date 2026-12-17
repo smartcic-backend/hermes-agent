@@ -1,13 +1,12 @@
 // 讀受測系統上方的模組切換選單＋每個模組左邊導覽列，寫進頁面 metadata 的「選單順序」「選單狀態」（外掛 scripts/page_blocks/選單順序.mjs）。
 // 辦公室打開「要測哪幾頁」時在背景跑（scripts/office/office.mjs catalog，30 分鐘最多一次）；下拉照這個順序排（11-18 使用者）。
 // 12-16 選單以 .89 為準：選單上有、metadata 沒有的頁建一份（只有模組、頁名、網址，標「新頁面」，探索後補齊）；
-// metadata 有、選單上沒有的標「選單沒有」（不刪，要人確認）。
+// metadata 有、選單上沒有的標「選單沒有」（不刪；12-17 使用者：選單常常在變，不開問題卡問人，又出現在選單上就自動清掉）。
 // 12-17 模組也以系統為準（模組清單就是 metadata）：模組切換選單上有、metadata 沒有的模組建首頁（標「新頁面」），接著讀它的左邊選單建頁；
 //   範圍外的（config/explore_exclude.txt 整個模組 exclude，例：TGIPWEB管理者、文件中心）不建。
 //   node scripts/explore/nav_order.mjs [--module=vms,fwaudit]
 // 12-17 起不開瀏覽器：登入後打選單 API（scripts/explore/menu_api.mjs），模組、每個模組的左邊選單一次拿到，2 秒左右（以前一個一個模組打開讀，約一分鐘）。
 import fs from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
@@ -51,14 +50,3 @@ const 是首頁 = (u) => /^\/[^/]+\/#\/?$/.test(u.split('?')[0]);
 const n = (k) => after.filter((x) => x.menu === k).length;
 fs.writeFileSync(paths.state('nav_sync.json'), JSON.stringify({ at: Date.now(), running: false, ok: true, msg: '', 環境, 秒: Math.round((Date.now() - t0) / 100) / 10, 新頁面: n('新頁面'), 選單沒有: n('選單沒有'),
   新模組: after.filter((x) => x.menu === '新頁面' && 是首頁(x.url)).length }));
-// 「選單沒有」的頁開卡問人（選單結果先寫好、畫面先更新，卡片後面慢慢開：一張要問一次 Notion，18 張十幾秒）：每次都送，同一頁還在等回覆的卡不會重開（question_card 照查重鍵 選單沒有:<網址> 擋）
-for (const pg of after.filter((x) => x.menu === '選單沒有')) {
-  // 模組首頁＝整個模組不在上方模組切換選單（12-17）
-  const q = 是首頁(pg.url)
-    ? [`--question=模組「${pg.module}」（${pg.url}）已經不在 ${環境} 上方的模組切換選單上。這個模組拿掉了、改名了，還是還在？`, '--options=拿掉了（整個模組之後不列、不測）|改名了（舊的不列，測新模組）|還在（標錯了，照舊）']
-    : [`--question=${pg.module} › ${pg.name}（${pg.url}）已經不在 ${環境} 左邊選單上。這頁拿掉了、改名了，還是還在？`, '--options=拿掉了（之後不列、不測）|改名了（舊的不列，測新頁面）|還在（標錯了，照舊）'];
-  spawnSync(process.execPath, ['scripts/jobs/question_card.mjs', 'open', '--type=判斷', '--who=使用者', `--module=${pg.module}`, `--page=${pg.name}`, `--key=選單沒有:${pg.url}`,
-    q[0],
-    `--why=辦公室讀 ${環境} 選單時發現的（scripts/explore/nav_order.mjs）。改名的話新網址會以「新頁面」出現在選單上`,
-    '--blocks=辦公室「要測哪幾頁」清單（這頁照舊列著）', q[1], '--fallback=照舊列著，標「選單上找不到」'], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
-}

@@ -1,4 +1,4 @@
-# 第 4 步要探索的頁面（scripts/round/run_round.mjs --explore 讀這份）。一行一個，# 開頭是註解。
+# 要探索的頁面（explore.mjs、快照、crawl_hover 讀這份）。一行一個，# 開頭是註解。
 # 2026-10-07 由 state/deep-explore 已探索過的頁面產生；刻意不放：風險等級分類（會按回復預設）、上傳類、
 # 範圍外模組（TGIPWEB管理者、數據平台、文件中心）。系統設定的帳號／角色／部門／標籤／系統參數 12-11 起放進來
 # （使用者：只是不要刪到 admin）：admin 那一列的保護見 explore_protect.txt，角色／部門／系統參數只做唯讀見 explore_exclude.txt。

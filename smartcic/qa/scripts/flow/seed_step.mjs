@@ -3,7 +3,7 @@
 //     兩支都只補缺的、不改不刪（QA 帳號只動 qa_ 開頭；代碼表只新增），不會干擾別的模組。以前拿整台鎖：要等所有模組的寫入都放鎖、
 //     排隊時新的模組鎖也被擋（跑篩選＝整台停下來等它）
 //   各模組（模組鎖）：assetsmanager → seed_asset ＋ seed_asset --restore；ipamFixed／ipamMobile → seed_ipam（共用一把 ipamFixed 鎖）；
-//                    其他模組（模組讀頁面 metadata）→ scripts/seed/seed_<代碼>.mjs（gcb 跑一輪由探索準備步驟補，篩選這裡要自己補）；
+//                    其他模組（模組讀頁面 metadata）→ scripts/seed/seed_<代碼>.mjs；
 //                    沒有種子程式的模組（換到別台多出來的）不跑，工單寫「沒有種子，只用系統原有的資料」
 // 種子腳本都是「已存在跳過、缺的補」，可以重複跑。每支用 run_locked.mjs 拿鎖（等別人寫完才跑）。
 // 種子失敗不擋測試：照跑，結果寫進工單；缺種子的頁篩選測試會失敗，retest.mjs 的已知比對把「找不到種子資料」當環境問題、不交 AI。

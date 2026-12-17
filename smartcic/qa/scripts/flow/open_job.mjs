@@ -2,7 +2,6 @@
 // 開之前先用 matchJob 確認會配到預期的規則；配不到就不開（不要開出總管看不懂的單）。
 //
 //   node scripts/flow/open_job.mjs --type=retest  --module=資產管理 --feature=網段
-//   node scripts/flow/open_job.mjs --type=round   --module=資產管理                  （種子自動補齊，不用重置）
 //   node scripts/flow/open_job.mjs --type=update  --module=資產管理 --page=機房地點管理
 //   node scripts/flow/open_job.mjs --type=explore --module=資產管理 --page=機房地點管理
 //   node scripts/flow/open_job.mjs --type=failed  --job=<工單 id>                   （只重跑那張工單失敗的測試檔）
@@ -12,7 +11,7 @@
 //   加 --dry：只印會開什麼，不開；--from=對話：qa AI 在對話裡替人開的（skills/open-job），工單派工者記「對話（qa AI）」
 // test（辦公室「開始測試」，11-13 使用者：只測特定模組、選要測哪幾頁）：每個模組開一張。
 //   有選這模組的頁 → 交總管、背景列頁面與網址（總管派探索員只測那幾頁）；
-//   沒選頁＝整個模組 → 探索這個模組能探索的全部頁（12-17 使用者：探索測試選整個模組只探索，不跑業務流程；要跑一輪用 --type=round）。--reset 留著相容，沒作用。
+//   沒選頁＝整個模組 → 探索這個模組能探索的全部頁（12-17 使用者：探索測試選整個模組只探索，不跑業務流程；跑一輪已拆掉）。--reset 留著相容，沒作用。
 //   全部先配規則，有一張配不到預期就一張都不開。
 //   node scripts/flow/open_job.mjs --type=doccheck --modules=資產管理|弱點管理 [--pages=…]
 // doccheck（辦公室「比對文件」）：一頁一張「比對文件：<模組> › <頁>」（只收一個模組＋一頁，11-24）→ 固定流程 doc_compare.mjs。
@@ -98,11 +97,6 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
     const background = [kindText && `版本：${kindText}`, o.headed && o.kind !== 'api' ? '看畫面：是' : ''].filter(Boolean).join('\n')
     return { title: `重測${short(o.module)}的${o.feature}${kindText ? `（${kindText}）` : ''}`, background, module: o.module, expect: '重測功能' };
   }
-  if (o.type === 'round') {
-    if (!mod) throw new Error('模組要從清單選');
-    // 11-17 使用者：不用人確認重置——種子腳本都是「已存在跳過、缺的補」，資產管理還有 --restore
-    return { title: `跑一輪${o.module}`, background: `種子自動檢查（已存在跳過、缺的補、被改過的資產管理種子單重建），跑一輪${o.module}`, module: o.module, expect: '跑一輪' };
-  }
   if (o.type === 'update' || o.type === 'explore') {
     const pg = pageOf(o.page);
     if (!pg) throw new Error('頁面要從清單選');
@@ -143,7 +137,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
       ? { title: `Issue 重測：${o.issue ? `#${o.issue}` : '一筆缺陷'}（再測一次）`, background: `只測缺陷：${bug}`, module: '', expect: 'Issue 重測' }
       : { title: 'Issue 重測：看板 Done 還沒重測的缺陷', background: '辦公室 Issue 追蹤「重新比對」按鈕：看板 Done、還沒重測過的逐筆跑重現測試（結果只顯示在辦公室，不寫 Notion）', module: '', expect: 'Issue 重測' };
   }
-  throw new Error('類型只能是 retest｜round｜update｜explore｜failed｜test｜issue');
+  throw new Error('類型只能是 retest｜update｜explore｜failed｜test｜issue');
 }
 
 // test：一個模組一張（回陣列）。pages 是所有選到的頁名，各自歸到所屬模組；不屬於選到模組的頁＝畫面送錯，擋掉
@@ -155,7 +149,7 @@ export function buildTest(o, { cat = catalog() } = {}) {
     const mod = cat.find((m) => m.module === name);
     if (!mod) throw new Error(`模組「${name}」不在清單`);
     const picked = mod.pages.filter((p) => left.delete(p.name));
-    // 沒選頁＝整個模組：探索不了的頁（p.skip，畫面上灰掉那些）不列。要連業務流程一起跑是「跑一輪」（--type=round）
+    // 沒選頁＝整個模組：探索不了的頁（p.skip，畫面上灰掉那些）不列（業務流程另開「業務流程」工單）
     const pages = picked.length ? picked : mod.pages.filter((p) => !p.skip);
     if (!pages.length) throw new Error(`模組「${name}」沒有可探索的頁`);
     const list = pages.map((p) => `${name} › ${p.name}（${p.url}）`).join('\n');
@@ -317,7 +311,7 @@ function openOne(b, m, deps) {
 // 命令列參數 → open() 的參數，順便檢查（12-01 從 plugin_api.py 的 /job-open 搬來：外掛只原樣轉送，
 // 加新參數只改這裡和 ui.js，不用重開共用的 Hermes gateway）。不認得的參數、格式不對都丟 ParamError。
 export class ParamError extends Error {}
-const TYPES = ['retest', 'round', 'update', 'explore', 'failed', 'test', 'doccheck', 'filter', 'write', 'issue'];
+const TYPES = ['retest', 'update', 'explore', 'failed', 'test', 'doccheck', 'filter', 'write', 'issue'];
 const CTRL = /[\x00-\x1f]/;
 // 誰開的（工單「派工者」）：辦公室按鈕（預設）或 qa AI 對話（skills/open-job，12-11）
 const BY = { 對話: '對話（qa AI）' };

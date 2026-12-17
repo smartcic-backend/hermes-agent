@@ -10,7 +10,7 @@ const 人答過 = (pg) => ['已拿掉', '確認還在'].includes(pg.menu);
 // 系統上方模組切換選單 → 模組首頁（/<代碼>/#/）的 metadata（12-17 使用者：模組清單就是 metadata，換到別台多出來的模組要自己長出來）。
 //   切換＝[{ code, name }]（module_switcher.mjs 讀的，照畫面順序）；空的＝沒讀到，不動。範圍外＝config/explore_exclude.txt 整個模組 exclude 的代碼。
 //   選單上有：首頁記第幾個（scripts/lib/modules.mjs 照它排模組）；metadata 還沒有這個模組＝建首頁，標「新頁面」（模組＝選單上的名稱）。
-//   metadata 有、選單上沒有：首頁標「選單沒有」（開卡問人）；人回答過的照舊不動。
+//   metadata 有、選單上沒有：首頁標「選單沒有」（不開卡，12-17）；人回答過的照舊不動。
 export function 模組更新(pages, 切換, 範圍外 = new Set()) {
   if (!切換.length) return [];
   const updates = [];

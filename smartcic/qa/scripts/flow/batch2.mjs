@@ -1,8 +1,8 @@
 // 固定流程第二批（契約_固定流程搬遷第二批.md，使用者 11-17「都搬」）：
-//   探索幾頁、跑一輪、缺陷已修重測 → 共用 retest.mjs 的「已知比對 → AI 判斷一次 → 建單」（variant）
+//   探索幾頁、缺陷已修重測 → 共用 retest.mjs 的「已知比對 → AI 判斷一次 → 建單」（variant）
 //   已更版 → 11-24 搬到 update_doc.mjs（這裡只留 promotePom、testsTouching 給它用）
-//   測試整個模組但沒寫已重置 → 不跑，開問題卡問人（使用者 11-17）
-// 節點只包現有腳本：explore.mjs、round_result_card.mjs（→ run_round.mjs）、retest_run.mjs。
+//   跑一輪、測試整個模組 12-17 拆掉（使用者：探索即測試＋各自的業務流程／篩選／比對文件工單已經涵蓋，跑一輪沒意義）
+// 節點只包現有腳本：explore.mjs、retest_run.mjs。
 //
 //   import { VARIANTS, ruleVariant } from './batch2.mjs'
 import { flowDir } from './flow_dir.mjs';
@@ -10,7 +10,6 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { errorSig } from '../lib/known_failures.mjs';
-import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
@@ -24,7 +23,7 @@ const jobText = (j) => [j.工單, j.背景, j.頁面].filter(Boolean).join('\n')
 // 模組名單讀頁面 metadata（scripts/lib/modules.mjs）
 const modulesIn = (j) => { const names = Object.keys(模組代碼表()); return (j.模組 || []).length ? names.filter((n) => j.模組.includes(n)) : names.filter((n) => String(j.工單 || '').includes(n)); };
 
-// 跑專案腳本：輸出導到檔案（run_round、explore 輸出很大，不經 pipe）；回 { status, text }
+// 跑專案腳本：輸出導到檔案（explore 輸出很大，不經 pipe）；回 { status, text }
 export function runScript(cmd, args, logFile, { env, timeout } = {}) {
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   const fd = fs.openSync(logFile, 'w');
@@ -35,7 +34,7 @@ export function runScript(cmd, args, logFile, { env, timeout } = {}) {
 }
 const summaryOf = (text) => (text.split('===== 卡片 summary（照抄）=====')[1] || '').trim().split('\n')[0] || text.trim().split('\n').at(-1) || '';
 
-// 探索即測試的 結果.md：「- ❌ <頁>：失敗」下一行是原因（round_result_card.mjs 同一個讀法）
+// 探索即測試的 結果.md：「- ❌ <頁>：失敗」下一行是原因
 export function exploreFailures(md) {
   const failed = [], failedSig = [];
   for (const m of md.matchAll(/^- ❌ (.+?)：失敗\s*\n\s+- (.+)$/gm)) { failed.push(`探索即測試 ${m[1]}`); failedSig.push(errorSig(m[2])); }
@@ -150,45 +149,10 @@ function defaultExplore(code, url, out, headed) {
   return { status: r.status, md, skipped };
 }
 
-// ---------- 測試整個模組（沒寫已重置）：不跑，問人 ----------
-const wholeModule = {
-  label: '測試整個模組',
-  async readJob(s, d) {
-    const { j, bad } = begin(d, s, '測試整個模組', '固定流程');
-    if (bad) return bad;
-    const mods = modulesIn(j);
-    let line;
-    try {
-      line = (d.questionCard || defaultQuestion)(['--type=環境', '--who=使用者', ...(mods[0] ? [`--module=${mods[0]}`] : []), `--key=flow-whole:${s.jobId}`,
-        `--question=要測整個${mods.join('、') || '模組'}，但 .89 沒寫已重置。要先重置 .89 再跑一輪嗎？`,
-        '--why=整個模組要灌種子、探索會寫資料，沒重置可能跟現有資料打架（使用者 11-17：沒重置就擋下來問）',
-        `--blocks=工單 ${s.jobId}`, '--fallback=先不跑', '--options=重置後跑一輪（在開始測試勾 .89 已重置重開）|不跑']);
-    } catch (e) { return { job: j, rule: '測試整個模組', status: '失敗', result: `沒寫 .89 已重置，沒跑；開問題失敗：${e.message}` }; }
-    return { job: j, rule: '測試整個模組', status: '等人決定', result: `沒寫 .89 已重置，沒跑；已開問題：${line}` };
-  },
-  close(s, d) { return finish(d, s, s.status || '等人決定', [s.result]); },
-};
-function defaultQuestion(args) {
-  const r = spawnSync(process.execPath, ['scripts/jobs/question_card.mjs', 'open', ...args], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
-  // 開卡失敗（欄位不合格、Notion 寫不進去）要讓流程知道，不能當成問過了（11-17 第一次實跑：--type 填錯卻回報已開問題卡）
-  if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0]);
-  return (r.stdout || '').trim().split('\n')[0];
-}
-
-// ---------- 跑一輪 ----------
-// 預估時間（11-17 使用者：照上次跑的時間估）：每輪跑完把實際分鐘數記在 state/round_durations.json，
-// 開單時先找同一組模組上次花多久；沒有就把各模組單獨跑的時間加起來；都沒有就不填。
+// ---------- 探索時間紀錄 ----------
+// 預估時間（11-17 使用者：照上次跑的時間估）：探索跑完把實際分鐘數記在 state/round_durations.json（檔名沿用，以前跑一輪也記這裡）。
 const DUR_FILE = paths.state('round_durations.json')
 const durKey = (codes) => (codes.length ? [...codes].sort().join('+') : '全部')
-export function estimateRound(codes, file = DUR_FILE) {
-  let rec = {}
-  try { rec = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return null }
-  const last = (k) => (Array.isArray(rec[k]) && rec[k].length ? rec[k].at(-1).min : null)
-  const same = last(durKey(codes))
-  if (same != null) return Math.round(same)
-  if (codes.length > 1) { const each = codes.map((c) => last(c)); if (each.every((x) => x != null)) return Math.round(each.reduce((a, b) => a + b, 0)) }
-  return null
-}
 export function recordRound(codes, min, file = DUR_FILE) {
   let rec = {}
   try { rec = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { /* 第一次 */ }
@@ -211,62 +175,6 @@ export function estimateExplore(urls, file = DUR_FILE) {
   }
   return Math.max(1, Math.round(sum))
 }
-const round = {
-  label: '跑一輪',
-  async readJob(s, d) {
-    const { j, bad, start } = begin(d, s, '跑一輪', '固定流程');
-    if (bad) return bad;
-    const MODULE_CODE = 模組代碼表();
-    const codes = modulesIn(j).map((n) => MODULE_CODE[n]);
-    const eta = d.estimateRound ? d.estimateRound(codes) : d.round ? null : estimateRound(codes);
-    d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（跑一輪）；${codes.join('、') || '全部模組'} 跑一輪中（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次跑這組模組，還沒有時間可參考'}）`, eta });
-    return { job: j, rule: '跑一輪', tests: codes, extra: { codes } };
-  },
-  async runTests(s, d) {
-    const handoff = path.join(fdir(s, d), 'handoff');
-    fs.rmSync(handoff, { recursive: true, force: true });
-    const body = [`工單：${s.jobId}`, '工單背景：已重置', ...(s.extra.codes.length ? [`模組代碼：${s.extra.codes.join(',')}`] : [])].join('\n');
-    const t0 = Date.now();
-    const r = (d.round || defaultRound)(body, handoff, path.join(fdir(s, d), 'round.log'));
-    // 只記有跑完的（結束碼 0），中途停掉的時間不準
-    // 測試注入假的 round 時不寫真檔（除非也注入 recordRound）
-    if (!r.status && (!d.round || d.recordRound)) try { (d.recordRound || recordRound)(s.extra.codes, (Date.now() - t0) / 60000) } catch { /* 記不了不影響結果 */ }
-    const summary = summaryOf(r.text);
-    if (r.status && r.status !== 0) return { status: '失敗', result: `跑一輪沒跑完（結束碼 ${r.status}）：${summary}` };
-    const h = fs.existsSync(handoff) ? fs.readdirSync(handoff).filter((f) => f.endsWith('.json')).map((f) => readJson(path.join(handoff, f))).find(Boolean) : null;
-    const f = h ? handoffFailures(h) : { failed: [], failedSig: [] };
-    const report = summary.match(/結果 (\S+)$/)?.[1] || '';
-    const docs = summary.match(/要更新文件的頁：(\S+?)(?:；|。|$)/)?.[1] || '';
-    return { run: { ...f, trace: h?.trace || report, scope: s.extra.codes.length === 1 ? s.extra.codes[0] : '', passed: 0, report }, extra: { ...s.extra, summary, docs } };
-  },
-  // 數字在 summary 那行（run_round 的「通過 N、失敗 M」），第一行不重寫
-  render(s, ai) {
-    return render(s, ai, { counts: '', head: [`跑了什麼：${s.extra.codes.join('、') || '全部模組'} 跑一輪（規則「跑一輪」）`, `結果：${s.extra.summary}`], tail: [s.extra.docNote] });
-  },
-  close(s, d) {
-    if (s.status && !s.run) return finish(d, s, s.status, [s.result]);
-    let docNote = '';
-    if (s.extra.docs) {
-      try {
-        const id = (d.openDraftJob || defaultDraftJob)({ title: `寫文件草稿：跑一輪 ${s.extra.codes.join('、') || '全部模組'}`, module: modulesIn(s.job)[0] || '', background: `跑一輪工單 ${s.jobId} 找出要更新文件的頁，照 ${s.extra.docs} 寫草稿（只寫草稿、不發佈）` });
-        docNote = `要更新文件的頁 → 已開「寫文件草稿」工單 ${id}`;
-      } catch (e) { docNote = `要更新文件，但開工單失敗：${e.message}`; }
-    }
-    // docNote 記回 state：AI 分析後重寫結果時照抄，不會再開一次草稿工單
-    const extra = { ...s.extra, docNote };
-    return done(d, s, this.render({ ...s, extra }), { extra });
-  },
-};
-function defaultRound(body, handoff, log) {
-  return runScript(process.execPath, ['scripts/round/round_result_card.mjs', `--body=${body}`], log, { env: { QA_HANDOFF_DIR: handoff } });
-}
-function defaultDraftJob({ title, module, background }) {
-  const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'open', `--title=${title}`, '--kind=寫文件', ...(module ? [`--module=${module}`] : []), `--background=${background}`, '--by=固定流程', '--json', '--source=人工點測試'], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
-  if (r.status) throw new Error((r.stderr || r.stdout || '').trim().slice(0, 200));
-  const { id } = jobFromStdout(r.stdout);
-  return id;
-}
-
 // ---------- 缺陷已修重測 ----------
 const bugRetest = {
   label: '缺陷已修重測',
@@ -388,7 +296,7 @@ export function fixPageTs(ts, kept = []) {
   for (const { field, param } of kept) out = out.replace(`${JSON.stringify(field)}: null`, `${JSON.stringify(field)}: ${JSON.stringify(param)}`);
   return out;
 }
-export const VARIANTS = { 探索幾頁: explore, 測試整個模組: wholeModule, 跑一輪: round, 缺陷已修重測: bugRetest };
+export const VARIANTS = { 探索幾頁: explore, 缺陷已修重測: bugRetest };
 // 步驟中文名（外掛畫面用）：步驟表只有一份 flow_steps.json（plugin_api.py 也讀它，11-27 使用者：只留一份）
-// 探索幾頁／跑一輪／缺陷已修重測都走 retest.mjs 同一張圖 readJob→fresh→seed→runTests→checkKnown→close，fresh／seed 沒事做時一閃就過
+// 探索幾頁／缺陷已修重測都走 retest.mjs 同一張圖 readJob→fresh→seed→runTests→checkKnown→close，fresh／seed 沒事做時一閃就過
 export const BATCH2_STEPS = Object.fromEntries(Object.keys(VARIANTS).map((k) => [k, stepNames(k)]));

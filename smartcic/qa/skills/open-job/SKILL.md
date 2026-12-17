@@ -1,6 +1,6 @@
 ---
 name: open-job
-description: 使用者在對話裡直接跟 qa AI 說要做事（重測、篩選測試、比對文件、探索、跑一輪、寫測試…）時，替他開成辦公室同一種工單，確認後才開。只能用 scripts/flow/open_job.mjs，不自己跑測試、探索或改檔。問問題（解釋失敗、查頁面）不用這份，直接回答。
+description: 使用者在對話裡直接跟 qa AI 說要做事（重測、篩選測試、比對文件、探索、寫測試…）時，替他開成辦公室同一種工單，確認後才開。只能用 scripts/flow/open_job.mjs，不自己跑測試、探索或改檔。問問題（解釋失敗、查頁面）不用這份，直接回答。
 ---
 
 # open-job：對話開單（辦公室的另一個入口）
@@ -17,7 +17,6 @@ description: 使用者在對話裡直接跟 qa AI 說要做事（重測、篩選
 | 使用者說的 | 指令 |
 |---|---|
 | 重測某模組的某功能 | `--type=retest --module=<模組> --feature=<功能關鍵字>` |
-| 跑一輪某模組 | `--type=round --module=<模組>` |
 | 測某些頁（開始測試） | `--type=test --modules=<模組>[|<模組>] [--pages=<頁>|<頁>]` |
 | 篩選測試 | `--type=filter --modules=<模組> [--pages=<頁>]` |
 | 比對文件 | `--type=doccheck --modules=<模組> --pages=<頁>` |
