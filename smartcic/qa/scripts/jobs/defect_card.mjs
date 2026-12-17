@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { digest } from '../lib/trace_digest.mjs';
 import { ROOT } from '../lib/paths.mjs';
+import { 模組名稱of } from '../lib/modules.mjs';
 
-const NAME_OF = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理' };
 export const ACTIONS = ['建單', '還在', '測試預期不合理', '環境問題'];
 
 const run = (script, args) => spawnSync(process.execPath, [path.join('scripts', script), ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
@@ -26,7 +26,7 @@ export function prepare(h, opts = {}) {
   const scope = (h.body || '').match(/模組代碼[：:]\s*([A-Za-z]+)/)?.[1] || '';
   let options = opts.options;
   if (!options) { const r = run('notion/bug_tracker.mjs', ['options']); try { options = JSON.parse(r.stdout); } catch { options = { 模組: [], 類型: [] }; } }
-  const moduleName = NAME_OF[scope] || options.模組.find((m) => scope && m.toLowerCase().includes(scope.toLowerCase())) || '';
+  const moduleName = (scope && 模組名稱of(scope)) || options.模組.find((m) => scope && m.toLowerCase().includes(scope.toLowerCase())) || '';
   const fails = (h.failed || []).map((line, i) => {
     const pg = pageOf(line, moduleName);
     const mod = options.模組.includes(pg.module) ? pg.module : moduleName;

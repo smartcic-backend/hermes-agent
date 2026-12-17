@@ -3,6 +3,12 @@
 // 欄位：比對／排除＝正規表示式；類型＝路徑｜關鍵字｜更版｜原樣（決定代入哪些值）；引擎「固定流程」＝跑 scripts/flow/run_job.mjs；
 // 用AI＝流程裡會叫 AI（排在看板等 qa_runner 認領，同時上限 QA_RUNNER_MAX）；派工的 <模組>、<功能>、<路徑>、<頁面>、<網址>、<標題> 由程式代入。
 // 加新的工單類型：在這裡加一條，辦公室開單（scripts/flow/open_job.mjs）的標題要配得到它；scripts/jobs/dispatch_table.test.mjs 補一例。
+import { 模組們, 測試資料夾of } from '../lib/modules.mjs';
+
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 長的放前面：正規式「或」照順序配，短的名字是長的開頭時才不會先中短的
+const 測試資料夾們 = () => [...new Set(模組們().map((m) => 測試資料夾of(m.名稱)))].sort((x, y) => y.length - x.length).map(reEsc).join('|');
+
 export const RULES = Object.freeze([
   {
     "名稱": "指定測試路徑",
@@ -18,7 +24,8 @@ export const RULES = Object.freeze([
   {
     "名稱": "重測功能",
     "例子": "重測資產管理的網段",
-    "比對": "重測\\s*(?<模組>資產管理|IPAM|系統設定|RAS連線查閱|弱點管理|FW規則檢視|資產組態與風險)\\s*的?\\s*(?<功能>[^\\s，,。、：:（(]+)",
+    // 模組＝測試資料夾名，讀頁面 metadata（12-17：換到別台多出來的模組也配得到）
+    get 比對() { return `重測\\s*(?<模組>${測試資料夾們()})\\s*的?\\s*(?<功能>[^\\s，,。、：:（(]+)`; },
     "排除": "tests/|更版|完整一輪|跑一輪|重置",
     "類型": "關鍵字",
     "引擎": "固定流程",

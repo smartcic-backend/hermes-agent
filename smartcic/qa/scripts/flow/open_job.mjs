@@ -12,7 +12,7 @@
 //   加 --dry：只印會開什麼，不開；--from=對話：qa AI 在對話裡替人開的（skills/open-job），工單派工者記「對話（qa AI）」
 // test（辦公室「開始測試」，11-13 使用者：只測特定模組、選要測哪幾頁）：每個模組開一張。
 //   有選這模組的頁 → 交總管、背景列頁面與網址（總管派探索員只測那幾頁）；
-//   沒選頁＝整個模組 → 跑一輪；種子自動檢查補齊（11-17 使用者：不用勾已重置）。--reset 留著相容，沒作用。
+//   沒選頁＝整個模組 → 探索這個模組能探索的全部頁（12-17 使用者：探索測試選整個模組只探索，不跑業務流程；要跑一輪用 --type=round）。--reset 留著相容，沒作用。
 //   全部先配規則，有一張配不到預期就一張都不開。
 //   node scripts/flow/open_job.mjs --type=doccheck --modules=資產管理|弱點管理 [--pages=…]
 // doccheck（辦公室「比對文件」）：一頁一張「比對文件：<模組> › <頁>」（只收一個模組＋一頁，11-24）→ 固定流程 doc_compare.mjs。
@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { catalog, hasCodeTitle } from './catalog.mjs';
 import { matchJob } from '../jobs/dispatch_table.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { startFlow } from './start.mjs';
 import { acceptsJobs, headless, NOT_ACCEPTING } from '../lib/host_role.mjs';
@@ -129,7 +129,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
     const isData = paths.some((f) => /(?:_agents_trial|specs)\/_data\//.test(f));
     if (isData && org.background == null) throw new Error('讀不到原工單的背景（模組代碼／篩選頁），篩選測試不能重跑；稍後再按一次');
     const carry = CARRY.map((re) => (org.background || '').match(re)?.[0]?.trim()).filter(Boolean);
-    const byScope = Object.entries(MODULE_CODE).find(([, c]) => c === run.scope)?.[0] || '';
+    const byScope = Object.entries(模組代碼表()).find(([, c]) => c === run.scope)?.[0] || '';
     const module = org.module || byScope;
     if (!module) throw new Error('推不出那張工單是哪個模組，沒開');
     if (isData && !carry.some((l) => /^模組代碼/.test(l))) throw new Error('原工單背景沒寫模組代碼，篩選測試重跑會跑全部模組，沒開');
@@ -154,13 +154,13 @@ export function buildTest(o, { cat = catalog() } = {}) {
   const out = mods.map((name) => {
     const mod = cat.find((m) => m.module === name);
     if (!mod) throw new Error(`模組「${name}」不在清單`);
-    const pages = mod.pages.filter((p) => left.delete(p.name));
-    if (pages.length) {
-      const list = pages.map((p) => `${name} › ${p.name}（${p.url}）`).join('\n');
-      return { title: `測試：${name} › ${pages.map((p) => p.name).join('、')}`.slice(0, 90), background: `只測這幾頁（探索即測試）：\n${list}${o.headed ? '\n看畫面：是' : ''}`, module: name, page: pages.map((p) => p.name).join('、'), expect: '探索幾頁' }; // 11-17 搬進固定流程
-    }
-    // 沒選頁＝整個模組＝跑一輪；種子自動檢查補齊，不再問「.89 有沒有重置」（11-17 使用者）
-    return { title: `跑一輪${name}`, background: `種子自動檢查（已存在跳過、缺的補、被改過的資產管理種子單重建），跑一輪${name}`, module: name, expect: '跑一輪' };
+    const picked = mod.pages.filter((p) => left.delete(p.name));
+    // 沒選頁＝整個模組：探索不了的頁（p.skip，畫面上灰掉那些）不列。要連業務流程一起跑是「跑一輪」（--type=round）
+    const pages = picked.length ? picked : mod.pages.filter((p) => !p.skip);
+    if (!pages.length) throw new Error(`模組「${name}」沒有可探索的頁`);
+    const list = pages.map((p) => `${name} › ${p.name}（${p.url}）`).join('\n');
+    const title = picked.length ? `測試：${name} › ${pages.map((p) => p.name).join('、')}` : `測試：${name} › 全部 ${pages.length} 頁`;
+    return { title: title.slice(0, 90), background: `只測這幾頁（探索即測試）：\n${list}${o.headed ? '\n看畫面：是' : ''}`, module: name, page: pages.map((p) => p.name).join('、'), expect: '探索幾頁' }; // 11-17 搬進固定流程
   });
   if (left.size) throw new Error(`這幾頁不屬於選到的模組：${[...left].join('、')}`);
   return out;

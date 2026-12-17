@@ -22,7 +22,7 @@ import { catalog } from '../flow/catalog.mjs';
 import { tail, flowLogs, cached } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, hermesHome, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
@@ -247,6 +247,7 @@ export async function ready({ modules = '' } = {}, deps = {}) {
     fix: '請開發修好 .89 再開單', detail: `錯誤：${login.serverError.replace(/^回 \d+：/, '')}`,
   }], notes };
   if (!login?.access_token) return { ok: false, blockers: [{ what: `用帳號 ${env.TEST_USERNAME || '（沒設）'} 登入 ${base} 失敗`, fix: '到最上面「環境」的設定改帳號密碼' }], notes };
+  const MODULE_CODE = 模組代碼表();
   const codes = String(modules).split(/[|,]/).map((m) => m.trim()).filter(Boolean).map((m) => MODULE_CODE[m] || m);
   if (!codes.length || codes.includes('assetsmanager')) {
     const seed = runSeed('scripts/seed/check_seed_state.mjs', [], 90_000);
@@ -258,7 +259,7 @@ export async function ready({ modules = '' } = {}, deps = {}) {
 
 /**
  * 辦公室打開「要測哪幾頁」時，背景讀一次 .89 選單（nav_order：新頁面建 metadata、消失的標出來、更新順序）。
- * 不等它：這次照現有 metadata 回，下次打開就是新的。30 分鐘最多一次（開瀏覽器要幾十秒）。12-16 使用者：選單以 .89 為準、掛在辦公室打開的時候
+ * 不等它：這次照現有 metadata 回，下次打開就是新的。30 分鐘最多一次（12-17 起讀選單 API、不開瀏覽器，幾秒就好；「② 模組」旁的重讀圖示＝force）。12-16 使用者：選單以 .89 為準、掛在辦公室打開的時候
  */
 export function 背景讀選單({ root = ROOT, now = Date.now(), spawn: sp = spawn, force = false } = {}) {
   const f = path.join(root, 'state', 'nav_sync.json');

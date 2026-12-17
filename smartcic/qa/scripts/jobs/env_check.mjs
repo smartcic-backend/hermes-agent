@@ -37,6 +37,8 @@ const SEED_MARK = /QA-|AUTO_/;
 // ───────── 判定（純函式，--selftest 測這段）─────────
 // mod：{ module, unreachable: [頁], sizes: [{ page, total, seedOnly }], ipam?: { syscode, seeded } }
 export function judgeModule(mod, syscodeLoaded) {
+  // 新模組（12-17）：metadata 只有模組首頁、還沒讀它的左邊選單，沒頁可抽；不是資料不夠
+  if (!mod.checked && !IPAM.includes(mod.module) && !SEED_MODS.includes(mod.module)) return { verdict: '沒有頁可以抽', why: '頁面 metadata 只有這個模組的首頁，還沒讀它的左邊選單', fix: '辦公室打開「要測哪幾頁」或按選單的刷新，讀完選單再探索' };
   if (mod.unreachable.length && mod.unreachable.length >= mod.checked) return { verdict: '打不開', why: `抽的 ${mod.checked} 頁都打不開（${mod.unreachable[0].why}），帳號可能沒有這個模組的權限`, fix: '給 .env 的帳號這個模組的權限' };
   if (IPAM.includes(mod.module)) {
     if (!syscodeLoaded || !mod.ipam?.syscode) return { verdict: '代碼表沒載入', why: 'ipam_subnet 沒有 SOURCE_FIXED（業務部門下拉是空的）', fix: 'node scripts/seed/seed_syscode.mjs --apply（照 .90 的代碼表補；或請開發跑 load_syscode --sync）' };
@@ -101,6 +103,7 @@ function selftest() {
     ['gcb 查不到範本＝資料不夠（不看畫面）', judgeModule({ module: 'gcb', checked: 2, unreachable: [], sizes: [{ total: 3, seedOnly: true }], seed: { seeded: false } }, true).verdict, '資料不夠'],
     ['IPAM 沒代碼表', judgeModule({ module: 'ipamFixed', checked: 2, unreachable: [], sizes: [], ipam: { syscode: false, seeded: false } }, false).verdict, '代碼表沒載入'],
     ['頁打得開但一個列表都沒看到＝讀不到列表，不是資料不夠（12-15）', j('assetsmanager', []), '讀不到列表'],
+    ['新模組只有首頁、沒頁可抽＝不是資料不夠（12-17）', judgeModule({ module: 'newmod', checked: 0, unreachable: [], sizes: [] }, true).verdict, '沒有頁可以抽'],
     ['全部打不開', judgeModule({ module: 'vms', checked: 2, unreachable: [{ why: '#/404' }, { why: '#/404' }], sizes: [] }, true).verdict, '打不開'],
   ];
   for (const [name, got, want] of unit) {

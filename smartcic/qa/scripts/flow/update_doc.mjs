@@ -17,7 +17,7 @@ import path from 'node:path';
 import { defaultDeps as docDeps, judgePages } from './doc_compare.mjs';
 import { promotePom, runScript, testsTouching } from './batch2.mjs';
 import { catalog } from './catalog.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { runTag, uniqueRun, updatePaths } from '../lib/update_paths.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -176,6 +176,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
     const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
     if (!UPDATE_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是已更版` : m.why };
     const text = [j.工單, j.背景, j.頁面].filter(Boolean).join('\n');
+    const MODULE_CODE = 模組代碼表();
     const module = Object.keys(MODULE_CODE).find((n) => (j.工單 || '').includes(n)) || (j.模組 || []).find((n) => MODULE_CODE[n])
       || Object.keys(MODULE_CODE).find((n) => text.includes(`/${MODULE_CODE[n]}/#/`));
     if (!module) return { job: j, rule: m.rule, status: '失敗', result: '工單沒寫模組（例：已更版：資產管理）' };
@@ -419,7 +420,7 @@ export function resolveAnswers(module, mark, urls, allUrls, d) {
 
 export function ensureFresh(module, { pages, force = false, deps = {}, dir, freshDir = FRESH_DIR, day = today() } = {}) {
   const d = { ...defaultDeps, ...deps };
-  const code = MODULE_CODE[module];
+  const code = 模組代碼表()[module];
   if (!code) return { module, note: `${module}：不認得的模組，沒確認畫面` };
   const mark = path.join(freshDir, `${code}.json`);
   const all = d.modulePages(module).map((p) => p.url);

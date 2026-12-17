@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { errorSig } from '../lib/known_failures.mjs';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -21,7 +21,8 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const URL_RE = /\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g;
 const jobText = (j) => [j.工單, j.背景, j.頁面].filter(Boolean).join('\n');
-const modulesIn = (j) => ((j.模組 || []).length ? Object.keys(MODULE_CODE).filter((n) => j.模組.includes(n)) : Object.keys(MODULE_CODE).filter((n) => String(j.工單 || '').includes(n)));
+// 模組名單讀頁面 metadata（scripts/lib/modules.mjs）
+const modulesIn = (j) => { const names = Object.keys(模組代碼表()); return (j.模組 || []).length ? names.filter((n) => j.模組.includes(n)) : names.filter((n) => String(j.工單 || '').includes(n)); };
 
 // 跑專案腳本：輸出導到檔案（run_round、explore 輸出很大，不經 pipe）；回 { status, text }
 export function runScript(cmd, args, logFile, { env, timeout } = {}) {
@@ -215,6 +216,7 @@ const round = {
   async readJob(s, d) {
     const { j, bad, start } = begin(d, s, '跑一輪', '固定流程');
     if (bad) return bad;
+    const MODULE_CODE = 模組代碼表();
     const codes = modulesIn(j).map((n) => MODULE_CODE[n]);
     const eta = d.estimateRound ? d.estimateRound(codes) : d.round ? null : estimateRound(codes);
     d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（跑一輪）；${codes.join('、') || '全部模組'} 跑一輪中（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次跑這組模組，還沒有時間可參考'}）`, eta });

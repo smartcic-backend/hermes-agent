@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { RULES } from './job_types.mjs';
 
@@ -45,7 +45,7 @@ export function matchJob(job, { rules = RULES, root = ROOT } = {}) {
     } else if (r.類型 === '更版') {
       // 背景有網址＝那幾頁；沒有＝標題要寫模組（整個模組）。兩個都沒有交總管
       const urls = [...new Set(text.match(/\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g) || [])];
-      const mod = Object.keys(MODULE_CODE).find((n) => String(job.title || '').includes(n));
+      const mod = Object.keys(模組代碼表()).find((n) => String(job.title || '').includes(n));
       if (!urls.length && !mod) continue;
       v.範圍 = urls.length ? urls.join('、') : `整個${mod}`;
     }

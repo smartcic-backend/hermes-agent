@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { matchJob } from '../jobs/dispatch_table.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
 import { fetchPageDoc } from '../doc/fetch_doc_center.mjs';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
@@ -339,6 +339,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     const j = d.showJob(s.jobId);
     const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
     if (!DOC_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是比對文件` : m.why };
+    const MODULE_CODE = 模組代碼表();
     const module = Object.keys(MODULE_CODE).find((n) => (j.工單 || '').includes(n)) || (j.模組 || []).find((n) => MODULE_CODE[n]);
     if (!module) return { job: j, rule: m.rule, status: '失敗', result: '工單標題沒寫模組（例：比對文件：資產管理 › IP配發申請）' };
     const code = MODULE_CODE[module];

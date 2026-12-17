@@ -14,11 +14,10 @@ import path from 'node:path';
 import { hermesBin } from '../lib/hermes_paths.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { findTest } from '../lib/test_path.mjs';
+import { 代碼of測試資料夾 } from '../lib/modules.mjs';
 
 const HERMES = hermesBin();
-// 測試資料夾（中文）→ 模組代碼（例：資產管理 → assetsmanager）
-// 資料夾名→模組代碼（11-25 系統設定沒對到，卡片直接拒跑）
-const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
+// 測試資料夾（中文）→ 模組代碼（例：資產管理 → assetsmanager）：lib/modules.mjs 代碼of測試資料夾，讀頁面 metadata（11-25 系統設定沒對到，卡片直接拒跑）
 
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 // 報錯時也印一段可照抄的 summary：11-10 自測6 業務流程員拿到錯誤後自己挑測試、自己下指令，排到別人的鎖
@@ -56,9 +55,9 @@ const tests = (explicitMatch ? extractTests(explicitMatch[1]) : []).length
   : extractTests(text);
 if (!tests.length) fail('卡片內文沒寫測試路徑（要有 tests/... 開頭、存在的檔案或資料夾）');
 
-const folders = new Set(tests.map((p) => p.split('/').find((seg) => SCOPE_OF[seg] || seg.startsWith('IPAM'))).filter(Boolean));
+const folders = new Set(tests.map((p) => p.split('/').find((seg) => 代碼of測試資料夾(seg))).filter(Boolean));
 const scope = arg('scope') || text.match(/模組代碼[：:]\s*([A-Za-z]+)/)?.[1]
-  || (folders.size === 1 ? SCOPE_OF[[...folders][0]] || ([...folders][0].startsWith('IPAM') ? 'ipamFixed' : undefined) : undefined);
+  || (folders.size === 1 ? 代碼of測試資料夾([...folders][0]) : undefined);
 if (!scope) fail(`看不出模組代碼（測試跨了 ${[...folders].join('、') || '不認得的資料夾'}）；卡片請寫「模組代碼：<代碼>」`);
 
 // trace 只留失敗的；例外：含 test.fail() 的檔（缺陷重現），缺陷還在＝「如預期失敗」，Playwright 算通過、retain-on-failure 會丟掉 trace

@@ -14,12 +14,16 @@ import { structure } from '../lib/aria_structure.mjs';
 import { paths } from '../lib/paths.mjs';
 import { commitKnowledge, KNOWLEDGE_DIR } from '../lib/knowledge_store.mjs';
 import { 保留非材料區塊 } from '../lib/page_store.mjs';
+import { 模組名稱of } from '../lib/modules.mjs';
 
 const args = process.argv.slice(2);
 const PARTIAL = process.argv.includes('--partial'); // 12-11 起一律不刪舊檔，這個參數沒作用了，留著相容（explore.mjs 會帶）
 const getArg = (name, fallback) => (args.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3) || fallback;
 const OUT = getArg('out', path.join('系統知識', '頁面'));
-const MODULE_NAME = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理', gcb: '資產組態與風險', vms: '弱點管理', fwaudit: 'FW規則檢視', vpnaudit: 'RAS連線查閱', basicsetting: '系統設定' };
+// 模組代碼 → 名稱：讀頁面 metadata（模組首頁，nav_order 讀模組切換選單時建的；12-17 以前寫死 8 個，換到別台多出來的模組會讓這裡停掉）。
+//   metadata 還沒有的模組先用代碼當名稱，辦公室打開選單（nav_order）後就有中文名
+const moduleNameCache = {};
+const MODULE_NAME = (mod) => (moduleNameCache[mod] ??= 模組名稱of(mod, { dir: path.resolve(OUT) }) || mod);
 const KIND = { text: '文字', select: '下拉', date: '日期', tag: '標籤', other: '其他' };
 // 資料值：IP、單號（A20261028-00004）、email、弱點編號（CVE、VMSA）
 const DATA_RE = [/\b\d{1,3}(\.\d{1,3}){3}\b/g, /[A-Z]\d{8}-\d{5}/g, /[\w.+-]+@[\w-]+\.[\w.]+/g, /\b(cve|vmsa)-\d{4}-\d+/gi];
@@ -50,7 +54,9 @@ const MATERIALS = paths.state('materials');
 const PKG = getArg('pkg', path.join(MATERIALS, fs.readdirSync(MATERIALS).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().at(-1)));
 const pkgDate = path.basename(PKG);
 const modules = getArg('module', '').split(',').filter(Boolean);
-const targets = (modules.length ? modules : Object.keys(MODULE_NAME)).filter((m) => fs.existsSync(path.join(PKG, m)));
+// 沒指定＝材料包裡有的每個模組（一個模組一個資料夾，資料夾名＝代碼；_deep 這類底線開頭的不是模組）
+const targets = modules.length ? modules.filter((m) => fs.existsSync(path.join(PKG, m)))
+  : fs.readdirSync(PKG, { withFileTypes: true }).filter((d) => d.isDirectory() && /^[A-Za-z][\w-]*$/.test(d.name)).map((d) => d.name);
 
 // API 文件：路徑 → 查詢參數名稱
 const schemaParams = {};
@@ -86,7 +92,7 @@ function build(mod, r) {
   const pom = path.join('pom', 'pages', `${safeName(r.name)}頁.ts`);
   return {
     id: `${mod}/${r.name}`,
-    模組: MODULE_NAME[mod],
+    模組: MODULE_NAME(mod),
     頁名: r.name,
     網址: r.page,
     版型: r.layout?.type ?? '看不出來',
@@ -141,7 +147,7 @@ function build(mod, r) {
 let total = 0;
 for (const mod of targets) {
   const dir = path.join(PKG, mod);
-  const outDir = path.join(OUT, MODULE_NAME[mod]);
+  const outDir = path.join(OUT, MODULE_NAME(mod));
   fs.mkdirSync(outDir, { recursive: true });
   // 12-11 只加不刪：這一輪沒看到的頁不刪檔（可能只是這次沒探索到；真的消失要問人，見 scripts/lib/meta_diff.mjs 那套）。
   // 先讀舊檔：這一輪沒走到的視窗（資料被刪、表單送不出去）要從舊檔補回來，不能被洗掉（11-03）；
@@ -196,7 +202,7 @@ for (const mod of targets) {
     fs.writeFileSync(path.join(outDir, `${safeName(name)}.json`), `${JSON.stringify(meta, null, 2)}\n`);
     total++;
   }
-  console.log(`${MODULE_NAME[mod]}：${files.length} 頁 → ${outDir}`);
+  console.log(`${MODULE_NAME(mod)}：${files.length} 頁 → ${outDir}`);
 }
 console.log(`共 ${total} 頁（材料包 ${pkgDate}）`);
 // .112 的知識庫自動 commit（本機不是 repo，不做事）

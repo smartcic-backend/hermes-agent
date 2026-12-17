@@ -29,13 +29,17 @@ export function 寫頁面區塊(updates, { 原因, root = ROOT, commit = commitK
     if (x.材料 && !改版確認) throw new Error(`「${k}」是材料包的區塊，只有 build_metadata 能寫`);
   }
   const r = { 改了: [], 找不到: [], commit: '', built: null };
+  // 全部頁讀一次、照網址查（12-17：以前每一筆都重讀全部 metadata，容器掛 Windows 資料夾讀一次 2 秒，nav_order 60 幾筆要兩分鐘）
+  const 頁 = new Map(metaPages({ root }).map((p) => [p.url.toLowerCase(), p]));
+  const 讀 = (url) => { const hit = 頁.get(String(url).toLowerCase()); return hit ? { ...hit, meta: JSON.parse(fs.readFileSync(hit.file, 'utf8')) } : null; };
   for (const u of updates) {
-    const p = 讀頁面(u.url, { root }) ?? (u.新頁 && 建頁面(u.url, u.新頁, root));
+    const p = 讀(u.url) ?? (u.新頁 && 建頁面(u.url, u.新頁, root));
     if (!p) { r.找不到.push(u.url); continue; }
     const before = JSON.stringify(p.meta);
     for (const [k, v] of Object.entries(u.區塊)) { if (v === undefined) delete p.meta[k]; else p.meta[k] = v; }
     if (JSON.stringify(p.meta) === before) continue;
     fs.writeFileSync(p.file, `${JSON.stringify(p.meta, null, 2)}\n`);
+    頁.set(String(p.url).toLowerCase(), { file: p.file, name: p.name, module: p.module, url: p.url });
     r.改了.push(p.name);
   }
   if (!r.改了.length) return r;
@@ -44,9 +48,15 @@ export function 寫頁面區塊(updates, { 原因, root = ROOT, commit = commitK
   return r;
 }
 
+// 檔名＝頁名；同模組已經有同名的檔、是別的網址的（12-17 .81 實測：標籤管理 換網址 tagmanager → tagsmanage，
+//   新頁蓋掉了舊頁探索過的整份 metadata）→ 檔名後面加網址最後一段，不蓋別頁
 function 建頁面(url, { 模組, 頁名 }, root) {
-  const file = path.join(root, '系統知識', '頁面', 模組, `${頁名.replace(/[\\/:*?"<>|]/g, '_')}.json`);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const safe = (s) => s.replace(/[\\/:*?"<>|]/g, '_');
+  const dir = path.join(root, '系統知識', '頁面', 模組);
+  const 別頁的 = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')).網址 !== url; } catch { return fs.existsSync(f); } };
+  let file = path.join(dir, `${safe(頁名)}.json`);
+  if (別頁的(file)) file = path.join(dir, `${safe(頁名)}（${safe(url.split('#')[1] || url).replace(/^_+/, '')}）.json`);
+  fs.mkdirSync(dir, { recursive: true });
   return { file, name: 頁名, module: 模組, url, meta: { 模組, 頁名, 網址: url } };
 }
 

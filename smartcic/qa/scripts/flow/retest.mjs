@@ -19,7 +19,7 @@ import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
 import { askMismatch } from '../pom-gen/pom_mismatch.mjs';
 import { onlyGrep } from './catalog.mjs';
 import { ensureSeeds } from './seed_step.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表, 代碼of測試資料夾 } from '../lib/modules.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT } from '../lib/paths.mjs';
 export { ROOT };
@@ -86,8 +86,10 @@ export function seedCodes(s) {
   const fromBg = bg.match(/模組代碼[：:]\s*([A-Za-z,]+)/)?.[1]?.split(',') || [];
   const fromTests = (s.tests || []).map((t) => {
     const u = String(t).replace(/\\/g, '/');
-    return u.match(/^\/([A-Za-z]+)\/#/)?.[1] || MODULE_CODE[u.match(/tests\/specs\/_[a-z]+\/([^/]+)\//)?.[1]] || '';
+    const folder = u.match(/tests\/specs\/_[a-z]+\/([^/]+)\//)?.[1];
+    return u.match(/^\/([A-Za-z]+)\/#/)?.[1] || (folder ? 代碼of測試資料夾(folder) : '');
   });
+  const MODULE_CODE = 模組代碼表();
   const fromJob = [].concat(s.job?.模組 || []).map((m) => MODULE_CODE[m] || '');
   return [...new Set([...fromBg, ...fromTests, ...fromJob].map((c) => c.trim()).filter(Boolean))];
 }

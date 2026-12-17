@@ -2,8 +2,9 @@
 //   共用（basicsetting 模組鎖，11-27 跟 run_round 11-26 同改）：seed_basicsetting（QA 帳號，所有種子都要用）；有 IPAM 時再 seed_syscode --apply（代碼表）
 //     兩支都只補缺的、不改不刪（QA 帳號只動 qa_ 開頭；代碼表只新增），不會干擾別的模組。以前拿整台鎖：要等所有模組的寫入都放鎖、
 //     排隊時新的模組鎖也被擋（跑篩選＝整台停下來等它）
-//   各模組（模組鎖）：assetsmanager → seed_asset ＋ seed_asset --restore；vms／fwaudit／vpnaudit → seed_<代碼>；
-//                    ipamFixed／ipamMobile → seed_ipam（共用一把 ipamFixed 鎖）；gcb → seed_gcb（跑一輪由探索準備步驟補，篩選這裡要自己補）
+//   各模組（模組鎖）：assetsmanager → seed_asset ＋ seed_asset --restore；ipamFixed／ipamMobile → seed_ipam（共用一把 ipamFixed 鎖）；
+//                    其他模組（模組讀頁面 metadata）→ scripts/seed/seed_<代碼>.mjs（gcb 跑一輪由探索準備步驟補，篩選這裡要自己補）；
+//                    沒有種子程式的模組（換到別台多出來的）不跑，工單寫「沒有種子，只用系統原有的資料」
 // 種子腳本都是「已存在跳過、缺的補」，可以重複跑。每支用 run_locked.mjs 拿鎖（等別人寫完才跑）。
 // 種子失敗不擋測試：照跑，結果寫進工單；缺種子的頁篩選測試會失敗，retest.mjs 的已知比對把「找不到種子資料」當環境問題、不交 AI。
 //
@@ -12,31 +13,37 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../lib/paths.mjs';
+import { 模組們 } from '../lib/modules.mjs';
 
 const IPAM = ['ipamFixed', 'ipamMobile'];
+const 另外處理 = new Set(['basicsetting', 'assetsmanager', ...IPAM]);
 const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/seed/${script}`, ...args], scope });
 
-/** codes：模組代碼（catalog 的 code）。回要跑的種子清單（照順序） */
-export function seedPlan(codes) {
+/** codes：模組代碼（catalog 的 code）。回要跑的種子清單（照順序）；沒有種子程式的模組是 { name, none: true }，不跑 */
+export function seedPlan(codes, { root = ROOT } = {}) {
   const want = new Set(codes.filter(Boolean));
   const plan = [s('系統設定（QA 帳號）', 'seed_basicsetting.mjs', [], 'basicsetting')];
   if (IPAM.some((c) => want.has(c))) plan.push(s('代碼表', 'seed_syscode.mjs', ['--apply'], 'basicsetting'));
   if (want.has('assetsmanager')) plan.push(s('資產管理', 'seed_asset.mjs', [], 'assetsmanager'), s('資產管理補種子', 'seed_asset.mjs', ['--restore'], 'assetsmanager'));
-  for (const [c, n] of [['vms', '弱點管理'], ['fwaudit', 'FW規則檢視'], ['vpnaudit', 'RAS連線查閱'], ['gcb', '資產組態與風險']]) if (want.has(c)) plan.push(s(n, `seed_${c}.mjs`, [], c));
+  for (const { 代碼: c, 名稱: n } of 模組們({ root }).filter((m) => want.has(m.代碼) && !另外處理.has(m.代碼))) {
+    plan.push(fs.existsSync(path.join(root, 'scripts', 'seed', `seed_${c}.mjs`)) ? s(n, `seed_${c}.mjs`, [], c) : { name: n, none: true });
+  }
   if (IPAM.some((c) => want.has(c))) plan.push(s('IPAM', 'seed_ipam.mjs', [], 'ipamFixed'));
   return plan;
 }
 
 /** 跑種子；run(item, logFile) 回結束碼（單元測試換掉）。回 { note, failed: [名稱] } */
 export function ensureSeeds(codes, { root = ROOT, logDir, run = defaultRun(root) } = {}) {
-  const plan = seedPlan(codes);
+  const all = seedPlan(codes, { root });
+  const plan = all.filter((x) => !x.none);
+  const none = all.filter((x) => x.none).map((x) => x.name);
   const failed = [];
   for (const item of plan) {
     const log = path.join(logDir, `seed_${item.name.replace(/[（）\s]/g, '')}.log`);
     if (run(item, log) !== 0) failed.push(item.name);
   }
   const ok = plan.length - failed.length;
-  return { failed, note: `種子補齊 ${ok}／${plan.length}（${plan.map((x) => x.name).join('、')}）${failed.length ? `；失敗：${failed.join('、')}，看 ${path.relative(root, logDir)}/seed_*.log` : ''}` };
+  return { failed, note: `種子補齊 ${ok}／${plan.length}（${plan.map((x) => x.name).join('、')}）${failed.length ? `；失敗：${failed.join('、')}，看 ${path.relative(root, logDir)}/seed_*.log` : ''}${none.length ? `；${none.join('、')}沒有種子程式，只用系統原有的資料` : ''}` };
 }
 
 function defaultRun(root) {

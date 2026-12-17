@@ -16,6 +16,14 @@
 > - 工單看到它就開「改版還是缺陷」問題卡（同一個地方一張），工單等人決定。辦公室回答後背景處理（`scripts/pom-gen/pom_mismatch.mjs`）：改版＝視窗用現場直接改、頁面上方重新實測這一頁只換上方那些 → 寫進 metadata「頁面物件」→ commit → build_pom；測試要的東西修完還在就重跑工單，已經沒了（改名、拿掉）就開改測試單。缺陷＝開待核對缺陷，頁面物件不動。
 > - 「已更版」單（`update_doc.mjs`）照舊：重拍、重產候選、換上。
 
+> **2026-12-17 改（模組清單就是 metadata）**，跟上面衝突的以這段為準：
+> - 有哪些模組＝`系統知識/頁面/` 裡有哪些模組（`scripts/lib/modules.mjs`：名稱＝頁的「模組」，代碼＝網址第一段）。程式不再各自寫死模組名單（以前 `round/module_pages.mjs` 的 MODULE_CODE、explore 的 MODULE_ENTRIES、build_metadata 的 MODULE_NAME 等約 10 份）。
+> - 模組首頁（`/<代碼>/#/`）的「選單順序」＝系統上方模組切換選單由左到右第幾個，模組照它排。
+> - 系統選單（上方模組切換選單＋每個模組的左邊選單）從選單 API 讀（`scripts/explore/menu_api.mjs`，`/authcoreapi/role-menu/role-perms/access-rights/`），不開瀏覽器，幾秒讀完；12-17 在 .89、.81 跟畫面比過一頁不差。帳號沒授權的模組（.81 中龍戰情）不建。
+> - 辦公室「② 模組」旁的重讀圖示、打開選單時（`nav_order.mjs`）讀模組切換選單：metadata 沒有的模組建首頁 metadata（標「新頁面」，名稱＝選單上的字），接著讀它的左邊選單建頁；整個模組不在選單上＝首頁標「選單沒有」、開卡問人。`config/explore_exclude.txt` 整個模組 exclude 的（TGIPWEB管理者、文件中心）不建。探索開頭也做同一件事（只補新模組）。
+> - 探索用舊的頁面清單（`state/materials/pages.json`）時，metadata 有、清單沒有的頁併進清單一起做（以前辦公室選「新頁面」去探索會什麼都沒做）。
+> - 種子：沒有 `scripts/seed/seed_<代碼>.mjs` 的模組不跑種子，記「沒有種子程式，只用系統原有的資料」。
+
 1. **角色**：Actor，只做本契約的事。
 
 2. **背景（動工前必讀）**：

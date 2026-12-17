@@ -4,12 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組們, 測試資料夾of } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
-// 重測只認這兩個（派工對照表「重測功能」的比對：重測(資產管理|IPAM)的<功能>）；IPAM 固網／行網的測試同一個資料夾
-// 模組 → 測試資料夾名（tests/specs/_api|_flow/<資料夾>）。資料夾還沒有的模組：寫測試頁籤照樣能選，第一次寫時 Claude 建資料夾＋_lib.ts（11-20）
-export const RETEST = { 資產管理: '資產管理', IPAM固網管理: 'IPAM', IPAM行動網路管理: 'IPAM', 系統設定: '系統設定', RAS連線查閱: 'RAS連線查閱', 弱點管理: '弱點管理', FW規則檢視: 'FW規則檢視', 資產組態與風險: '資產組態與風險' };
+// 模組 → 測試資料夾名（tests/specs/_api|_flow/<資料夾>，lib/modules.mjs 測試資料夾of）。資料夾還沒有的模組：寫測試頁籤照樣能選，第一次寫時 Claude 建資料夾＋_lib.ts（11-20）
 
 // 檔名 → 功能關鍵字：去掉編號前綴（01_、F20_、F02-F12_）和 .api/.flow.spec.ts；關鍵字要是檔名的一段，dispatch_table 用 includes 找檔
 import { flowsOf } from './flows.mjs';
@@ -81,7 +79,8 @@ export function catalog(root = ROOT) {
   const models = fs.readdirSync(path.join(root, 'pom', 'models')).filter((f) => f.endsWith('.json'))
     .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'pom', 'models', f), 'utf8')); } catch { return null; } })
     .filter((m) => m && m.page && m.name);
-  return Object.entries(MODULE_CODE).map(([module, code]) => {
+  // 模組讀頁面 metadata（12-17：換到別台、模組比較多，nav_order 建了首頁就會出現）；人確認拿掉的模組不列
+  return 模組們({ root }).filter((m) => m.狀態 !== '已拿掉').map(({ 名稱: module, 代碼: code, 狀態: menu }) => {
     // 頁面物件＋知識索引合併（11-18 使用者：FW 探索只有一頁——只有 1 頁有頁面物件，索引有 7 頁）；同網址以頁面物件為準
     const fromPom = models.filter((m) => m.page.startsWith(`/${code}/#/`)).map((m) => ({ name: m.name, url: m.page, ...(m.listApi ? { filter: true } : {}) })); // filter：可以測篩選（篩選.api.spec 讀頁面物件，11-18）
     const idx = indexPages(root, code);
@@ -92,7 +91,7 @@ export function catalog(root = ROOT) {
       .map((p) => { const why = skipOf(p.url) || (p.menu === '已拿掉' ? '.89 選單已經拿掉這頁（人確認過）' : ''); return why ? { ...p, skip: why } : p; })
       // 照畫面導覽列順序（metadata「選單順序」，scripts/explore/nav_order.mjs 寫；11-18 使用者）；導覽列沒有的放後面、照名字
       .sort((a, b) => navPos(order, a.url) - navPos(order, b.url) || a.name.localeCompare(b.name, 'zh-Hant'));
-    const folder = RETEST[module];
+    const folder = 測試資料夾of(module);
     const features = [];
     const kinds = {}; // 功能 → ['api','flow']（11-17：畫面標 API／畫面版）
     if (folder) {
@@ -106,7 +105,8 @@ export function catalog(root = ROOT) {
       }
     }
     const hasTests = !!folder && ['_api', '_flow'].some((k) => fs.existsSync(path.join(root, 'tests', 'specs', k, folder)));
-    return { module, code, retest: hasTests, features: [...new Set(features.filter(Boolean))], kinds, flows: hasTests ? flowsOf(module, root, pages.map((p) => p.name)) : [], todo: folder ? flowsOf(module, root, [], { all: true }).filter((f) => f.need.length).map(({ name, code, need }) => ({ name, code, need })) : [], pages };
+    // menu＝模組首頁的選單狀態（新頁面＝系統上方選單新偵測到的模組，辦公室用顏色標，12-17）
+    return { module, code, ...(menu ? { menu } : {}), retest: hasTests, features: [...new Set(features.filter(Boolean))], kinds, flows: hasTests ? flowsOf(module, root, pages.map((p) => p.name)) : [], todo: folder ? flowsOf(module, root, [], { all: true }).filter((f) => f.need.length).map(({ name, code, need }) => ({ name, code, need })) : [], pages };
   }).filter((m) => m.pages.length || m.features.length);
 }
 

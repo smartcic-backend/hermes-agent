@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveness } from '../lib/proc_id.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { 模組們 } from '../lib/modules.mjs';
 import { loadEnv } from '../lib/env.mjs';
 
 loadEnv();
@@ -109,8 +110,8 @@ async function questions() {
 
 // ---- 頁面（pom/models）----
 const TESTS = path.join(ROOT, 'tests', 'specs');
-const MODULE_BY_PATH = { assetsmanager: '資產管理', ipamFixed: 'IPAM固網管理', ipamMobile: 'IPAM行動網路管理', gcb: '資產組態與風險', vms: '弱點管理', fwaudit: 'FW規則檢視', vpnaudit: 'RAS連線查閱', basicsetting: '系統設定' };
 function pages() {
+  const MODULE_BY_PATH = Object.fromEntries(模組們().map((m) => [m.代碼, m.名稱])); // 模組名讀頁面 metadata
   const models = path.join(ROOT, 'pom', 'models');
   return (isDir(models) ? fs.readdirSync(models) : []).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((f) => {
     const m = readJson(path.join(models, f)) || {};
@@ -119,7 +120,12 @@ function pages() {
 }
 
 // ---- 失敗分類（照搬 server.mjs classify；設計_自動化測試架構.md §8）----
-const MODULE_NAMES = ['資產管理', 'IPAM固網管理', 'IPAM行動網路管理', 'IPAM共通', '資產組態與風險', '弱點管理', 'FW規則檢視', 'RAS連線查閱', '系統設定'];
+// 模組讀頁面 metadata（12-17）；「IPAM共通」是 Notion 缺陷表的分類（固網、行網都有的缺陷），不是系統上的模組
+const moduleNames = () => {
+  const n = 模組們().map((m) => m.名稱);
+  const last = n.findLastIndex((x) => /^IPAM/.test(x));
+  return last < 0 ? n : [...n.slice(0, last + 1), 'IPAM共通', ...n.slice(last + 1)];
+};
 const roleOfStep = (step) => /^3b|業務流程/.test(step) ? '業務流程員' : /缺陷/.test(step) ? '缺陷員' : '探索員';
 const CAT = { 疑似新缺陷: 'human', 改版: 'human', 待人判斷: 'human', 已知缺陷還在: 'auto', 定位壞了: 'auto', 偶發: 'auto', 環境中斷: 'skip', 環境不符: 'skip', 連外限制: 'skip' };
 const TRIAGE_CAT = { 確認是缺陷: '已知缺陷還在', 待問開發: '已知缺陷還在', 測試寫錯: '定位壞了', 環境問題: '環境不符' };
@@ -147,7 +153,7 @@ export function classify(f, bugList, decided) {
     : /locator|getBy|strict mode|waiting for/i.test(f.error) ? '找不到元素：要先確認頁面和 API 正常才算定位壞了，規則判斷不了' : '規則對不到，交給人看' };
 }
 const symptom = (e) => String(e || '').replace(/^\w*Error:\s*/, '').replace(/\s+/g, ' ').slice(0, 80);
-const moduleOfTest = (file) => String(file).split(/[\\/]/).find((p) => MODULE_NAMES.includes(p)) || '';
+const moduleOfTest = (file) => { const names = moduleNames(); return String(file).split(/[\\/]/).find((p) => names.includes(p)) || ''; };
 // 舊平台人判過的（state/platform-triage.json，本機）：有就用，沒有就照規則
 const readTriage = () => readJson(paths.state('platform-triage.json')) || {};
 
@@ -186,6 +192,7 @@ export async function mapRound(id, rounds = loadRounds()) {
 export async function mapKnown() {
   const open = (await bugs()).filter((b) => b.statusGroup !== '結案');
   const pg = pages();
+  const MODULE_NAMES = moduleNames();
   const pagesOf = (b) => String(b.page || '').split(/[；;]/).flatMap((seg) => {
     const m = seg.match(/^\s*([^：:]+)[：:](.*)$/);
     const prefixed = m && MODULE_NAMES.includes(m[1].trim());

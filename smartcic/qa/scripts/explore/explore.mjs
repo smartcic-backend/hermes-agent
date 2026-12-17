@@ -68,6 +68,12 @@ import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { liveView } from '../lib/live_view.cjs';
 import { groupOf, ORDER_RULES, PILOTS, SPLIT } from './explore_rules.mjs';
+import { 範圍外模組 } from './module_switcher.mjs';
+import { 讀系統選單 } from './menu_api.mjs';
+import { 模組更新 } from './nav_menu.mjs';
+import { 模組們 } from '../lib/modules.mjs';
+import { metaPages } from '../lib/page_meta.mjs';
+import { 寫頁面區塊 } from '../lib/page_store.mjs';
 
 loadEnv();
 
@@ -125,8 +131,9 @@ const VERSION = {
   deep: hash(fs.readFileSync('scripts/explore/deep_explore.mjs')),
 };
 
-// 模組入口：模組切換選單裡沒有 IPAM（2026-10-22 實測），所以一定要有這份固定表
-const MODULE_ENTRIES = ['assetsmanager', 'ipamFixed', 'ipamMobile', 'basicsetting', 'vms', 'fwaudit', 'vpnaudit', 'gcb'];
+// 模組入口＝頁面 metadata 有的模組（12-17 使用者：模組清單就是 metadata；以前寫死 8 個）∪ 模組切換選單（下面主流程讀）。
+//   2026-10-22 模組切換選單裡沒有 IPAM，靠 metadata 那份補；人確認拿掉的模組不探索
+const MODULE_ENTRIES = 模組們().filter((m) => m.狀態 !== '已拿掉').map((m) => m.代碼);
 const MAX_PAGES_PER_MODULE = 120;
 const HOVER_MAX = 60;
 // 「開視窗」類按鈕：名字含這些字才點（同 crawl_all_dialogs.mjs），但拿掉點了可能直接執行的：
@@ -573,10 +580,20 @@ await login(page);
 const AUTH_FILE = path.join(OUT, '_auth.json');
 await context.storageState({ path: AUTH_FILE }).catch(() => {});
 
-// 模組：固定入口表 ∪ 模組切換選單
-await open(page, '/assetsmanager/#/userdashboard');
-const switcher = (await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))))
-  .map((h) => normalize(h, 'assetsmanager')).filter(Boolean).map(moduleOf);
+// 模組：metadata 的模組 ∪ 模組切換選單
+// 模組切換選單讀選單 API（跟 nav_order 同一份規則；12-17）；讀不到＝只用 metadata 的模組
+const 切換 = await 讀系統選單({ base: process.env.TEST_BASE_URL, username: process.env.TEST_USERNAME, password: process.env.TEST_PASSWORD }).then((r) => r.切換, (e) => { console.log(`選單 API 讀不到（${e.message}），模組只用 metadata 的`); return []; });
+const switcher = 切換.map((x) => x.code);
+// 選單上有、metadata 還沒有的模組：先建模組首頁 metadata（名稱＝選單上的字），build_metadata 收尾才對得到中文名（12-17）。
+//   只補新模組，不動既有首頁的順序、狀態（那是 nav_order 讀完整選單後的事）；--metadata-out 寫到別處時不碰知識庫
+if (!METADATA_OUT) {
+  const 範圍外 = 範圍外模組(ROOT);
+  const 新模組 = 模組更新(metaPages(), 切換, 範圍外).filter((u) => u.新頁);
+  if (新模組.length) {
+    寫頁面區塊(新模組, { 原因: `探索：模組切換選單上的新模組 ${新模組.map((u) => u.新頁.模組).join('、')}` });
+    console.log(`新模組（建了首頁 metadata）：${新模組.map((u) => `${u.新頁.模組}（${u.url}）`).join('、')}`);
+  }
+}
 let modules = [...new Set([...MODULE_ENTRIES, ...switcher])].filter((m) => !(ruleFor(`/${m}/#/`)?.kind === 'exclude' && ruleFor(`/${m}/#/`).pattern === m));
 if (ONLY_MODULES.length) modules = modules.filter((m) => ONLY_MODULES.includes(m));
 console.log(`模組：${modules.join('、')}${switcher.length ? `（模組切換選單有：${[...new Set(switcher)].join('、')}）` : ''}`);
@@ -593,7 +610,18 @@ for (const m of modules) {
   const known = master.modules[m]?.pages || [];
   if (known.length && !REDISCOVER) {
     plan[m] = known.filter((x) => ruleFor(x.page)?.kind !== 'exclude').map((x) => ({ ...x, unreachable: undefined }));
-    console.log(`\n[${m}] 用清單：${plan[m].length} 頁（${master.modules[m].foundAt?.slice(0, 10) || ''} 找的；要重新找頁加 --rediscover）`);
+    // 清單是上次找頁時的；之後 metadata 多出來的頁（nav_order 照選單建的「新頁面」）不在裡面——辦公室選它探索會什麼都沒做（12-17）。
+    //   併進清單，跟一般頁一樣做；選單上已經沒有、人確認拿掉的不併
+    const 補 = metaPages().filter((p) => p.code === m && !/#\/?$/.test(p.url.split('?')[0]) && !['選單沒有', '已拿掉'].includes(p.menu)
+      && !known.some((x) => x.page.toLowerCase() === p.url.split('?')[0].toLowerCase()) && ruleFor(p.url)?.kind !== 'exclude');
+    console.log(`\n[${m}] 用清單：${plan[m].length + 補.length} 頁（${master.modules[m].foundAt?.slice(0, 10) || ''} 找的；要重新找頁加 --rediscover）`);
+    if (補.length) {
+      const added = 補.map((p) => ({ page: p.url.split('?')[0], name: p.name, status: LIST_PAUSED.has(p.url) || ruleFor(p.url)?.kind === 'deep-skip' ? 'deep-skip' : 'new', linked: false }));
+      plan[m].push(...added);
+      master.modules[m] = { ...master.modules[m], pages: [...known, ...added] };
+      changes[m] = { added: added.map((x) => x.page), removed: [] };
+      for (const x of added) console.log(`  ＋ metadata 有、清單沒有：${x.name}（${x.page}）`);
+    }
     continue;
   }
   // 起點：模組入口＋舊清單（連結連不到的頁靠它）＋人整理過的 explore_pages.txt

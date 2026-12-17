@@ -11,9 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from '../lib/paths.mjs';
+import { 模組們 } from '../lib/modules.mjs';
 
 const T = 'tests/specs';
-export const MODULES = ['資產管理', 'IPAM固網管理', 'IPAM行動網路管理', '系統設定', 'RAS連線查閱', '弱點管理', 'FW規則檢視', '資產組態與風險'];
 
 /** 「// 流程：…」一行 → { name, code, pages, mods, skip }；不是這種行回 null */
 export function parseHeader(line) {
@@ -95,5 +95,5 @@ export function flowsOf(module, root = ROOT, names = [], opts = {}) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  console.log(JSON.stringify(Object.fromEntries(MODULES.map((m) => [m, flowsOf(m)])), null, 2));
+  console.log(JSON.stringify(Object.fromEntries(模組們().map(({ 名稱 }) => [名稱, flowsOf(名稱)])), null, 2));
 }

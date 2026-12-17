@@ -71,6 +71,12 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
 .qa-mod.on{background:linear-gradient(135deg,#4F6B7A,#3A5260);box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
 .qa-mod.on:hover:not(:disabled){background:linear-gradient(135deg,#5E7D8D,#47616F);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
 .qa-mod:disabled{opacity:.45;cursor:default}
+/* 新偵測到的模組、頁（系統選單上新出現、還沒探索；12-17 使用者：用顏色分，不加字） */
+/* 選了（.on）照一般選了的樣子，只留細框，看得出選了沒 */
+.qa-mod.new:not(.on){background:rgba(111,184,196,.13);box-shadow:inset 0 0 0 1px rgba(111,184,196,.38)}
+.qa-mod.new:not(.on):hover:not(:disabled){background:rgba(111,184,196,.2)}
+.qa-mod.new.on{box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 0 0 1px rgba(111,184,196,.6)}
+.qa-opt.new{background:rgba(111,184,196,.09)}
 .qa-go{border:0;font:inherit;font-size:14px;font-weight:700;cursor:pointer;width:100%;padding:12px;border-radius:999px;background:#E5E4E2;color:#20292C;box-shadow:0 6px 16px rgba(0,0,0,.4);transition:transform .12s}
 .qa-go:hover:not(:disabled){transform:translateY(-1px)}.qa-go:disabled{opacity:.45;cursor:default}
 .qa-cols-w{container-type:inline-size}
@@ -1392,17 +1398,21 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
               ...g.pages.map((p) => (skipOff && p.skip) ? jsxs('button', { type: 'button', className: 'qa-opt', disabled: true, title: `不探索：${p.skip}`, style: { opacity: .45, cursor: 'not-allowed' }, children: [
                 jsx('span', { style: { flex: 1 }, children: p.name }),
                 jsx('span', { style: { fontSize: 10, color: 'var(--ui-text-tertiary)', whiteSpace: 'nowrap' }, children: /連外/.test(p.skip) ? '要連外' : /404|沒有這頁/.test(p.skip) ? '打不開' : /範圍外/.test(p.skip) ? '範圍外' : '不探索' })
-              ] }, p.name) : jsxs('button', { type: 'button', className: 'qa-opt', onClick: () => toggle(p.name), title: p.url,
+              ] }, p.name) : jsxs('button', { type: 'button', className: `qa-opt${p.menu === '新頁面' ? ' new' : ''}`, onClick: () => toggle(p.name), title: p.menu === '新頁面' ? `${p.url}（系統選單上新偵測到、還沒探索：測之前會先探索這頁）` : p.url,
                 // 選了的頁：湖青底＋左邊色條＋字變亮（11-18 使用者：選了看不出來）
                 style: has(p.name) ? { background: 'rgba(111,184,196,.16)', boxShadow: 'inset 3px 0 0 #6FB8C4', color: 'var(--ui-text-primary)', fontWeight: 600 } : undefined, children: [
                 jsx('span', { style: { flex: 1 }, children: p.name }),
-                // .89 選單狀態（12-16 選單以 .89 為準，nav_order 寫）：新頁面＝還沒探索；選單沒有＝.89 上可能拿掉了，要人確認
-                ['新頁面', '選單沒有'].includes(p.menu) ? jsx('span', { title: p.menu === '新頁面' ? '.89 選單上新出現、還沒探索：測之前會先探索這頁' : '.89 選單上找不到這頁：可能拿掉或改名，到「待處理」回答', style: { fontSize: 10, whiteSpace: 'nowrap', color: p.menu === '新頁面' ? TONE.info : 'var(--ui-text-tertiary)' }, children: p.menu === '新頁面' ? '新頁面' : '.89 找不到' }) : null,
+                // 系統選單狀態（nav_order 寫）：新頁面＝整列淡湖青底（上面 className，12-17 使用者：用顏色分）；選單沒有＝系統上可能拿掉了，要人確認
+                p.menu === '選單沒有' ? jsx('span', { title: '系統選單上找不到這頁：可能拿掉或改名，到「待處理」回答', style: { fontSize: 10, whiteSpace: 'nowrap', color: 'var(--ui-text-tertiary)' }, children: '選單上找不到' }) : null,
                 has(p.name) ? jsx('span', { style: { color: TONE.info, fontSize: 13 }, children: '✓' }) : null
               ] }, p.name))
             ] }, g.module))
           ] }),
-          jsx('div', { style: { ...muted, fontSize: 11, padding: '7px 12px', background: 'rgba(0,0,0,.10)' }, children: multi ? '依模組分組；只列選了的模組，可以勾多頁' : '依模組分組' })
+          jsxs('div', { style: { ...muted, fontSize: 11, padding: '7px 12px', background: 'rgba(0,0,0,.10)', display: 'flex', alignItems: 'center', gap: 8 }, children: [
+            jsx('span', { key: 't', style: { flex: 1 }, children: multi ? '依模組分組；只列選了的模組，可以勾多頁' : '依模組分組' }),
+            // 圖例：有新偵測到的頁才出現
+            shown.some((g) => g.pages.some((p) => p.menu === '新頁面')) ? jsxs('span', { key: 'n', style: { display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }, children: [jsx('span', { style: { width: 10, height: 10, borderRadius: 3, background: 'rgba(111,184,196,.35)' } }), '新偵測到'] }) : null
+          ] })
         ]
       }) : null
     ] })
@@ -1415,7 +1425,14 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   // 11-24 改版：頁籤改成類型卡，每張一句說明＋圖示
   const ASSIGN_INFO = { test: ['search', '每頁點一遍，邊做邊判定'], retest: ['branch', '跑一條流程的 API＋畫面版'], filter: ['tag', '每個篩選欄位打 API 驗'], doc: ['refresh', '重拍＋換頁面物件＋比文件'], write: ['wrench', '描述流程，交 AI 寫兩版'] }
   function AssignCard({ ctx, onOpened, bare, busyMods = [] }) {
-    const cat = useQuery({ ...Q, queryKey: ['qa-map', 'catalog'], queryFn: () => ctx.rest('/catalog', REST), refetchInterval: (x) => (x.state.data?.modules ? 60_000 : 10_000) }) // 60 秒：.89 選單在背景更新（環境列「.89 選單」）
+    const cat = useQuery({ ...Q, queryKey: ['qa-map', 'catalog'], queryFn: () => ctx.rest('/catalog', REST), refetchInterval: (x) => (x.state.data?.modules ? 60_000 : 10_000) }) // 60 秒：系統選單在背景更新
+    // 重讀系統選單（12-17 使用者：環境列那行字拿掉，只在「模組」旁邊放一個重讀圖示）：新模組、新頁面用顏色標在模組格子、頁面清單上
+    const nav = useQuery({ ...Q, queryKey: ['qa-map', 'nav-status'], queryFn: () => ctx.rest('/nav-status', REST), refetchInterval: (x) => (x.state.data?.running ? 3_000 : 60_000) })
+    const navA = useAction(ctx)
+    const nv = nav.data
+    const navBusy = navA.busy === 'nav' || !!nv?.running
+    useEffect(() => { if (nv?.at && !nv.running) cat.refetch() }, [nv?.at, nv?.running])
+    const navTip = nv?.running ? '正在重讀系統選單…' : `重讀系統選單（約一分鐘）${nv?.at ? `；上次 ${ago(new Date(nv.at).toISOString())}` : ''}${nv?.at && !nv.ok && nv.msg ? `：${nv.msg}` : ''}`
     const mods = cat.data?.modules || []
     const [tab0, setTab] = usePersist('tab', 'test')
     const tab = ASSIGN_TABS.some(([k]) => k === tab0) ? tab0 : 'test' // 舊版存的「update」（已更版，11-24 拿掉）退回探索測試
@@ -1458,7 +1475,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const pageGroups = picked.map(byName).filter(Boolean).map((m) => ({ module: m.module, pages: isFilter ? m.pages.filter((p) => p.filter) : m.pages }))
     const plan = picked.map((n) => {
       const mine = (byName(n)?.pages || []).filter((p) => pages.includes(p.name)).map((p) => p.name)
-      return { module: n, pages: mine, how: mine.length ? '探索這幾頁' : '跑一輪（種子自動補齊）' }
+      return { module: n, pages: mine, how: mine.length ? '探索這幾頁' : '探索整個模組的全部頁（不跑業務流程）' }
     })
     const retestMods = mods.filter((m) => m.retest)
     const rm = byName(rmod) || retestMods[0]
@@ -1544,7 +1561,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jsx('div', { key: 'm', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }, children: modList.map((m) => {
             const busy = busyMods.includes(m.module) && !picked.includes(m.module)
             const on = picked.includes(m.module)
-            return jsxs('button', { key: m.module, type: 'button', className: `qa-mod${on ? ' on' : ''}`, disabled: busy, title: busy ? '這個模組正在執行，結束才能再開' : '', onClick: () => togMod(m.module), children: [
+            return jsxs('button', { key: m.module, type: 'button', className: `qa-mod${on ? ' on' : ''}${m.menu === '新頁面' ? ' new' : ''}`, disabled: busy, title: busy ? '這個模組正在執行，結束才能再開' : m.menu === '新頁面' ? '系統選單上新偵測到的模組，還沒探索' : '', onClick: () => togMod(m.module), children: [
               jsxs('span', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 500 }, children: [on ? jsx(Icon, { name: 'check', size: 14, color: ACC }) : null, m.module] }),
               jsx('span', { style: { fontSize: 11, color: busy ? 'var(--ui-yellow)' : 'var(--ui-text-secondary)' }, children: busy ? '執行中' : `${(isFilter ? m.pages.filter((p) => p.filter) : m.pages).length} 頁` })
             ] })
@@ -1565,8 +1582,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             jsx('span', { style: { flex: 1, minWidth: 0, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: p.pages.join('、'), children: p.pages.length ? `${p.pages.length} 頁：${p.pages.join('、')}` : tab === 'doc' ? '還沒選頁' : '整個模組' }),
             jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: tab === 'doc' ? '→ AI 看文件圖文 vs 現在畫面' : tab === 'filter' ? '→ 每個篩選欄位打 API 驗' : `→ ${p.how}` })
           ] }, p.module)) }) : null,
-          // 看畫面：只有選頁（探索即測試）才有；整個模組跑一輪不開視窗（11-18 使用者：探索也要能看畫面）
-          tab === 'test' && !noScreen ? jsxs('label', { key: 'hd', style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: pages.length ? 'var(--ui-text-secondary)' : 'var(--ui-text-tertiary)', cursor: pages.length ? 'pointer' : 'default', justifySelf: 'start' }, title: pages.length ? '在這台電腦開瀏覽器視窗探索，看得到每一步' : '選了頁才能看畫面；整個模組跑一輪不開視窗', children: [
+          // 看畫面：只有選頁（探索即測試）才有；整個模組不開視窗（11-18 使用者：探索也要能看畫面）
+          tab === 'test' && !noScreen ? jsxs('label', { key: 'hd', style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: pages.length ? 'var(--ui-text-secondary)' : 'var(--ui-text-tertiary)', cursor: pages.length ? 'pointer' : 'default', justifySelf: 'start' }, title: pages.length ? '在這台電腦開瀏覽器視窗探索，看得到每一步' : '選了頁才能看畫面；整個模組不開視窗', children: [
             jsx('input', { type: 'checkbox', checked: headed && pages.length > 0, disabled: !pages.length, onChange: (e) => setHeaded(e.target.checked) }), '看畫面（開瀏覽器）'
           ] }) : null,
           tab === 'filter' ? jsx('div', { key: 'fv', style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
@@ -1641,7 +1658,10 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
               jsx('span', { style: { fontSize: 13, fontWeight: 700 }, children: label })
             ] })) })
           ]),
-          stepCard('s2', [jsx(StepHead, { key: 'h', n: 2, text: multi ? '模組' : '設定' }), ...[].concat(body)]),
+          stepCard('s2', [multi ? jsxs('div', { key: 'h', style: { display: 'flex', alignItems: 'center', gap: 6 }, children: [
+            jsx(StepHead, { key: 's', n: 2, text: '模組' }),
+            jsx(Act, { key: 'r', sm: true, kind: 'ghost', busy: navBusy, disabled: navBusy, onClick: () => navA.run('nav', '/nav-refresh', () => nav.refetch()), title: navTip, children: jsx(Icon, { name: 'refresh', size: 13 }) })
+          ] }) : jsx(StepHead, { key: 'h', n: 2, text: '設定' }), ...[].concat(body)]),
         // 寫測試在對話裡開單（11-25 使用者）→ 不顯示開單列
         tab === 'write' ? null : jsxs('div', { key: 'bar', style: { position: 'sticky', bottom: 12, zIndex: 5, padding: '12px 16px', borderRadius: 16, background: CARD_BG, boxShadow: '0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06)', display: 'grid', gap: 8 }, children: [
           jsxs('div', { key: 'row', style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }, children: [
@@ -1917,7 +1937,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     ] })
   }
 
-  function SystemBar({ ctx, showMenuCards }) {
+  function SystemBar({ ctx }) {
     const env = useQuery({ ...Q, queryKey: ['qa-map', 'env-status'], queryFn: () => ctx.rest('/env-status', REST), refetchInterval: 20_000 })
     const health = useBg(ctx, 'health')
     const a = useAction(ctx)
@@ -1929,12 +1949,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const hBad = h?.items?.filter((x) => !x.ok) || []
     // 11-24 改版：小膠囊，前面的圖示顏色＝狀態
     const ENV_ICON = { 受測系統: 'server', 帳密: 'tag', 環境鎖: 'flag', Hermes: 'check', 前置檢查: 'check' }
-    // .89 選單（12-16 使用者：選單以 .89 為準、放環境檢查這裡、加刷新鈕）：辦公室打開選單時背景讀，這裡看結果、按刷新馬上讀
-    const nav = useQuery({ ...Q, queryKey: ['qa-map', 'nav-status'], queryFn: () => ctx.rest('/nav-status', REST), refetchInterval: (x) => (x.state.data?.running ? 3_000 : 60_000) })
-    const nv = nav.data
-    const navText = !nv ? '讀取中' : nv.running ? '正在跟 .89 對頁面清單…' : !nv.at ? '還沒跟 .89 對過' : !nv.ok && nv.msg ? nv.msg
-      : `${ago(new Date(nv.at).toISOString())}跟 .89 對過${nv.新頁面 ? `・.89 多了 ${nv.新頁面} 頁` : ''}${nv.選單沒有 ? `・${nv.選單沒有} 頁在 .89 找不到，要你確認` : ''}`
-    const refreshNav = () => a.run('nav', '/nav-refresh', () => nav.refetch())
     const item = (label, value, tone, extra) => jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%', flex: '0 1 auto', padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.04)' }, children: [
       jsx('span', { className: tone === 'warn' && label === '環境鎖' ? 'qa-live' : '', style: { display: 'flex' }, children: jsx(Icon, { name: ENV_ICON[label] || 'check', size: 14, color: tone === 'none' ? 'rgba(127,127,127,.7)' : TONE[tone] }) }),
       jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: label }),
@@ -1994,8 +2008,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const bad = [
       h && (h.error || hBad.length) ? `Hermes ${h.error ? '檢查失敗' : `${hBad.length} 項不正常`}` : '',
       cred.data && !(cred.data.user && cred.data.hasPassword) ? '帳密沒設' : '',
-      env.data?.error ? '環境鎖讀不到' : '',
-      nv && !nv.running && nv.at && !nv.ok ? `頁面清單：${nv.msg}` : ''
+      env.data?.error ? '環境鎖讀不到' : ''
     ].filter(Boolean)
     const tone = running ? 'info' : bad.length ? 'warn' : h ? 'ok' : 'none'
     const status = running ? '檢查中…' : bad.length ? bad.join('・') : h ? `環境正常（${ranAgo(h)}）` : '還沒檢查'
@@ -2024,11 +2037,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jsx(Act, { key: 's', sm: true, kind: 'ghost', onClick: () => setOpen(open === 'set' ? '' : 'set'), title: '受測系統網址、帳密', children: jsx(Icon, { name: 'sliders', size: 14 }) }),
           panel ? jsx(Act, { key: 'x', sm: true, kind: 'ghost', onClick: () => setOpen(''), children: '收起' }) : null
         ])
-      ] }),
-      jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, paddingLeft: 16 }, children: [
-        jsx('span', { style: { ...muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, title: '「開始測試」選頁的清單照 .89 左邊選單：.89 多出來的頁會加進清單（標「新頁面」，測之前會先探索）；.89 找不到的頁會在「待處理」問你拿掉了還是改名了', children: `頁面清單 ${navText}` }),
-        nv?.選單沒有 ? jsx(Act, { sm: true, kind: 'ghost', onClick: showMenuCards, title: '到「待處理 › 問題」只列這幾張', children: '看' }) : null,
-        jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === 'nav' || !!nv?.running, disabled: !!a.busy || !!nv?.running, onClick: refreshNav, title: '現在就跟 .89 對一次（約一分鐘）', children: jsx(Icon, { name: 'refresh', size: 13 }) })
       ] }),
       cleared || a.msg ? jsx('div', { style: { fontSize: 11, color: a.msg ? TONE.warn : TONE.ok }, children: a.msg?.text || cleared }) : null,
       panel ? jsx('div', { style: { display: 'grid', gap: 6, borderTop: '1px solid var(--ui-stroke-tertiary)', paddingTop: 8 }, children: panel }) : null
@@ -2249,7 +2257,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             fresh ? jsx('span', { title: `${fresh} 張新結果還沒看`, style: { minWidth: 16, height: 16, padding: '0 4px', boxSizing: 'border-box', borderRadius: 8, background: 'rgb(232,135,72)', color: '#fff', fontSize: 10, fontWeight: 700, lineHeight: '16px', textAlign: 'center' }, children: fresh > 99 ? '99+' : fresh }) : null
           ] })) }),
         jsxs('div', { key: 'main', style: { flex: '1 1 min(640px, 100%)', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 20 }, children: [
-          jsx(SystemBar, { key: 'bar', ctx, showMenuCards: () => { setSec('todo'); setTodoTab('q'); setTodoQ2('不在 .89') } }),
+          jsx(SystemBar, { key: 'bar', ctx }),
           (pageOf[sec] || pageOf.jobs)()
         ] })
       ] }) }),

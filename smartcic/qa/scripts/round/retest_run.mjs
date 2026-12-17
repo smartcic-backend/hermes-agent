@@ -14,8 +14,8 @@ import path from 'node:path';
 import { errorSig, failureKey, judgeRetest, loadKnown, retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { findTest } from '../lib/test_path.mjs';
+import { 代碼of測試資料夾 } from '../lib/modules.mjs';
 
-const SCOPE_OF = { 資產管理: 'assetsmanager', IPAM: 'ipamFixed', 系統設定: 'basicsetting', FW規則檢視: 'fwaudit', 資產組態與風險: 'gcb', 弱點管理: 'vms', RAS連線查閱: 'vpnaudit' };
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const summaryOut = (s, code) => { console.log(`\n===== 卡片 summary（照抄）=====\n${s}`); process.exit(code); };
 
@@ -33,8 +33,9 @@ if (!test || !fs.existsSync(path.join(ROOT, test))) summaryOut(`沒跑：卡片�
 if (!bugId) summaryOut('沒跑：卡片裡找不到缺陷頁 id', 2);
 
 const writes = /\/_(api|flow)\//.test(test);
-const folder = test.split('/').find((seg) => SCOPE_OF[seg] || seg.startsWith('IPAM'));
-const scope = folder ? SCOPE_OF[folder] || 'ipamFixed' : '';
+// 測試資料夾（中文）→ 模組代碼：讀頁面 metadata（lib/modules.mjs）
+const folder = test.split('/').find((seg) => 代碼of測試資料夾(seg));
+const scope = folder ? 代碼of測試資料夾(folder) : '';
 const out = `test-results/retest_${card}_${Date.now()}`;
 const json = path.join(out, 'results.json');
 // 一檔驗多頁（標題帶 2 個以上「模組 › 頁面」）且有頁面名稱 → 只跑那幾項（-g；setup 依賴不受影響，11-12 實測 --list）；唯讀測試可平行（11-12 自測S5：整支 --workers=1 跑超過 5 分）

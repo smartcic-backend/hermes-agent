@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.mjs';
 
-export function metaPages({ root = ROOT } = {}) {
-  const dir = path.join(root, '系統知識', '頁面');
+// dir：別的 metadata 資料夾（build_metadata --out）；預設 <root>/系統知識/頁面
+export function metaPages({ root = ROOT, dir = path.join(root, '系統知識', '頁面') } = {}) {
   const out = [];
   let mods = [];
   try { mods = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch { return out; }

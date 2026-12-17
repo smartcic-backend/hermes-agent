@@ -14,7 +14,7 @@ import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
 import { defaultDeps as base, ROOT } from './retest.mjs';
 import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { logExtra } from './flow_log.mjs';
-import { MODULE_CODE } from '../round/module_pages.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 import { withLockSync } from '../lib/file_lock.mjs';
 import { git as gitRun } from '../github/git_sync.mjs';
 import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
@@ -314,7 +314,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     }
     console.log(`[check] 不沿用 AI 的結果（${why}），流程自己跑`);
     let run;
-    try { run = d.runTests(tests, flowRel(`${s.jobId}_run.json`), { scope: MODULE_CODE[s.module] || '' }); } catch (e) { return { checkNote: `測試沒跑起來：${e.message}`, run: { failed: [e.message] } }; }
+    try { run = d.runTests(tests, flowRel(`${s.jobId}_run.json`), { scope: 模組代碼表()[s.module] || '' }); } catch (e) { return { checkNote: `測試沒跑起來：${e.message}`, run: { failed: [e.message] } }; }
     return { run, checkNote: [`通過 ${run.passed}／失敗 ${run.failed.length}`, c.ok ? '機械檢查過' : `機械檢查沒過：${c.note}`].join('，') };
   }
   const green = (s) => s.run && !s.run.failed.length && s.run.passed > 0 && /機械檢查過/.test(s.checkNote);
