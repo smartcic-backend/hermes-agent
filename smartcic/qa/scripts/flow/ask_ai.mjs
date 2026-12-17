@@ -62,9 +62,16 @@ export async function askAI(profile, prompt, o = {}) {
   // 看板子卡標題用原本問題的第一行（套了 skill 之後第一行是 skill 標題，每張都一樣）
   if (!o.title) o = { ...o, title: String(prompt).split('\n').find((l) => l.trim())?.slice(0, 60) || '' };
   prompt = withSkill(prompt, o.skill, o.skillsDir);
-  await waitHermesReady(o.ready);
-  if (aiVia() === 'kanban' && !o.toolsets) return askViaKanban(profile, prompt, o);
-  return askOnce(profile, prompt, o);
+  const t0 = Date.now();
+  try {
+    await waitHermesReady(o.ready);
+    const r = aiVia() === 'kanban' && !o.toolsets ? await askViaKanban(profile, prompt, o) : await askOnce(profile, prompt, o);
+    recordAiCall({ ms: r.ms });
+    return r;
+  } catch (e) {
+    recordAiCall({ ms: Date.now() - t0, error: e.message });
+    throw e;
+  }
 }
 
 // 開子卡 → 每 pollMs 看一次 → done 回 result；blocked（AI 舉手要人決定）或逾時 → reject（呼叫端照原本「AI 沒回答」處理）
@@ -102,7 +109,7 @@ export async function askViaKanban(profile, prompt, o = {}) {
   }
 }
 
-function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', cwd } = {}) {
+export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', cwd } = {}) {
   // 用 --query-file：中文長文字放命令列參數在 Windows 會被截斷或跳脫錯
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-ask-'));
   const q = path.join(dir, 'q.txt');
@@ -117,28 +124,39 @@ function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets =
     let err = '';
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });
-    // 11-26：逾時被砍時 stderr 照樣有每次都印的「source-update completion failed」警告 → 被誤判成「更新擋掉」，
-    // 使用者照著去按工作排程器。逾時要先判、直接講是做到時間上限
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; p.kill(); }, timeoutMs);
     p.on('close', (code) => {
       clearTimeout(timer);
       fs.rmSync(dir, { recursive: true, force: true });
-      const ms = Date.now() - t0;
-      // 結尾的 session_id 行不是答案
-      const text = out.split('\n').filter((l) => !/^session_id:/.test(l.trim())).join('\n').trim();
-      // stderr 常常只有更新警告、真正原因在 stdout（11-26：Gateway draining: update_paused 印在 stdout）→ 兩邊都給
-      const all = `${err}\n${out}`.replace(/\x1b\[[0-9;]*m/g, '').trim();
-      if (code !== 0 || !text) {
-        reject(new Error(timedOut
-          ? `${profile} 做到時間上限（${Math.round(timeoutMs / 60e3)} 分）還沒做完，被停掉`
-          : BLOCKED_BY_UPDATE.test(all)
-          ? `${profile} 沒回答：Hermes 更新沒做完，擋掉了 AI 呼叫。${HOW_TO_FIX}`
-          : `${profile} 沒回答（結束碼 ${code}，${Math.round(ms / 1000)} 秒）：${all.slice(-300)}`));
-      }
-      else resolve({ text, ms });
+      const r = oneshotOutcome({ profile, code, out, err, timedOut, ms: Date.now() - t0, timeoutMs });
+      if (r.error) reject(new Error(r.error));
+      else resolve({ text: r.text, ms: r.ms });
     });
   });
+}
+
+// Hermes 沒把問題送出去時印的話（12-17 實測：gateway 連不上，印在 stdout）：這段不是 AI 的答案，結束碼是幾都算沒回答
+export const NOT_SENT = /Your message was not sent|couldn't start the model connection/i;
+
+/** 一次 oneshot 的結果：{ text, ms } 或 { error, ms }。依序判：逾時 → 更新擋掉 → 沒送出 → 結束碼／空白（原因要講得出來） */
+export function oneshotOutcome({ profile, code, out = '', err = '', timedOut = false, ms = 0, timeoutMs = 300000 }) {
+  // 結尾的 session_id 行不是答案
+  const text = out.split('\n').filter((l) => !/^session_id:/.test(l.trim())).join('\n').trim();
+  // stderr 常常只有更新警告、真正原因在 stdout（11-26：Gateway draining: update_paused 印在 stdout）→ 兩邊都給
+  const all = `${err}\n${out}`.replace(/\x1b\[[0-9;]*m/g, '').trim();
+  // 11-26：逾時被砍時 stderr 照樣有每次都印的「source-update completion failed」警告 → 被誤判成「更新擋掉」，逾時要先判
+  if (timedOut) return { ms, error: `${profile} 做到時間上限（${Math.round(timeoutMs / 60e3)} 分）還沒做完，被停掉` };
+  if (BLOCKED_BY_UPDATE.test(all)) return { ms, error: `${profile} 沒回答：Hermes 更新沒做完，擋掉了 AI 呼叫。${HOW_TO_FIX}` };
+  if (NOT_SENT.test(all)) return { ms, error: `${profile} 沒回答：Hermes 連不上模型，問題沒送出去。到容器跑 hermes doctor 看原因` };
+  if (code !== 0 || !text) return { ms, error: `${profile} 沒回答（結束碼 ${code}，${Math.round(ms / 1000)} 秒）：${all.slice(-300)}` };
+  return { text, ms };
+}
+
+// 最近一次流程叫 AI（askAI，看板或 oneshot）的結果：健康檢查 --quick 讀它，不用為了檢查再叫一次 AI（12-17 #17：AI 壞了，畫面的檢查看不到）
+export const AI_LAST_CALL = () => process.env.QA_AI_LAST_CALL || paths.state('ai_last_call.json');
+function recordAiCall(r) {
+  try { fs.writeFileSync(AI_LAST_CALL(), JSON.stringify({ ok: !r.error, at: new Date().toISOString(), ms: r.ms, why: r.error || '' })); } catch { /* 記不下來不影響這次呼叫 */ }
 }
 
 // 帶圖問（比對文件全 AI 判斷，11-24）：hermes --image 只收一張（11-24 實測帶兩個只認最後一張），
