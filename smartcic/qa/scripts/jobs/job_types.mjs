@@ -79,7 +79,7 @@ export const RULES = Object.freeze([
     "類型": "原樣",
     "引擎": "固定流程",
     "用AI": true,
-    "說明": "辦公室「寫測試」開的單（11-24 使用者：Claude 已接進 Hermes）：scripts/flow/write_test.mjs 叫 AI（qa profile）照 write-flow-test 寫 API＋畫面版 → 機械檢查＋拿鎖跑 → 紅了修一次 → 兩版都綠 commit（由人推）；預期結果沒來源開問題、等人決定。AI 一張單最多 30 分",
+    "說明": "辦公室「寫測試」開的單（11-24 使用者：Claude 已接進 Hermes）：scripts/flow/write_test.mjs 叫 AI（qa profile）照 write-flow-test 寫 API＋畫面版 → 機械檢查＋拿鎖跑 → 紅了修一次 → 兩版都綠 commit（由人推）；預期結果沒來源開問題、等人決定。",
     "派工": [
       "業務流程員|<標題>"
     ]

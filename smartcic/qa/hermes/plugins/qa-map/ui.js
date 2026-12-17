@@ -1623,7 +1623,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
             editing && !wed ? jsx('div', { key: 'chat', style: { ...muted, fontSize: 12 }, children: '先選要改的流程' }) : jsx(WriteChat, { key: 'chat', ctx, module: wm?.module || '', pages: editing ? [] : wpages, edit: wed, onNeed: (n) => { setWneed(n ? n.要測什麼 : ''); setWexp(n ? n.預期結果 : ''); if (n && !wpages.length && n.頁面.length) setWpages(n.頁面) }, onOpen: submit, opening: a.busy === 'go', sent: wsent }),
             ok ? jsx('div', { key: 'wok', style: { fontSize: 12, color: TONE.ok }, children: `✓ ${ok}` }) : null,
             jsx(Msg, { key: 'wmsg', msg: a.msg }),
-            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: editing ? '開單後 AI（Claude）判斷要改 API 版還是畫面版、只改這條流程的測試，上 .89 跑；綠了 commit 進 repo（由人推上 GitHub）。AI 判斷是規格寫錯會在工單上問你。最多 30 分' : '開單後 AI（Claude）照業務流程規格寫 API＋畫面版、上 .89 跑；兩版都綠 commit 進 repo（由人推上 GitHub）。預期結果查不到會在工單上問你。最多 30 分' })
+            jsx('div', { key: 'h', style: { ...muted, fontSize: 11 }, children: editing ? '開單後 AI（Claude）判斷要改 API 版還是畫面版、只改這條流程的測試，上 .89 跑；綠了 commit 進 repo（由人推上 GitHub）。AI 判斷是規格寫錯會在工單上問你。' : '開單後 AI（Claude）照業務流程規格寫 API＋畫面版、上 .89 跑；兩版都綠 commit 進 repo（由人推上 GitHub）。預期結果查不到會在工單上問你。' })
           ] : null
 
     // 主頁（bare）：左＝① 測試類型 ② 設定；右＝預計建立＋開始鈕（Figma 563:14903）
