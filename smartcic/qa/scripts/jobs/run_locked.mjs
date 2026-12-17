@@ -11,6 +11,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from '../lib/env.mjs';
 
 const argv = process.argv.slice(2);
 const sep = argv.indexOf('--');
@@ -41,6 +42,10 @@ const release = () => spawnSync(process.execPath, ['scripts/jobs/env_lock.mjs', 
 const quote = (a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
 // QA_ENV_LOCK：fixtures.ts 的 requireLockForWrites 靠它認得「有拿鎖」，沒有就讓 _api／_flow 測試直接失敗
 const env = { ...process.env, QA_ENV_LOCK: token };
+// 瀏覽器位置以 server.env 為準：Hermes 終端機繼承容器的 PLAYWRIGHT_BROWSERS_PATH（Hermes 自己的舊 Chromium），
+// loadEnv 又「已有的不蓋」，不在這裡蓋掉的話 AI 直接測會找不到瀏覽器（12-17 聊天窗直接測踩到；排程、辦公室也是各自蓋）
+const fileEnv = loadEnv({ env: {} });
+if (fileEnv.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync(fileEnv.PLAYWRIGHT_BROWSERS_PATH)) env.PLAYWRIGHT_BROWSERS_PATH = fileEnv.PLAYWRIGHT_BROWSERS_PATH;
 for (const kv of opts.filter((a) => a.startsWith('--env='))) {
   const [k, ...v] = kv.slice(6).split('=');
   env[k] = v.join('=');
