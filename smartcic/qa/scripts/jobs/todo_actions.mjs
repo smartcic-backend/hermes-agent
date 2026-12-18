@@ -23,6 +23,7 @@ import path from 'node:path';
 import { pending, readJson, retestFile, testOf, watchFile } from '../github/issue_watch.mjs';
 import { draftIssue } from '../github/bug_issue.mjs';
 import { ROOT } from '../lib/paths.mjs';
+import { pendingDecisions } from './pending_decisions.mjs';
 import { loadEnv } from '../lib/env.mjs';
 
 loadEnv();
@@ -80,7 +81,8 @@ async function list() {
     }
     cursor = r.has_more ? r.next_cursor : undefined;
   } while (cursor);
-  const jobs = JSON.parse(run('jobs/job.mjs', ['list', '--status=等人決定', '--json']) || '[]')
+  // 同標題只算最新那張（pending_decisions.mjs，工單頁也用同一套）
+  const jobs = pendingDecisions(JSON.parse(run('jobs/job.mjs', ['list', '--status=all', '--json']) || '[]'))
     .map((j) => ({ id: j.id, url: j.url, 標題: j.工單, 結果: String(j.結果 || '').split('\n')[0], 固定流程: isFlow(j) }));
   // 追蹤中：按了「待發 issue」之後卡片不要直接消失——等腳本發（待發 issue）→ 已發 issue＋連結（11-13 使用者）
   // 11-24 使用者：已發的只列「自己開的 issue」（issue_watch.mjs 存的 state/issue_watch.json），帶看板欄位、Issue 重測結果；別人開的不列（11-27：自己開、Notion 沒連到的也列，noBug）

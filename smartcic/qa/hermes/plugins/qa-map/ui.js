@@ -2132,8 +2132,12 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       && !runIds.some((id) => sameId(id, j.id)))
     const finished = recent.filter(({ j }) => j.status !== '待接單' && !(j.status === '處理中' && runIds.some((id) => sameId(id, j.id))))
     const byStatus = (st) => finished.filter(({ j }) => j.status === st)
-    const decideN = byStatus('等人決定').length
-    const catN = { run: jobs.length + queued.length + waitingNew.filter((p) => !p.j).length, decide: decideN, fail: byStatus('失敗').length, done: byStatus('完成').length }
+    // 待決策：伺服器給的那份（同一個測試只算最新那張，跟待處理頁同一套）；舊版伺服器沒給就照狀態
+    const isPending = ({ j }) => (jd.pending ? jd.pending.some((id) => sameId(id, j.id)) : j.status === '等人決定')
+    const decideN = finished.filter(isPending).length
+    // 工單清單還沒讀到（機器忙）時不要顯示 0，像工單都不見了（12-17 #5）
+    const listed = !!(jobsQ.data && !jobsQ.data.error)
+    const catN = { run: jobs.length + queued.length + waitingNew.filter((p) => !p.j).length, decide: listed ? decideN : '…', fail: listed ? byStatus('失敗').length : '…', done: listed ? byStatus('完成').length : '…' }
     // 沒看過的新結果（11-18 使用者：分類鈕上要像手機的提醒點，標新的有幾張）：24 小時內跑完、這台沒點開過的。不用紅（平台規則），用橘
     const [, setSeenTick] = useState(0)
     useEffect(() => { const f = () => setSeenTick((n) => n + 1); window.addEventListener('qa-seen', f); return () => window.removeEventListener('qa-seen', f) }, [])
@@ -2144,7 +2148,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const CAT_ST = { all: '', decide: '等人決定', fail: '失敗', done: '完成' }
     const newN = Object.fromEntries(Object.entries(CAT_ST).map(([k, st]) => [k, unseenRows(st).length]))
     const openCat = (k) => setJobCat(k) // 點分類不算看過：要按到看報告才算（11-18 使用者）
-    const shown0 = (jobCat === 'all' ? finished : jobCat === 'decide' ? byStatus('等人決定') : jobCat === 'fail' ? byStatus('失敗') : jobCat === 'done' ? byStatus('完成') : []).filter(({ j }) => hit(jobQ, j.title, j.module, j.status, [j.result, j.detail].map((x) => String(x || '').replace(/https?:\/\/\S+/g, ''))))
+    const shown0 = (jobCat === 'all' ? finished : jobCat === 'decide' ? finished.filter(isPending) : jobCat === 'fail' ? byStatus('失敗') : jobCat === 'done' ? byStatus('完成') : []).filter(({ j }) => hit(jobQ, j.title, j.module, j.status, [j.result, j.detail].map((x) => String(x || '').replace(/https?:\/\/\S+/g, ''))))
     // 再細分（11-18 使用者：完成底下分模組／測試類型）：類型取標題「：」前面（測試、已更版、比對文件、業務流程…），模組取工單的模組欄
     const [fMod, setFMod] = useState('')
     const [fKind, setFKind] = useState('')
@@ -2212,7 +2216,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jobQ && !shown.length ? jsx('div', { key: 'nq', style: muted, children: `沒有符合「${jobQ}」的工單` }) : null,
           ...shown.slice(0, jobQ ? 50 : 6).map(row),
           shown.length > 6 && !jobQ ? jsx(Details, { key: 'more', label: `再看 ${shown.length - 6} 張`, children: shown.slice(6).map(row) }) : null,
-          !shown.length && jobsQ.data && !jobQ ? jsx('div', { key: 'none', style: muted, children: '無' }) : null
+          !shown.length && jobsQ.data && !jobsQ.data.error && !jobQ ? jsx('div', { key: 'none', style: muted, children: '無' }) : null
         ] }) : null
       ] }),
       // 11-24 使用者：問題統一放待處理一頁（含已知缺陷清單），各模組缺陷只放圖表

@@ -25,6 +25,7 @@ import { hermesBin, hermesHome, qaProfileEnvPath } from '../lib/hermes_paths.mjs
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { AI_LAST_CALL } from '../flow/ask_ai.mjs';
+import { pendingDecisions } from '../jobs/pending_decisions.mjs';
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
 
@@ -193,16 +194,19 @@ export function overlayLocal(rows, statusOf = (id) => readJson(flowPath(`${id}.s
   });
 }
 export function recentJobs() {
-  let rows;
+  let got;
   try {
-    rows = cached('recent_jobs', 30, () => {
+    // 快取格式改了（12-18：多了 pending），換名字免得讀到舊的陣列
+    got = cached('recent_jobs2', 30, () => {
       const { code, out, err } = run('scripts/jobs/job.mjs', ['list', '--status=all', '--json'], 40_000);
       if (code) throw new Error((err || out).slice(0, 200));
-      return recentRows(JSON.parse(out || '[]'));
+      const all = JSON.parse(out || '[]');
+      // 真的在等人決定的：同一個測試只算最新那張（跟待處理頁同一套，12-17 #12／#18）
+      return { rows: recentRows(all), pending: pendingDecisions(all).map((j) => j.id) };
     });
   } catch (e) { return { error: `讀不到工單：${e.message}` }; }
-  rows = overlayLocal(rows);
-  return { waiting: rows.filter((r) => r.status === '等人決定'), recent: rows.slice(0, 40) };
+  const rows = overlayLocal(got.rows);
+  return { waiting: rows.filter((r) => got.pending.includes(r.id)), recent: rows.slice(0, 40), pending: got.pending };
 }
 
 // ---- 背景檢查（/bg）----
