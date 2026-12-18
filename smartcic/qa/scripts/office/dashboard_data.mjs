@@ -19,6 +19,7 @@ import { ROOT, paths } from '../lib/paths.mjs';
 import { 模組們 } from '../lib/modules.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { lastPageResults } from '../lib/page_results.mjs';
+import { pomModels } from '../lib/pom_models.mjs';
 import { catalog } from '../flow/catalog.mjs';
 
 loadEnv();
@@ -114,11 +115,10 @@ async function questions() {
 const TESTS = path.join(ROOT, 'tests', 'specs');
 function pages() {
   const MODULE_BY_PATH = Object.fromEntries(模組們().map((m) => [m.代碼, m.名稱])); // 模組名讀頁面 metadata
-  const models = path.join(ROOT, 'pom', 'models');
-  return (isDir(models) ? fs.readdirSync(models) : []).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((f) => {
-    const m = readJson(path.join(models, f)) || {};
-    return { name: m.name || f.replace(/\.json$/, ''), url: m.page || '', module: MODULE_BY_PATH[String(m.page || '').split('/')[1]] || '' };
-  }).sort((a, b) => a.url.localeCompare(b.url));
+  // 頁面物件一律經 pomModels（同一程序只讀一次）
+  return pomModels().filter((m) => m.name && m.page)
+    .map((m) => ({ name: m.name, url: m.page, module: MODULE_BY_PATH[m.page.split('/')[1]] || '' }))
+    .sort((a, b) => a.url.localeCompare(b.url));
 }
 
 // ---- 失敗分類（照搬 server.mjs classify；設計_自動化測試架構.md §8）----
