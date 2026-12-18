@@ -87,7 +87,7 @@ const explore = {
     const failed = [], failedSig = [], lines = [];
     const byCode = new Map();
     for (const u of s.extra.urls) { const c = u.split('/')[1]; byCode.set(c, [...(byCode.get(c) || []), u]); }
-    const done = [], noOutput = [], skips = [], reasons = [];
+    const done = [], noOutput = [], skips = [], reasons = [], cardNotes = [];
     for (const [code, urls] of byCode) {
       const out = path.join(fdir(s, d), `explore_${code}`);
       const t0 = Date.now();
@@ -106,6 +106,7 @@ const explore = {
         // 只跑一頁時也記這一頁自己的時間（11-18 使用者：IP配發申請 照模組平均估 3 分，實際久很多）
         if (urls.length === 1) (d.recordRound || recordRound)([`explore:${urls[0]}`], min);
       } catch { /* 記不了不影響結果 */ }
+      cardNotes.push(...(r.notes || []).filter((n) => n.card).map((n) => n.text));
       const f = exploreFailures(r.md);
       failed.push(...f.failed); failedSig.push(...f.failedSig);
       // 被環境檢查擋下（資料不夠…）的模組：結果.md 只剩「通過 0、失敗 0」，原因只寫在 <模組>/summary.json，這裡把它當結論（12-09）
@@ -120,12 +121,12 @@ const explore = {
       }
       done.push(...urls);
     }
-    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput, skips, envBroken: reasons.length > 0 && reasons.every((x) => x.env), why: [...new Set(reasons.map((x) => x.why))] } };
+    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput, skips, notes: [...new Set(cardNotes)], envBroken: reasons.length > 0 && reasons.every((x) => x.env), why: [...new Set(reasons.map((x) => x.why))] } };
   },
   // 探索沒有「通過幾支」：數字在每個模組那行（結果.md 的「通過 N、失敗 M」），第一行不再重寫一次（辦公室會把兩處加總）
   // 沒產出結果.md（登入失敗、explore 當掉）就沒有失敗項目可列：不能落到「✓ 全部通過」（12-08）
   render(s, ai) {
-    const out = render(s, ai, { counts: '', head: [`測了什麼：${s.extra.urls.length} 頁探索即測試（規則「探索幾頁」）`, ...s.extra.lines.map((l) => `- ${l}`)] });
+    const out = render(s, ai, { counts: '', head: [`測了什麼：${s.extra.urls.length} 頁探索即測試（規則「探索幾頁」）`, ...s.extra.lines.map((l) => `- ${l}`), ...(s.extra.notes || []).map((n) => `⚠ ${n}`)] });
     const miss = s.extra.noOutput || [];
     const skipped = s.extra.skips || [];
     if (!miss.length && !skipped.length) return out;
@@ -154,7 +155,9 @@ function defaultExplore(code, url, out, headed) {
     const sm = JSON.parse(fs.readFileSync(path.join(out, code, 'summary.json'), 'utf8'));
     if (sm.skipped) skipped = sm.dataCheck?.fix ? `${sm.skipped}。要處理：${sm.dataCheck.fix}（確定要做可加 --force）` : sm.skipped;
   } catch { /* 沒有 summary.json：沒被擋或沒跑到 */ }
-  return { status: r.status, md, skipped };
+  // 要注意（12-17 #10：改過受測系統資料的提醒以前只在 log）：讀結構化的 結果.json，不解析 log 文字
+  const notes = readJson(path.join(out, '結果.json'))?.notes || [];
+  return { status: r.status, md, skipped, notes };
 }
 
 // ---------- 探索時間紀錄 ----------

@@ -30,8 +30,9 @@ function envFiles(env = process.env, platform = process.platform) {
 
 // 例外：這幾個以設定檔為準，環境裡已經有也蓋掉（設定檔寫的路徑真的存在才蓋）。
 // PLAYWRIGHT_BROWSERS_PATH：容器映像檔設成 Hermes 自己的 /opt/hermes/tools（舊 Chromium），從 Hermes 起的程式（排程、外掛、
-// 終端機）都繼承到它。以前每個入口各自蓋（qa-cron.sh、office.mjs、027dc088 的 run_locked），漏一個就「Chromium 不存在」
-// （12-17 #7 探索工單）；收在這裡，所有 loadEnv() 的程式都對
+// 終端機）都繼承到它；漏蓋就「Chromium 不存在」（12-17 #7 探索工單）。
+// 注意：Playwright 在「載入那一刻」就讀這個變數，所以這裡蓋掉只對「之後才開的子程式」有效（run_locked、run_job 開 explore…）；
+// 已經在檔頭 import playwright 的程式自己被開起來時，環境就要是對的——排程（qa-cron.sh）和外掛（plugin_api _clean_env）開程式前都已設好
 const FILE_WINS = ['PLAYWRIGHT_BROWSERS_PATH'];
 
 let loaded = false;

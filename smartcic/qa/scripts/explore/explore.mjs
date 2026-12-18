@@ -1298,13 +1298,21 @@ for (const m of modules) {
     verdicts.push({ module: m, page: x.page, name: pageName(m, x.page), verdict: fails.length ? '失敗' : unfinished ? '沒跑完' : '通過', fails, warns, rules, passedChecks: passed, hitActionLimit: deep?.hitActionLimit || undefined });
   }
 }
-fs.writeFileSync(path.join(OUT, '結果.json'), JSON.stringify({ at: new Date().toISOString(), verdicts }, null, 2));
+// 要注意（12-17 #10：以前只印在 log，卡片和報告都看不到）。card：true＝工單卡片上也要寫（跟這次測的頁有關）；
+// 資料值檢查是 QA 自己的知識檔混到實際資料（IP、單號），跟這次測的頁無關，只放報告
+const notes = [
+  dataChangedWarning(deepRan) && { card: true, text: `這次有實際送出、改了受測系統的資料（${deepRan} 頁）；下一輪正式測試前要重置環境、建種子` },
+  meta.status !== 0 && { card: false, text: `頁面 metadata 沒產生成功：${(meta.stderr || meta.stdout || '').trim().split('\n').pop()}` },
+  metaCheck.status !== 0 && { card: false, text: `系統知識檔裡混到實際資料值，要清掉：${(metaCheck.stdout || metaCheck.stderr || '').trim().split('\n').slice(-2).join(' ')}` },
+].filter(Boolean);
+fs.writeFileSync(path.join(OUT, '結果.json'), JSON.stringify({ at: new Date().toISOString(), verdicts, notes }, null, 2));
 const vBy = (k) => verdicts.filter((v) => v.verdict === k);
 // 做了哪一層寫在粗體那行裡（11-27：deep 0 頁工單只寫「✓ 全部通過」，看不出只做了唯讀；batch2／round_result_card 抄的是粗體那段）
 const deepSkipped = modules.flatMap((m) => (plan[m] || []).filter((x) => !x.unreachable && onlyHit(x.page) && !canDeep(x)).map((x) => pageName(m, x.page)));
 const LAYER_NOTE = layerNote({ doReadonly: DO_READONLY, doDeep: DO_DEEP, deepRan, deepSkipped: deepSkipped.slice(0, 5).concat(deepSkipped.length > 5 ? [`等 ${deepSkipped.length} 頁`] : []) });
 const resLines = ['# 探索即測試結果', '', `包：${path.relative(ROOT, OUT)}　時間：${new Date().toLocaleString('sv-SE')}`, '',
-  `**通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length}；${LAYER_NOTE}**（要看 ${verdicts.filter((v) => v.warns.length).length} 頁）`, ''];
+  `**通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length}；${LAYER_NOTE}**（要看 ${verdicts.filter((v) => v.warns.length).length} 頁）`, '',
+  ...(notes.length ? ['## 要注意', '', ...notes.map((n) => `- ⚠ ${n.text}`), ''] : [])];
 for (const m of modules) {
   const vs = verdicts.filter((v) => v.module === m);
   if (!vs.length) continue;
