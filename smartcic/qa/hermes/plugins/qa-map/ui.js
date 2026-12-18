@@ -1284,6 +1284,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const next = !running && !isNew && !pomOnly && (j.status === '等人決定' || !known) ? nextStep(j, { qc, askQ, ranTests }) : ''
     // 摘要只留一句（12-15 使用者：太亂太多字）：拿掉狀態前綴、通過／失敗數（右上角有）、「跑了 N 支…」之後的細節（在「完整結果」）
     const head = headline(j.result)
+    // ⚠ 開頭的行（改過受測系統資料…）獨立一行、可以換行：以前接在「測了什麼」那長行後面被截掉（12-18 #10 重測）
+    const warns = String(j.detail || j.result || '').split(/\n|(?=⚠)/).map((l) => l.trim()).filter((l) => l.startsWith('⚠'))
     const showItems = j.flow && j.fail && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
     return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
@@ -1294,7 +1296,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.title, children: j.title }),
           j.created ? jsx('div', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, title: `開單 ${new Date(j.created).toLocaleString('zh-TW', { hour12: false })}${j.updated ? `，最後更新 ${new Date(j.updated).toLocaleString('zh-TW', { hour12: false })}` : ''}`,
             children: `${hhmm(j.created)}${j.updated && !running ? ` → ${hhmm(j.updated)}` : ''}` }) : null,
-          head ? jsx('div', { style: { fontSize: 12, marginTop: 2, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.result, children: head }) : null
+          head ? jsx('div', { style: { fontSize: 12, marginTop: 2, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.result, children: head }) : null,
+          ...warns.map((w, i) => jsx('div', { key: 'w' + i, style: { fontSize: 12, marginTop: 2, color: TONE.warn, overflowWrap: 'anywhere' }, children: w }))
         ] }),
         jsxs('div', { key: 'r', style: { display: 'grid', justifyItems: 'end', gap: 2, fontSize: 12, whiteSpace: 'nowrap' }, children: [
           jsxs('span', { key: 's', className: running ? 'qa-live' : '', style: { display: 'inline-flex', alignItems: 'center', gap: 5, color: TONE[JOB_TONE[j.status]] || muted.color }, children: [jsx(Icon, { key: 'i', name: ({ 完成: 'check', 失敗: 'alert', 等人決定: 'help', 處理中: 'play-circle' })[j.status] || 'clock', size: 14 }), j.status === '等人決定' ? '待決策' : j.status] }),
