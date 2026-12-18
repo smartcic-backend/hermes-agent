@@ -62,7 +62,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { classify, loadLimits } from '../round/classify_findings.mjs';
-import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines } from './explore_scope.mjs';
+import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines, envCheckProblem } from './explore_scope.mjs';
 import { pageDetail } from './explore_report.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -706,7 +706,7 @@ const ENV_CHECK = paths.state('env-check.json');
 const readEnvCheck = () => { try { return JSON.parse(fs.readFileSync(ENV_CHECK, 'utf8')); } catch { return null; } };
 // 可用＝同一個環境、1 小時內、這次的模組都有；env_check 跑失敗時舊檔不能拿來放行（10-28 Critic）
 // 12-15：這次的模組有任何一個不是「可以做」就重查，不沿用（.89 修好後 1 小時內重跑，一直被舊的「資料不夠」擋）
-const envCheckOk = (e) => e && e.base === B && Date.now() - Date.parse(e.at) < 3600e3 && modules.every((m) => e.modules?.some((x) => x.module === m && x.verdict === '可以做'));
+const envCheckOk = (e) => !envCheckProblem(e, { base: B, modules });
 let envCheck = null;
 if (!FORCE) {
   envCheck = readEnvCheck();
@@ -714,7 +714,7 @@ if (!FORCE) {
     // 「[代號] 名稱 開始 時:分」是辦公室「現在：…」認的格式（office_view.mjs STEP_RE）；檢查完要接一行「探索即測試 開始」，不然畫面會一直停在「環境檢查」
     const hm = () => new Date().toTimeString().slice(0, 5);
     console.log(`\n[1E] 環境檢查 開始 ${hm()}`);
-    console.log(`環境檢查${envCheck ? '過期、換了環境或缺模組' : '還沒做過'}，先跑 env_check.mjs`);
+    console.log(`先做環境檢查：${envCheckProblem(envCheck, { base: B, modules })}`);
     const r = spawnSync(process.execPath, ['scripts/jobs/env_check.mjs', `--module=${modules.join(',')}`], { windowsHide: true, stdio: 'inherit' });
     console.log(`[1E] 探索即測試 開始 ${hm()}`);
     envCheck = readEnvCheck();
@@ -801,7 +801,7 @@ async function envAllows(m) {
     }
   }
   setProg(m, (p) => {
-    p.dataCheck = c ? { at: envCheck.at, verdict: c.verdict, why: c.why, fix: c.fix } : { verdict: '沒有檢查結果' };
+    p.dataCheck = c ? { at: c.checkedAt || envCheck.at, verdict: c.verdict, why: c.why, fix: c.fix } : { verdict: '沒有檢查結果' };
     p.skipped = skipped || undefined;
   });
   if (skipped) console.log(`\n[${m}] ⛔ ${skipped}，這個模組不做${c?.fix ? `。要處理：${c.fix}` : ''}（確定要做加 --force）`);

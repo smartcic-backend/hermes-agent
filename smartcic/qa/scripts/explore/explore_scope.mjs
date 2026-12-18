@@ -70,3 +70,19 @@ export function onlyProgressLines(pages, progOf) {
   }
   return lines;
 }
+
+// 環境檢查（state/env-check.json）還能不能沿用：回 '' ＝可以；不行就回「為什麼」（一句、只講實際那個原因，12-17 #6）。
+// 看每個模組自己的 checkedAt（env_check 是逐模組合併寫回的）：以前看整份的 at，今天查了資產管理，
+// 昨天查的系統設定也跟著被當成新的（12-18）。這次的模組有任何一個不是「可以做」也重查（12-15：.89 修好後不能一直沿用舊的擋下）
+export function envCheckProblem(e, { base, modules, now = Date.now(), maxAgeMs = 3600e3 }) {
+  if (!e) return '還沒做過環境檢查';
+  if (e.base !== base) return '受測系統換了';
+  for (const m of modules) {
+    const x = e.modules?.find((y) => y.module === m);
+    if (!x) return `${m} 還沒檢查過`;
+    const age = now - Date.parse(x.checkedAt || e.at);
+    if (!(age < maxAgeMs)) return `${m} 上次檢查是 ${Math.round(age / 3600e3) || 1} 小時前`;
+    if (x.verdict !== '可以做') return `${m} 上次檢查是「${x.verdict}」，再查一次`;
+  }
+  return '';
+}
