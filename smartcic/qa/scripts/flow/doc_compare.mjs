@@ -174,7 +174,7 @@ const keep = (d) => Annotation({ reducer: (_, b) => b, default: () => d });
 const State = Annotation.Root({
   jobId: keep(''), job: keep(null), rule: keep(''),
   module: keep(''), code: keep(''), page: keep(''), doc: keep(null),
-  shotList: keep([]), docImg: keep(null), verdict: keep(null), aiCalls: keep(0), aiNote: keep(''),
+  shotList: keep([]), docImg: keep(null), verdict: keep(null), aiCalls: keep(0), aiNote: keep(''), aiDown: keep(''),
   probes: keep([]), probeNote: keep(''), capNote: keep(''),
   reportFile: keep(''), imgDir: keep(''), draftFile: keep(''), card: keep(''), draftNote: keep(''),
   status: keep(''), result: keep(''),
@@ -382,7 +382,11 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
         const v = parseVerdict((await d.askImages(QA_PROFILE, p, images)).text);
         const r = routeVerdict(v);
         if (r.route !== 'retry') verdict = v; else { note = r.why; if (v) last = v; }
-      } catch (e) { note = e.message.slice(0, 200); }
+      } catch (e) {
+        // AI 沒開起來：再試一次也一樣，直接停（12-17 #21：以前照樣試第二次，再歸「等人決定」）
+        if (e.aiDown) return { aiCalls: calls, aiDown: e.message.slice(0, 300) };
+        note = e.message.slice(0, 200);
+      }
     }
     // 兩次都沒照格式／都沒列項目：要上.89看 的那份留著（理由給人看），close 寫明 AI 沒列出項目
     if (!verdict) return { aiCalls: calls, aiNote: note, ...(last ? { verdict: last } : {}) };
@@ -541,6 +545,12 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     if (s.status) {
       d.updateJob(s.jobId, { status: s.status, result: s.result, progress: `固定流程（比對文件）做完：${s.status}` });
       return { status: s.status, result: s.result };
+    }
+    // AI 沒開起來是環境的事，不是要人決定的：算失敗，修好後重跑（12-17 #21）
+    if (s.aiDown) {
+      const result = [`比了什麼：${s.module} › ${s.doc.name}（1 頁）`, `✗ 沒比完：AI 沒開起來，修好後按「重跑」。${s.aiDown}`, `報告：${s.reportFile}`].join('\n');
+      d.updateJob(s.jobId, { status: '失敗', result, progress: '固定流程（比對文件）做完：失敗' });
+      return { status: '失敗', result };
     }
     const v = s.verdict;
     // 文件要改＝等人核對草稿；AI 沒判斷到、要上 .89 看（已經上 .89 查過、還查不完）→ 等人決定，列出還要人看的每一項；對得上 → 完成

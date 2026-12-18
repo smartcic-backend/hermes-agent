@@ -24,6 +24,7 @@ import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, hermesHome, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { AI_LAST_CALL } from '../flow/ask_ai.mjs';
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
 
@@ -251,7 +252,12 @@ export async function ready({ modules = '' } = {}, deps = {}) {
     if (seed.code === 1) notes.push('資產管理的種子資料被改過（多半是上一輪探索核可或抽單了）。開跑時會先自動補回，比平常多花幾分鐘。');
     else if (seed.code === 2) notes.push('這個環境還沒有資產管理的種子資料。開跑時會先自動建立，比平常多花幾分鐘。');
   }
-  return { ok: true, blockers, notes };
+  return { ok: true, blockers, notes, ai: lastAiCall() };
+}
+// 最近一次叫 AI 的結果（ask_ai.mjs 記的）：畫面在開「比對文件」「寫測試」這種要用 AI 的單前看（12-17 #20：AI 壞了還照開單）
+export function lastAiCall() {
+  const last = readJson(AI_LAST_CALL());
+  return last.at ? { ok: last.ok, at: last.at, why: last.why || '' } : null;
 }
 
 /**

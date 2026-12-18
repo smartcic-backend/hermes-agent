@@ -1523,9 +1523,12 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     // 擋住的（連不上、登入失敗）不開單；種子要補這類跑的時候會自動處理的，併進確認框先講一聲。檢查本身沒做成不擋開單。
     const [checking, setChecking] = useState(false)
     const [blocked, setBlocked] = useState(false)
+    // 要用 AI 的單（比對文件、寫測試）：最近一次叫 AI 失敗就先講（12-17 #20），不擋開單（AI 可能已經好了）
+    const aiNote = (ai) => !usesAIOf(tab) || !ai || ai.ok ? [] : [`最近一次叫 AI 沒回答（${new Date(ai.at).toLocaleString('zh-TW', { hour12: false })}）。這種測試要用 AI，現在開單多半會失敗；先按最上面的「檢查」看。`, { small: ai.why }]
+    const usesAIOf = (t) => t === 'doc' || t === 'write'
     const trySubmit = async () => {
       const w = warnings()
-      if (tab !== 'test' && tab !== 'filter' && tab !== 'retest') { if (w.length) setAsk(w); else submit(); return }
+      if (tab !== 'test' && tab !== 'filter' && tab !== 'retest' && !usesAIOf(tab)) { if (w.length) setAsk(w); else submit(); return }
       setChecking(true)
       let r
       try { r = await ctx.rest(`/ready?${qs({ modules: tab === 'retest' ? rm?.module : picked.join('|') })}`, REST) } catch (e) { r = { error: String(e.message || e) } }
@@ -1535,7 +1538,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       // 有 blockers 先講原因（12-15 實測：plugin_api 遇到 ok:false 會補 error「失敗」，以前先看 error，真正的原因被蓋掉）
       const lines = bad.length ? bad.flatMap((b) => [b.what, `→ ${b.fix}`, ...(b.detail ? [{ small: b.detail }] : [])])
         : r?.error ? [`開跑前檢查沒做成（${r.error}），不擋開單。`, ...w]
-        : [...(r?.notes || []), ...w]
+        : [...(r?.notes || []), ...aiNote(r?.ai), ...w]
       if (lines.length) setAsk(lines); else submit()
     }
     const submit = () => {
