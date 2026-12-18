@@ -186,7 +186,7 @@ export function recentRows(jobs) {
 export function overlayLocal(rows, statusOf = (id) => readJson(flowPath(`${id}.status.json`))) {
   return rows.map((r) => {
     const st = r.id ? statusOf(String(r.id).replace(/-/g, '')) : {};
-    if (['完成', '失敗', '等人決定', '退回'].includes(st.status) && st.status !== r.status && (st.at || '') > (r.updated || '')) {
+    if (['完成', '失敗', '等人決定', '退回'].includes(st.status) && st.status !== r.status && (Date.parse(st.at || '') || 0) > (Date.parse(r.updated || '') || 0)) {
       const res = st.result || r.result || '';
       return { ...r, status: st.status, updated: st.at, result: res ? res.split('\n')[0].slice(0, 160) : '', detail: res.split('\n').length > 1 || res.length > 160 ? res : r.detail || '' };
     }

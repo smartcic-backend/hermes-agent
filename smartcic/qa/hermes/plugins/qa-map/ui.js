@@ -1285,7 +1285,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     // 摘要只留一句（12-15 使用者：太亂太多字）：拿掉狀態前綴、通過／失敗數（右上角有）、「跑了 N 支…」之後的細節（在「完整結果」）
     const head = headline(j.result)
     // ⚠ 開頭的行（改過受測系統資料…）獨立一行、可以換行：以前接在「測了什麼」那長行後面被截掉（12-18 #10 重測）
-    const warns = String(j.detail || j.result || '').split(/\n|(?=⚠)/).map((l) => l.trim()).filter((l) => l.startsWith('⚠'))
+    // 工單內容有時換行被換成空白：⚠ 那段切到下一個「種子：／報告：／測了什麼：」為止
+    const warns = [...String(j.detail || j.result || '').matchAll(/⚠[^\n⚠]*/g)].map((m) => m[0].split(/\s+(?:種子|報告|測了什麼|跑了什麼)：/)[0].trim())
     const showItems = j.flow && j.fail && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
     return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
@@ -1340,7 +1341,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   // 看板存的結果換行被壓成空白（12-15）：在段落開頭補回換行，完整結果才好讀
   const unflat = (t) => /\n/.test(t || '') ? t : String(t || '').replace(/\s+(?=・|跑了 \d+ 支|不是受測系統|新失敗 |已知缺陷|略過原因|報告：)/g, '\n')
   // 工單結果的一句話摘要（12-15）：「等人決定：✗ 沒跑完：…（通過 0、失敗 1…） 跑了 1 支…」→「✗ 沒跑完：…」
-  const headline = (r) => String(r || '').replace(/^(等人決定|完成|失敗|退回|處理中)[：:]\s*/, '').split(/（通過|（失敗|（已知|\s跑了 \d+ 支|\s報告：/)[0].trim()
+  const headline = (r) => String(r || '').replace(/^(等人決定|完成|失敗|退回|處理中)[：:]\s*/, '').split(/（通過|（失敗|（已知|\s跑了 \d+ 支|\s報告：|\s*⚠/)[0].trim() // ⚠ 那段卡片另外一行顯示
 
   const JOB_CATS = [['all', '全部'], ['run', '執行中'], ['decide', '待決策'], ['fail', '失敗'], ['done', '完成']]
   const JOB_TONE = { 完成: 'ok', 等人決定: 'warn', 失敗: 'fail', 退回: 'none', 處理中: 'info', 待接單: 'none' }

@@ -34,6 +34,7 @@ CLI（每個指令印一行 JSON；結束碼 0＝成功、1＝沒成功／沒卡
 """
 from __future__ import annotations
 
+import datetime
 import glob
 import json
 import os
@@ -50,6 +51,12 @@ TAG = "工單："
 DEFAULT_TTL = 900
 ACTIVE = ("ready", "running", "todo")
 LANE = os.environ.get("QA_LANE", "qa-runner")  # 工單卡的指派對象；不能是員工 profile 的名字
+
+
+# 時間一律帶時區（2026-12-18T10:34:49+08:00）：不帶時，誰寫就是誰的時區（容器裡沒設 TZ 的程式寫成 UTC，
+# 畫面整排變 02:34，12-18）。用 Date 解析的地方都看得懂
+def _iso(ts) -> str:
+    return datetime.datetime.fromtimestamp(ts).astimezone().isoformat(timespec="seconds")
 
 
 def _import_hermes():
@@ -222,8 +229,8 @@ def job_summary(c, t) -> dict:
         "頁面": f.get("頁面", ""), "負責員工": last_note(c, t.id, "負責：") or ("固定流程" if t.status == "running" else ""),
         "進度": last_note(c, t.id, "進度："), "還要幾分鐘": None, "背景": f.get("背景", ""), "結果": result or "",
         "派工來源": f.get("來源", ""), "派工者": f.get("派工者", ""),
-        "建立": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t.created_at or 0)),
-        "更新": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t.completed_at or t.started_at or t.created_at or 0)),
+        "建立": _iso(t.created_at or 0),
+        "更新": _iso(t.completed_at or t.started_at or t.created_at or 0),
     }
 
 
@@ -381,7 +388,7 @@ def q_list(c, status: str = "等回覆") -> list:
                         "page": f.get("page", ""), "question": lines[0].removeprefix("問題："), "why": f.get("why", ""),
                         "blocks": f.get("blocks", ""), "options": [o for o in f.get("options", "").split("|") if o],
                         "fallback": f.get("fallback", ""), "answer": answer, "key": f.get("key", ""), "role": f.get("role", ""),
-                        "created": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(cm.created_at or 0))})
+                        "created": _iso(cm.created_at or 0)})
     return out
 
 

@@ -18,6 +18,6 @@ const covers = (newer, older) => {
 };
 
 export function pendingDecisions(jobs = []) {
-  const at = (j) => String(j.建立 || '');
+  const at = (j) => Date.parse(j.建立 || '') || 0; // 比時間不比字串：有的帶時區、有的沒帶
   return jobs.filter((j) => j.狀態 === '等人決定' && !jobs.some((n) => n !== j && at(n) > at(j) && covers(n, j)));
 }
