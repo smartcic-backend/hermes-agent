@@ -14,5 +14,9 @@
       ],
       "工具說明": "12-11 使用者：加 terminal——對話開單（skills/open-job 跑 scripts/flow/open_job.mjs）；LangGraph 的 AI 子卡共用這份清單也拿得到。判斷失敗（analyze_fail、skills/analyze-failure）放寬成可以自己查、不能改；其他節點的問題開頭仍寫不要查檔"
     }
-  ]
+  ],
+  "拿掉的外掛": [
+    "claude-subscription-directsdk-experimental"
+  ],
+  "拿掉的外掛說明": "QA 以前裝、現在不要的外掛：setup.mjs --plugins-only 看到還裝著就用 hermes plugins remove 移掉，健康檢查「外掛跟 repo 一致」也會列出來。拿掉一個外掛時寫進來（12-18：d2954023 拿掉 Claude 訂閱外掛時沒移除已裝的那份，qa profile 每分鐘報錯）"
 }

@@ -18,7 +18,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = REPO_ROOT.replace(/^[a-z]:/, (d) => d.toUpperCase());
 const ROOT_FWD = ROOT.replace(/\\/g, '/');
 const DRY = process.argv.includes('--dry-run');
-const { profiles: STAFF } = JSON.parse(fs.readFileSync(path.join(HERE, 'profile.json'), 'utf8'));
+const { profiles: STAFF, 拿掉的外掛: DROPPED = [] } = JSON.parse(fs.readFileSync(path.join(HERE, 'profile.json'), 'utf8'));
 
 const HERMES = hermesBin();
 
@@ -175,6 +175,13 @@ function syncPlugins() {
     const home = profileHome(s.profile);
     if (home) homes.push({ profile: s.profile, root: path.join(home, 'plugins') });
     else console.log(`  外掛 沒裝：profile ${s.profile} 還沒建（跑完整 setup.mjs 會先建）`);
+  }
+  // 拿掉的外掛（profile.json「拿掉的外掛」）還裝著就移掉，用 Hermes 自己的 plugins remove（12-18：拿掉功能要連裝好的一起收）。
+  // 這行開頭「  外掛 」跟其他差異一樣：健康檢查「外掛跟 repo 一致」讀 dry-run 這種行，沒移掉就會列成不一致
+  for (const { profile, root } of homes) for (const name of DROPPED) {
+    if (!fs.existsSync(path.join(root, name))) continue;
+    console.log(`  外掛 ${name}（profile ${profile}）：已經不用了，移除`);
+    if (!DRY) { const r = hermes(['-p', profile, 'plugins', 'remove', name]); if (!r.ok) console.log(`  ✗ 移不掉 ${name}：${r.out}`); }
   }
   for (const name of fs.readdirSync(src)) {
     const skip = includedFiles(path.join(src, name));
