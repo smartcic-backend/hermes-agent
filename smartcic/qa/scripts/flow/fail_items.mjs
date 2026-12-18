@@ -128,6 +128,8 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   else if (news.length) first = `✓ 新失敗都分析過了${paren}`;
   else if (known.length || stills.length) first = `✓ 沒有新失敗${paren}`;
   else if (env.length) first = `✗ 沒跑完${paren}`;
+  // 有略過就不是「全部通過」（12-18 #29：篩選 6 項略過 5 項，卡片寫 ✓ 全部通過）；原因在下面「略過原因」
+  else if (r.skipped > 0) first = `⚠ 只測到一部分：${r.skipped} 項略過沒測${paren}`;
   else first = `✓ 全部通過${paren}`;
 
   const lines = [first, ...head];
