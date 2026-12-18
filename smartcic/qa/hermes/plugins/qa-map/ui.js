@@ -2224,6 +2224,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         jobCat !== 'run' ? jsx(Section, { key: 'done', at: 'results', icon: 'check', iconColor: TONE.ok, label: '已完成', children: [
           jobsQ.isLoading ? jsx(Loading, { key: 'l' }) : null,
           jobsQ.data?.error ? jsx('div', { key: 'e', style: muted, children: jobsQ.data.error }) : null,
+          // 清單讀最新的失敗、給的是舊的：講清楚，免得以為剛跑完的工單不見了（12-18）
+          jobsQ.data?.stale ? jsx('div', { key: 'st', style: { fontSize: 12, color: TONE.warn }, children: `工單清單停在 ${new Date(jobsQ.data.stale.since * 1000).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })}，之後開的單暫時看不到（讀最新的失敗：${jobsQ.data.stale.why}），會自動重試` }) : null,
           chipRow('fm', '模組', subMods, fMod, setFMod, (v) => byKind.filter(({ j }) => modsOf(j).includes(v)).length, (v) => shown0.filter(({ j }) => modsOf(j).includes(v) && unreadJ(j)).length),
           chipRow('fk', '類型', subKinds, fKind, setFKind, (v) => byMod.filter(({ j }) => kindOf(j) === v).length, (v) => shown0.filter(({ j }) => kindOf(j) === v && (!fMod || modsOf(j).includes(fMod)) && unreadJ(j)).length),
           (fMod || fKind) && !shown.length && shown0.length ? jsx('div', { key: 'nf', style: muted, children: '此分類沒有符合的工單' }) : null,

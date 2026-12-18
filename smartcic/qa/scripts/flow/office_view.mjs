@@ -251,9 +251,17 @@ export function cached(name, ttlSec, fn) {
     fs.writeFileSync(f, JSON.stringify({ at: now(), data }));
     return data;
   } catch (e) {
-    if (hit.at) return hit.data; // 讀不到就用舊的
-    throw e;
+    if (!hit.at) throw e;
+    // 讀不到就用舊的，但要記下來：以前悄悄給舊資料，剛跑完的工單在工單頁「不見了」也看不出是清單舊了（12-18）。
+    // 呼叫端用 cacheStale(name) 問，畫面寫「清單停在幾點」
+    try { fs.writeFileSync(f, JSON.stringify({ ...hit, failedAt: now(), error: String(e.message || e).slice(0, 200) })); } catch { /* 記不下來不影響回舊資料 */ }
+    return hit.data;
   }
+}
+// cached() 這次給的是不是舊資料：{ since: 資料是幾點的（秒）, why } 或 null
+export function cacheStale(name) {
+  const hit = readJson(paths.cache(`office_view_${name}.json`));
+  return hit.failedAt && hit.failedAt >= hit.at ? { since: hit.at, why: hit.error || '' } : null;
 }
 
 function notionRunning() {

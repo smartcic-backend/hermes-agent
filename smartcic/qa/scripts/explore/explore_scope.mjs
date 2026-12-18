@@ -86,3 +86,7 @@ export function envCheckProblem(e, { base, modules, now = Date.now(), maxAgeMs =
   }
   return '';
 }
+
+// 這一頁的點進去送出有沒有真的改到資料：有成功（2xx）的寫入請求才算。12-18：只看「跑了點進去送出這一層」就提醒
+// 改過資料，只看紀錄的「登入(出)紀錄」0 個寫入也被說改了資料；被 400 擋下的新增也沒改到
+export const wroteData = (deep) => (deep?.screens || []).some((s) => (s.apis || []).some((a) => a.method !== 'GET' && Number(a.status) >= 200 && Number(a.status) < 300));

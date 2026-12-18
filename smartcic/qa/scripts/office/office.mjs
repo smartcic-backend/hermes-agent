@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { catalog } from '../flow/catalog.mjs';
-import { tail, flowLogs, cached } from '../flow/office_view.mjs';
+import { tail, flowLogs, cached, cacheStale } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, hermesHome, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
@@ -209,7 +209,7 @@ export function recentJobs() {
     });
   } catch (e) { return { error: `讀不到工單：${e.message}` }; }
   const rows = overlayLocal(got.rows);
-  return { waiting: rows.filter((r) => got.pending.includes(r.id)), recent: rows.slice(0, 40), pending: got.pending };
+  return { waiting: rows.filter((r) => got.pending.includes(r.id)), recent: rows.slice(0, 40), pending: got.pending, stale: cacheStale('recent_jobs2') };
 }
 
 // ---- 背景檢查（/bg）----

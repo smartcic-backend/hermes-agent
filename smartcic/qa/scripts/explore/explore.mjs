@@ -62,7 +62,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { classify, loadLimits } from '../round/classify_findings.mjs';
-import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines, envCheckProblem } from './explore_scope.mjs';
+import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines, envCheckProblem, wroteData } from './explore_scope.mjs';
 import { pageDetail } from './explore_report.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
@@ -1302,8 +1302,10 @@ for (const m of modules) {
 }
 // 要注意（12-17 #10：以前只印在 log，卡片和報告都看不到）。card：true＝工單卡片上也要寫（跟這次測的頁有關）；
 // 資料值檢查是 QA 自己的知識檔混到實際資料（IP、單號），跟這次測的頁無關，只放報告
+// 改過資料：看每頁實際有沒有成功的寫入請求（wroteData），不是看跑了哪一層
+const wrotePages = verdicts.filter((v) => wroteData(readJson(deepFileOf(v.page)))).map((v) => v.name.split(' › ').pop());
 const notes = [
-  dataChangedWarning(deepRan) && { card: true, text: `這次有實際送出、改了受測系統的資料（${deepRan} 頁）；下一輪正式測試前要重置環境、建種子` },
+  wrotePages.length && { card: true, text: `這次有實際送出、改了受測系統的資料（${wrotePages.join('、')}）；下一輪正式測試前要重置環境、建種子` },
   meta.status !== 0 && { card: false, text: `頁面 metadata 沒產生成功：${(meta.stderr || meta.stdout || '').trim().split('\n').pop()}` },
   metaCheck.status !== 0 && { card: false, text: `系統知識檔裡混到實際資料值，要清掉：${(metaCheck.stdout || metaCheck.stderr || '').trim().split('\n').slice(-2).join(' ')}` },
 ].filter(Boolean);
@@ -1355,7 +1357,7 @@ console.log(`  缺陷線索：原始 ${clueRaw} → 合併 ${clues.length}（環
 console.log(`  還沒完成的頁：${path.relative(ROOT, path.join(OUT, '還沒完成.md'))}`);
 console.log(`  探索即測試：通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length} → ${path.relative(ROOT, path.join(OUT, '結果.md'))}`);
 console.log(`  做了哪一層：${LAYER_NOTE}`);
-if (dataChangedWarning(deepRan)) console.log(`\n${dataChangedWarning(deepRan)}`);
+if (dataChangedWarning(wrotePages.length)) console.log(`\n${dataChangedWarning(wrotePages.length)}`);
 // 新頁通知（11-20 使用者）：導覽列有、但還沒有頁面物件的頁 → 開問題卡問要不要產頁面物件（寫業務流程畫面版要用）。
 // 查重鍵＝模組＋頁清單，同一批沒回答前不重開；開卡失敗（沒 NOTION_TOKEN）只印一行
 {
