@@ -23,7 +23,7 @@ const run = (cmd, args, timeout = 60000) => spawnSync(cmd, args, { cwd: ROOT, en
 const results = [];
 const check = async (name, fn) => {
   const t0 = Date.now();
-  try { const r = await fn(); results.push({ name, ok: r.ok, note: r.note, fix: r.fix, ms: Date.now() - t0 }); } catch (e) { results.push({ name, ok: false, note: e.message, ms: Date.now() - t0 }); }
+  try { const r = await fn(); results.push({ name, ok: r.ok, unknown: !!r.unknown, note: r.note, fix: r.fix, ms: Date.now() - t0 }); } catch (e) { results.push({ name, ok: false, note: e.message, ms: Date.now() - t0 }); }
 };
 
 await check('gateway 在跑', () => {
@@ -124,7 +124,7 @@ if (!quick) {
   // 畫面的「檢查」不叫 AI（要 30～60 秒），改看最近一次流程叫 AI 的結果
   await check('最近一次叫 AI 有回答', () => {
     const last = fs.existsSync(AI_LAST_CALL()) ? JSON.parse(fs.readFileSync(AI_LAST_CALL(), 'utf8')) : null;
-    if (!last) return { ok: true, note: '還沒有紀錄（流程叫過一次 AI 後才看得到）' };
+    if (!last) return { ok: true, unknown: true, note: '還沒有紀錄（流程叫過一次 AI 後才看得到）' };
     const when = new Date(last.at).toLocaleString('zh-TW', { hour12: false, timeZone: process.env.TZ || 'Asia/Taipei' });
     return { ok: last.ok, note: last.ok ? `${when} 有回答` : `${when} 沒回答：${last.why.slice(0, 140)}`, fix: last.ok ? '' : AI_FIX };
   });
@@ -132,9 +132,9 @@ if (!quick) {
 
 const bad = results.filter((r) => !r.ok).length;
 const sec = (ms) => Math.round(ms / 100) / 10;
-if (asJson) console.log(JSON.stringify({ ok: !bad, items: results.map((r) => ({ name: r.name, ok: r.ok, note: r.note || '', fix: r.ok ? '' : r.fix || '', sec: sec(r.ms) })) }));
+if (asJson) console.log(JSON.stringify({ ok: !bad, items: results.map((r) => ({ name: r.name, ok: r.ok, unknown: r.unknown, note: r.note || '', fix: r.ok ? '' : r.fix || '', sec: sec(r.ms) })) }));
 else {
-  for (const r of results) console.log(`${r.ok ? '✅' : '❌'} ${r.name}｜${r.note}（${sec(r.ms)} 秒）${!r.ok && r.fix ? `\n   → ${r.fix}` : ''}`);
+  for (const r of results) console.log(`${r.unknown ? '➖' : r.ok ? '✅' : '❌'} ${r.name}｜${r.note}（${sec(r.ms)} 秒）${!r.ok && r.fix ? `\n   → ${r.fix}` : ''}`);
   console.log(bad ? `\n${bad} 項不正常` : '\nHermes 正常');
 }
 process.exitCode = bad ? 1 : 0;

@@ -1937,6 +1937,13 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     ] })
   }
 
+  // 健康檢查一項：✓ 正常、! 不正常、– 沒資料判斷（unknown，灰色；例：還沒叫過 AI）。兩個明細面板共用
+  const healthRow = (x, key) => jsxs('div', { style: { fontSize: 12, display: 'flex', gap: 8 }, children: [
+    jsx('span', { style: { color: x.unknown ? 'rgba(127,127,127,.7)' : x.ok ? TONE.ok : TONE.warn, width: 12 }, children: x.unknown ? '–' : x.ok ? '✓' : '!' }),
+    jsx('span', { style: { color: 'var(--ui-text-primary)', whiteSpace: 'nowrap' }, children: x.name }),
+    jsx('span', { style: { color: 'var(--ui-text-secondary)', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }, children: x.note + (x.fix ? `　→ ${x.fix}` : '') })
+  ] }, key)
+
   function SystemBar({ ctx }) {
     const env = useQuery({ ...Q, queryKey: ['qa-map', 'env-status'], queryFn: () => ctx.rest('/env-status', REST), refetchInterval: 20_000 })
     const health = useBg(ctx, 'health')
@@ -1991,11 +1998,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jsx(Act, { sm: true, busy: a.busy === 'cred', disabled: !ce.user.trim() || !!a.busy, onClick: saveCred, children: '儲存' }),
           jsx(Act, { sm: true, kind: 'ghost', onClick: () => setCe(null), children: '取消' })
         ] })
-    const detail = open === 'health' && h ? (h.items || []).map((x, i) => jsxs('div', { style: { fontSize: 12, display: 'flex', gap: 8 }, children: [
-      jsx('span', { style: { color: x.ok ? TONE.ok : TONE.warn, width: 12 }, children: x.ok ? '✓' : '!' }),
-      jsx('span', { style: { color: 'var(--ui-text-primary)', whiteSpace: 'nowrap' }, children: x.name }),
-      jsx('span', { style: { color: 'var(--ui-text-secondary)', flex: 1, minWidth: 0, wordBreak: 'break-all' }, children: x.note + (x.fix ? `　→ ${x.fix}` : '') })
-    ] }, i)).concat(h.error ? [jsx('div', { key: 'e', style: muted, children: h.error })] : [])
+    const detail = open === 'health' && h ? (h.items || []).map((x, i) => healthRow(x, i)).concat(h.error ? [jsx('div', { key: 'e', style: muted, children: h.error })] : [])
       : null
     // 11-24 精簡：殘留的鎖（拿鎖的程式已經不在）自動清，不用人按
     const staleKey = stale.map((l) => l.scope).join(',')
@@ -2016,11 +2019,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const busyLocks = locks.filter((l) => !l.stale)
     const checkAll = () => { health.start(); setOpen('check') }
     const detailAll = open === 'check' && h ? [
-      ...(h ? (h.items || []).map((x, i) => jsxs('div', { key: `h${i}`, style: { fontSize: 12, display: 'flex', gap: 8 }, children: [
-        jsx('span', { style: { color: x.ok ? TONE.ok : TONE.warn, width: 12 }, children: x.ok ? '✓' : '!' }),
-        jsx('span', { style: { color: 'var(--ui-text-primary)', whiteSpace: 'nowrap' }, children: x.name }),
-        jsx('span', { style: { color: 'var(--ui-text-secondary)', flex: 1, minWidth: 0, wordBreak: 'break-all' }, children: x.note + (x.fix ? `　→ ${x.fix}` : '') })
-      ] })).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
+      ...(h ? (h.items || []).map((x, i) => healthRow(x, `h${i}`)).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
     ] : null
     const panel = open === 'set' ? [targetRow, credRow] : detailAll
     return jsxs('div', { style: { padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,.22)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)', display: 'grid', gap: 8, minWidth: 0 }, children: [
