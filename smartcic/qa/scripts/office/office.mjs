@@ -207,10 +207,11 @@ export function recentJobs() {
 // ---- 背景檢查（/bg）----
 export function health() {
   // 讀 --json，不解析給人看的文字（12-17：❌ 項對不到正規式被丟掉，畫面只剩 ✓ 卻寫「檢查失敗」）。
-  // 有逐項結果就不帶 error（runJson 對 ok:false 會補「失敗」）：畫面才會寫「N 項不正常」並列出 ❌ 項
-  const { error, ...r } = runJson('scripts/office/hermes_health.mjs', ['--quick', '--json'], 120_000);
+  // 有逐項結果就只回 items（不帶 error、也不帶 ok）：runJson 和外掛的 _node_json 看到 ok:false 都會補 error「失敗」，
+  // 畫面一有 error 就寫「Hermes 檢查失敗」；沒有才寫「N 項不正常」並列出 ❌ 項（12-18 重測）
+  const { error, ok, ...r } = runJson('scripts/office/hermes_health.mjs', ['--quick', '--json'], 120_000);
   const at = Date.now() / 1000;
-  return Array.isArray(r.items) ? { ...r, at } : { error, at };
+  return Array.isArray(r.items) ? { items: r.items, at } : { error, at };
 }
 // 開跑前檢查（12-11 使用者：種子、環境的事要在「按開始」那一刻才講，不放在常駐狀態列）。唯讀。
 // blockers＝開了單也一定失敗，畫面擋住不讓開；notes＝跑的時候會自動處理，只是先講一聲（run_round 第 0.5 步自己補種子）。

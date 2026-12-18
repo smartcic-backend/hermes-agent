@@ -52,7 +52,7 @@ await check('桌面版外掛沒有逾時（最近 10 分鐘）', () => {
 await check('Hermes 裝的外掛跟 repo 一致', () => {
   const r = run(process.execPath, [path.join(ROOT, 'hermes', 'setup.mjs'), '--plugins-only', '--dry-run', '--no-health']);
   const diff = (r.stdout || '').split('\n').filter((l) => /^\s+外掛 /.test(l));
-  return { ok: !diff.length, note: diff.length ? diff.map((l) => l.trim()).join('；') : '一致', fix: diff.length ? '從原資料夾跑 node hermes/setup.mjs --plugins-only，再重開桌面版' : '' };
+  return { ok: !diff.length, note: diff.length ? `不一致，同步時會做：${diff.map((l) => l.trim()).join('；')}` : '一致', fix: diff.length ? '從原資料夾跑 node hermes/setup.mjs --plugins-only，再重開桌面版' : '' };
 });
 
 await check('定時工作在跑（notion_watch、job_closer…）', () => {
@@ -124,7 +124,7 @@ if (!quick) {
   // 畫面的「檢查」不叫 AI（要 30～60 秒），改看最近一次流程叫 AI 的結果
   await check('最近一次叫 AI 有回答', () => {
     const last = fs.existsSync(AI_LAST_CALL()) ? JSON.parse(fs.readFileSync(AI_LAST_CALL(), 'utf8')) : null;
-    if (!last) return { ok: true, note: '還沒叫過 AI' };
+    if (!last) return { ok: true, note: '還沒有紀錄（流程叫過一次 AI 後才看得到）' };
     const when = new Date(last.at).toLocaleString('zh-TW', { hour12: false, timeZone: process.env.TZ || 'Asia/Taipei' });
     return { ok: last.ok, note: last.ok ? `${when} 有回答` : `${when} 沒回答：${last.why.slice(0, 140)}`, fix: last.ok ? '' : AI_FIX };
   });
