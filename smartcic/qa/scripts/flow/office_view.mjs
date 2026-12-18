@@ -17,6 +17,7 @@ import { flowDir, flowPath } from './flow_dir.mjs';
 import { FLOWS } from './flow_steps.mjs';
 import { liveness, procImage, readPidFile } from '../lib/proc_id.mjs';
 import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
+import { liveLine } from '../lib/live_line.mjs';
 import { queueMode } from '../runner/kanban.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
@@ -104,13 +105,15 @@ export function flowLive(id) {
           const logs = fs.readdirSync(dir).filter((x) => x.startsWith(`${m[1]}_`) && x.endsWith('.log')).map((x) => path.join(dir, x)).sort((a, b) => mtime(b) - mtime(a));
           if (logs.length) {
             const sub = tail(logs[0], 4096);
-            if (sub.length) { step.detail = sub.at(-1).slice(-160); step.ago = Math.trunc(now() - mtime(logs[0])); }
+            const said = liveLine(sub);
+            if (said) { step.detail = said; step.ago = Math.trunc(now() - mtime(logs[0])); }
           }
         }
         break;
       }
     }
-    return { text: lines.length ? lines.at(-1).slice(0, 200) : '', ago: Math.trunc(now() - mtime(fsx[0])), file: path.basename(fsx[0]), step };
+    // log 原文翻成人話、跳過內部行（lib/live_line.mjs，12-17 #6／#19／#24）
+    return { text: liveLine(lines), ago: Math.trunc(now() - mtime(fsx[0])), file: path.basename(fsx[0]), step };
   } catch { return null; }
 }
 

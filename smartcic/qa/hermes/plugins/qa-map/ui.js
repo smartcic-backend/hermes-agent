@@ -1832,7 +1832,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       j.live?.text ? jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, minWidth: 0 }, children: [
         jsx('span', { className: j.live.ago < 120 ? 'qa-live' : '', style: { width: 6, height: 6, borderRadius: 9, flex: '0 0 auto', background: j.live.ago < 120 ? TONE.info : 'rgba(127,127,127,.5)' } }),
         jsx('span', { style: { flex: 1, minWidth: 0, color: 'var(--ui-text-secondary)', fontFamily: 'var(--font-mono, monospace)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.live.text, children: j.live.text }),
-        jsx('span', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, children: j.live.ago < 60 ? '剛剛' : `${Math.round(j.live.ago / 60)} 分鐘沒新輸出` })
+        jsx('span', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, children: j.live.ago < 60 ? '剛剛' : `${Math.floor(j.live.ago / 60)} 分鐘沒新進度` })
       ] }) : null,
       j.progress ? jsx('div', { style: { ...muted, fontSize: 11 }, children: `${j.progress}${j.eta != null ? (() => { const left = Math.round(j.eta - (j.since ? (Date.now() / 1000 - j.since) / 60 : 0)); return left > 0 ? `・還要約 ${left} 分鐘` : '・比上次久了，還在跑' })() : ''}` }) : null,
       actions([
