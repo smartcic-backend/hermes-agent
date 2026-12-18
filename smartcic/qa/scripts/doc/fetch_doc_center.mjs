@@ -5,13 +5,14 @@
 // 用法：node scripts/doc/fetch_doc_center.mjs   （全部抓；登入狀態用 DOC_AUTH，預設 playwright/.auth/agents-admin.json）
 //   import { openDocCenter, docFiles, fetchPageDoc, ensureAllDocs } from './fetch_doc_center.mjs'
 import fs from 'node:fs';
+import { today } from '../lib/clock.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 export { ROOT };
 
-export const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+export { today };
 export const liveDir = (day = today()) => paths.state('doc-center-live', day);
 
 async function baseUrl() {

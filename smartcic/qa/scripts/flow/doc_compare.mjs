@@ -1,4 +1,5 @@
 import { flowDir } from './flow_dir.mjs';
+import { today } from '../lib/clock.mjs';
 import { logExtra } from './flow_log.mjs';
 import { failSummary } from '../lib/fail_reason.mjs';
 // 固定流程：比對文件（11-13 使用者：文件員要能比對文件跟現在畫面的差異；辦公室「交辦工作 › 比對文件」開的單）。
@@ -30,7 +31,6 @@ import { loadEnv } from '../lib/env.mjs';
 
 export const DOC_RULES = ['比對文件'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
-const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
 // 跑專案腳本，輸出導到檔案（doc_check --all 的 JSON 很大，不經 pipe）；回 { status, out }
 // errFile：stderr 另存（doc_check 會在 stderr 印「找不到文件」警告，跟 JSON 混在一起就解析不了——11-13 第一次實跑踩到）

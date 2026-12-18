@@ -1,4 +1,5 @@
 import { flowDir, flowPath } from './flow_dir.mjs';
+import { today } from '../lib/clock.mjs';
 import { failSummary } from '../lib/fail_reason.mjs';
 import { logExtra } from './flow_log.mjs';
 // 固定流程：已更版（契約_更版與文件一條流程.md，A 段；11-24 使用者同意）。
@@ -30,7 +31,6 @@ import { 寫頁面區塊 } from '../lib/page_store.mjs';
 // 「已更版一頁」＝舊工單（11-24 前開的）：對照表已改名成「已更版」，同一條比對規則，舊單一樣導到這裡
 export const UPDATE_RULES = ['已更版', '已更版一頁'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
-const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const URL_RE = /\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g;
 // 快照檔名（同 update_page_check 的 fileOf）：這頁這次有沒有拍到
 export const snapName = (p) => { const [pathname, hash = ''] = p.split('#'); return `${pathname.split('/').filter(Boolean)[0] || 'root'}__${hash.replace(/^\/?/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'index'}.yaml`; };

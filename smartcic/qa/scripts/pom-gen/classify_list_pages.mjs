@@ -20,6 +20,7 @@
  */
 
 import fs from 'node:fs';
+import { today } from '../lib/clock.mjs';
 import path from 'node:path';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
@@ -112,7 +113,7 @@ const label = {
 const md = [
   `# ${MODULE}：哪些頁是列表頁`,
   '',
-  `> 由 \`scripts/pom-gen/classify_list_pages.mjs\` 依錄製紀錄（state/filter-discovery）機械判斷（${new Date().toISOString().slice(0, 10)}）。A＋B 寫進 \`pom/_batch_pages.tsv\` 給批次 gen_pom 用。`,
+  `> 由 \`scripts/pom-gen/classify_list_pages.mjs\` 依錄製紀錄（state/filter-discovery）機械判斷（${today()}）。A＋B 寫進 \`pom/_batch_pages.tsv\` 給批次 gen_pom 用。`,
   '',
   ...Object.keys(label).map((c) => `- ${label[c]}：${rows.filter((r) => r.cls === c).length} 頁`),
   '',

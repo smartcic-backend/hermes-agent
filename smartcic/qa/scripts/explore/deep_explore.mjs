@@ -38,6 +38,7 @@
  */
 
 import { chromium } from '@playwright/test';
+import { today } from '../lib/clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PAGE_RECIPES } from '../../pom/recipes/index.mjs';
@@ -590,7 +591,7 @@ function valueForError(label, message, current, spec) {
     if (spec.example !== undefined) return String(spec.example);
     if (/ipv4|ip/.test(spec.format || '')) return `10.${200 + rnd(50)}.${rnd(256)}.${1 + rnd(254)}`;
     if (spec.format === 'email') return `qa${Date.now() % 100000}@example.com`;
-    if (spec.format === 'date') return new Date().toISOString().slice(0, 10);
+    if (spec.format === 'date') return today();
     if (spec.format === 'date-time') return new Date().toISOString().slice(0, 19);
     if (spec.format === 'uri') return 'http://example.com';
     if (spec.type === 'integer' || spec.type === 'number') return String(Math.max(1, spec.minimum ?? 1));
@@ -703,7 +704,7 @@ async function fillRequired(page, scopeSel) {
         // 起訖型（el-range-editor）起訖一起填：只填起日會晚於原本的迄日，離開欄位就被元件退回原值，
         //   卻已被當成「存的值」→ 編輯重開比對誤判（11-05 FW規則檢視 › 防火牆稽核啟動「稽核期間」，PATCH 送的是原值）
         const inputs = item.locator('.el-date-editor input');
-        const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+        const day = (offset) => today(offset);
         if ((await inputs.count()) >= 2) {
           await inputs.nth(0).fill(day(0), { timeout: 3000 });
           await inputs.nth(1).fill(day(30), { timeout: 3000 });
@@ -852,7 +853,7 @@ async function act(page, loc, step) {
     // 日期選擇器：起訖型填「30 天前～今天」，單日型填今天，按 Enter 套用（每次重播填一樣的值）
     const inputs = loc.locator('input');
     const n = await inputs.count();
-    const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const day = (offset) => today(offset);
     if (n >= 2) {
       await inputs.nth(0).click({ timeout: 5000 });
       await inputs.nth(0).fill(day(-30), { timeout: 5000 });

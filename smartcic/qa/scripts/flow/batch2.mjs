@@ -6,7 +6,7 @@
 //
 //   import { VARIANTS, ruleVariant } from './batch2.mjs'
 import { flowDir } from './flow_dir.mjs';
-import { hms } from '../lib/clock.mjs';
+import { hms, today } from '../lib/clock.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,6 @@ import { ROOT, paths } from '../lib/paths.mjs';
 import { 讀頁面, 寫頁面區塊 } from '../lib/page_store.mjs';
 
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
-const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const URL_RE = /\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g;
 const jobText = (j) => [j.工單, j.背景, j.頁面].filter(Boolean).join('\n');
 // 模組名單讀頁面 metadata（scripts/lib/modules.mjs）
