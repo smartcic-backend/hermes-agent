@@ -64,6 +64,41 @@ def _cached(key, ttl, fn):
         return {"error": str(e)}
 
 
+# ---- 久的請求轉背景（12-18 #26）：外掛主機一個請求 60 秒沒回就被 Hermes 切掉（畫面看到英文「did not answer within 60s」），
+# 但報告、改帳密、領 issue、開單…本來就可能超過一分鐘。所有不走快取的入口都一樣：45 秒內做完照常回；
+# 沒做完回 {"later": 號碼}，背景繼續做，畫面（ui.js 的 laterCtx，只有那一處）每 3 秒拿號碼來 /later 問，做完拿到原本的結果。
+LATER_AFTER = 45
+_later = {}
+
+
+async def _soon(fn, finish=None):
+    """跑 fn（在執行緒）；LATER_AFTER 秒內做完回結果（有 finish 就交給它），沒做完回號碼牌。"""
+    fut = _pool.submit(fn)
+    try:
+        r = await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(fut)), LATER_AFTER)
+    except asyncio.TimeoutError:
+        tid = uuid.uuid4().hex
+        for k in [k for k, v in list(_later.items()) if time.time() - v["t"] > 3600]:
+            _later.pop(k, None)
+        _later[tid] = {"t": time.time(), "fut": fut, "finish": finish}
+        return {"later": tid}
+    return await finish(r) if finish else r
+
+
+async def _later_result(tid):
+    j = _later.get(tid or "")
+    if not j:
+        return {"error": "找不到這次的處理（伺服器重開過？），請再按一次"}
+    if not j["fut"].done():
+        return {"later": tid}
+    _later.pop(tid, None)
+    try:
+        r = j["fut"].result()
+    except Exception as e:
+        return {"error": f"處理失敗：{str(e)[:300]}"}
+    return await j["finish"](r) if j["finish"] else r
+
+
 def _forget(prefixes):
     for k in [k for k in _cache if any(k == p or k.startswith(p + ":") for p in prefixes)]:
         _cache.pop(k, None)
@@ -178,36 +213,13 @@ def _download(files, view=False, cap=60 * 1024 * 1024):
     return {"ok": True, "download": out} if out else {"error": f"檔案太大（超過 {cap // 1024 // 1024}MB），網頁版傳不了"}
 
 
-_trace_proc = None  # 網頁版開著的 Trace Viewer：再按一次先關掉它，9323 才不會被佔住
-
-
 async def _traces(traces, logname):
-    global _trace_proc
     if _web_mode():
-        # 網頁版（.112 伺服器）：在容器的 0.0.0.0:9323 啟動 show-trace（12-04）。
-        # 12-08：Trace Viewer 靠 service worker，瀏覽器只在 HTTPS 或 localhost 給 → 從 http://10.11.233.112 開一律空白；
-        # 9323 也沒對外開放。改成使用者在自己電腦開 SSH 通道（本機 9323 → 容器 9323），用 http://localhost:9323 看
-        logf = PROJECT / "state" / "flows" / logname
-        logf.parent.mkdir(parents=True, exist_ok=True)
-        if _trace_proc and _trace_proc.poll() is None:
-            _trace_proc.terminate()
-            try: _trace_proc.wait(timeout=5)
-            except subprocess.TimeoutExpired: _trace_proc.kill()
-        with open(logf, "w", encoding="utf-8") as lf:
-            proc = subprocess.Popen([_system_node(), str(PROJECT / "node_modules" / "playwright" / "cli.js"), "show-trace",
-                                     "--host", "0.0.0.0", "--port", "9323", traces[0]],
-                                    cwd=str(PROJECT), env=_clean_env(),
-                                    stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        await asyncio.sleep(3)
-        if proc.poll() is not None:
-            tail = logf.read_text(encoding="utf-8", errors="replace").strip()[-300:]
-            return {"error": f"Trace Viewer 沒開起來：{tail or '沒有輸出'}；記錄 {logf}"}
-        _trace_proc = proc
-        import socket
-        try: inside = socket.gethostbyname(socket.gethostname())  # 容器在 docker 網路上的 IP（伺服器主機連得到）
-        except OSError: inside = "<容器 IP>"
-        host = os.environ.get("HERMES_IP", "10.11.233.112")
-        return {"ok": True, "traceView": {"url": "http://localhost:9323", "tunnel": f"ssh -N -L 9323:{inside}:9323 <帳號>@{host}"}}
+        # 網頁版：trace 檔跟報告一樣經外掛 API 傳回瀏覽器下載，用 Trace 檢視器網頁開（檔案在瀏覽器裡讀、不上傳）。
+        # 12-18 #22：以前在容器開 show-trace 佔 9323，再叫使用者 ssh 通道接過去——本機容器沒開 9323、提示又寫死 .112，打不開。
+        # 不在 8119 底下架檢視器：它的檔案請求不帶 ?profile=qa（qa-map 只在 qa profile）、http 的 .112 也開不了（要 HTTPS 或 localhost）
+        r = _download(traces)
+        return {**r, "viewer": "https://trace.playwright.dev/"} if r.get("ok") else r
     # 本機版（桌面）：直接開視窗
     logf = PROJECT / "state" / "flows" / logname
     logf.parent.mkdir(parents=True, exist_ok=True)
@@ -452,7 +464,9 @@ async def pulse():
 async def run(name: str, request: Request):
     q = request.query_params
     if name == "job-open":
-        return await asyncio.to_thread(_job_open, q)
+        return await _soon(lambda: _job_open(q))
+    if name == "later":
+        return await _later_result(q.get("id"))
     if name == "write-chat-result":  # 寫測試對話（AI 一輪 40～70 秒，桌面版 60 秒就 504）背景跑，畫面每 3 秒來拿
         j = _jobs.get(q.get("id") or "")
         if not j: return {"error": "找不到這次對話（gateway 重啟過？請重送）"}
@@ -484,6 +498,5 @@ async def run(name: str, request: Request):
         return {"id": cid}
     if spec.get("ttl"):
         r = await asyncio.to_thread(lambda: _cached(key, spec["ttl"], lambda: _call(spec, p)))
-    else:
-        r = await asyncio.to_thread(_call, spec, p, body)
-    return await _deliver(spec["deliver"], r, p) if spec.get("deliver") else r
+        return await _deliver(spec["deliver"], r, p) if spec.get("deliver") else r
+    return await _soon(lambda: _call(spec, p, body), (lambda r: _deliver(spec["deliver"], r, p)) if spec.get("deliver") else None)

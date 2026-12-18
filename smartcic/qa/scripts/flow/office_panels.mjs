@@ -44,10 +44,11 @@ export async function dashboard() {
     // 趨勢：同範圍的輪次，由舊到新，最多 10 輪
     trend: [...(m.rounds || []).filter((r) => r.scope === scope)].reverse().slice(-10),
     byGroup: Object.fromEntries(['human', 'auto', 'skip'].map((g) => [g, (m.items || []).filter((x) => x.group === g).length])),
-    // cells：一格一頁（still 還在／fixed 修好了／none 沒有已知錯），畫熱力圖
-    modules: (known.modules || []).map((x) => ({ module: x.module, still: x.still, fixed: x.fixed, cells: (x.cells || []).map((c) => ({ page: c.page ?? null, state: c.state ?? null })) })),
+    // cells：一格一頁，state＝still 已知錯還在／fail 最後一次沒過／pass 最後一次通過／fixed 以前的錯修好了／none 還沒測過；test＝最後一次測試 { verdict, at }
+    modules: (known.modules || []).map((x) => ({ module: x.module, still: x.still, fixed: x.fixed, pass: x.pass ?? 0, fail: x.fail ?? 0, cells: (x.cells || []).map((c) => ({ page: c.page ?? null, state: c.state ?? null, test: c.test ?? null })) })),
     known: (known.list || []).map((b) => pick(b, ['url', 'module', 'page', 'title', 'status', 'last', 'lastDate'])).slice(0, 80),
     knownDate: known.lastDate ?? null,
+    testedAt: known.testedAt ?? null,
     error: m.error || known.error || null,
   };
   const qs = Array.isArray(res.questions) ? res.questions : [];

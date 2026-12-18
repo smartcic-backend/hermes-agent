@@ -354,7 +354,7 @@ export function flowBoard() {
     const title = head.title || `工單 ${id.slice(0, 8)}`;
     jobs.push({ id, title, flow: kind, running, step: cur, status: closed?.status || (running ? '進行中' : '中斷'), at: rows.at(-1).at ?? null });
     for (const r of rows) {
-      if (AI_STEPS.has(r.step) && (r.ai || r.aiCalls)) ai.push({ id, title, flow: kind, step: r.step, ai: r.ai || '', calls: r.aiCalls || 0, ms: r.ms ?? null, at: r.at ?? null });
+      if (AI_STEPS.has(r.step) && (r.ai || r.aiCalls)) ai.push({ id, title, flow: kind, step: r.step, ai: r.ai || '', why: r.aiWhy || '', calls: r.aiCalls || 0, ms: r.ms ?? null, at: r.at ?? null });
     }
   }
   const graph = Object.entries(flows).map(([k, v]) => ({ flow: k, steps: v.map(([s, , w]) => ({ key: s, what: w, ai: AI_STEPS.has(s) })) }));

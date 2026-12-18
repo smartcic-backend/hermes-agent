@@ -155,22 +155,11 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const hint = arm ? '3 秒內再按一下才會執行；不按就自動取消' : `${tip ? tip + '。' : ''}按兩下才執行：第一下確認、3 秒內再按一下`
     return jsx(Act, { kind: arm ? 'armed' : kind, sm, busy, disabled, title: hint, onClick: () => { if (arm) { setArm(false); onDo() } else setArm(true) }, children: arm ? `${(ask || `確定${label}？`).replace(/？$/, '')}？再按一下` : label })
   }
-  // D7 網頁版（12-01，外掛設 QA_OPEN_MODE=web：Hermes 在伺服器上、沒有螢幕）：看報告回整頁 HTML（bundle）、Trace／附件回檔案（download），
+  // D7 網頁版（12-01，外掛設 QA_OPEN_MODE=web：Hermes 在伺服器上、沒有螢幕）：看報告回整頁 HTML（bundle）、Trace／附件回檔案（download；Trace 另給 viewer＝檢視器網頁），
   // 由這個瀏覽器開或下載。外掛 API 要帶驗證標頭，不能直接給網址；按下到資料回來可能超過瀏覽器允許跳視窗的幾秒 → 開不出來就給「開啟」鈕再按一下。
   // 桌面版（本機模式）回的是 opened，不會走到這裡。show(m)：m＝{ tone, node, text }
   const b64Blob = (b64, type) => { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Blob([u], { type }) }
   function deliver(r, show) {
-    // Trace（網頁版，12-08）：伺服器開好 Trace Viewer，這台電腦用 SSH 通道接到 localhost:9323 看（只有 localhost／HTTPS 打得開）
-    if (r?.traceView) {
-      const t = r.traceView
-      try { window.open(t.url, '_blank') } catch { /* 擋了就按連結 */ }
-      show({ tone: 'ok', text: 'Trace 已在伺服器開好', node: jsxs('span', { style: { display: 'grid', gap: 4 }, children: [
-        jsxs('span', { key: 'a', children: ['Trace 已在伺服器開好：', jsx('a', { href: t.url, target: '_blank', rel: 'noopener', children: `開 ${t.url} ↗` })] }),
-        jsx('span', { key: 'b', style: { fontSize: 11 }, children: '打不開？先在你電腦的終端機開通道（開著不要關），再按上面的連結：' }),
-        jsx('code', { key: 'c', style: { fontSize: 11, userSelect: 'all', wordBreak: 'break-all' }, children: t.tunnel })
-      ] }) })
-      return true
-    }
     if (!r || !(r.bundle || r.download)) return false
     const items = []
     if (r.bundle) items.push({ label: '開報告', url: URL.createObjectURL(new Blob([r.bundle], { type: 'text/html;charset=utf-8' })) + (r.anchor ? `#${r.anchor}` : ''), open: true })
@@ -180,11 +169,11 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       const a = document.createElement('a'); a.href = x.url; a.download = x.name; document.body.appendChild(a); a.click(); a.remove(); return true
     }
     const blocked = items.filter((x) => !act(x))
-    const text = blocked.length ? '瀏覽器擋了自動開啟，按右邊開：' : r.bundle ? '已開報告（新分頁）' : `已下載 ${items.length} 個`
+    const text = blocked.length ? '瀏覽器擋了自動開啟，按右邊開：' : r.bundle ? '已開報告（新分頁）' : r.viewer ? `已下載 ${items.length} 個 Trace 檔` : `已下載 ${items.length} 個`
     show({ tone: 'ok', text, node: jsxs('span', { style: { display: 'inline-flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }, children: [
       text,
       ...blocked.map((x, i) => jsx('button', { key: `b${i}`, type: 'button', className: 'qa-lc-link', style: { padding: 0 }, onClick: () => act(x), children: `${x.label} ↗` })),
-      r.viewer ? jsx('a', { key: 'v', href: r.viewer, target: '_blank', rel: 'noopener', children: '把下載的 trace.zip 拖進 trace.playwright.dev ↗' }) : null
+      r.viewer ? jsx('a', { key: 'v', href: r.viewer, target: '_blank', rel: 'noopener', title: '檔案在你的瀏覽器裡開，不會上傳', children: '開 Trace 檢視器，把剛下載的檔案拖進去 ↗' }) : null
     ] }) })
     return true
   }
@@ -334,14 +323,17 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     ] })
   }
 
-  // 熱力圖：一列一個模組、一格一頁；還在＝琥珀（有光）、修好＝淡綠、沒有已知錯＝暗格。點有錯的格子開 Notion 缺陷
-  const CELL = { still: { bg: 'rgba(229,228,226,.78)', glow: 'none' }, fixed: { bg: '#C5E2CB', glow: 'none' }, none: { bg: 'rgba(127,127,127,.20)', glow: 'none' } }
+  // 熱力圖：一列一個模組、一格一頁（頁面跟「開始測試」同一份）。格子＝這頁最後的狀態：已知錯還在、最後一次測試沒過（黃）、
+  // 最後一次通過或以前的錯修好了（綠）、還沒測過（暗）。滑過看頁名＋最後一次測試；點有缺陷的格子開 Notion（12-18 #15）
+  const CELL = { still: { bg: 'rgba(229,228,226,.78)', glow: 'none' }, fail: { bg: 'var(--ui-yellow)', glow: 'none' }, pass: { bg: '#C5E2CB', glow: 'none' }, fixed: { bg: '#C5E2CB', glow: 'none' }, none: { bg: 'rgba(127,127,127,.20)', glow: 'none' } }
+  const CELL_WORD = { still: '已知錯還在', fail: '最後一次測試沒過', pass: '最後一次測試通過', fixed: '以前的錯修好了', none: '還沒測過' }
+  const at2 = (iso) => (iso ? new Date(iso).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '')
   function HeatMap({ ctx, modules, known }) {
     const bugOf = (m, page) => known.find((b) => b.module === m && String(b.page || '').split(/[、,]/).map((s) => s.trim()).includes(page))
     // 模組篩選（11-17 使用者）：不選＝全部；選擇記在這台電腦（localStorage，讀不到就當全部）
     const [pick, setPick] = useState(() => { try { return JSON.parse(localStorage.getItem('qa-map.heat.pick') || '[]') } catch { return [] } })
     const save = (v) => { setPick(v); try { localStorage.setItem('qa-map.heat.pick', JSON.stringify(v)) } catch {} }
-    if (!modules.length) return jsx('div', { style: muted, children: '還沒有已知缺陷的資料' })
+    if (!modules.some((m) => m.cells.some((c) => c.state !== 'none'))) return jsx('div', { style: muted, children: '還沒有測試結果：到「開始測試」選頁面跑過一次，這裡就會一頁一格顯示結果' })
     const shown = pick.length ? modules.filter((m) => pick.includes(m.module)) : modules
     const chip = (key, label, on, onClick) => jsx('button', { key, type: 'button', className: `qa-pill${on ? ' on' : ''}`, onClick,
       style: { fontSize: 12, padding: '3px 10px' }, children: label }) // 選中的樣式交給 .qa-pill.on（淺底深字，深淺主題都看得清楚）
@@ -353,18 +345,18 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       ] }),
       ...shown.map((m) => jsxs('div', { style: { display: 'grid', gridTemplateColumns: '150px minmax(0,1fr) auto', gap: 20, alignItems: 'center' }, children: [
         jsx('span', { style: { fontSize: 13, color: m.still || m.fixed ? 'var(--ui-text-primary)' : 'var(--ui-text-tertiary)', fontWeight: m.still ? 600 : 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, children: m.module }),
-        jsx('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 }, children: (m.cells || []).map((c, i) => {
+        !m.cells.some((c) => c.state !== 'none') ? jsx('span', { style: muted, children: `還沒測過（${m.cells.length} 頁）` }) : jsx('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 }, children: (m.cells || []).map((c, i) => {
           const s = CELL[c.state] || CELL.none
-          const bug = c.state !== 'none' ? bugOf(m.module, c.page) : null
+          const bug = c.state === 'still' || c.state === 'fixed' ? bugOf(m.module, c.page) : null
           return jsx('button', {
-            type: 'button', title: `${m.module} › ${c.page}：${c.state === 'still' ? '還在' : c.state === 'fixed' ? '修好了' : '沒有已知錯'}${bug ? `\n${bug.title}` : ''}`,
+            type: 'button', title: [`${m.module} › ${c.page}`, c.test ? `最後一次測試：${at2(c.test.at)} ${c.test.verdict}` : '還沒測過', c.state === 'still' || c.state === 'fixed' ? CELL_WORD[c.state] : '', bug ? bug.title : ''].filter(Boolean).join('\n'),
             onClick: bug ? () => ctx.os.openExternal(bug.url) : undefined,
             style: { width: 15, height: 15, borderRadius: 4, border: 0, padding: 0, background: s.bg, boxShadow: s.glow, cursor: bug ? 'pointer' : 'default' }
           }, i)
         }) }),
-        jsx('span', { style: { fontSize: 13, whiteSpace: 'nowrap', color: m.still ? 'var(--ui-text-secondary)' : m.fixed ? TONE.ok : 'var(--ui-text-tertiary)' }, children: m.still || m.fixed ? [m.still ? `還在 ${m.still}` : '', m.fixed ? `修好 ${m.fixed}` : ''].filter(Boolean).join('・') : '—' })
+        jsx('span', { style: { fontSize: 13, whiteSpace: 'nowrap', color: m.still || m.fail ? 'var(--ui-text-secondary)' : m.pass || m.fixed ? TONE.ok : 'var(--ui-text-tertiary)' }, children: [m.fail ? `沒過 ${m.fail}` : '', m.pass ? `通過 ${m.pass}` : '', m.still ? `錯還在 ${m.still}` : '', m.fixed ? `修好 ${m.fixed}` : ''].filter(Boolean).join('・') })
       ] }, m.module)),
-      jsx('div', { style: { display: 'flex', gap: 14, marginTop: 4 }, children: [['still', '還在'], ['fixed', '修好了'], ['none', '沒有已知錯']].map(([k, label]) => jsxs('span', { style: { ...muted, display: 'flex', alignItems: 'center', gap: 5 }, children: [
+      jsx('div', { style: { display: 'flex', gap: 14, marginTop: 4 }, children: [['fail', '最後一次沒過'], ['pass', '最後一次通過'], ['still', '已知錯還在'], ['none', '還沒測過']].map(([k, label]) => jsxs('span', { style: { ...muted, display: 'flex', alignItems: 'center', gap: 5 }, children: [
         jsx('span', { style: { width: 10, height: 10, borderRadius: 2, background: CELL[k].bg } }), label
       ] }, k)) })
     ] })
@@ -373,20 +365,20 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   // 每筆缺陷一顆 Trace：開它記錄的 trace（11-25 使用者：有錯的地方都要放對應的 trace）；不在這台就顯示原因
   function TraceBtn({ ctx, id }) {
     const [busy, setBusy] = useState(false)
-    const [msg, setMsg] = useState('')
+    const [msg, setMsg] = useState(null)
     if (!id) return null
     const go = async (e) => {
       e.stopPropagation(); setBusy(true); setMsg('')
       try {
         // trace 在本機或 GitHub（後台先用 gh 抓回來）都由 /bug-trace 開 Trace Viewer
         const r = await ctx.rest(`/bug-trace?id=${encodeURIComponent(id)}`, REST)
-        if (!r.error && deliver(r, (m) => setMsg(m.text))) { /* 網頁版：下載 trace（字串狀態只放文字） */ }
-        else setMsg(r.error ? r.error : `已開 ${r.opened} 個`)
-      } catch (er) { setMsg(String(er.message || er)) }
+        if (!r.error && deliver(r, setMsg)) { /* 網頁版：下載 trace＋檢視器連結 */ }
+        else setMsg({ text: r.error ? r.error : `已開 ${r.opened} 個` })
+      } catch (er) { setMsg({ text: String(er.message || er) }) }
       setBusy(false)
     }
     return jsxs('span', { onClick: (e) => e.stopPropagation(), style: { display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }, children: [
-      msg ? jsx('span', { style: { fontSize: 11, color: /^已(開|下載)/.test(msg) ? TONE.ok : 'var(--ui-text-secondary)', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: msg, children: msg }) : null,
+      msg ? jsx('span', { style: { fontSize: 11, color: msg.tone === 'ok' ? TONE.ok : 'var(--ui-text-secondary)', maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: msg.text, children: msg.node || msg.text }) : null,
       jsx(Act, { sm: true, kind: 'ghost', busy, disabled: busy, onClick: go, title: '用 Trace Viewer 看這筆失敗的每一步畫面、網路、錯誤', children: 'Trace' })
     ] })
   }
@@ -444,7 +436,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           view === 'round' && jsx('div', { style: { fontSize: 17, ...title }, children: `輪次 ${date(round?.id) || '—'}` }),
           jsx('div', { style: { ...muted, marginTop: view === 'round' ? 2 : 0 }, children: view === 'round'
             ? (round ? [round.scope, start && `${start} 開始`, mins != null && `耗時 ${mins} 分`, round.complete ? '跑完' : '沒跑完'].filter(Boolean).join('・') : (r.data?.error || '讀取中…'))
-            : (health?.knownDate ? `最後驗證 ${date(health.knownDate)}` : '') })
+            : [health?.testedAt && `最後測試 ${at2(health.testedAt)}`, health?.knownDate && `缺陷最後驗證 ${date(health.knownDate)}`].filter(Boolean).join('・') })
         ] }),
         view === 'round' && round ? jsxs('div', { style: { textAlign: 'right' }, children: [
           jsx('div', { style: { ...muted }, children: [`通過率 ${round.rate}%`, `失敗 ${round.failed}／${round.total}`, prev ? `上一輪 ${prev.rate}%` : ''].filter(Boolean).join('・') })
@@ -1942,15 +1934,24 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jsx('span', { style: { color: 'var(--ui-text-primary)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: j.title }),
           jsx('span', { style: { color: ACC, whiteSpace: 'nowrap' }, children: nameOf(j.flow, j.step) })
         ] })) }) : null,
-        jsx('div', { key: 'l', style: { ...muted, fontSize: 11 }, children: '框黃邊、標 AI 的步驟才會叫 AI，其他都是腳本' })
+        jsx('div', { key: 'l', style: { ...muted, fontSize: 11 }, children: '框黃邊、標 AI 的步驟才會叫 AI，其他步驟不用 AI' })
       ] }),
-      jsx(Section, { key: 'ai', icon: 'eye', label: '最近 AI 判斷', children: (d.ai || []).length ? d.ai.slice(0, 15).map((a, i) => jsxs('div', { key: i, style: { display: 'flex', gap: 10, alignItems: 'center', fontSize: 12, padding: '8px 12px', borderRadius: 10, background: 'rgba(0,0,0,.16)' }, children: [
+      jsx(Section, { key: 'ai', icon: 'eye', label: '最近 AI 判斷', children: (d.ai || []).length ? d.ai.slice(0, 15).map((a, i) => jsx(AiRow, { key: i, a, step: nameOf(a.flow, a.step) })) : jsx('div', { style: muted, children: '還沒有 AI 判斷紀錄' }) })
+    ] })
+  }
+  // 最近 AI 判斷的一筆：列表只顯示一句白話（ai）；沒成功時的完整原因（why）收在「詳細」，按了才展開（12-18 #16）
+  function AiRow({ a, step }) {
+    const [open, setOpen] = useState(false)
+    return jsxs('div', { style: { display: 'grid', gap: 6, fontSize: 12, padding: '8px 12px', borderRadius: 10, background: 'rgba(0,0,0,.16)' }, children: [
+      jsxs('div', { key: 'r', style: { display: 'flex', gap: 10, alignItems: 'center' }, children: [
         jsxs('div', { style: { flex: 1, minWidth: 0 }, children: [
-          jsx('div', { style: { color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: a.title, children: `${a.title} › ${nameOf(a.flow, a.step)}` }),
+          jsx('div', { style: { color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: a.title, children: `${a.title} › ${step}` }),
           jsx('div', { style: { ...muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: a.ai, children: a.ai || '（舊紀錄沒有記判斷內容）' })
         ] }),
-        jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: `${a.calls || 1} 次・${Math.round((a.ms || 0) / 1000)} 秒・${ago(a.at)}` })
-      ] })) : jsx('div', { style: muted, children: '還沒有 AI 判斷紀錄' }) })
+        a.why ? jsx('button', { key: 'd', type: 'button', className: 'qa-act ghost sm', onClick: () => setOpen(!open), children: open ? '▾ 收起' : '▸ 詳細' }) : null,
+        jsx('span', { key: 't', style: { ...muted, whiteSpace: 'nowrap' }, children: `${a.calls || 1} 次・${Math.round((a.ms || 0) / 1000)} 秒・${ago(a.at)}` })
+      ] }),
+      open && a.why ? jsx('div', { key: 'w', style: { ...muted, whiteSpace: 'pre-wrap', wordBreak: 'break-all', padding: '6px 8px', borderRadius: 6, background: 'rgba(0,0,0,.18)' }, children: a.why }) : null
     ] })
   }
 
@@ -2316,5 +2317,24 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   let openAssign = null
 
   // 辦公室、儀表板兩個入口都開同一頁（D39）
-  return { DashboardPage: MainPage, OfficePage: MainPage, MainPage }
+  // 每一頁拿到的 ctx 都先過這裡（12-18 #26）：所有 API 呼叫只在這一處處理兩件事——
+  //   ① 後台做超過 45 秒回 { later: 號碼 }：每 3 秒拿號碼去 /later 問，做完把原本的結果交回呼叫的地方（呼叫端不用知道有轉背景）
+  //   ② 後台沒在時間內回（外掛主機 60 秒切斷、網路斷）：丟出一句白話，不顯示主機的英文原文
+  const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
+  const NO_ANSWER = '後台這次沒在時間內回應（機器忙或剛重開），稍後再試一次'
+  const laterCtxs = new WeakMap()
+  function laterCtx(ctx) {
+    if (!laterCtxs.has(ctx)) {
+      const ask = async (path, opts) => { try { return await ctx.rest(path, opts) } catch (e) { throw Object.assign(new Error(NO_ANSWER), { cause: e }) } }
+      const rest = async (path, opts) => {
+        let r = await ask(path, opts)
+        for (let i = 0; r?.later && i < 400; i++) { await sleep(3000); r = await ask(`/later?${qs({ id: r.later })}`, opts) } // 最多等 20 分鐘
+        return r?.later ? { error: '還在處理，等一下再按一次看結果' } : r
+      }
+      laterCtxs.set(ctx, Object.create(ctx, { rest: { value: rest } }))
+    }
+    return laterCtxs.get(ctx)
+  }
+  const Main = ({ ctx }) => jsx(MainPage, { ctx: laterCtx(ctx) })
+  return { DashboardPage: Main, OfficePage: Main, MainPage: Main }
 }

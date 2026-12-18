@@ -18,6 +18,8 @@ import { liveness } from '../lib/proc_id.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { 模組們 } from '../lib/modules.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { lastPageResults } from '../lib/page_results.mjs';
+import { catalog } from '../flow/catalog.mjs';
 
 loadEnv();
 const RESULTS = process.env.QA_RESULTS_DIR || path.join(ROOT, 'results', 'rounds');
@@ -189,9 +191,14 @@ export async function mapRound(id, rounds = loadRounds()) {
   };
 }
 
-export async function mapKnown() {
-  const open = (await bugs()).filter((b) => b.statusGroup !== '結案');
-  const pg = pages();
+// 熱力圖一格的狀態：已知錯還在 > 最後一次測試沒過 > 最後一次通過 > 以前的錯修好了 > 還沒測過
+const cellState = (bs, t) => bs.some((b) => b.lastResult === '還在') ? 'still' : t && t.verdict !== '通過' ? 'fail' : t ? 'pass'
+  : bs.some((b) => b.lastResult === '已修好') ? 'fixed' : 'none';
+
+export async function mapKnown({ cat = catalog(), tested = lastPageResults() } = {}) {
+  // 缺陷表讀不到（沒 token、Notion 掛了）照樣畫測試結果，原因放 bugError
+  let bugError = null;
+  const open = (await bugs().catch((e) => { bugError = e.message; return []; })).filter((b) => b.statusGroup !== '結案');
   const MODULE_NAMES = moduleNames();
   const pagesOf = (b) => String(b.page || '').split(/[；;]/).flatMap((seg) => {
     const m = seg.match(/^\s*([^：:]+)[：:](.*)$/);
@@ -200,19 +207,26 @@ export async function mapKnown() {
     return (prefixed ? m[2] : seg).split(/[、,，]/).map((s) => s.replace(/\s*等.*$/, '').trim()).filter(Boolean).map((page) => ({ mod, page }));
   });
   const onModule = (b, m) => pagesOf(b).filter((x) => x.mod === m).map((x) => x.page);
-  const modules = MODULE_NAMES.map((m) => {
+  // 模組、頁面跟「開始測試」同一份（catalog：頁面 metadata＋頁面物件）；缺陷表另有的模組（IPAM共通）有缺陷才出現（12-18 #15）
+  const rows = [...cat.map((c) => c.module), ...MODULE_NAMES.filter((n) => !cat.some((c) => c.module === n))];
+  const modules = rows.map((m) => {
     const bs = open.filter((b) => b.module === m || pagesOf(b).some((x) => x.mod === m));
-    const names = [...new Set([...pg.filter((p) => p.module === m).map((p) => p.name), ...bs.flatMap((b) => onModule(b, m))])];
+    const pg = cat.find((c) => c.module === m)?.pages || [];
+    const names = [...new Set([...pg.map((p) => p.name), ...bs.flatMap((b) => onModule(b, m))])];
     const cells = names.map((name) => {
       const on = bs.filter((b) => onModule(b, m).includes(name));
-      return { page: name, state: on.some((b) => b.lastResult === '還在') ? 'still' : on.some((b) => b.lastResult === '已修好') ? 'fixed' : 'none' };
+      const url = pg.find((p) => p.name === name)?.url?.split('?')[0];
+      const t = url ? tested[url] : null;
+      return { page: name, state: cellState(on, t), test: t ? { verdict: t.verdict, at: t.at } : null };
     });
-    return { module: m, still: bs.filter((b) => b.lastResult === '還在').length, fixed: bs.filter((b) => b.lastResult === '已修好').length, cells };
-  });
+    const n = (st) => cells.filter((c) => c.state === st).length;
+    return { module: m, still: bs.filter((b) => b.lastResult === '還在').length, fixed: bs.filter((b) => b.lastResult === '已修好').length, pass: n('pass'), fail: n('fail'), cells };
+  }).filter((m) => m.cells.length);
+  const testedAt = Object.values(tested).map((t) => t.at).sort().pop() || null;
   const rank = (b) => b.lastResult === '還在' ? 0 : b.lastResult === '已修好' ? 1 : 2;
   const list = open.filter((b) => b.lastResult).sort((a, b) => rank(a) - rank(b) || String(b.lastDate).localeCompare(String(a.lastDate)))
     .map((b) => ({ url: b.url, module: b.module, page: b.page, title: b.name.split('_').pop(), status: b.status, last: b.lastResult, lastDate: b.lastDate }));
-  return { modules, list, lastDate: open.map((b) => b.lastDate).filter(Boolean).sort().pop() || null, unverified: open.filter((b) => !b.lastResult).length };
+  return { modules, list, lastDate: open.map((b) => b.lastDate).filter(Boolean).sort().pop() || null, testedAt, unverified: open.filter((b) => !b.lastResult).length, bugError };
 }
 
 // ---- 環境鎖、員工（本機狀態，跑在哪台就讀哪台）----

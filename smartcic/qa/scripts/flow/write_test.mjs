@@ -228,7 +228,7 @@ function logged(name, fn, logDir) {
     if (say) console.log(`[${name}] ${what} 做完（${Math.round((Date.now() - t0) / 1000)} 秒）${name === 'write' || name === 'fix' ? `：${out?.answer?.問題 ? `要問人：${out.answer.問題}` : out?.answer ? `寫了 ${out.answer.測試.length} 支` : `沒寫成：${out?.why || '—'}`}` : ''}`);
     if (logDir && s.jobId) {
       fs.mkdirSync(logDir, { recursive: true });
-      fs.appendFileSync(path.join(logDir, `${s.jobId}.jsonl`), JSON.stringify({ step: name, ms: Date.now() - t0, at: new Date().toISOString(), flow: s.rule || '寫測試', ...(out?.status ? { status: out.status } : {}), ...logExtra(name, out), ...(name === 'write' || name === 'fix' ? { ai: out?.answer?.問題 ? `要問人：${out.answer.問題}` : out?.answer ? `寫了 ${out.answer.測試.length} 支` : `沒寫成：${out?.why || '—'}` } : {}) }) + '\n', 'utf8');
+      fs.appendFileSync(path.join(logDir, `${s.jobId}.jsonl`), JSON.stringify({ step: name, ms: Date.now() - t0, at: new Date().toISOString(), flow: s.rule || '寫測試', ...(out?.status ? { status: out.status } : {}), ...logExtra(name, out) }) + '\n', 'utf8');
     }
     return out;
   };
