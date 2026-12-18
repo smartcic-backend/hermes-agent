@@ -1286,7 +1286,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const head = headline(j.result)
     const showItems = j.flow && j.fail && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
-    return jsxs('div', { style: { display: 'grid', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
       // 上：標題、時間、一句話摘要｜右上：狀態、通過／失敗
       jsxs('div', { key: 'top', style: { display: 'flex', gap: 12, alignItems: 'flex-start' }, children: [
         jsxs('div', { key: 'l', style: { flex: 1, minWidth: 0 }, children: [
