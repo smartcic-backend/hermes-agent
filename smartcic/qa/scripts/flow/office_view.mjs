@@ -241,13 +241,21 @@ function localFlows(titles = {}) {
 }
 
 // ---- 外部：Notion 工單、Hermes 看板（慢，檔案快取）----
+// 工單最後一次被改的時間（秒）：看板資料庫的修改時間。誰改工單（job.mjs、run_job 收尾、回答問題、停掉…）都會寫它，
+// 不用每個寫的地方各自通知；工單相關的快取用 cached(…, { since: jobsChangedAt() })
+export function jobsChangedAt() {
+  const db = path.join(hermesHome(), 'kanban', 'boards', process.env.QA_BOARD || 'qa', 'kanban.db');
+  return Math.max(0, ...[db, `${db}-wal`].map((f) => { try { return fs.statSync(f).mtimeMs / 1000; } catch { return 0; } }));
+}
+
 // 這次請求裡有哪些快取是拿舊的頂（cached() 記、withStale() 掛到回傳）：辦公室每個指令輸出都經過 withStale，
 // 不用每個函式各自加欄位（12-18 單一入口）
 const staleNow = new Map();
-export function cached(name, ttlSec, fn) {
+// since（秒）：資料來源在這之後改過，快取就算舊（12-18 #33：回答完待決策，數字 20 秒沒變——外掛清了自己的快取，這裡沒清）
+export function cached(name, ttlSec, fn, { since = 0 } = {}) {
   const f = paths.cache(`office_view_${name}.json`);
   const hit = readJson(f);
-  if (hit.at && now() - hit.at < ttlSec) return hit.data;
+  if (hit.at && now() - hit.at < ttlSec && !(since > hit.at)) return hit.data;
   try {
     const data = fn();
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -310,14 +318,14 @@ function aiStalled(profile) {
 // ---- 兩個畫面 ----
 export function jobsProgress() {
   let nj = [];
-  try { nj = cached('notion_running', 30, notionRunning); } catch { /* Notion 讀不到不擋畫面 */ }
+  try { nj = cached('notion_running', 30, notionRunning, { since: jobsChangedAt() }); } catch { /* Notion 讀不到不擋畫面 */ }
   const titles = Object.fromEntries(nj.map((j) => [String(j.id || '').replace(/-/g, ''), j]));
   const rows = localFlows(titles);
   const seen = new Set(rows.map((r) => r.id));
   // 固定流程以本機為準：程序死了就不算在跑
   const jobs = nj.filter((j) => !seen.has(String(j.id || '').replace(/-/g, '')) && !(j.進度 || '').includes('固定流程'));
   let cards = [];
-  if (jobs.length) { try { cards = cached('kanban', 20, kanbanCards); } catch { /* 看板讀不到就沒有卡 */ } }
+  if (jobs.length) { try { cards = cached('kanban', 20, kanbanCards, { since: jobsChangedAt() }); } catch { /* 看板讀不到就沒有卡 */ } }
   for (const j of jobs) {
     const mine = cards.filter((c) => c.job === j.id).map((c) => ({
       ...cardWords(c), status: STATUS_TEXT[c.status] || c.status, raw: c.status, created_at: c.created_at || 0,

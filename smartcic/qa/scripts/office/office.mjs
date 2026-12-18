@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { catalog } from '../flow/catalog.mjs';
-import { tail, flowLogs, cached, withStale } from '../flow/office_view.mjs';
+import { tail, flowLogs, cached, withStale, jobsChangedAt } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
@@ -207,7 +207,7 @@ export function recentJobs() {
       const all = JSON.parse(out || '[]');
       // 真的在等人決定的：同一個測試只算最新那張（跟待處理頁同一套，12-17 #12／#18）
       return { rows: recentRows(all), pending: pendingDecisions(all).map((j) => j.id) };
-    });
+    }, { since: jobsChangedAt() });
   } catch (e) { return { error: `讀不到工單：${e.message}` }; }
   const rows = overlayLocal(got.rows);
   return { waiting: rows.filter((r) => got.pending.includes(r.id)), recent: rows.slice(0, 40), pending: got.pending };

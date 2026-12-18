@@ -12,7 +12,7 @@ import { failSummary } from '../lib/fail_reason.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cached, withStale, kanbanCards } from './office_view.mjs';
+import { cached, withStale, kanbanCards, jobsChangedAt } from './office_view.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const nowSec = () => Date.now() / 1000;
@@ -28,7 +28,7 @@ function data(...args) {
 }
 // 看板：hermes kanban list 一次要 ~8 秒，跟工單進度共用 20 秒快取；讀不到回 { error, cards: [] }
 function kanban() {
-  try { return { cards: cached('kanban', 20, kanbanCards) }; } catch (e) { return { error: e.message, cards: [] }; }
+  try { return { cards: cached('kanban', 20, kanbanCards, { since: jobsChangedAt() }) }; } catch (e) { return { error: e.message, cards: [] }; }
 }
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 
