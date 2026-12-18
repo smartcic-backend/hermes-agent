@@ -1468,8 +1468,13 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [wexp, setWexp] = useState('')
     const [wsent, setWsent] = useState(0) // 寫測試開單成功次數：對話元件看到它變才清空 // 預期結果（11-25 使用者：送出前先把需求確認完，不要只寫 TEST 就開單）
     const a = useAction(ctx)
-    const [ok, setOk] = useState('')
-    useEffect(() => { setOk(''); a.setMsg(null); setPicked([]); setPages([]) }, [tab])
+    // 「✓ 已開單」要撐過面板重建（12-18 #28：不到 10 秒就不見、選擇也被清掉）：存在 usePersist，
+    // 只有真的換分頁才清（以前 [tab] 的 effect 在每次重建時也會跑一次）
+    const [ok, setOk] = usePersist('opened-ok', '')
+    const prevTab = useRef(tab)
+    useEffect(() => { if (prevTab.current === tab) return; prevTab.current = tab; setOk(''); a.setMsg(null); setPicked([]); setPages([]) }, [tab])
+    // 開始選下一張的模組就收掉「已開單」（使用者已經往下做了）
+    useEffect(() => { if (picked.length && ok) setOk('') }, [picked.length])
 
     const byName = (n) => mods.find((m) => m.module === n)
     const togMod = (n) => {
@@ -1512,7 +1517,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       const list = r.jobs || [r]
       const names = list.map((j) => j.title).filter(Boolean)
       setOk(`已開單：${names.length ? names.join('、') : `${list.length} 張工單`}；到「工單」頁看進度`)
-      setTimeout(() => setOk(''), 20000)
       onOpened && onOpened(list)
     }
     // 開單前提示（11-17 使用者）：會排隊、會灌種子時先跳框說清楚

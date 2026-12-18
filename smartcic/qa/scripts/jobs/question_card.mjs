@@ -6,6 +6,8 @@
 //   node scripts/jobs/question_card.mjs list [--status=等回覆|已回答|不用了|all] [--who=開發] [--json]
 //   node scripts/jobs/question_card.mjs answer --id=QC-3 --choice="確認是缺陷" [--note="..."]
 //   node scripts/jobs/question_card.mjs close --id=QC-3
+//   node scripts/jobs/question_card.mjs close --key-prefix=選單沒有: --note="功能拆掉了"   關掉某個功能開的全部等回覆卡（看板版）
+//     拆掉一個會開卡的功能時用：它開出去的卡要一起收，不能留給使用者一張張回答（12-18 #13：拆了「選單沒有」留下 18 張）
 //
 // 需要 .env 的 NOTION_TOKEN（Notion 整合金鑰，整合要先加進「問題卡」表的連線）。
 // QUESTION_CARD_DB 換資料表、NOTION_API_BASE 換 API 位址（測試用）。
@@ -197,6 +199,11 @@ node.exe scripts/jobs/question_card.mjs list [--status=等回覆|已回答|all]`
       if (status !== 'all' && !STATUS.includes(status)) throw new UserError(`[問題卡] --status 要是 ${STATUS.join('／')}／all`);
       const cards = must(kanban('q-list', { status })).filter((c) => !arg('who') || c.who === arg('who'));
       console.log(json ? JSON.stringify(cards) : cards.map(show).join('\n') || '（沒有卡）');
+    } else if (cmd === 'close' && arg('key-prefix')) {
+      const prefix = arg('key-prefix');
+      const cards = must(kanban('q-list', { status: '等回覆' })).filter((c) => String(c.key || '').startsWith(prefix));
+      const done = cards.map((c) => must(kanban('q-close', { id: c.id, note: arg('note') })));
+      console.log(json ? JSON.stringify(done) : `關掉 ${done.length} 張（查重鍵開頭「${prefix}」）${done.length ? `：${done.map(show).join('、')}` : ''}`);
     } else {
       if (cmd === 'answer' && !arg('choice')) throw new UserError('[問題卡] 要帶 --choice');
       const card = must(kanban(cmd === 'answer' ? 'q-answer' : 'q-close', { id: arg('id'), choice: arg('choice'), note: arg('note') }));
@@ -204,6 +211,7 @@ node.exe scripts/jobs/question_card.mjs list [--status=等回覆|已回答|all]`
     }
     return 0;
   }
+  if (cmd === 'close' && arg('key-prefix')) throw new UserError('[問題卡] --key-prefix 只有看板版能用（Notion 版的查重鍵存的是雜湊）', 2);
   if (!TOKEN) throw new UserError('[問題卡] .env 沒有 NOTION_TOKEN，連不到 Notion', 1);
   if (cmd === 'open') {
     const r = await open();

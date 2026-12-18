@@ -714,7 +714,9 @@ if (!FORCE) {
     // 「[代號] 名稱 開始 時:分」是辦公室「現在：…」認的格式（office_view.mjs STEP_RE）；檢查完要接一行「探索即測試 開始」，不然畫面會一直停在「環境檢查」
     const hm = () => new Date().toTimeString().slice(0, 5);
     console.log(`\n[1E] 環境檢查 開始 ${hm()}`);
-    console.log(`先做環境檢查：${envCheckProblem(envCheck, { base: B, modules })}`);
+    // 模組寫中文名（12-18：寫成 basicsetting）；名字跟各模組首頁在 master 裡的名稱一樣
+    const nameOf = (m) => master.modules[m]?.pages?.find((x) => x.page === `/${m}/#/`)?.name || m;
+    console.log(`先做環境檢查：${envCheckProblem(envCheck, { base: B, modules, nameOf })}`);
     const r = spawnSync(process.execPath, ['scripts/jobs/env_check.mjs', `--module=${modules.join(',')}`], { windowsHide: true, stdio: 'inherit' });
     console.log(`[1E] 探索即測試 開始 ${hm()}`);
     envCheck = readEnvCheck();
