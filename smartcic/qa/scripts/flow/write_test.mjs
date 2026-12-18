@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
 import { defaultDeps as base, ROOT } from './retest.mjs';
-import { askAI, QA_PROFILE } from './ask_ai.mjs';
+import { askAI, QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
 import { logExtra } from './flow_log.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { withLockSync } from '../lib/file_lock.mjs';
@@ -259,6 +259,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
       for (const ed of editOf(s.job).reverse()) if (answer?.測試 && !answer.測試.includes(ed)) answer.測試.unshift(ed);
       return { aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0), answer: answer || (fix ? s.answer : null), why: answer ? '' : `AI 最後沒回約定的 JSON：${String(text).slice(-200)}` };
     } catch (e) {
+      // AI 沒開起來：工單算失敗、不歸「等人決定」（共用判斷在 ask_ai.mjs）
+      if (isAiDown(e)) return { aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0), status: '失敗', result: aiDownText(e) };
       return { aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0), why: `AI 沒做完：${e.message.slice(0, 200)}` };
     }
   }

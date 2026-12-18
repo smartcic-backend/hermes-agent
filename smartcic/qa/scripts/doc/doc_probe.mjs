@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DLG, DANGER, settle, closeAll } from '../lib/safe_open.mjs';
 import { screenshotWithPrivacy } from '../lib/privacy_shot.mjs';
-import { askAIImages, QA_PROFILE } from '../flow/ask_ai.mjs';
+import { askAIImages, QA_PROFILE, isAiDown, aiDownText } from '../flow/ask_ai.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 
@@ -109,8 +109,12 @@ async function main() {
       let v = null;
       for (let k = 0; k < 2 && !v; k++) {
         res.aiCalls++;
-        try { v = parseStep((await askAIImages(QA_PROFILE, stepPrompt(Q, items, res.步驟, step, MAX), [shot], { skill: 'compare-doc' })).text); } catch (e) { res.步驟.push(`AI 失敗：${e.message.slice(0, 100)}`); }
+        try { v = parseStep((await askAIImages(QA_PROFILE, stepPrompt(Q, items, res.步驟, step, MAX), [shot], { skill: 'compare-doc' })).text); } catch (e) {
+          if (isAiDown(e)) { res.aiDown = aiDownText(e); break; } // AI 沒開起來：再試也一樣（ask_ai.mjs 的共用判斷）
+          res.步驟.push(`AI 失敗：${e.message.slice(0, 100)}`);
+        }
       }
+      if (res.aiDown) { res.答 = res.aiDown; break; }
       if (!v) { res.答 = 'AI 沒照格式回'; break; }
       if (v.answer) { res.結果 = '答到'; res.答 = v.answer; if (v.keep) res.圖.push({ file: shot, what: Q.slice(0, 40) }); break; }
       if (v.none) { res.答 = v.none; break; }

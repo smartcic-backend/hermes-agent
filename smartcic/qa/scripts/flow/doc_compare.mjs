@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { matchJob } from '../jobs/dispatch_table.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
-import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
+import { askAI, askAIImages, QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
 import { fetchPageDoc } from '../doc/fetch_doc_center.mjs';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
@@ -384,7 +384,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
         if (r.route !== 'retry') verdict = v; else { note = r.why; if (v) last = v; }
       } catch (e) {
         // AI 沒開起來：再試一次也一樣，直接停（12-17 #21：以前照樣試第二次，再歸「等人決定」）
-        if (e.aiDown) return { aiCalls: calls, aiDown: e.message.slice(0, 300) };
+        if (isAiDown(e)) return { aiCalls: calls, aiDown: aiDownText(e) };
         note = e.message.slice(0, 200);
       }
     }
@@ -401,6 +401,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
       try { r = d.probe(s.page, x.q, path.join(fdir(s), 'look', String(i + 1).padStart(2, '0')), path.join(fdir(s), `look_${i + 1}.log`), { steps }); }
       catch (e) { r = { 結果: '查不到', 答: `查證失敗：${e.message.slice(0, 120)}`, 圖: [], aiCalls: 0 }; }
       calls += r.aiCalls || 0;
+      if (r.aiDown) return { aiCalls: calls, aiDown: r.aiDown }; // 查證時 AI 沒開起來：後面幾項也一樣，停
       probes.push({ ...x, ...r });
       for (const p of r.圖 || []) pics.push({ label: `查證圖${String(pics.length).padStart(2, '0')}`, what: p.what, file: p.file });
     }
@@ -472,7 +473,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     for (let i = 0; i < 2 && !text; i++) {
       if (calls >= AI_MAX) { note = `AI 次數到上限（${AI_MAX} 次）`; break; }
       calls++;
-      try { text = extractDraft((await d.askText(QA_PROFILE, prompt)).text); if (!text) note = 'AI 沒照格式回草稿'; } catch (e) { note = e.message.slice(0, 200); }
+      try { text = extractDraft((await d.askText(QA_PROFILE, prompt)).text); if (!text) note = 'AI 沒照格式回草稿'; } catch (e) { note = isAiDown(e) ? aiDownText(e) : e.message.slice(0, 200); }
     }
     if (!text) return { draftNote: `草稿沒寫出來（${note}），請人照報告寫`, aiCalls: calls };
     const used = new Set();
@@ -548,7 +549,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     }
     // AI 沒開起來是環境的事，不是要人決定的：算失敗，修好後重跑（12-17 #21）
     if (s.aiDown) {
-      const result = [`比了什麼：${s.module} › ${s.doc.name}（1 頁）`, `✗ 沒比完：AI 沒開起來，修好後按「重跑」。${s.aiDown}`, `報告：${s.reportFile}`].join('\n');
+      const result = [`比了什麼：${s.module} › ${s.doc.name}（1 頁）`, `✗ 沒比完：${s.aiDown}`, `報告：${s.reportFile}`].join('\n');
       d.updateJob(s.jobId, { status: '失敗', result, progress: '固定流程（比對文件）做完：失敗' });
       return { status: '失敗', result };
     }

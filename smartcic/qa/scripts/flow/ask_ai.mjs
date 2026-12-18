@@ -169,3 +169,9 @@ export function askAIImages(profile, prompt, images, o = {}) {
   return askAI(profile, `${prompt}\n\n=== 圖檔（依上面標籤順序）===\n${list}\n\n做法：第一步就用 vision 工具「同時」看完上面全部 ${images.length} 張（一次發出全部呼叫，不要一張一張來），看完直接回 JSON，不要再看第二次。`,
     { timeoutMs: 15 * 60e3, ...o, toolsets: 'vision', maxTurns: 3 });
 }
+
+// AI 沒開起來（askAI 丟的錯有 aiDown）：所有用 AI 的流程都用這兩個，不要各自判斷、各自寫字（12-18 單一入口）。
+//   AI 是主角的流程（比對文件、寫測試、缺陷重測判斷）：不重試，工單算「失敗」，結果寫 aiDownText(e)
+//   AI 是配角的（分析失敗原因）：跳過就好，不影響工單
+export const isAiDown = (e) => !!e?.aiDown;
+export const aiDownText = (e) => `AI 沒開起來，修好後按「重跑」（先按最上面的「檢查」看哪裡壞）。${String(e?.message || '').slice(0, 300)}`;

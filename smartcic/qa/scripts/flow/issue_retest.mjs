@@ -14,7 +14,7 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import fs from 'node:fs';
 import path from 'node:path';
 import { defaultDeps as base, ROOT } from './retest.mjs';
-import { askAI, QA_PROFILE } from './ask_ai.mjs';
+import { askAI, QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
 import { runScript } from './batch2.mjs';
 import { pending, readJson, retestFile, testOf, watch, watchFile } from '../github/issue_watch.mjs';
 import { stepNames } from './flow_steps.mjs';
@@ -30,7 +30,7 @@ const State = Annotation.Root({
   items: keep([]), // [{ number, url, board, bug: { id, 標題, 頁面, 重測方式 } }]
   results: keep({}), // bugId → { verdict, detail, test, report, failed }
   aiCalls: keep(0), tries: keep(0), why: keep(''), note: keep(''),
-  status: keep(''), result: keep(''),
+  status: keep(''), result: keep(''), aiDown: keep(''),
 });
 
 // AI 回一個 JSON 陣列：[{ 序號, 判斷: 還在|環境問題, 原因 }]；每筆都要有、判斷只能兩種
@@ -137,7 +137,11 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     const list = toJudge(s).map((x) => ({ ...x, test: s.results[x.bug.id].test, failed: s.results[x.bug.id].failed }));
     const retry = s.tries ? `\n\n⚠ 上一次回的格式不對：${s.why}。這次只回 JSON 陣列。` : '';
     let p;
-    try { const { text } = await d.ask(promptFor(list) + retry); p = parseJudge(text, list.length); } catch (e) { p = { ok: false, why: e.message.slice(0, 200) }; }
+    try { const { text } = await d.ask(promptFor(list) + retry); p = parseJudge(text, list.length); } catch (e) {
+      // AI 沒開起來：不再試（tries 直接到上限），測試結果照存、工單算失敗（共用判斷在 ask_ai.mjs）
+      if (isAiDown(e)) return { aiCalls: s.aiCalls + 1, tries: 2, why: aiDownText(e), aiDown: aiDownText(e) };
+      p = { ok: false, why: e.message.slice(0, 200) };
+    }
     if (!p.ok) return { aiCalls: s.aiCalls + 1, tries: s.tries + 1, why: p.why };
     const results = { ...s.results };
     list.forEach((x, i) => { const a = p.by[i + 1]; results[x.bug.id] = { ...results[x.bug.id], verdict: a.判斷, detail: `${a.原因}（AI 判斷）` }; });
@@ -147,7 +151,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
   // AI 兩次都沒照格式：那幾筆標「看不出來」，不開問題卡（結果只顯示在辦公室，人看了自己判斷）
   async function save(s) {
     const results = { ...s.results };
-    for (const x of toJudge({ ...s, results })) results[x.bug.id] = { ...results[x.bug.id], verdict: '看不出來', detail: `AI 沒照格式回（${s.why}）；${results[x.bug.id].detail}` };
+    for (const x of toJudge({ ...s, results })) results[x.bug.id] = { ...results[x.bug.id], verdict: '看不出來', detail: `${s.aiDown ? s.aiDown : `AI 沒照格式回（${s.why}）`}；${results[x.bug.id].detail}` };
     const at = d.now();
     const all = d.readRetest();
     for (const x of s.items) {
@@ -170,6 +174,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
         ...VERDICTS.filter((v) => by[v]).map((v) => `${v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`),
         '結果只顯示在辦公室「Issue 追蹤」，Notion 沒改（狀態請自己改）', s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
     }
+    if (s.aiDown && status === '完成') { status = '失敗'; result = `✗ 測試跑完了，但判斷沒做：${s.aiDown}\n${result}`; }
     d.updateJob(s.jobId, { status, result, progress: `固定流程（Issue 重測）做完：${status}` });
     return { status, result };
   }
