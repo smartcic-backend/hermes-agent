@@ -1237,6 +1237,12 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
   }
 
   // 今天的只寫時:分，其他天加月/日
+  // 這一次跑的「開始 → 結束」：開始用這次開始跑的時間（重跑的卡不寫第一次開單的時間）；跨天時結束也帶日期（12-18）
+  const span = (from, to) => {
+    if (!to) return hhmm(from)
+    const b = new Date(to), hm = b.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
+    return `${hhmm(from)} → ${new Date(from).toDateString() === b.toDateString() ? hm : `${b.getMonth() + 1}/${b.getDate()} ${hm}`}`
+  }
   const hhmm =(t) => { const d = new Date(t); if (isNaN(d)) return ''; const hm = d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}` }
   function ResultRow({ ctx, j, onDone, badge }) {
     const a = useAction(ctx)
@@ -1296,7 +1302,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           tag && tint ? jsx('span', { style: { display: 'inline-block', fontSize: 11, padding: '0 6px', marginBottom: 2, borderRadius: 6, color: `rgba(${tint},${dim ? .55 : 1})`, border: `1px solid rgba(${tint},${dim ? .25 : .5})` }, children: tag }) : null,
           jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.title, children: j.title }),
           j.created ? jsx('div', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, title: `開單 ${new Date(j.created).toLocaleString('zh-TW', { hour12: false })}${j.updated ? `，最後更新 ${new Date(j.updated).toLocaleString('zh-TW', { hour12: false })}` : ''}`,
-            children: `${hhmm(j.created)}${j.updated && !running ? ` → ${hhmm(j.updated)}` : ''}` }) : null,
+            children: span(j.started || j.created, !running && j.updated) }) : null,
           head ? jsx('div', { style: { fontSize: 12, marginTop: 2, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.result, children: head }) : null,
           ...warns.map((w, i) => jsx('div', { key: 'w' + i, style: { fontSize: 12, marginTop: 2, color: TONE.warn, overflowWrap: 'anywhere' }, children: w }))
         ] }),

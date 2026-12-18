@@ -230,6 +230,8 @@ def job_summary(c, t) -> dict:
         "進度": last_note(c, t.id, "進度："), "還要幾分鐘": None, "背景": f.get("背景", ""), "結果": result or "",
         "派工來源": f.get("來源", ""), "派工者": f.get("派工者", ""),
         "建立": _iso(t.created_at or 0),
+        # 這一次開始跑的時間（重跑時會更新；建立是第一次開單，12-18：重跑的卡寫「12/16 14:17 → 10:31」）
+        "開始": _iso(t.started_at) if t.started_at else "",
         "更新": _iso(t.completed_at or t.started_at or t.created_at or 0),
     }
 

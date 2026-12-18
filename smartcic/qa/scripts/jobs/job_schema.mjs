@@ -26,7 +26,8 @@ export const JOB_FIELDS = Object.freeze({
 });
 
 // 選填：有就要對型別，沒有也行。card＝看板版工單（QA_QUEUE=kanban，12-01 另一個 session 做）的看板卡 id
-export const OPTIONAL_FIELDS = Object.freeze({ card: 'string' });
+// 開始＝這一次開始跑的時間（看板版才有；重跑會更新，建立是第一次開單，12-18）
+export const OPTIONAL_FIELDS = Object.freeze({ card: 'string', 開始: 'string' });
 
 const typeOk = (v, t) => {
   if (t === 'string') return typeof v === 'string';
