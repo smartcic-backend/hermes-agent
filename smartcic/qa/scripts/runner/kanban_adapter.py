@@ -158,7 +158,11 @@ def enqueue(c, job: str, title: str = "") -> dict:
     # 第幾次＝這張工單以前結束（done／blocked）的卡數；同時排兩次算出同一個 key → Hermes 回同一張卡
     n = sum(1 for t in qa_cards(c) if job_of(t) == job)
     key = f"qa-job:{job}:{n}"
-    card = kb.create_task(c, title=f"【工單】{title or job}"[:120], body=f"{TAG}{job}\n固定流程（qa_runner 認領）",
+    # 重跑開的新卡要帶上工單本身的欄位和背景（12-18 #30：以前只寫「固定流程（qa_runner 認領）」，
+    # 重跑時背景不見、對照表配不到 → 「不收」；種類也認錯成業務流程）
+    prev = job_fields(c, job)
+    body = make_body(job, prev) if prev else f"{TAG}{job}\n固定流程（qa_runner 認領）"
+    card = kb.create_task(c, title=f"【工單】{title or job}"[:120], body=body,
                           assignee=LANE, created_by="qa", idempotency_key=key)
     return {**card_json(kb.get_task(c, card)), "created": True}
 
@@ -219,8 +223,26 @@ def job_status(c, t) -> str:
     return CARD_TO_JOB.get(t.status, t.status)
 
 
+PLACEHOLDER = "固定流程（qa_runner 認領）"
+
+
+def has_fields(f: dict) -> bool:
+    return any(f.get(k) for k in FIELDS) or (f.get("背景") or "") not in ("", PLACEHOLDER)
+
+
+def job_fields(c, job: str) -> Optional[dict]:
+    """這張工單的欄位和背景：最新一張還有內容的卡（12-18 以前重跑開的卡是空的，往前找）。"""
+    for t in job_cards(c, job):
+        f = parse_body(t.body)
+        if has_fields(f):
+            return f
+    return None
+
+
 def job_summary(c, t) -> dict:
     f = parse_body(t.body)
+    if not has_fields(f):  # 舊的空卡：用前面那張的內容（只有壞掉的工單多查一次）
+        f = job_fields(c, job_of(t)) or f
     result = t.result if t.status == "done" else (block_reason(c, t.id) if t.status in ("blocked", "triage") else "") or last_note(c, t.id, "結果：")
     return {
         "id": job_of(t), "url": f"hermes://kanban/{BOARD}/{t.id}#{job_of(t)}", "card": t.id,

@@ -1745,8 +1745,10 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       jsx(Msg, { msg: a.msg })
     ] })
   }
-  const JOB_KINDS = [[/探索幾頁|測試整個模組/, '探索即測試'], [/跑一輪/, '一輪（探索＋業務流程）'], [/指定測試路徑|重測功能/, '業務流程'], [/缺陷已修重測/, '缺陷重測'], [/已更版/, '更版比對']]
-  const jobKind = (p) => (JOB_KINDS.find(([re]) => re.test(p || '')) || [])[1] || ''
+  // 工單種類只看標題開頭（open_job 開單時就寫好：「篩選：」「業務流程：」…），執行中卡片和工單頁篩選都用這一個（12-18 #31：
+  // 以前執行中卡片從進度猜，篩選單的規則也是「指定測試路徑」，被猜成業務流程）
+  const KIND_NAME = { 測試: '探索即測試', 探索: '探索', 已更版: '更版比對' }
+  const kindOf = (j) => { const t = String(j?.title || ''); const p = (t.match(/^([^：:]{1,8})[：:]/) || [])[1] || (/^重測/.test(t) ? '功能重測' : ''); return KIND_NAME[p] || p || '其他' }
   // 即時畫面（12-08 使用者）：每 0.25 秒跟 plugin_api /live-frame 拿最新一幀，換了才更新（沒換回 204）。
   // 不用串流：qa 不是 gateway 的主 profile，外掛一問一答整包回傳，串流送不出去。網址帶目前的 profile（外掛裝在 qa profile）
   function LiveFrame({ job }) {
@@ -1807,7 +1809,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 }, children: [
         fresh ? jsx('span', { style: { fontSize: 11, padding: '1px 6px', borderRadius: 6, color: '#6FB8C4', border: '1px solid rgba(111,184,196,.5)', whiteSpace: 'nowrap' }, children: '新' }) : null,
         // 測試種類（11-18 使用者：看不出是一般測試還是業務流程）：從「派工方式：固定流程（規則）」判斷
-        jobKind(j.progress) ? jsx('span', { style: { fontSize: 11, padding: '1px 6px', borderRadius: 6, color: 'var(--ui-text-secondary)', background: 'rgba(127,127,127,.15)', whiteSpace: 'nowrap' }, children: jobKind(j.progress) }) : null,
+        jsx('span', { style: { fontSize: 11, padding: '1px 6px', borderRadius: 6, color: 'var(--ui-text-secondary)', background: 'rgba(127,127,127,.15)', whiteSpace: 'nowrap' }, children: kindOf(j) }),
         jsx('span', { style: { ...title, fontSize: 13, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.title, children: j.title }),
         j.since ? jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: `${hhmm(j.since * 1000)} 開始・已 ${dur(j.since)}` }) : null
       ] }),
@@ -2171,7 +2173,6 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     // 再細分（11-18 使用者：完成底下分模組／測試類型）：類型取標題「：」前面（測試、已更版、比對文件、業務流程…），模組取工單的模組欄
     const [fMod, setFMod] = useState('')
     const [fKind, setFKind] = useState('')
-    const kindOf = (j) => (String(j.title || '').match(/^([^：:]{1,8})[：:]/) || [])[1] || '其他'
     const modsOf = (j) => String(j.module || '').split('、').filter(Boolean)
     // 兩排互相連動（11-18 使用者：選了 IPAM 4 張，類型卻還算全部 12 張）：模組那排照已選的類型算，類型那排照已選的模組算
     const byKind = shown0.filter(({ j }) => !fKind || kindOf(j) === fKind)
