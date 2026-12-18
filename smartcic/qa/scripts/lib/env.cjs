@@ -28,13 +28,21 @@ function envFiles(env = process.env, platform = process.platform) {
     .filter((f) => f && fs.existsSync(f));
 }
 
+// 例外：這幾個以設定檔為準，環境裡已經有也蓋掉（設定檔寫的路徑真的存在才蓋）。
+// PLAYWRIGHT_BROWSERS_PATH：容器映像檔設成 Hermes 自己的 /opt/hermes/tools（舊 Chromium），從 Hermes 起的程式（排程、外掛、
+// 終端機）都繼承到它。以前每個入口各自蓋（qa-cron.sh、office.mjs、027dc088 的 run_locked），漏一個就「Chromium 不存在」
+// （12-17 #7 探索工單）；收在這裡，所有 loadEnv() 的程式都對
+const FILE_WINS = ['PLAYWRIGHT_BROWSERS_PATH'];
+
 let loaded = false;
 function loadEnv({ env = process.env, platform = process.platform, force = false } = {}) {
   if (loaded && !force && env === process.env) return env;
   if (env === process.env) loaded = true;
   const merged = {};
   for (const f of envFiles(env, platform)) Object.assign(merged, dotenv.parse(fs.readFileSync(f)));
-  for (const [k, v] of Object.entries(merged)) if (env[k] === undefined) env[k] = v;
+  for (const [k, v] of Object.entries(merged)) {
+    if (env[k] === undefined || (FILE_WINS.includes(k) && v && fs.existsSync(v))) env[k] = v;
+  }
   return env;
 }
 
