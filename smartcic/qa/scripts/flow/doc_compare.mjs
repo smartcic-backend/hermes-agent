@@ -1,5 +1,6 @@
 import { flowDir } from './flow_dir.mjs';
 import { logExtra } from './flow_log.mjs';
+import { failReason } from '../lib/fail_reason.mjs';
 // 固定流程：比對文件（11-13 使用者：文件員要能比對文件跟現在畫面的差異；辦公室「交辦工作 › 比對文件」開的單）。
 // 11-24 使用者改成全 AI 判斷：不再用 aria 快照逐字比、不再拿舊快照當對照組；AI 直接看「文件文字＋文件截圖」vs「現在畫面截圖」。
 // 一張單只比一頁、AI 只問一次（使用者：不要丟一堆給 AI；額度整個辦公室共用）——背景沒有剛好一頁的網址就退回不跑。
@@ -43,7 +44,8 @@ function runTo(script, args, outFile, timeout, errFile = outFile) {
   } finally { fs.closeSync(fd); if (fe !== fd) fs.closeSync(fe); }
 }
 const errOf = (f) => f.replace(/\.json$/, '.err.log');
-const tail = (f, n = 3) => { try { return fs.readFileSync(f, 'utf8').trim().split('\n').slice(-n).join(' '); } catch { return ''; } };
+// 子程式失敗的原因：從 log 抓、翻成人話（共用 lib/fail_reason.mjs，12-17 #7）；以前貼最後 3 行原文
+const tail = (f) => { try { const r = failReason(fs.readFileSync(f, 'utf8')); return r.line && r.line !== r.why ? `${r.why}（記錄：${r.line}）` : r.why; } catch { return ''; } };
 const node = (script, args) => spawnSync(process.execPath, [script, ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
 
 export const defaultDeps = {

@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { errorSig } from '../lib/known_failures.mjs';
+import { failReason } from '../lib/fail_reason.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
@@ -86,7 +87,7 @@ const explore = {
     const failed = [], failedSig = [], lines = [];
     const byCode = new Map();
     for (const u of s.extra.urls) { const c = u.split('/')[1]; byCode.set(c, [...(byCode.get(c) || []), u]); }
-    const done = [], noOutput = [], skips = [];
+    const done = [], noOutput = [], skips = [], reasons = [];
     for (const [code, urls] of byCode) {
       const out = path.join(fdir(s, d), `explore_${code}`);
       const t0 = Date.now();
@@ -109,11 +110,17 @@ const explore = {
       failed.push(...f.failed); failedSig.push(...f.failedSig);
       // 被環境檢查擋下（資料不夠…）的模組：結果.md 只剩「通過 0、失敗 0」，原因只寫在 <模組>/summary.json，這裡把它當結論（12-09）
       if (r.skipped) { skips.push(...urls); lines.push(`${urls.join('、')}：沒測（${r.skipped}）`); }
-      else lines.push(`${urls.join('、')}：${f.line || (r.md ? '看結果.md' : `沒產出結果（結束碼 ${r.status}）`)}`);
-      if (!r.md) noOutput.push(...urls);
+      else if (r.md) lines.push(`${urls.join('、')}：${f.line || '看結果.md'}`);
+      else {
+        // 沒產出結果：原因從 log 抓出來翻成人話（12-17 #7：以前只寫結束碼、叫人自己看 log）
+        const why = failReason(log);
+        reasons.push(why);
+        lines.push(`${urls.join('、')}：沒跑完，${why.why}${why.line && why.line !== why.why ? `（記錄：${why.line}）` : ''}`);
+        noOutput.push(...urls);
+      }
       done.push(...urls);
     }
-    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput, skips } };
+    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput, skips, envBroken: reasons.length > 0 && reasons.every((x) => x.env), why: [...new Set(reasons.map((x) => x.why))] } };
   },
   // 探索沒有「通過幾支」：數字在每個模組那行（結果.md 的「通過 N、失敗 M」），第一行不再重寫一次（辦公室會把兩處加總）
   // 沒產出結果.md（登入失敗、explore 當掉）就沒有失敗項目可列：不能落到「✓ 全部通過」（12-08）
@@ -125,10 +132,11 @@ const explore = {
     // 被擋的頁根本沒測，不是通過：結論放第一行，原因與要怎麼處理在下面各頁那行（12-09 使用者：接單後就有這個結論，要直接顯示）
     const heads = [
       skipped.length ? `⛔ 沒測到：${skipped.length} 頁被環境檢查擋下，一頁都沒測（不是通過），原因和處理方式在下面` : '',
-      miss.length ? `✗ 沒跑完：${miss.length} 頁探索沒產出結果，看報告資料夾裡的 explore_<模組>.log` : '',
+      miss.length ? `✗ 沒跑完：${miss.length} 頁探索沒產出結果——${(s.extra.why || []).join('；') || '原因沒記到'}` : '',
     ].filter(Boolean);
     const [, ...rest] = out.result.split('\n');
-    return { status: '等人決定', result: [...heads, ...rest].join('\n') };
+    // 全是環境壞了（瀏覽器沒裝、連不到…）：不是要人決定的事，算失敗，修好環境重跑（12-17 #7）
+    return { status: !skipped.length && s.extra.envBroken ? '失敗' : '等人決定', result: [...heads, ...rest].join('\n') };
   },
   close(s, d) {
     if (s.status && !s.run) return finish(d, s, s.status, [s.result]);

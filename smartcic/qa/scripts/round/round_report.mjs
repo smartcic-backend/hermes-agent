@@ -4,6 +4,7 @@
 // 來源：1E_探索即測試\結果.json（主體）、3b_業務流程\results.json（有才讀）、跟上一輪比.md／5_／6_／1F_／Notion回寫.log（只列連結＋一行摘要）。
 // run_round.mjs 最後會跑這支；平台「看報告」找不到 報告.html 時也會補跑。
 import { flowDir } from '../flow/flow_dir.mjs';
+import { failReason } from '../lib/fail_reason.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -381,6 +382,15 @@ export function buildJob(id) {
     return b;
   };
   const parts = [...mds].filter((f) => fs.existsSync(f)).map((f) => draftDiff(f) + `<details class="page"><summary><span class="pname">${esc(partName(f))}</span></summary><div class="md">${render(userText(readText(f)), path.dirname(f))}</div></details>`);
+  // 執行記錄（explore_<模組>.log、seed_*.log…）：沒產出結果時真正原因只在這裡（12-17 #7：報告寫「沒有附其他檔案」，log 明明就在）。
+  // 每份放最後 200 行、預設收起；最上面先寫抓到的原因
+  let logs = [];
+  try { logs = fs.readdirSync(work).filter((n) => n.endsWith('.log')).sort(); } catch { /* 沒有 _work */ }
+  for (const n of logs) {
+    const body = readText(path.join(work, n));
+    const why = failReason(body);
+    parts.push(`<details class="page"><summary><span class="pname">執行記錄：${esc(n)}</span></summary><div class="md">${why.found ? `<p>最後的錯誤：${esc(why.why)}</p>` : ''}<pre>${esc(body.split(/\r?\n/).slice(-200).join('\n'))}</pre></div></details>`);
+  }
   const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工單報告</title><style>${CSS}${SUM_CSS}</style></head><body><main>
 <h1>${esc(readJson(path.join(fdir, `${id}.meta.json`))?.title || "工單報告")}</h1><div class="sub">${esc(st.status || '')}　${esc(st.at ? new Date(st.at).toLocaleString('zh-TW', { hour12: false }) : '')}</div>
 <h2>結論</h2>${summaryOf(text)}
