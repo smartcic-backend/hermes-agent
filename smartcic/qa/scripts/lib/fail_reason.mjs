@@ -32,3 +32,9 @@ export function failReason(text = '') {
   const line = err || lines.at(-1) || '';
   return { why: line ? line.slice(0, 200) : '沒有留下任何記錄', env: false, line: line.slice(0, 300), found: !!err };
 }
+
+// 給人看的一句：「白話原因（記錄：log 原文）」；原文跟白話一樣就不重複。各流程寫失敗原因都用這個，不要自己拼
+export function failSummary(text = '') {
+  const r = failReason(text);
+  return r.line && r.line !== r.why ? `${r.why}（記錄：${r.line}）` : r.why;
+}

@@ -241,6 +241,9 @@ function localFlows(titles = {}) {
 }
 
 // ---- 外部：Notion 工單、Hermes 看板（慢，檔案快取）----
+// 這次請求裡有哪些快取是拿舊的頂（cached() 記、withStale() 掛到回傳）：辦公室每個指令輸出都經過 withStale，
+// 不用每個函式各自加欄位（12-18 單一入口）
+const staleNow = new Map();
 export function cached(name, ttlSec, fn) {
   const f = paths.cache(`office_view_${name}.json`);
   const hit = readJson(f);
@@ -255,13 +258,15 @@ export function cached(name, ttlSec, fn) {
     // 讀不到就用舊的，但要記下來：以前悄悄給舊資料，剛跑完的工單在工單頁「不見了」也看不出是清單舊了（12-18）。
     // 呼叫端用 cacheStale(name) 問，畫面寫「清單停在幾點」
     try { fs.writeFileSync(f, JSON.stringify({ ...hit, failedAt: now(), error: String(e.message || e).slice(0, 200) })); } catch { /* 記不下來不影響回舊資料 */ }
+    staleNow.set(name, { since: hit.at, why: String(e.message || e).slice(0, 200) });
     return hit.data;
   }
 }
-// cached() 這次給的是不是舊資料：{ since: 資料是幾點的（秒）, why } 或 null
-export function cacheStale(name) {
-  const hit = readJson(paths.cache(`office_view_${name}.json`));
-  return hit.failedAt && hit.failedAt >= hit.at ? { since: hit.at, why: hit.error || '' } : null;
+// 指令要輸出的物件掛上 stale：{ since: 最舊那份是幾點的（秒）, why }；沒拿舊的就不掛。畫面看到 stale 就寫「停在幾點」
+export function withStale(out) {
+  if (!staleNow.size || !out || typeof out !== 'object' || Array.isArray(out)) return out;
+  const old = [...staleNow.values()].sort((a, b) => a.since - b.since)[0];
+  return { ...out, stale: old };
 }
 
 function notionRunning() {
@@ -365,8 +370,8 @@ export function flowBoard() {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const cmd = process.argv[2];
   try {
-    if (cmd === 'jobs') console.log(JSON.stringify(jobsProgress()));
-    else if (cmd === 'board') console.log(JSON.stringify(flowBoard()));
+    if (cmd === 'jobs') console.log(JSON.stringify(withStale(jobsProgress())));
+    else if (cmd === 'board') console.log(JSON.stringify(withStale(flowBoard())));
     else { console.log(JSON.stringify({ error: '用法：node scripts/flow/office_view.mjs jobs|board' })); process.exitCode = 2; }
   } catch (e) { console.log(JSON.stringify({ error: e.message })); process.exitCode = 1; }
 }

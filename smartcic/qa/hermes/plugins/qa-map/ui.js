@@ -1859,11 +1859,15 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     ] })
   }
   // q＝MainPage 的 /jobs-progress 查詢（共用一份，外掛一次只處理一個請求，不重複抓）
+  // 資料是舊的（後端讀最新的失敗、給了上一次的）：伺服器每個指令都會帶 stale（office_view withStale），畫面都用這個講（12-18）
+  const StaleNote = ({ stale, what }) => stale ? jsx('div', { style: { fontSize: 12, color: TONE.warn }, children: `${what}停在 ${new Date(stale.since * 1000).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })}，之後的變化暫時看不到（讀最新的失敗：${stale.why}），會自動重試` }) : null
+
   function RunningCard({ bump, q, bare, quiet }) {
     const { data, error, refetch } = q
     useEffect(() => { if (bump) { const t = setTimeout(refetch, 2000); return () => clearTimeout(t) } }, [bump])
     const head = jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 }, children: [
-      jsx('span', { style: title, children: '執行中' }), jsx('span', { style: muted, children: data?.jobs ? `${data.jobs.length} 張工單` : '' })
+      jsx('span', { style: title, children: '執行中' }), jsx('span', { style: muted, children: data?.jobs ? `${data.jobs.length} 張工單` : '' }),
+      jsx(StaleNote, { stale: data?.stale, what: '執行中清單' })
     ] })
     const inner = !data && error ? jsx('div', { style: muted, children: '工單還在讀（外掛忙），10 秒後自動再試' })
       : !data ? jsx(Loading, {})
@@ -2226,7 +2230,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
           jobsQ.isLoading ? jsx(Loading, { key: 'l' }) : null,
           jobsQ.data?.error ? jsx('div', { key: 'e', style: muted, children: jobsQ.data.error }) : null,
           // 清單讀最新的失敗、給的是舊的：講清楚，免得以為剛跑完的工單不見了（12-18）
-          jobsQ.data?.stale ? jsx('div', { key: 'st', style: { fontSize: 12, color: TONE.warn }, children: `工單清單停在 ${new Date(jobsQ.data.stale.since * 1000).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })}，之後開的單暫時看不到（讀最新的失敗：${jobsQ.data.stale.why}），會自動重試` }) : null,
+          jsx(StaleNote, { key: 'st', stale: jobsQ.data?.stale, what: '工單清單' }),
           chipRow('fm', '模組', subMods, fMod, setFMod, (v) => byKind.filter(({ j }) => modsOf(j).includes(v)).length, (v) => shown0.filter(({ j }) => modsOf(j).includes(v) && unreadJ(j)).length),
           chipRow('fk', '類型', subKinds, fKind, setFKind, (v) => byMod.filter(({ j }) => kindOf(j) === v).length, (v) => shown0.filter(({ j }) => kindOf(j) === v && (!fMod || modsOf(j).includes(fMod)) && unreadJ(j)).length),
           (fMod || fKind) && !shown.length && shown0.length ? jsx('div', { key: 'nf', style: muted, children: '此分類沒有符合的工單' }) : null,

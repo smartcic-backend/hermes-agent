@@ -19,11 +19,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { catalog } from '../flow/catalog.mjs';
-import { tail, flowLogs, cached, cacheStale } from '../flow/office_view.mjs';
+import { tail, flowLogs, cached, withStale } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
-import { hermesBin, hermesHome, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
+import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { loadEnv } from '../lib/env.mjs';
 import { AI_LAST_CALL } from '../flow/ask_ai.mjs';
 import { pendingDecisions } from '../jobs/pending_decisions.mjs';
 
@@ -209,7 +210,7 @@ export function recentJobs() {
     });
   } catch (e) { return { error: `讀不到工單：${e.message}` }; }
   const rows = overlayLocal(got.rows);
-  return { waiting: rows.filter((r) => got.pending.includes(r.id)), recent: rows.slice(0, 40), pending: got.pending, stale: cacheStale('recent_jobs2') };
+  return { waiting: rows.filter((r) => got.pending.includes(r.id)), recent: rows.slice(0, 40), pending: got.pending };
 }
 
 // ---- 背景檢查（/bg）----
@@ -280,9 +281,8 @@ export function 背景讀選單({ root = ROOT, now = Date.now(), spawn: sp = spa
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, JSON.stringify({ ...last, at: now, running: true }));
   const out = fs.openSync(path.join(root, 'state', 'nav_sync.log'), 'w');
-  // 瀏覽器照排程的找法（scripts/cron/qa-cron.sh）：Hermes 資料夾底下的 pw-browsers；辦公室後台自己的環境變數指到別處（12-16 容器實測找不到瀏覽器）
-  const pw = path.join(hermesHome(), 'pw-browsers');
-  const env = fs.existsSync(pw) ? { ...process.env, PLAYWRIGHT_BROWSERS_PATH: pw } : process.env;
+  // 瀏覽器位置只有一個來源：server.env（loadEnv 的 FILE_WINS 會蓋掉繼承來的 Hermes 舊 Chromium；12-16 容器實測找不到瀏覽器）
+  const env = loadEnv({ env: { ...process.env }, force: true });
   sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out], env }).unref();
   return true;
 }
@@ -310,7 +310,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   };
   try {
     const fn = CMDS[cmd];
-    console.log(JSON.stringify(fn ? await fn() : { error: `不認得的指令：${cmd}` }));
+    console.log(JSON.stringify(fn ? withStale(await fn()) : { error: `不認得的指令：${cmd}` }));
     if (!fn) process.exitCode = 2;
   } catch (e) { console.log(JSON.stringify({ error: String(e.message || e).slice(0, 300) })); process.exitCode = 1; }
 }

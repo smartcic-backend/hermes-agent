@@ -20,7 +20,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here"
 : "${HERMES_HOME:?請先設定 HERMES_HOME（容器裡是 /opt/data）}"
 export HOME="${HOME:-$HERMES_HOME}"
-export PLAYWRIGHT_BROWSERS_PATH="${QA_PW_BROWSERS:-$HERMES_HOME/pw-browsers}"
+# 瀏覽器裝在哪：照 server.env（排程、外掛、程式都讀它，只有這一個來源）；檔裡沒寫才用預設
+pw_from_env="$(grep -E '^PLAYWRIGHT_BROWSERS_PATH=' server.env 2>/dev/null | tail -1 | cut -d= -f2-)"
+export PLAYWRIGHT_BROWSERS_PATH="${QA_PW_BROWSERS:-${pw_from_env:-$HERMES_HOME/pw-browsers}}"
 
 echo "── 1. npm ci"
 npm ci --no-audit --no-fund

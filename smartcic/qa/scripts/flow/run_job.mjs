@@ -11,6 +11,7 @@
 // 由 qa_runner 從 Hermes 看板認領來跑時（QA_QUEUE=kanban）多帶 --card=<卡> --lock=<認領鎖>：
 // 開一支陪跑程序每分鐘心跳（認領沒了＝人工停止或被收回 → 它會砍掉這整棵程序樹）；跑完照結果把卡 complete（完成）或 block（其他）。
 import { flowDir } from './flow_dir.mjs';
+import { failSummary } from '../lib/fail_reason.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -119,7 +120,8 @@ if (before.next?.length) {
     const [choice, ...note] = String(draft.answer).split(/[｜；]/);
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'flow', 'doc_publish.mjs'), `--job=${jobId}`, `--choice=${choice.trim()}`, ...(note.length ? [`--note=${note.join('；').trim()}`] : [])], { cwd: ROOT, encoding: 'utf8', timeout: 6 * 60e3 });
     kanban('q-used', { card, id: draft.id });
-    const text = `${r.stdout || ''}${r.stderr || ''}`.trim() || `發佈腳本結束碼 ${r.status}`;
+    const all = `${r.stdout || ''}${r.stderr || ''}`.trim();
+    const text = r.status ? `發佈沒做完：${failSummary(all)}` : all || '發佈完成';
     out = { status: r.status ? '失敗' : '完成', result: text, aiCalls: 0 };
   } else {
     // 其他（寫測試要人回答、等人決定後要再跑）：換新的 thread 從頭跑；AI 會用 question_card list 讀到看板上的答案

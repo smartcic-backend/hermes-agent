@@ -1,4 +1,5 @@
 import { flowDir, flowRel } from './flow_dir.mjs';
+import { failSummary } from '../lib/fail_reason.mjs';
 import { logExtra } from './flow_log.mjs';
 // 固定流程：重測功能（D38 試點，專案管理/設計_固定流程.md「試點（M1）步驟表」）。
 // 讀工單 → 補種子 → 跑測試（失敗的留 trace）→ 已知失敗比對（已知的回寫還在）→ 回寫工單。
@@ -54,7 +55,7 @@ export const defaultDeps = {
     try {
       spawnSync(process.execPath, ['scripts/cards/run_flow_card.mjs', `--tests=${tests.join(' ')}`, `--handoff-out=${out}`, ...(headed ? ['--headed'] : []), ...(scope ? [`--scope=${scope}`] : []), ...(grep ? [`--grep=${grep}`] : []), ...env.map((e) => `--env=${e}`)], { windowsHide: true, cwd: ROOT, stdio: ['ignore', fd, fd] });
     } finally { fs.closeSync(fd); }
-    if (!fs.existsSync(f)) throw new Error(`測試沒跑起來：${fs.readFileSync(log, 'utf8').trim().split('\n').slice(-3).join(' ')}（完整輸出 ${path.relative(ROOT, log)}）`);
+    if (!fs.existsSync(f)) throw new Error(`測試沒跑起來：${failSummary(fs.readFileSync(log, 'utf8'))}（完整輸出 ${path.relative(ROOT, log)}）`);
     return JSON.parse(fs.readFileSync(f, 'utf8'));
   },
   loadKnown: () => loadKnown(),

@@ -20,7 +20,8 @@ hh="${HERMES_HOME:-/opt/data}"; prof="${QA_PROFILE:-qa}"
 case "$hh" in */profiles/*) hroot="${hh%/profiles/*}" ;; *) hroot="$hh" ;; esac
 export HOME="${HOME:-$hroot}"
 export TZ="${TZ:-Asia/Taipei}"
-# 不沿用容器的 PLAYWRIGHT_BROWSERS_PATH（那是 Hermes 自己的 Chromium）；server.env 也會再設一次
+# 不沿用容器的 PLAYWRIGHT_BROWSERS_PATH（那是 Hermes 自己的 Chromium）。真正的值在 server.env（下面讀檔時蓋掉）；
+# 這行只是 server.env 沒寫時的預設
 export PLAYWRIGHT_BROWSERS_PATH="$hroot/pw-browsers"
 export PYTHONIOENCODING=utf-8
 py="${HERMES_PYTHON:-/opt/hermes/.venv/bin/python}"

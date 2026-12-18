@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { errorSig } from '../lib/known_failures.mjs';
-import { failReason } from '../lib/fail_reason.mjs';
+import { failReason, failSummary } from '../lib/fail_reason.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { render } from './fail_items.mjs';
 import { stepNames } from './flow_steps.mjs';
@@ -116,7 +116,7 @@ const explore = {
         // 沒產出結果：原因從 log 抓出來翻成人話（12-17 #7：以前只寫結束碼、叫人自己看 log）
         const why = failReason(log);
         reasons.push(why);
-        lines.push(`${urls.join('、')}：沒跑完，${why.why}${why.line && why.line !== why.why ? `（記錄：${why.line}）` : ''}`);
+        lines.push(`${urls.join('、')}：沒跑完，${failSummary(log)}`);
         noOutput.push(...urls);
       }
       done.push(...urls);

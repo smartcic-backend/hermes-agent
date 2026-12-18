@@ -7,10 +7,11 @@
 //
 // 環境變數：QA_REPORTS_DIR／QA_STATE_DIR（round-progress 讀哪裡，見 lib/paths.mjs）。12-02：員工欄位（/office、儀表板的 staff）拿掉——沒有員工了。
 import { spawnSync } from 'node:child_process';
+import { failSummary } from '../lib/fail_reason.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cached, kanbanCards } from './office_view.mjs';
+import { cached, withStale, kanbanCards } from './office_view.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
 const nowSec = () => Date.now() / 1000;
@@ -22,7 +23,7 @@ const pyStr = (x) => (x === null || x === undefined ? 'None' : x === true ? 'Tru
 function data(...args) {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'office', 'dashboard_data.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 90_000, maxBuffer: 1 << 26 });
   try { const o = JSON.parse(String(r.stdout || '').trim().split('\n').pop()); if (o && typeof o === 'object' && !Array.isArray(o)) return o; } catch { /* 下面回錯 */ }
-  return { error: (r.stderr || r.stdout || `結束碼 ${r.status}`).slice(-300) };
+  return { error: failSummary(`${r.stdout || ''}\n${r.stderr || ''}`) };
 }
 // 看板：hermes kanban list 一次要 ~8 秒，跟工單進度共用 20 秒快取；讀不到回 { error, cards: [] }
 function kanban() {
@@ -167,8 +168,8 @@ export function roundProgress({ now = nowSec() } = {}) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const cmd = process.argv[2];
   try {
-    if (cmd === 'dashboard') console.log(JSON.stringify(await dashboard()));
-    else if (cmd === 'round-progress') console.log(JSON.stringify(roundProgress()));
+    if (cmd === 'dashboard') console.log(JSON.stringify(withStale(await dashboard())));
+    else if (cmd === 'round-progress') console.log(JSON.stringify(withStale(roundProgress())));
     else { console.log(JSON.stringify({ error: '用法：node scripts/flow/office_panels.mjs dashboard|round-progress' })); process.exitCode = 2; }
   } catch (e) { console.log(JSON.stringify({ error: e.message })); process.exitCode = 1; }
 }

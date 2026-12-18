@@ -1,4 +1,5 @@
 import { flowDir, flowPath } from './flow_dir.mjs';
+import { failSummary } from '../lib/fail_reason.mjs';
 import { logExtra } from './flow_log.mjs';
 // 固定流程：已更版（契約_更版與文件一條流程.md，A 段；11-24 使用者同意）。
 // 取代「已更版一頁」（batch2 updatePage）＋「比對文件」兩顆按鈕：辦公室只剩「已更版」，選頁＝那幾頁、不選＝整個模組。
@@ -115,7 +116,8 @@ export const defaultDeps = {
     let pages = null;
     try { pages = JSON.parse(fs.readFileSync(path.join(snap, '結果.json'), 'utf8')).pages; } catch { /* 中途被砍：退回 SUMMARY（照頁序對網址） */ }
     if (!pages) { const parsed = parsePageSummary(line); pages = parsed.length === urls.length ? parsed.map((x, i) => ({ url: urls[i], ...x })) : parsed; }
-    return { status: r.status, summary: line, pages, snap, cand: path.join(ROOT, p.cand), run };
+    // 沒做完時的原因：從輸出抓、翻成人話（lib/fail_reason.mjs，各流程同一套）
+    return { status: r.status, summary: line, why: r.status ? failSummary(r.text) : '', pages, snap, cand: path.join(ROOT, p.cand), run };
   },
   promotePom,
   testsTouching,
@@ -200,7 +202,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
     try { held = d.lock(s.code, `已更版（${s.module}）重拍＋換頁面物件`); } catch (e) { return { status: '失敗', result: `${e.message}，沒重拍` }; }
     try {
       const r = d.pageCheck(s.urls, s.jobId, fdir(s), { code: s.code });
-      if (!r.pages.length) { releaseHeld(); return { status: '失敗', result: `重拍＋跟更版前比沒做完（結束碼 ${r.status}）：${r.summary || '看 log'}` }; }
+      if (!r.pages.length) { releaseHeld(); return { status: '失敗', result: `重拍＋跟更版前比沒做完：${r.why || r.summary || '沒有留下記錄'}` }; }
       return { page: r, snap: r.snap }; // 鎖留給 promote 放
     } catch (e) { releaseHeld(); return { status: '失敗', result: `重拍＋跟更版前比失敗：${e.message}` }; }
   }
@@ -447,7 +449,7 @@ export function ensureFresh(module, { pages, force = false, deps = {}, dir, fres
     const stamp = nowAt().replace(/[-:]/g, '').replace('T', '_');
     // 12-15：只拍快照、不重產頁面物件（頁面物件改成測試跑到對不上才修，scripts/pom-gen/pom_mismatch.mjs）
     const r = d.pageCheck(todo, 'fresh', dir || flowPath(`_fresh_${code}`, stamp), { code, noPom: true });
-    if (!r.pages.length) return { module, shot: 0, skippedPages: skipped, failed: todo.length, note: `${module}：重拍沒做完（結束碼 ${r.status}），${todo.length} 頁沒記、下一張單補拍` };
+    if (!r.pages.length) return { module, shot: 0, skippedPages: skipped, failed: todo.length, note: `${module}：重拍沒做完（${r.why || "沒有留下記錄"}），${todo.length} 頁沒記、下一張單補拍` };
     const out = pageOutcome(r, todo, () => ({ skip: true }));
     // 12-11 第一件：這次的畫面跟 metadata（知識正本）比；不一樣就問人改版還是缺陷，回答前知識不改、受影響的測試先不跑
     for (const x of out) {
