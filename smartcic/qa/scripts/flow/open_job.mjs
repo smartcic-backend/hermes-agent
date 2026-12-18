@@ -17,6 +17,7 @@
 // doccheck（辦公室「比對文件」）：一頁一張「比對文件：<模組> › <頁>」（只收一個模組＋一頁，11-24）→ 固定流程 doc_compare.mjs。
 // 輸出一行 JSON：{ ok, id, title, rule, started }（test：{ ok, jobs: [...] }）；結束碼 0 成功、2 參數不對或配不到規則、1 開單失敗。
 import { flowDir } from './flow_dir.mjs';
+import { pomModels } from '../lib/pom_models.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { writeMeta, writeStatus } from './local_status.mjs';
 import fs from 'node:fs';
@@ -183,9 +184,7 @@ export const FILTER_SPEC = 'tests/specs/_data/篩選.api.spec.ts';
 export const FILTER_UI_SPEC = 'tests/specs/_data/篩選.ui.spec.ts';
 export const FILTER_UI_DIR = (module) => `tests/specs/_data/篩選畫面/${module}`;
 export function filterPages(root = ROOT) {
-  return fs.readdirSync(path.join(root, 'pom', 'models')).filter((f) => f.endsWith('.json'))
-    .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'pom', 'models', f), 'utf8')); } catch { return null; } })
-    .filter((m) => m?.page && m?.name && m.listApi).map((m) => ({ name: m.name, url: m.page }));
+  return pomModels(root).filter((m) => m.page && m.name && m.listApi).map((m) => ({ name: m.name, url: m.page }));
 }
 export function buildFilter(o, { cat = catalog(), models = filterPages() } = {}) {
   const mods = [...new Set(o.modules || [])];

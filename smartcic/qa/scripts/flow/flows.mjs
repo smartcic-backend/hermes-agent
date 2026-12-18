@@ -8,6 +8,7 @@
 //   node scripts/flow/flows.mjs            印 JSON：{ 資產管理: [{ name, code, api: [路徑], flow: [路徑], pages }], ... }
 //   import { flowsOf, parseHeader } from './flows.mjs'
 import fs from 'node:fs';
+import { memo } from '../lib/read_cache.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from '../lib/paths.mjs';
@@ -37,14 +38,9 @@ function specs(root, dir, out = []) {
 }
 
 /** 掃所有檔頭 → [{ name, code, pages, mods, skip, kind: 'api'|'flow', ref }]（ref＝路徑，或 檔名:行號） */
-// 掃一次要讀全部測試檔；catalog() 一次會叫 16 次、open_job 每開一張單叫一次 catalog → 同一個 root 5 秒內共用結果
-const CACHE = new Map();
+// 掃一次要讀全部測試檔；catalog() 一次會叫 16 次、open_job 每開一張單叫一次 catalog → 同一程序 60 秒內共用（lib/read_cache.mjs）
 export function headers(root = ROOT) {
-  const hit = CACHE.get(root);
-  if (hit && Date.now() - hit.at < 5000) return hit.out;
-  const out = scanHeaders(root);
-  CACHE.set(root, { at: Date.now(), out });
-  return out;
+  return memo('specHeaders', root, () => scanHeaders(root));
 }
 
 function scanHeaders(root) {

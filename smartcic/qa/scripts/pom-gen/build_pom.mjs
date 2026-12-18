@@ -5,6 +5,7 @@
 //   上次產了哪些記在 pom/.產出清單.json；手寫的檔（儀表板頁面物件、試點 spec）從來不在清單裡，不會刪。
 //   node scripts/pom-gen/build_pom.mjs [--check]   --check：產到暫存資料夾跟現有比，不一樣就列出、結束碼 1（不寫檔）
 import fs from 'node:fs';
+import { forget } from '../lib/read_cache.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +31,7 @@ export function buildPom({ root = ROOT, dirs = POM_DIRS(root) } = {}) {
   const 上次 = fs.existsSync(清單檔(dirs)) ? JSON.parse(fs.readFileSync(清單檔(dirs), 'utf8')) : [];
   for (const f of 上次) if (!這次.has(f)) fs.rmSync(path.join(root, f), { force: true });
   fs.writeFileSync(清單檔(dirs), JSON.stringify([...這次].sort(), null, 1));
+  forget('pomModels', 'catalog'); // 頁面物件換了：這個程序之後讀到新的
   return out;
 }
 

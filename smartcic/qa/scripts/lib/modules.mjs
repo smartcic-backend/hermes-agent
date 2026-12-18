@@ -7,16 +7,8 @@ import { metaPages } from './page_meta.mjs';
 
 const 首頁 = (url) => /^\/[^/]+\/#\/?$/.test(String(url).split('?')[0]);
 
-// 一次要讀全部頁的 metadata；同一份資料夾 5 秒內共用（測試路徑一段一段對資料夾時會連叫好幾次）
-const cache = new Map();
-const 讀頁 = (root, dir) => {
-  const k = `${root}|${dir || ''}`;
-  const hit = cache.get(k);
-  if (hit && Date.now() - hit.at < 5000) return hit.pages;
-  const pages = metaPages({ root, ...(dir ? { dir } : {}) });
-  cache.set(k, { at: Date.now(), pages });
-  return pages;
-};
+// 讀全部頁的 metadata：快取在 metaPages 裡（lib/read_cache.mjs），這裡不另外快取
+const 讀頁 = (root, dir) => metaPages({ root, ...(dir ? { dir } : {}) });
 
 /** [{ 名稱, 代碼, 順序, 狀態 }]，照模組切換選單排；狀態＝首頁的選單狀態（新頁面／選單沒有／已拿掉…，正常＝''） */
 export function 模組們({ root = ROOT, dir, pages = 讀頁(root, dir) } = {}) {

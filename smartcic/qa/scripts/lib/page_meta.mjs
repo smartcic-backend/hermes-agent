@@ -4,9 +4,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.mjs';
+import { memo } from './read_cache.mjs';
 
 // dir：別的 metadata 資料夾（build_metadata --out）；預設 <root>/系統知識/頁面
+// 讀全部頁要 1～2 秒（容器），同一程序 60 秒內共用（lib/read_cache.mjs）；寫 metadata 的 page_store 會 forget('metaPages')。
+// 回傳的陣列是共用的：呼叫端不要改它
 export function metaPages({ root = ROOT, dir = path.join(root, '系統知識', '頁面') } = {}) {
+  return memo('metaPages', dir, () => readMetaPages(dir));
+}
+function readMetaPages(dir) {
   const out = [];
   let mods = [];
   try { mods = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch { return out; }

@@ -2,6 +2,8 @@
 //   node scripts/flow/catalog.mjs          印 JSON
 //   import { catalog } from './catalog.mjs'
 import fs from 'node:fs';
+import { pomModels } from '../lib/pom_models.mjs';
+import { memo } from '../lib/read_cache.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { 模組們, 測試資料夾of } from '../lib/modules.mjs';
@@ -71,14 +73,17 @@ const deepSkipPages = (root, code) => ruleLines(root, 'deep-skip').filter((r) =>
 const found0 = (known, extra) => [...known, ...extra.filter((p) => !known.some((x) => x.url.toLowerCase() === p.url.toLowerCase()))];
 const navPos = (order, url) => order.get(url.split('?')[0]) ?? 9999;
 
+// 開一張單會叫好幾次（每次要掃測試資料夾、讀不碰規則）：同一程序 60 秒內共用（lib/read_cache.mjs）；
+// 寫 metadata（page_store）、產頁面物件（build_pom）會 forget('catalog')。回傳的陣列是共用的：呼叫端不要改它
 export function catalog(root = ROOT) {
+  return memo('catalog', root, () => buildCatalog(root));
+}
+function buildCatalog(root) {
   const rules = excludeRules(root);
   // 選單順序讀頁面 metadata 的「選單順序」（12-15 使用者：一律讀 metadata；以前是 state/nav_order.json，.112 上沒有 → 照名字排）
   const order = new Map(metaPages({ root }).filter((p) => p.order != null).map((p) => [p.url.split('?')[0], p.order]));
   const skipOf = (url) => rules.find((r) => (r.frag.startsWith('/') ? url.startsWith(r.frag) : url.split('/')[1] === r.frag))?.why;
-  const models = fs.readdirSync(path.join(root, 'pom', 'models')).filter((f) => f.endsWith('.json'))
-    .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'pom', 'models', f), 'utf8')); } catch { return null; } })
-    .filter((m) => m && m.page && m.name);
+  const models = pomModels(root).filter((m) => m.page && m.name);
   // 模組讀頁面 metadata（12-17：換到別台、模組比較多，nav_order 建了首頁就會出現）；人確認拿掉的模組不列
   return 模組們({ root }).filter((m) => m.狀態 !== '已拿掉').map(({ 名稱: module, 代碼: code, 狀態: menu }) => {
     // 頁面物件＋知識索引合併（11-18 使用者：FW 探索只有一頁——只有 1 頁有頁面物件，索引有 7 頁）；同網址以頁面物件為準

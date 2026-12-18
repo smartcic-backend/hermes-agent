@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.mjs';
 import { metaPages } from './page_meta.mjs';
+import { forget } from './read_cache.mjs';
 import { commitKnowledge } from './knowledge_store.mjs';
 import { 外掛of } from '../page_blocks/index.mjs';
 import { buildPom } from '../pom-gen/build_pom.mjs';
@@ -39,6 +40,7 @@ export function 寫頁面區塊(updates, { 原因, root = ROOT, commit = commitK
     for (const [k, v] of Object.entries(u.區塊)) { if (v === undefined) delete p.meta[k]; else p.meta[k] = v; }
     if (JSON.stringify(p.meta) === before) continue;
     fs.writeFileSync(p.file, `${JSON.stringify(p.meta, null, 2)}\n`);
+    forget('metaPages', 'catalog');
     頁.set(String(p.url).toLowerCase(), { file: p.file, name: p.name, module: p.module, url: p.url });
     r.改了.push(p.name);
   }
