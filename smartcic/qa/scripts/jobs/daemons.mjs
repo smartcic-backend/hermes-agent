@@ -12,6 +12,7 @@
 // 重開間隔：剛開不到 60 秒就掛＝連續失敗，等待 5→10→20…最多 300 秒；跑超過 60 秒才掛＝馬上重開（5 秒）。
 // 收到 SIGTERM／SIGINT（docker stop）：把兩支一起關掉再結束，不留孤兒程序。
 import { spawn } from 'node:child_process';
+import { stamp } from '../lib/clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +45,6 @@ export function daemonList({ mode = queueMode(), python = hermesPython } = {}) {
   }];
 }
 
-const stamp = () => new Date().toLocaleString('zh-TW', { hour12: false });
 
 // 下一次重開要等多久（毫秒）。uptimeMs：這次跑了多久；fails：連續「剛開就掛」的次數（含這次）
 export function nextDelay(uptimeMs, fails, { minUptime = 60000, base = 5000, max = 300000 } = {}) {

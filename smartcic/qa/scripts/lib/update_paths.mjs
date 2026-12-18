@@ -7,14 +7,15 @@
 //   結構化結果 <快照資料夾>/結果.json（每頁 url、name、change、file、ok、hasModel）
 // 以前（11-27 前）是 _update/<日期>/、pom/候選/<日期>/、更版比對/<頁名>.md 同一天共用（P1、P3、P4）；找檔的函式兩種都認。
 import fs from 'node:fs';
+import { hms } from './clock.mjs';
 import path from 'node:path';
 import { ROOT, paths } from './paths.mjs';
 
 export const safeName = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_');
-const hms = (d = new Date()) => d.toTimeString().slice(0, 8).replace(/:/g, '');
+const hmsCompact = (d) => hms(d).replace(/:/g, '');
 
 export function runTag({ code = 'x', job = '', at = new Date() } = {}) {
-  return `${code}_${hms(at)}${job && job !== 'fresh' ? `_${String(job).slice(-6)}` : job === 'fresh' ? '_fresh' : ''}`;
+  return `${code}_${hmsCompact(at)}${job && job !== 'fresh' ? `_${String(job).slice(-6)}` : job === 'fresh' ? '_fresh' : ''}`;
 }
 
 // 回的是「相對專案根」的路徑（呼叫端會 path.join(root, …)、也會寫進報告文字），位置從 paths 拿（QA_STATE_DIR／QA_REPORTS_DIR 換了也跟著走）

@@ -8,6 +8,7 @@
 //
 // 結束碼：0 全部正常；1 有項目不正常（逐項印出原因與建議）。
 import { spawnSync } from 'node:child_process';
+import { stamp } from '../lib/clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
@@ -125,7 +126,7 @@ if (!quick) {
   await check('最近一次叫 AI 有回答', () => {
     const last = fs.existsSync(AI_LAST_CALL()) ? JSON.parse(fs.readFileSync(AI_LAST_CALL(), 'utf8')) : null;
     if (!last) return { ok: true, unknown: true, note: '還沒有紀錄（流程叫過一次 AI 後才看得到）' };
-    const when = new Date(last.at).toLocaleString('zh-TW', { hour12: false, timeZone: process.env.TZ || 'Asia/Taipei' });
+    const when = stamp(last.at);
     return { ok: last.ok, note: last.ok ? `${when} 有回答` : `${when} 沒回答：${last.why.slice(0, 140)}`, fix: last.ok ? '' : AI_FIX };
   });
 }

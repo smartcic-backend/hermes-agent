@@ -12,6 +12,7 @@
 // 需要 .env 的 NOTION_TOKEN（整合要先加進 Bug Tracker、問題卡、工單三張表的連線）。NOTION_WATCH_STATE 換狀態資料夾、NOTION_API_BASE 換 API 位址（測試用）。
 // 結束碼：0 成功；1 有表查詢失敗或其他錯誤（--once 才有意義）。
 import { spawn } from 'node:child_process';
+import { stamp } from '../lib/clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { queueMode } from '../runner/kanban.mjs';
@@ -169,9 +170,9 @@ function wake(jobs) {
 async function cycle() {
   const { jobs, errors, next } = await pollOnce(load());
   save(jobs, next);
-  const stamp = new Date().toLocaleString('zh-TW', { hour12: false });
-  for (const j of jobs) console.log(`[${stamp}] ${j.role}：${j.kind} ← ${j.source}「${j.title}」`);
-  if (!jobs.length) console.log(`[${stamp}] 沒有新工作`);
+  const now = stamp();
+  for (const j of jobs) console.log(`[${now}] ${j.role}：${j.kind} ← ${j.source}「${j.title}」`);
+  if (!jobs.length) console.log(`[${now}] 沒有新工作`);
   for (const e of errors) console.error(`[Notion 觸發] 查詢失敗，下次補抓：${e}`);
   if (jobs.length && flag('wake')) await wake(jobs);
   return errors.length ? 1 : 0;

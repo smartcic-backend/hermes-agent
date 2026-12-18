@@ -6,6 +6,7 @@
 //
 //   import { VARIANTS, ruleVariant } from './batch2.mjs'
 import { flowDir } from './flow_dir.mjs';
+import { hms } from '../lib/clock.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -260,7 +261,7 @@ export function promotePom(url, opts = {}, legacyDay) {
   if (!hit) return { done: false, why: '候選裡沒有這頁（重產失敗，見 _頁面物件清單.md）' };
   const name = hit.replace(/\.json$/, '');
   const files = [['models', `${name}.json`], ['pages', `${name}頁.ts`], ['review', `${name}.md`]];
-  const bakBase = path.join(root, 'pom', '舊版', day, name, (o.at || new Date()).toTimeString().slice(0, 8).replace(/:/g, ''));
+  const bakBase = path.join(root, 'pom', '舊版', day, name, hms(o.at).replace(/:/g, ''));
   let bak = bakBase;
   for (let i = 2; fs.existsSync(bak); i++) bak = `${bakBase}-${i}`;
   const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };

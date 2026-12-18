@@ -11,6 +11,7 @@
 //   node scripts/jobs/job_closer.mjs [--interval=60] [--issue-interval=300]   常駐
 //   （內部）--close-only                          只做第 2 件（常駐時用子程序跑，慢也不擋別的）
 import { spawn, spawnSync } from 'node:child_process';
+import { stamp } from '../lib/clock.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reviveIfStuck } from '../flow/start.mjs';
@@ -19,7 +20,6 @@ import { queueMode } from '../runner/kanban.mjs';
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SELF), '..');
 const arg = (k, d) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const stamp = () => new Date().toLocaleString('zh-TW', { hour12: false });
 
 const json = (cmd, args) => {
   const r = spawnSync(cmd, args, { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });

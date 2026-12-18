@@ -14,6 +14,7 @@
 //   node scripts/office/office.mjs ready [--modules=資產管理|弱點管理]
 //   node scripts/office/office.mjs nav-status | nav-refresh    .89 選單上次讀的結果／馬上重讀（背景）
 import { spawn, spawnSync } from 'node:child_process';
+import { hms } from '../lib/clock.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -162,7 +163,6 @@ export function bugTraces(id) {
 }
 
 // ---- 進行中工單的 log：最新的輸出檔最後 60 行 ----
-const hms = (ms) => new Date(ms).toLocaleTimeString('zh-TW', { hour12: false, timeZone: process.env.TZ || 'Asia/Taipei' });
 export function flowLog(id) {
   const files = flowLogs(id);
   if (!files.length) return { error: '這張工單沒有流程 log（不是固定流程，或還沒開始）' };

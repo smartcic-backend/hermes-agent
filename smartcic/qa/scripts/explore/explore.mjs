@@ -57,6 +57,7 @@
  *   index.json            整包摘要（同一天跑多次會合併：只換掉這次跑到的模組）
  */
 import { chromium } from '@playwright/test';
+import { hm, stamp } from '../lib/clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -712,7 +713,6 @@ if (!FORCE) {
   envCheck = readEnvCheck();
   if (!envCheckOk(envCheck)) {
     // 「[代號] 名稱 開始 時:分」是辦公室「現在：…」認的格式（office_view.mjs STEP_RE）；檢查完要接一行「探索即測試 開始」，不然畫面會一直停在「環境檢查」
-    const hm = () => new Date().toTimeString().slice(0, 5);
     console.log(`\n[1E] 環境檢查 開始 ${hm()}`);
     // 模組寫中文名（12-18：寫成 basicsetting）；名字跟各模組首頁在 master 裡的名稱一樣
     const nameOf = (m) => master.modules[m]?.pages?.find((x) => x.page === `/${m}/#/`)?.name || m;
@@ -1095,7 +1095,7 @@ const putProgress = (done, body) => {
 const writeProgress = (done = false) => {
   if (ONLYS.length) {
     const pages = modules.flatMap((m) => (plan[m] || []).filter((x) => !x.unreachable && onlyHit(x.page)).map((x) => ({ module: m, page: x.page, name: x.name, canDeep: canDeep(x) })));
-    putProgress(done, [`探索進度　包：${path.relative(ROOT, OUT)}　現在：${new Date().toLocaleString('sv-SE')}`, '', ...onlyProgressLines(pages, loadProg)].join('\n'));
+    putProgress(done, [`探索進度　包：${path.relative(ROOT, OUT)}　現在：${stamp()}`, '', ...onlyProgressLines(pages, loadProg)].join('\n'));
     return;
   }
   const c = spawn(process.execPath, ['scripts/explore/explore_status.mjs', `--out=${OUT}`], { windowsHide: true });
@@ -1230,7 +1230,7 @@ const metaCheck = spawnSync(process.execPath, ['scripts/round/build_metadata.mjs
 // 還沒完成.md：給人看的清單（每個有進度的模組，不只這次跑的）
 const modName = (m) => master.modules[m]?.pages?.find((x) => x.page === `/${m}/#/`)?.name || m;
 const pageName = (m, p) => `${modName(m)} › ${master.modules[m]?.pages?.find((x) => x.page === p)?.name || p}`;
-const todoLines = [`# 材料包還沒完成的頁`, '', `包：${path.relative(ROOT, OUT)}　更新：${new Date().toLocaleString('sv-SE')}`, '',
+const todoLines = [`# 材料包還沒完成的頁`, '', `包：${path.relative(ROOT, OUT)}　更新：${stamp()}`, '',
   '續跑：重下同一個指令（做完的頁會跳過）；過期的頁要重跑加 `--redo=stale`，失敗的加 `--redo=failed`。', ''];
 // --only 只列這次跑的模組、選到的頁（11-27：探索 1 頁，清單卻列整個模組「還沒做 12」）
 if (ONLYS.length) todoLines.push(`只列這次選的頁（--only=${ONLY}）；整包狀況看 index.json 或不帶 --only 再跑一次收尾。`, '');
@@ -1314,7 +1314,7 @@ const vBy = (k) => verdicts.filter((v) => v.verdict === k);
 // 做了哪一層寫在粗體那行裡（11-27：deep 0 頁工單只寫「✓ 全部通過」，看不出只做了唯讀；batch2／round_result_card 抄的是粗體那段）
 const deepSkipped = modules.flatMap((m) => (plan[m] || []).filter((x) => !x.unreachable && onlyHit(x.page) && !canDeep(x)).map((x) => pageName(m, x.page)));
 const LAYER_NOTE = layerNote({ doReadonly: DO_READONLY, doDeep: DO_DEEP, deepRan, deepSkipped: deepSkipped.slice(0, 5).concat(deepSkipped.length > 5 ? [`等 ${deepSkipped.length} 頁`] : []) });
-const resLines = ['# 探索即測試結果', '', `包：${path.relative(ROOT, OUT)}　時間：${new Date().toLocaleString('sv-SE')}`, '',
+const resLines = ['# 探索即測試結果', '', `包：${path.relative(ROOT, OUT)}　時間：${stamp()}`, '',
   `**通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length}；${LAYER_NOTE}**（要看 ${verdicts.filter((v) => v.warns.length).length} 頁）`, '',
   ...(notes.length ? ['## 要注意', '', ...notes.map((n) => `- ⚠ ${n.text}`), ''] : [])];
 for (const m of modules) {

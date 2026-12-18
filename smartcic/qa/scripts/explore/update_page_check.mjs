@@ -13,6 +13,7 @@
 //   最後一行 SUMMARY: …                                    直接貼進 kanban_complete 的 summary
 // 結束碼：0 做完（有沒有變化都是 0）；1 有頁失敗；2 參數錯
 import fs from 'node:fs';
+import { hm, stamp } from '../lib/clock.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { structure, diffItems } from '../lib/aria_structure.mjs';
@@ -62,7 +63,6 @@ const sh = (args, timeoutMin = 15) => {
 // 1. 重拍整頁快照（每頁各跑一次 --only=<完整網址>：含 # 的 --only 是完全相同才拍（snapshot_pages pickPages）；11-27 P5 以前傳 # 後段＝子字串，vms 確認畫面連 gcb 的頁一起拍、蓋掉別人的快照）
 // 30 分鐘內拍過的才重用：整個模組（27 頁）被 Hermes 10 分鐘切斷後重跑可以接著做；更早的不能用（同一天更版前拍的會被當成更版後，11-12 自測S22）
 // 每步開頭印「[1] … 開始 HH:MM」，辦公室進行中顯示「現在：…」（11-18 使用者：看起來像卡住）
-const hm = () => new Date().toTimeString().slice(0, 5);
 fs.mkdirSync(SNAP_NEW, { recursive: true });
 console.log(`[1] 重拍整頁快照 ${PAGES.length} 頁 開始 ${hm()}`);
 const snapOk = {};
@@ -128,7 +128,7 @@ let failed = 0;
 for (const p of PAGES) {
   const m = models.find((x) => x.page === p);
   const name = m?.name || fileOf(p);
-  const lines = [`# 更版比對：${name}（\`${p}\`）`, '', `產生：${new Date().toLocaleString('sv-SE')}${arg('job') ? `　工單：${arg('job')}` : ''}`, ''];
+  const lines = [`# 更版比對：${name}（\`${p}\`）`, '', `產生：${stamp()}${arg('job') ? `　工單：${arg('job')}` : ''}`, ''];
   const changes = [];
   // 3a. 整頁畫面
   const oldF = oldSnapOf(p);

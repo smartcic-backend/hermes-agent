@@ -6,6 +6,7 @@
 //   不給 --since：沿用 state/cost_guard.json 的 since，沒有就從現在算。
 // 結束碼：0 沒超過（--once）；3 已超過並停掉；1 錯誤。
 import { spawnSync } from 'node:child_process';
+import { hms, stamp } from './clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hermesBin, hermesHome } from './hermes_paths.mjs';
@@ -51,11 +52,11 @@ function stopAll() {
   return { blocked: open, gateway: (g.stdout + g.stderr).trim().slice(0, 300) };
 }
 
-const save = (extra) => fs.writeFileSync(STATE, JSON.stringify({ since, sinceText: new Date(since * 1000).toLocaleString('zh-TW', { hour12: false }), limitTwd: limit, ...extra }, null, 2));
+const save = (extra) => fs.writeFileSync(STATE, JSON.stringify({ since, sinceText: stamp(since * 1000), limitTwd: limit, ...extra }, null, 2));
 
 for (;;) {
   const s = spend();
-  const at = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+  const at = hms();
   if (s.twd >= limit) {
     const stopped = stopAll();
     save({ at, ...s, over: true, stopped });

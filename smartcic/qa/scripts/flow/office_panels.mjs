@@ -7,6 +7,7 @@
 //
 // 環境變數：QA_REPORTS_DIR／QA_STATE_DIR（round-progress 讀哪裡，見 lib/paths.mjs）。12-02：員工欄位（/office、儀表板的 staff）拿掉——沒有員工了。
 import { spawnSync } from 'node:child_process';
+import { hm, hms, stamp } from '../lib/clock.mjs';
 import { failSummary } from '../lib/fail_reason.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,9 +76,8 @@ export const ROUND_STEPS = [
   ['3', '專門測試', '3_專門測試.log', 3],
   ['3b', '業務流程', '3b_業務流程.log', 30],
 ];
-const pad = (n) => String(n).padStart(2, '0');
-const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const hm = (sec) => { const d = new Date(sec * 1000); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const ymd = (d) => stamp(d).slice(0, 10);
+const hmSec = (sec) => hm(sec * 1000);
 // ps1 版 run_round 的 *> 寫成 UTF-16LE，Node 版是 UTF-8
 function readLog(f) {
   const b = fs.readFileSync(f);
@@ -162,7 +162,7 @@ export function roundProgress({ now = nowSec() } = {}) {
     eta = now + remain + ROUND_STEPS.slice(last + 1).reduce((a, s) => a + s[3], 0) * 60;
   }
   const t = new Date(now * 1000);
-  return { dir: paths.rel(paths.reports(day, 'round')), startedAt: hm(start), updatedAt: `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`, eta: eta ? hm(eta) : null, steps, explore, lastPage };
+  return { dir: paths.rel(paths.reports(day, 'round')), startedAt: hmSec(start), updatedAt: hms(t), eta: eta ? hmSec(eta) : null, steps, explore, lastPage };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

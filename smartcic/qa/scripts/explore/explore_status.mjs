@@ -10,6 +10,7 @@
  * 執行紀錄：開跑時把輸出存到 <包>/run.log，這裡會印最後幾行（沒有就不印）。
  */
 import fs from 'node:fs';
+import { stamp, hms } from '../lib/clock.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -39,7 +40,7 @@ function report() {
   const V = version();
   const master = readJson(path.join(PKGS, 'pages.json'))?.modules || {};
   const modName = (m) => master[m]?.pages?.find((x) => x.page === `/${m}/#/`)?.name || m;
-  const lines = [`材料包進度　包：${path.relative(ROOT, OUT)}　現在：${new Date().toLocaleString('sv-SE')}`, ''];
+  const lines = [`材料包進度　包：${path.relative(ROOT, OUT)}　現在：${stamp()}`, ''];
   if (!fs.existsSync(OUT)) return [...lines, '這一包還沒開始（資料夾不存在）'].join('\n');
 
   const mods = fs.readdirSync(OUT).filter((d) => fs.existsSync(path.join(OUT, d, 'progress.json')));
@@ -72,7 +73,7 @@ function report() {
     if (prog.deepBlocked) lines.push(`   ⛔ 點進去送出沒做：${prog.deepBlocked}`);
     lines.push('');
   }
-  if (last) lines.push(`最後做完：${last.text}　${new Date(last.at).toLocaleTimeString('sv-SE')}`);
+  if (last) lines.push(`最後做完：${last.text}　${hms(last.at)}`);
 
   const lock = spawnSync(process.execPath, ['scripts/jobs/env_lock.mjs', 'status'], { windowsHide: true, encoding: 'utf8' });
   lines.push(`環境鎖：${(lock.stdout || lock.stderr || '').trim().replace(/\r?\n/g, '\n　　　　')}`);
@@ -80,7 +81,7 @@ function report() {
   const log = path.join(OUT, 'run.log');
   if (fs.existsSync(log)) {
     const tail = fs.readFileSync(log, 'utf8').replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim()).slice(-5);
-    lines.push('', `執行紀錄最後 5 行（${new Date(fs.statSync(log).mtime).toLocaleTimeString('sv-SE')} 更新）：`, ...tail.map((l) => `   ${l}`));
+    lines.push('', `執行紀錄最後 5 行（${hms(fs.statSync(log).mtime)} 更新）：`, ...tail.map((l) => `   ${l}`));
   }
   if (fs.existsSync(path.join(OUT, '還沒完成.md'))) lines.push('', `跑完的清單：${path.relative(ROOT, path.join(OUT, '還沒完成.md'))}（收尾時才更新）`);
   return lines.join('\n');

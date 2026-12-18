@@ -10,6 +10,7 @@
  * 結束碼：0 全部成功；1 有頁失敗（清單上會列）。
  */
 import fs from 'node:fs';
+import { stamp } from '../lib/clock.mjs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
@@ -28,7 +29,7 @@ const PROGRESS = getArg('progress', paths.state('materials', TODAY, '即時進�
 const progress = (done, total, last) => {
   try {
     fs.mkdirSync(path.dirname(PROGRESS), { recursive: true });
-    fs.writeFileSync(PROGRESS, ['# 頁面物件重產進度', '', `更新：${new Date().toLocaleString('sv-SE')}`, '', `範圍：${ONLYS.length ? ONLYS.join('、') : '全部'}`, '',
+    fs.writeFileSync(PROGRESS, ['# 頁面物件重產進度', '', `更新：${stamp()}`, '', `範圍：${ONLYS.length ? ONLYS.join('、') : '全部'}`, '',
       `重產頁面物件（寫到 ${CAND}，不覆蓋 pom/pages）：${'█'.repeat(Math.round((done / Math.max(1, total)) * 10)).padEnd(10, '░')} ${done}/${total}`,
       '', last ? `最後做完：${last}` : ''].join('\n'), 'utf8');
   } catch {}
@@ -108,7 +109,7 @@ await Promise.all(Array.from({ length: Math.min(PARALLEL, q.length) }, async () 
 }));
 
 // 視窗清單：讀重產後的模型
-const lines = ['# 頁面物件：視窗與欄位清單', '', `產生：${new Date().toLocaleString('sv-SE')}　頁數 ${results.length}（失敗 ${results.filter((r) => r.code !== 0).length}）`, '',
+const lines = ['# 頁面物件：視窗與欄位清單', '', `產生：${stamp()}　頁數 ${results.length}（失敗 ${results.filter((r) => r.code !== 0).length}）`, '',
   `候選頁面物件在 \`${CAND}\`（現有的 pom/pages 沒動）。`, '', '給寫業務流程的人：每頁探索走到的視窗、抓到的欄位（label〔種類、必填〕）和按鈕。頁面物件用 `填視窗(標題, {欄位: 值})`、`按視窗按鈕(標題, 按鈕)`。',
   '沒列的視窗＝探索沒走到（表單送不出去、資料不夠、點擊上限），要補的話告訴維護探索的 session。', ''];
 for (const r of results.sort((a, b) => a.m.page.localeCompare(b.m.page))) {

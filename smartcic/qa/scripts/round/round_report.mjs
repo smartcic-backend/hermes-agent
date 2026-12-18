@@ -4,6 +4,7 @@
 // 來源：1E_探索即測試\結果.json（主體）、3b_業務流程\results.json（有才讀）、跟上一輪比.md／5_／6_／1F_／Notion回寫.log（只列連結＋一行摘要）。
 // run_round.mjs 最後會跑這支；平台「看報告」找不到 報告.html 時也會補跑。
 import { flowDir } from '../flow/flow_dir.mjs';
+import { stamp } from '../lib/clock.mjs';
 import { failReason } from '../lib/fail_reason.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,7 +92,7 @@ export function build(dir) {
   const fs_ = flow?.stats;
 
   const modTag = path.basename(abs).replace(/_\d{4,6}$/, '').replace(/^round[-_]?/, '') || '全部模組'; // 11-27 起資料夾帶 _<時分秒>，標題不要（先去時間，round_103937 才不會變成模組「103937」）
-  const when = ex?.at ? new Date(ex.at).toLocaleString('zh-TW', { hour12: false }) : '';
+  const when = ex?.at ? stamp(ex.at) : '';
 
   // 其他報告：檔名＋一行摘要
   const firstLine = (f, re) => (readText(path.join(abs, f)).split(/\r?\n/).find((l) => re.test(l)) || '').replace(/[*#`]/g, '').trim();
@@ -392,7 +393,7 @@ export function buildJob(id) {
     parts.push(`<details class="page"><summary><span class="pname">執行記錄：${esc(n)}</span></summary><div class="md">${why.found ? `<p>最後的錯誤：${esc(why.why)}</p>` : ''}<pre>${esc(body.split(/\r?\n/).slice(-200).join('\n'))}</pre></div></details>`);
   }
   const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工單報告</title><style>${CSS}${SUM_CSS}</style></head><body><main>
-<h1>${esc(readJson(path.join(fdir, `${id}.meta.json`))?.title || "工單報告")}</h1><div class="sub">${esc(st.status || '')}　${esc(st.at ? new Date(st.at).toLocaleString('zh-TW', { hour12: false }) : '')}</div>
+<h1>${esc(readJson(path.join(fdir, `${id}.meta.json`))?.title || "工單報告")}</h1><div class="sub">${esc(st.status || '')}　${esc(st.at ? stamp(st.at) : '')}</div>
 <h2>結論</h2>${summaryOf(text)}
 <details class="page"><summary><span class="pname">完整結果</span></summary><div class="md">${String(text).split('\n').map((l) => plain(l)).filter(Boolean).map((l) => `<p>${notionLinks(esc(l))}</p>`).join('')}</div></details>
 ${shotsOf(work)}
