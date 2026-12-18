@@ -1834,7 +1834,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         jsx('span', { style: { flex: 1, minWidth: 0, color: 'var(--ui-text-secondary)', fontFamily: 'var(--font-mono, monospace)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.live.text, children: j.live.text }),
         jsx('span', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, children: j.live.ago < 60 ? '剛剛' : `${Math.floor(j.live.ago / 60)} 分鐘沒新進度` })
       ] }) : null,
-      j.progress ? jsx('div', { style: { ...muted, fontSize: 11 }, children: `${j.progress}${j.eta != null ? (() => { const left = Math.round(j.eta - (j.since ? (Date.now() / 1000 - j.since) / 60 : 0)); return left > 0 ? `・還要約 ${left} 分鐘` : '・比上次久了，還在跑' })() : ''}` }) : null,
+      j.progress ? jsx('div', { style: { ...muted, fontSize: 11 }, children: `${j.said ?? j.progress}${j.eta != null ? (() => { const left = Math.round(j.eta - (j.since ? (Date.now() / 1000 - j.since) / 60 : 0)); return left > 0 ? `・還要約 ${left} 分鐘` : '・比上次久了，還在跑' })() : ''}` }) : null,
       actions([
         j.flow ? jsx(Act, { key: 's', sm: true, busy: a.busy === 'stop', disabled: !!a.busy, onClick: () => setStopAsk(true), children: '停掉' }) : null,
         stopAsk ? jsx(AskBox, { key: 'sa', title: '停掉這張工單？', lines: stopLines, okLabel: '停掉', onOk: doStop, onCancel: () => setStopAsk(false) }) : null,

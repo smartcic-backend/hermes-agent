@@ -33,3 +33,27 @@ export function liveLine(lines = []) {
   }
   return '';
 }
+
+// 拿掉緊接在 at 後面的一整組括號（括號裡可以再有括號）
+const dropParen = (s, at) => {
+  if (s[at] !== '（') return s;
+  let depth = 0;
+  for (let i = at; i < s.length; i++) {
+    if (s[i] === '（') depth++;
+    else if (s[i] === '）' && --depth === 0) return s.slice(0, at) + s.slice(i + 1);
+  }
+  return s;
+};
+// 工單進度（「派工方式：固定流程（探索幾頁）；種子補完（種子補齊 1／1（系統設定（QA 帳號）））…」）給人看的版本。
+// 原字串還要留著：辦公室用「固定流程（規則）」判斷是哪種流程，所以只在送上畫面時翻（12-17 #6）
+export function progressText(p = '') {
+  let s = String(p).replace(/^派工方式：固定流程（[^）]*）；/, '').replace(/（pid \d+）|（已在跑）/g, '');
+  // 「種子補完（種子補齊 1／1（…））」「種子補齊 0／2（…）」：照數字講，後面整組括號拿掉
+  for (let m = s.match(/(?:種子補完（)?種子補齊 (\d+)／(\d+)/); m; m = s.match(/(?:種子補完（)?種子補齊 (\d+)／(\d+)/)) {
+    const said = m[1] === m[2] ? '測試資料已準備好' : `測試資料只準備好 ${m[1]}／${m[2]} 組`;
+    let rest = dropParen(s, m.index + m[0].length).slice(m.index + m[0].length);
+    if (m[0].startsWith('種子補完（')) rest = rest.replace(/^）/, '');
+    s = s.slice(0, m.index) + said + rest;
+  }
+  return s.trim();
+}

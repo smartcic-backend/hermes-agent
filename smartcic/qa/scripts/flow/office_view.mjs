@@ -17,7 +17,7 @@ import { flowDir, flowPath } from './flow_dir.mjs';
 import { FLOWS } from './flow_steps.mjs';
 import { liveness, procImage, readPidFile } from '../lib/proc_id.mjs';
 import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
-import { liveLine } from '../lib/live_line.mjs';
+import { liveLine, progressText } from '../lib/live_line.mjs';
 import { queueMode } from '../runner/kanban.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
@@ -233,7 +233,7 @@ function localFlows(titles = {}) {
     rows.push({
       // 連結跟著 job.mjs 給的（看板模式是 hermes://kanban/qa/<卡>，辦公室按了切到看板頁）；讀不到才退回 Notion 頁
       id, title: title || `工單 ${id.slice(0, 8)}`, url: titles[id]?.url || `https://app.notion.com/p/${id}`,
-      progress: prog, eta: st.eta ?? null, flow: true, since: flowSince(id),
+      progress: prog, said: progressText(prog), eta: st.eta ?? null, flow: true, since: flowSince(id),
       cards: flowSteps(id, prog), live: flowLive(id), explore: exploreProgress(title),
     });
   }
@@ -310,7 +310,7 @@ export function jobsProgress() {
       ...cardWords(c), status: STATUS_TEXT[c.status] || c.status, raw: c.status, created_at: c.created_at || 0,
       ai_stalled: c.status === 'running' ? aiStalled(c.assignee) : null,
     })).sort((a, b) => a.created_at - b.created_at);
-    rows.push({ id: j.id, title: j.工單, url: j.url, progress: j.進度, eta: j.還要幾分鐘, flow: false, since: mine.length ? mine[0].created_at : null, cards: mine, live: null });
+    rows.push({ id: j.id, title: j.工單, url: j.url, progress: j.進度, said: progressText(j.進度), eta: j.還要幾分鐘, flow: false, since: mine.length ? mine[0].created_at : null, cards: mine, live: null });
   }
   // queue：畫面用來決定「看工單」連到哪（kanban＝Hermes 看板頁，其他＝Notion 工單表）
   return { jobs: rows, queue: queueMode() };
