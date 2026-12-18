@@ -97,7 +97,7 @@ const explore = {
       try { log = fs.readFileSync(`${out}.log`, 'utf8'); } catch { /* 沒 log */ }
       if (s.extra.headed && /Target page, context or browser has been closed|Browser has been closed/i.test(log)) {
         const left = s.extra.urls.filter((u) => !done.includes(u)).join('、');
-        return { status: '失敗', result: `人工停止（看畫面的瀏覽器被關掉，當作中斷）：沒探索完 ${left}${lines.length ? `；已做完：${lines.join('；')}` : ''}；要結果請重跑` };
+        return { status: '退回', result: `你關掉了看畫面的瀏覽器，當作停掉：沒探索完 ${left}${lines.length ? `；已做完：${lines.join('；')}` : ''}；要結果請重跑` };
       }
       // 有產出結果才記時間（中途停掉的不準）：平均到每頁；測試注入假的 explore 時不寫真檔
       if (r.md && (!d.explore || d.recordRound)) try {

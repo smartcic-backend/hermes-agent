@@ -98,7 +98,8 @@ export function stopFlow(jobId) {
     // block 那張卡：run_job 的陪跑程序下一次心跳發現認領沒了，會砍整棵程序樹；同一台的話這裡先直接砍，不用等一分鐘
     // 卡在 running 才砍本機 pid（pid 檔是 runner 上次開的；卡只是排隊時那個 pid 可能早就被別的程式重用）
     const running = kanban('find', { job: id }).status === 'running';
-    const r = kanban('stop', { job: id, reason: '人工停止（辦公室「停掉」按鈕）' });
+    // 使用者自己停的算「退回」（不做了，要可以再按重跑），不算失敗（12-18 #32 使用者決定）；「退回：」開頭看板會照這個給狀態
+    const r = kanban('stop', { job: id, reason: '退回：你按了「停掉」' });
     const pid = running ? localPid(id) : null;
     if (pid) killTree(pid);
     if (!r.ok && !pid) return false;
@@ -162,7 +163,7 @@ export function reviveIfStuck(jobId, { now = Date.now(), giveUp = () => {}, star
 // CLI（總管在 Hermes 終端機、辦公室按鈕都用；終端機有 600 秒上限，不要直接跑 run_job）
 //   node scripts/flow/start.mjs --job=<id>            背景啟動（斷了會接續）
 //   node scripts/flow/start.mjs --job=<id> --fresh    從頭重跑
-//   node scripts/flow/start.mjs --job=<id> --stop     停掉（工單改「失敗」：人工停止）
+//   node scripts/flow/start.mjs --job=<id> --stop     停掉（工單改「退回」：使用者自己停的）
 //   node scripts/flow/start.mjs --job=<id> --report   印出報告路徑（JSON）
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const argv = process.argv.slice(2);
@@ -183,8 +184,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       const st = JSON.parse(fs.readFileSync(path.join(dir(), `${idOf(id)}.status.json`), 'utf8'));
       where = `；停掉前進度：${st.progress || '—'}；做完的步驟：${steps.join('→') || '還沒有'}；做到一半的檔案：state/flows/${idOf(id)}_work`;
     } catch { /* 沒紀錄就只寫人工停止 */ }
-    if (ok) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), 'update', `--id=${id}`, '--status=失敗', `--result=人工停止（辦公室「停掉」按鈕）${where}`, '--progress=固定流程：人工停止'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
-    console.log(ok ? '已停掉，工單改「失敗」（人工停止）' : '這張工單的固定流程沒在跑');
+    if (ok) spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), 'update', `--id=${id}`, '--status=退回', `--result=你按了「停掉」，沒做完${where}`, '--progress=固定流程：已停掉'], { cwd: ROOT, windowsHide: true, timeout: 120000 });
+    console.log(ok ? '已停掉，工單改「退回」' : '這張工單的固定流程沒在跑');
     process.exit(ok ? 0 : 1);
   } else {
     let pid;

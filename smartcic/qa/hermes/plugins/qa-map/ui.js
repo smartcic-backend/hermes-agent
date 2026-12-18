@@ -1235,6 +1235,8 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const b = new Date(to), hm = b.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
     return `${hhmm(from)} → ${new Date(from).toDateString() === b.toDateString() ? hm : `${b.getMonth() + 1}/${b.getDate()} ${hm}`}`
   }
+  // 使用者自己停的工單（結果開頭的字；舊的寫「人工停止」）：畫面兩處都用這個認
+  const STOPPED_RE = /人工停止|已停掉|按了「停掉」|關掉了看畫面的瀏覽器/
   const hhmm =(t) => { const d = new Date(t); if (isNaN(d)) return ''; const hm = d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}` }
   function ResultRow({ ctx, j, onDone, badge }) {
     const a = useAction(ctx)
@@ -1259,7 +1261,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const since = (t) => (t ? (Date.now() - new Date(t).getTime()) / 60000 : Infinity)
     const isNew = j.status === '待接單'
     // 人工停掉的不算跑完（11-18 使用者）：不上色，標「已停掉」
-    const stopped = /人工停止|已停掉/.test(j.result || '')
+    const stopped = STOPPED_RE.test(j.result || '')
     const justDone = !isNew && !running && !stopped && since(j.updated) < 10
     // 顏色照狀態分開：完成＝綠、失敗＝橘、等人決定＝黃（不用紅，平台規則）
     const DONE_TINT = { 完成: '120,190,140', 失敗: '232,135,72', 等人決定: '214,178,90' }
@@ -1792,7 +1794,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const stopLines = [
       stepNow ? `現在在：${stepNow}` : '',
       `做完的步驟：${doneSteps.length ? doneSteps.join('、') : '還沒有'}`,
-      '停掉之後：工單改「失敗（人工停止）」，結果寫停在哪一步；後面的步驟不會跑，不會有完整報告，也不會開後續工單。',
+      '停掉之後：工單改「退回」（算你不做了，要的話可以再按重跑），結果寫停在哪一步；後面的步驟不會跑，不會有完整報告，也不會開後續工單。',
       
       /快照|探索/.test(stepNow) ? '快照／探索做到一半：已拍好的留著，下次重跑會接著用（30 分鐘內）或重拍。' : '',
       '要結果的話，之後在最近結果按「重跑」從頭跑。',
@@ -2163,7 +2165,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     const [, setSeenTick] = useState(0)
     useEffect(() => { const f = () => setSeenTick((n) => n + 1); window.addEventListener('qa-seen', f); return () => window.removeEventListener('qa-seen', f) }, [])
     let seenList = []; try { seenList = JSON.parse(localStorage.getItem('qa-seen-jobs') || '[]') } catch { /* 讀不到＝都算沒看過 */ }
-    const unreadJ = (j) => !/人工停止|已停掉/.test(j.result || '') && j.updated && Date.now() - new Date(j.updated).getTime() < 864e5 && !seenList.includes(`${j.id}@${j.updated}`)
+    const unreadJ = (j) => !STOPPED_RE.test(j.result || '') && j.updated && Date.now() - new Date(j.updated).getTime() < 864e5 && !seenList.includes(`${j.id}@${j.updated}`)
     const unseenRows = (st) => (st ? byStatus(st) : finished).filter(({ j }) => unreadJ(j))
     const Dot = (n, small) => n ? jsx('span', { key: 'dot', title: `${n} 張新結果還沒看報告`, style: { position: 'absolute', top: small ? -5 : -6, right: small ? -5 : -6, minWidth: small ? 14 : 16, height: small ? 14 : 16, padding: '0 4px', boxSizing: 'border-box', borderRadius: 8, background: 'rgb(232,135,72)', color: '#fff', fontSize: small ? 9 : 10, fontWeight: 700, lineHeight: small ? '14px' : '16px', textAlign: 'center', boxShadow: '0 0 0 2px var(--ui-bg-elevated, #1b1f24)' }, children: n > 99 ? '99+' : n }) : null
     const CAT_ST = { all: '', decide: '等人決定', fail: '失敗', done: '完成' }

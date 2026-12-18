@@ -216,7 +216,8 @@ def job_status(c, t) -> str:
     if t.status in ("blocked", "triage"):
         reason = block_reason(c, t.id) or ""
         head = reason.split("：", 1)[0]
-        return head if head in ("等人決定", "失敗") else ("失敗" if "人工停止" in reason else "等人決定")
+        # 停住的原因開頭寫狀態（「等人決定：…」「失敗：…」「退回：你按了「停掉」」）；舊卡寫「人工停止」的也算退回（12-18 #32）
+        return head if head in ("等人決定", "失敗", "退回") else ("退回" if "人工停止" in reason else "等人決定")
     if t.status == "running":  # 流程寫了最終狀態、還沒收尾的那幾秒
         noted = last_note(c, t.id, "狀態：")
         return noted if noted in ("完成", "等人決定", "失敗") else "處理中"
@@ -646,7 +647,7 @@ def main(argv) -> int:
         return 0 if ok else 1
     if cmd == "stop":
         t = find(c, job)
-        ok = bool(t) and bool(kb.block_task(c, t.id, reason=a.get("reason") or "人工停止"))
+        ok = bool(t) and bool(kb.block_task(c, t.id, reason=a.get("reason") or "退回：你按了「停掉」"))
         say({"ok": ok, "card": t.id if t else None})
         return 0 if ok else 1
     if cmd == "release-stale":
