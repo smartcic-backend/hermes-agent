@@ -225,7 +225,8 @@ function syncPlugins() {
     }
   }
   // 外掛程式只在 gateway 重啟時載入外掛；改了後端（plugin_api.py）不重啟就還是舊的（11-13：/pet 404）
-  if (!DRY) console.log('  ⚠ 改到 plugin_api.py 要重啟 gateway 才生效（先確認看板沒卡在跑、問使用者）；畫面（.js）重開桌面版就好');
+  if (!DRY) // 12-18：plugin_api.py 跑在「網頁後台」（dashboard，8119）的外掛主程序裡，重啟 gateway（8642）不會重載它
+  if (!DRY) console.log('  ⚠ 改到 plugin_api.py 要重開網頁後台才生效（容器版：docker exec hermes s6-svc -r /run/service/dashboard，畫面斷線幾秒；先問使用者）。重啟 gateway 沒用；畫面（.js）重新整理就好');
 }
 
 // 看板叫起來的員工跑在 gateway 底下，gateway 不重啟就還在用舊設定（11-10：重開桌面版不會重啟 gateway）。

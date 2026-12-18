@@ -1,6 +1,7 @@
 # 辦公室外掛的後端：只剩「白名單轉送」（12-03）。畫面打 /api/plugins/qa-map/<名稱>，這裡查 ROUTES、驗參數、跑 node 腳本、回 JSON。
 # 規則：邏輯一律寫在 node 腳本（scripts/office/office.mjs、scripts/flow/*.mjs…）——改了馬上生效，不用重開 gateway。
-#       只有「新增一個入口」或改交付方式（開視窗／下載）才改這支，改了要重開 gateway（容器版＝docker restart hermes）。
+#       只有「新增一個入口」或改交付方式（開視窗／下載）才改這支。這支跑在網頁後台（dashboard，8119）的外掛主程序裡：
+#       改了要重開網頁後台（容器版＝docker exec hermes s6-svc -r /run/service/dashboard）；重啟 gateway 不會重載它（12-18 實測）。
 # 白名單放這裡（不放 node）：網頁打得到的入口，要跑什麼、收哪些參數不能被畫面改掉。參數不經 shell，只擋格式。
 import asyncio
 import base64
