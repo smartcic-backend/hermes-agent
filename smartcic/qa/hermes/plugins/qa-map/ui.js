@@ -2009,7 +2009,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     // 一個狀態燈：哪項有問題就寫哪項
     const running = health.running
     const bad = [
-      h && (h.error || hBad.length) ? `Hermes ${h.error ? '檢查失敗' : `${hBad.length} 項不正常`}` : '',
+      h && (h.error || hBad.length) ? `環境檢查：${h.error ? '沒做成' : `${hBad.length} 項不正常`}` : '',
       cred.data && !(cred.data.user && cred.data.hasPassword) ? '帳密沒設' : '',
       env.data?.error ? '環境鎖讀不到' : ''
     ].filter(Boolean)
