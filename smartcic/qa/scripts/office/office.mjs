@@ -190,6 +190,9 @@ export function overlayLocal(rows, statusOf = (id) => readJson(flowPath(`${id}.s
       const res = st.result || r.result || '';
       return { ...r, status: st.status, updated: st.at, result: res ? res.split('\n')[0].slice(0, 160) : '', detail: res.split('\n').length > 1 || res.length > 160 ? res : r.detail || '' };
     }
+    // 狀態一樣、但流程真正做完的時間比看板晚：結束時間用流程的（12-18 #21：比對文件停在「等人決定」的看板卡沒有完成時間，
+    // 卡片寫 18:20 → 18:20，流程其實 18:24 才做完）
+    if (['完成', '失敗', '等人決定', '退回'].includes(st.status) && st.status === r.status && (Date.parse(st.at || '') || 0) > (Date.parse(r.updated || '') || 0)) return { ...r, updated: st.at };
     return r;
   });
 }
