@@ -21,7 +21,11 @@
 #
 services:
   hermes:
-    build: .
+    build:
+      context: .
+      args:
+        # Bot Desktop：TigerVNC + Xfce + chromium，讓 bot 的瀏覽器開在 Webapp 的 Screen 分頁看得到
+        HERMES_BOT_DESKTOP: "1"
     image: hermes-agent
     container_name: hermes
     restart: unless-stopped
