@@ -20,7 +20,7 @@ import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
 import { queueMode } from '../runner/kanban.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 
-const HERMES_HOME = () => process.env.HERMES_HOME || hermesHome();
+const HERMES_HOME = () => hermesHome(); // 根資料夾：在 profile 底下跑時 HERMES_HOME 是 profiles/<名字>，hermesHome 會往上找
 const HERMES_BIN = () => hermesBin();
 const now = () => Date.now() / 1000;
 

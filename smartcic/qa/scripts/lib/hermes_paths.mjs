@@ -8,8 +8,12 @@ import path from 'node:path';
 
 const win = () => process.platform === 'win32' && process.env.LOCALAPPDATA;
 
+// 回 Hermes 的根資料夾。在 profile 底下跑的程式（外掛、qa profile 的排程）HERMES_HOME 是 <根>/profiles/<名字>，
+// 要往上兩層：12-18 畫面的檢查把 profile 自己裝的外掛當成「根目錄的舊副本」，同步會把正在用的外掛搬走；
+// 更新標記、desktop.log、pw-browsers 也都在根目錄
 export function hermesHome() {
-  if (process.env.HERMES_HOME) return process.env.HERMES_HOME;
+  const env = process.env.HERMES_HOME;
+  if (env) return path.basename(path.dirname(path.resolve(env))) === 'profiles' ? path.dirname(path.dirname(path.resolve(env))) : env;
   if (win()) return path.join(process.env.LOCALAPPDATA, 'hermes');
   return path.join(os.homedir(), '.hermes');
 }
