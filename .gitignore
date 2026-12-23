@@ -345,3 +345,6 @@ apps/desktop/.dist-build*
 
 # 本機專用 compose 疊加檔（Windows 的 Chromium volume 等）
 docker-compose.override.yml
+
+# 每日備份（compose 掛到容器的 /backup）：每台機器自己的資料，不進版控
+/qa-backup/
