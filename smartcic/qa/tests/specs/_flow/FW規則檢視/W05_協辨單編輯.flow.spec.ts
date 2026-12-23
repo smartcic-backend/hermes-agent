@@ -32,23 +32,24 @@ test('W05 協辨單管理：編輯視窗僅備註與負責人可編輯，修改�
     await expect(editBtn, '列上應有編輯按鈕').toBeVisible();
     await editBtn.click();
 
-    const dialog = page.locator('.el-dialog:visible');
+    const dialog = page.locator('div.panel, .el-dialog').filter({ visible: true }).last();
     await expect(dialog, '彈出編輯視窗').toBeVisible();
 
-    // 檢查其他欄位（如單號、主旨、申請人）唯讀 / disabled
-    const disabledInputs = dialog.locator('input[disabled], input[readonly], .is-disabled');
-    await expect(disabledInputs.first(), '應存在唯讀欄位').toBeVisible();
+    // 只有「目前負責人」「備註」可編，其他欄位全部停用。〔實測 2026-12-22〕以前抓第一個 textarea 當備註，
+    // 抓到的是停用的「主旨」，fill 等到逾時；改用欄位標籤找
+    const 可編欄位 = await dialog.locator('.el-form-item').evaluateAll((items) => items
+      .filter((it) => { const c = it.querySelector('input, textarea') as HTMLInputElement | null; return c && !c.disabled && !c.readOnly; })
+      .map((it) => (it.querySelector('.el-form-item__label')?.textContent || '').trim()));
+    expect(可編欄位.sort(), '編輯視窗應只有備註與目前負責人可編輯').toEqual(['備註', '目前負責人'].sort());
 
     // 修改備註
     const newNotes = 'QA-FLOW-修改備註-' + Date.now().toString(36);
-    const notesInput = dialog.locator('textarea, input[placeholder*="備註"]').first();
-    if (await notesInput.isVisible()) {
-      await notesInput.fill(newNotes);
-    }
+    await dialog.locator('.el-form-item').filter({ hasText: '備註' }).locator('textarea').fill(newNotes);
 
     // 點擊儲存
-    const saveBtn = dialog.getByRole('button', { name: /儲存|確定|確認/i });
-    await saveBtn.click();
+    const saved = page.waitForResponse((r) => r.url().includes(`/application-form/formdata/${id}/`) && r.request().method() === 'PATCH');
+    await dialog.getByRole('button', { name: '儲存', exact: true }).click();
+    expect((await saved).status(), '儲存應成功').toBeLessThan(300);
 
     // 等待對話框關閉
     await expect(dialog).not.toBeVisible({ timeout: 15_000 });

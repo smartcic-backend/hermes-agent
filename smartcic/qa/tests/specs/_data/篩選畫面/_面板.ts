@@ -11,6 +11,7 @@ import { ListPage, type ListPageConfig } from '../../../../pom/lib/ListPage';
 import { ListApi } from '../../../../pom/lib/ListApi';
 import { loadPageModels } from '../../../../pom/lib/models';
 import { 等畫面穩定 } from './_lib';
+import { 名稱 as 叫法 } from '../../../../pom/lib/同名';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../../playwright/.auth/agents-admin.json');
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -68,7 +69,7 @@ async function 第幾格(page: Page, p: ListPage, i: number, 名稱: string) {
   await p.打開篩選();
   const item = 面板(page).locator('.el-form-item').nth(i);
   const text = `${await item.innerText().catch(() => '')} ${(await item.locator('input').evaluateAll((xs) => xs.map((x) => x.getAttribute('placeholder') ?? ''))).join(' ')}`;
-  expect(text.replace(/\s+/g, ''), `篩選面板第 ${i} 格要是「${名稱}」（沒有＝面板改版，要重新實測）：${text.trim().slice(0, 100)}`).toContain(名稱.replace(/\s+/g, ''));
+  expect(text.replace(/\s+/g, ''), `篩選面板第 ${i} 格要是「${名稱}」（沒有＝面板改版，要重新實測）：${text.trim().slice(0, 100)}`).toMatch(叫法(名稱.replace(/\s+/g, '')));
   return item;
 }
 

@@ -28,12 +28,8 @@ test('S05 登入 → 登入(出)紀錄：登入(出)紀錄頁可查到該帳號�
     const p = new 登入_出_紀錄頁(page);
     await p.開啟();
 
-    // 搜尋名稱或篩選關鍵字
-    const filterInput = page.locator('.AdvanceFilter input, input[placeholder*="搜尋"], input[placeholder*="名稱"]').first();
-    if (await filterInput.isVisible()) {
-      await filterInput.fill(u);
-      await filterInput.press('Enter');
-    }
+    // 不搜尋：〔實測 2026-12-22〕這頁唯一的文字篩選是「來源 IP」，搜尋框打帳號名稱會變成「來源IP：帳號」、0 筆。
+    // 紀錄新的在前，剛登入那筆就在第一頁
 
     // 輪詢直到列表出現該帳號名稱
     await expect.poll(async () => {

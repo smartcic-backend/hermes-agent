@@ -86,6 +86,26 @@ class AdapterTest(unittest.TestCase):
         self.assertTrue(second["created"])
         self.assertNotEqual(first, second["card"])
 
+    def test_rerun_card_keeps_job_fields(self):
+        """12-18 #30：做完的工單重新排隊開新卡，背景、模組要跟著過去（以前新卡只有「固定流程（qa_runner 認領）」，重跑配不到規則）。"""
+        j = ka.job_open(self.c, {"title": "篩選：FW規則檢視（API 版）", "module": "FW規則檢視", "background": "測試：tests/specs/_data/篩選.api.spec.ts"})
+        first = ka.job_cards(self.c, j["id"])[0].id
+        lock = ka.claim(self.c, first, 60)["lock"]
+        ka.complete(self.c, first, lock, "完成")
+        second = ka.enqueue(self.c, j["id"], "篩選：FW規則檢視（API 版）")
+        self.assertTrue(second["created"])
+        again = ka.job_summary(self.c, ka.kb.get_task(self.c, second["card"]))
+        self.assertEqual(again["背景"], "測試：tests/specs/_data/篩選.api.spec.ts")
+        self.assertEqual(again["模組"], ["FW規則檢視"])
+
+    def test_user_stop_reads_as_returned(self):
+        """12-18 #32：使用者按「停掉」算退回，不算失敗；舊卡原因寫「人工停止」的也一樣。"""
+        for reason in ("退回：你按了「停掉」", "人工停止"):
+            j = ka.job_open(self.c, {"title": f"停掉測試 {reason}"})
+            card = ka.job_cards(self.c, j["id"])[0].id
+            ka.kb.block_task(self.c, card, reason=reason)
+            self.assertEqual(ka.job_summary(self.c, ka.kb.get_task(self.c, card))["狀態"], "退回")
+
     def test_stop_blocks_and_heartbeat_fails(self):
         card = ka.enqueue(self.c, JOB)["card"]
         lock = ka.claim(self.c, card, 60)["lock"]

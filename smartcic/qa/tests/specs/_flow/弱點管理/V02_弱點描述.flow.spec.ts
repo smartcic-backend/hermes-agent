@@ -36,22 +36,19 @@ test('V02 弱點描述：畫面上搜尋弱點並編輯中文名稱 → 儲存�
     await editBtn.click();
 
     // 在編輯對話框修改中文名稱
-    const dialog = page.locator('.el-dialog:visible, .drawer:visible').first();
+    const dialog = page.locator('div.panel, .el-dialog, .drawer').filter({ visible: true }).last();
     await expect(dialog, '編輯對話框應開啟').toBeVisible();
-    const nameInput = dialog.locator('input, textarea').filter({ has: page.locator('xpath=ancestor::*[contains(., "中文") or contains(., "名稱")]') }).first();
-    if (await nameInput.isVisible()) {
-      await nameInput.fill(newTitleTw);
-    } else {
-      // 回退找對話框中第一個非唯讀文字框
-      const anyInput = dialog.locator('input:not([disabled]):not([readonly])').first();
-      await anyInput.fill(newTitleTw);
-    }
+    // 〔實測 2026-12-22〕視窗「編輯弱點描述」左邊英文欄（弱點名稱／說明／解決方案）是 disabled，右邊中文三欄可編；
+    // 唯一一個沒停用的 input 就是「中文弱點名稱」。以前用「祖先含『名稱』」去找，抓到停用的「弱點名稱」，fill 等到逾時
+    const nameInput = dialog.locator('input:not([disabled])');
+    await expect(nameInput, '中文弱點名稱應可編輯').toHaveCount(1);
+    await nameInput.fill(newTitleTw);
 
     // 點擊確定/儲存
-    const confirmBtn = dialog.locator('button:has-text("確定"), button:has-text("儲存"), button.el-button--primary').last();
-    const patchPromise = page.waitForResponse((r) => r.url().includes('vulnerability-desc') && r.request().method() === 'PATCH', { timeout: 15_000 }).catch(() => null);
+    const confirmBtn = dialog.getByRole('button', { name: '儲存', exact: true });
+    const patchPromise = page.waitForResponse((r) => r.url().includes('vulnerability-desc') && r.request().method() === 'PATCH', { timeout: 15_000 });
     await confirmBtn.click();
-    await patchPromise;
+    expect((await patchPromise).status(), '儲存應成功').toBeLessThan(300);
 
     // 驗證 API 讀回
     const recheck = await 查詢弱點描述(api, 'qa-seed-vuln-001');

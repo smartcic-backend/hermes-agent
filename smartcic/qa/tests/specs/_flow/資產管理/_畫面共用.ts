@@ -1,6 +1,7 @@
 // 資產管理畫面版共用的小工具（不是測試檔，檔名開頭 _ 不會被當成 spec）
 import { expect, type Page } from '@playwright/test';
 import type { ListPage } from '../../../../pom/lib/ListPage';
+import { 名稱樣式 } from '../../../../pom/lib/同名';
 import { PATH, type Api } from '../../_api/資產管理/_lib';
 
 /**
@@ -10,12 +11,13 @@ import { PATH, type Api } from '../../_api/資產管理/_lib';
  * 所以只算 pointer-events 不是 none 的（同 tests/fixtures.ts 的 isInteractiveDialog，2026-09-18）。
  */
 async function 點得到的收據(page: Page, 標題: string): Promise<number> {
-  const 開頭 = 標題.split('<單號>')[0];
+  // 兩個版本標題叫法不同（資產一級維運變更表單／資產負責人變更表單，pom/lib/同名.ts）
+  const 開頭 = 名稱樣式(標題.split('<單號>')[0]!);
   return page.locator('.el-dialog, div.panel').evaluateAll(
     (els, 開頭) =>
       els.filter((e) => {
         const t = e.querySelector('.el-dialog__title, .panel-title, header h2')?.textContent ?? '';
-        if (!t.includes(開頭) || e.getBoundingClientRect().width === 0) return false;
+        if (!new RegExp(開頭).test(t) || e.getBoundingClientRect().width === 0) return false;
         for (let n: Element | null = e; n; n = n.parentElement) if (getComputedStyle(n).pointerEvents === 'none') return false;
         return true;
       }).length,

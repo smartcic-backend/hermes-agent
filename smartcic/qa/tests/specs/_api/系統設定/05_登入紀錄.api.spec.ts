@@ -31,16 +31,14 @@ test('S05 API 登入 → 登入(出)紀錄：登入動作後 access-logs 有對�
     });
 
     // 3. 查登入紀錄
+    // 紀錄以帳號 id 對應。成功那次一定要有一筆 success；錯密碼那次也要記到，所以至少兩筆
     await expect.poll(async () => {
-      const logs = await 查登入紀錄(api, u);
-      return logs.some((l: any) =>
-        l.username === u ||
-        JSON.stringify(l).includes(u)
-      );
+      const 紀錄 = (await 查登入紀錄(api, id)).map((l: any) => `${l.action}:${l.status}`);
+      return 紀錄.includes('login:success') && 紀錄.length >= 2 ? 'ok' : `目前紀錄 ${JSON.stringify(紀錄)}`;
     }, {
       timeout: 30_000,
-      message: `登入紀錄應包含帳號 ${u} 的登入紀錄`,
-    }).toBe(true);
+      message: `帳號 ${u}（id ${id}）應有成功登入與錯密碼各一筆紀錄`,
+    }).toBe('ok');
   } finally {
     await 清帳號(api, [u]);
   }

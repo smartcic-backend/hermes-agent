@@ -115,10 +115,12 @@ export class ChartPage {
    * 用「有沒有 X 軸」挑，不寫死第幾張。
    * 〔實測 2026-10-13〕沒資料的長條圖（圖例「暫無資料」）也有空的 .highcharts-xaxis-labels，
    * 各項表單分析頁第一張長條圖「IP回收表單 - 申請中」剛好空的 → 讀到 0 個分類、拖不出縮放。
-   * 所以要 X 軸上真的有標籤文字（SVG text 或 useHTML 的 span）才算。
+   * 所以要 X 軸上真的有標籤文字（SVG text 或 useHTML 的 span／foreignObject）才算。
+   * 〔實測 2026-12-22〕部門資產統計等 6 頁的 X 軸標籤是 g.highcharts-xaxis-labels > foreignObject > div，
+   * 只認 text／span 會判成「有資料的長條圖 0 張」。
    */
   長條圖(): Locator {
-    return this.圖表().filter({ has: this.page.locator('.highcharts-xaxis-labels text, .highcharts-xaxis-labels span') });
+    return this.圖表().filter({ has: this.page.locator('.highcharts-xaxis-labels :is(text, span, foreignObject)') });
   }
 
   // ───────── 讀值（只讀，不判斷對錯）─────────
@@ -149,7 +151,7 @@ export class ChartPage {
       // 兩種都讀，取每個標籤元素（SVG text 或 HTML span）的文字
       const text = (sel: string) =>
         [...c.querySelectorAll(sel)]
-          .flatMap((g) => (g.matches('text, span') ? [g] : [...g.querySelectorAll(':scope > text, :scope > span')]))
+          .flatMap((g) => (g.matches('text, span, foreignObject') ? [g] : [...g.querySelectorAll(':scope > text, :scope > span, :scope > foreignObject')]))
           .map((e) => (e.textContent || '').trim())
           .filter(Boolean);
       if (chart) {

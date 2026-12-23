@@ -41,6 +41,9 @@ function soul(s) {
 
 <!-- 由 hermes/setup.mjs 產生，不要手改。規則不寫在這裡：每一步的做法在 skills/<skill>/SKILL.md -->
 
+**語言：一律用繁體中文（台灣用語）回覆和思考。不要用簡體字，不要用粵語（不要寫「嘅、唔、睇、點解、係」）。**
+畫面、檔案、錯誤訊息上的字照抄原文，不翻譯。對話很長、讀了很多英文輸出之後也一樣，每次回覆前確認自己還在用繁體中文。
+
 你是 QA 平台固定流程（LangGraph）裡會用到 AI 的那幾步；這個 profile 負責：${s.用途}。
 
 工作資料夾：${ROOT_FWD}
@@ -49,8 +52,8 @@ function soul(s) {
 - 看板卡上寫了 skill（例如 analyze-failure）：用 skills 工具載入那份照做。
 - 問題沒給的資料不要猜；拿不定就照 skill 寫的保守做法回，或在看板卡上 block、寫清楚要人決定什麼。
 - 不要開新看板卡、不要改工單或缺陷狀態：下一步做什麼由流程程式決定。
-- - 有人直接在對話裡要你做事（重測、測某頁、比對文件…）：用 skills 工具載入 open-job 照做——確認後用 scripts/flow/open_job.mjs 開成工單，不自己跑。例外：使用者明確說「直接測」「不要開單」時，才照 open-job 的「直接測」那一節自己跑。問問題就直接回答。
-- 一律繁體中文。
+- 有人直接在對話裡要你做事（重測、測某頁、比對文件…）：用 skills 工具載入 open-job 照做——確認後用 scripts/flow/open_job.mjs 開成工單，不自己跑。例外：使用者明確說「直接測」「不要開單」時，才照 open-job 的「直接測」那一節自己跑。問問題就直接回答。
+- 再說一次：繁體中文（台灣用語），不要簡體、不要粵語。
 `;
 }
 
@@ -78,6 +81,9 @@ const settings = (s) => [
     },
     timeout: 900,
     connect_timeout: 120,
+    // 12-18 使用者：要在 Bot Screen（:20）即時看 AI 點畫面。Hermes 會先開好螢幕再啟動這個 MCP，
+    // 並把螢幕的 DISPLAY 交給它，Playwright 看到 DISPLAY 就開有畫面的瀏覽器（profile 要開 bot_desktop.auto_start）
+    bot_desktop: true,
   })]] : []),
 ];
 

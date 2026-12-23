@@ -30,14 +30,16 @@ test('S02 停用帳號：畫面編輯將帳號狀態改為停用並儲存', asyn
     // 點擊編輯
     await row.first().locator('.el-icon-edit, [class*="icon-edit"]').first().click();
 
-    const modal = page.locator('.el-dialog:visible, .el-overlay-dialog:visible').first();
+    // 帳號管理的編輯開的是自製 div.panel「編輯使用者」，不是 el-dialog（12-22 截圖）；兩種都認
+    const modal = page.locator('div.panel, .el-dialog').filter({ visible: true }).filter({ has: page.getByRole('button', { name: '儲存' }) }).last();
     await expect(modal).toBeVisible();
 
-    // 切換狀態 switch (若 checked 則點擊關閉)
-    const statusSwitch = modal.locator('.el-switch.is-checked').first();
-    if (await statusSwitch.isVisible()) {
-      await statusSwitch.click();
-    }
+    // 「狀態」那一欄的開關（啟用 → 關掉）。〔實測 2026-12-22〕視窗裡還有「角色身分」員工／主管／管理者三個開關，
+    // 以前抓第一個開著的開關，關到的是「員工」（is_staff），is_active 沒動
+    const statusSwitch = modal.locator('.el-form-item').filter({ has: page.locator('.el-form-item__label', { hasText: /^\s*狀態\s*$/ }) }).locator('.el-switch');
+    await expect(statusSwitch, '帳號原本應為啟用').toHaveClass(/is-checked/);
+    await statusSwitch.click();
+    await expect(statusSwitch, '狀態開關應已關閉').not.toHaveClass(/is-checked/);
 
     // 點擊儲存
     const saveBtn = modal.getByRole('button', { name: '儲存' });

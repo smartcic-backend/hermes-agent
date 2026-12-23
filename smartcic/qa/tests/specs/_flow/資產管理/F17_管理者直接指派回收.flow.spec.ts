@@ -6,6 +6,7 @@
 // （同 _缺陷重現/資產管理_IP資產指派_後端400.spec.ts 的實測步驟）。
 import { test, expect, type Page } from '@playwright/test';
 import { Api, ADMIN, SEED_NET, mark } from '../../_api/資產管理/_lib';
+import { 名稱 } from '../../../../pom/lib/同名';
 import { IP資產指派_回收頁 } from '../../../../pom/pages/IP資產指派_回收頁';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -32,7 +33,7 @@ test('F17 管理者直接指派、回收：畫面批量指派 3 顆 → 已配�
     for (const ip of ips) await 列(page, ip).locator('.el-checkbox').first().click();
     await page.getByRole('button', { name: /批量指派/ }).first().click();
     const dlg = page.getByRole('dialog').filter({ hasText: '指派原因' });
-    await dlg.locator('.el-form-item', { hasText: '一級維運' }).locator('.el-select').click();
+    await dlg.locator('.el-form-item', { hasText: 名稱('一級維運') }).locator('.el-select').click();
     await page.locator('.el-select-dropdown:visible .el-select-dropdown__item', { hasText: new RegExp(`^${esc(ADMIN)}`) }).first().click();
     await dlg.locator('.el-form-item', { hasText: '指派原因' }).locator('input, textarea').first().fill(mark('F17畫面指派'));
     const assigned = page.waitForResponse((r) => r.url().includes('/allocate/easy-allocate/') && r.request().method() === 'POST', { timeout: 60_000 });

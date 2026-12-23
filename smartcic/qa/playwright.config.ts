@@ -46,6 +46,9 @@ const REPORT_DATE = new Date().toISOString().slice(0, 10); // YYYY-MM-DD，只�
 // 放環境變數：config 在主程序和每個 worker 都會再載一次，worker 繼承環境，算出來的路徑才會一樣
 process.env.PW_RUN_ID ||= `${new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 19).replace(/:/g, '')}_${process.pid}`;
 const RUN_DIR = `./test-results/${REPORT_DATE}/${process.env.PW_RUN_ID}`;
+// AI 用 Playwright MCP 實點畫面（12-18 使用者：要能事後看它做了什麼）：那個測試停在最後一步不會「通過／失敗」，
+// 「失敗才保留」等於永遠不留，所以 MCP 執行時影片和 trace 全程錄，檔案在 test-results/_mcp-session/
+const MCP_SESSION = process.env.PW_MCP_SESSION === '1';
 const ALLURE_RESULTS_DIR = path.join(__dirname, 'allure-results');
 
 // Dashboard 跑的（server.mjs 的 /api/run 會帶 RUNNER_RUN_ID）跟 VS Code／終端機直接跑的，
@@ -107,7 +110,7 @@ export default defineConfig<TestOptions>({
   // Playwright Test Agents 用的 MCP 伺服器（.mcp.json 設 PW_MCP_SESSION=1）寫到自己的資料夾：
   // 它會一直開著 trace/影片檔，跟一般執行共用同一個資料夾的話，一般執行開始時要清空資料夾，
   // 在 Windows 上刪不掉被占用的檔案，整個卡住、沒有任何輸出（2026-10-02 實測）。
-  outputDir: process.env.PW_MCP_SESSION === '1' ? './test-results/_mcp-session' : RUN_DIR,
+  outputDir: MCP_SESSION ? './test-results/_mcp-session' : RUN_DIR,
   reporter: reporters,
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
@@ -119,7 +122,7 @@ export default defineConfig<TestOptions>({
     // retain-on-failure：跟下面 screenshot/video 同一套邏輯，每支測試都先錄，
     // 通過就丟掉、失敗才保留，失敗時才會真的有 trace.zip 可以用 Trace Viewer
     // 一步一步回放每個動作當下的畫面/DOM/網路，不是只有最後一張失敗截圖。
-    trace: 'retain-on-failure',
+    trace: MCP_SESSION ? 'on' : 'retain-on-failure',
 
     /* 帳密統一從 .env 讀入，測試檔透過 fixture（{ username, password }）取得 */
     username: TEST_USERNAME,
@@ -128,7 +131,7 @@ export default defineConfig<TestOptions>({
     // 僅在測試失敗時自動截圖
     screenshot: 'only-on-failure',
     // 僅在測試失敗時自動錄影
-    video: 'retain-on-failure',
+    video: MCP_SESSION ? 'on' : 'retain-on-failure',
   },
 
   /* Configure projects for major browsers */

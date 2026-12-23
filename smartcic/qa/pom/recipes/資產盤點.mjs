@@ -153,7 +153,9 @@ export async function enterConfirmCheck(page, ctx) {
   await tag.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   for (let i = 0; i < 5 && (await tag.count()); i++) {
     reload = page.waitForResponse((r) => r.url().includes(CHECK_API), { timeout: 15000 }).catch(() => {});
-    await tag.first().click();
+    // 點 ✕ 上緣：下半部被標籤列的橫向捲軸蓋住，點正中間會一直等到逾時（12-23 F26、F27；同 ListPage 點關閉標籤）
+    const b = await tag.first().boundingBox();
+    await tag.first().click(b ? { position: { x: b.width / 2, y: Math.max(1, b.height * 0.2) } } : undefined);
     await reload;
     await waitLoading(page);
   }

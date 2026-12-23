@@ -17,55 +17,44 @@ test('W04 防火牆管理：不按測試連線或測試連線失敗均不能儲�
   await page.goto('/fwaudit/#/cpfwManager');
   await page.waitForLoadState('networkidle');
 
-  const addBtn = page.getByRole('button', { name: /新增/i });
-  await expect(addBtn, '要有新增按鈕').toBeVisible();
-  await addBtn.click();
+  // 〔實測 2026-12-22〕視窗「新增防火牆」：名稱、host（提示字小寫「請輸入host...」）、port（預設 443）、帳號、密碼、確認密碼。
+  // 「儲存」外觀是停用樣式但點得下去，點了跳「請先連線測試成功」、不送新增；測試連線 POST cpfw/apitest/，
+  // 連不到回 400「無法連線到 Host，請確認 Host 設定正確」（約 10 秒）。host 用文件專用位址 192.0.2.99，一定連不到
+  const 新增請求: string[] = [];
+  page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes(SMARTCENTER)) 新增請求.push(q.url()); });
 
-  const dialog = page.locator('.el-dialog:visible');
-  await expect(dialog, '彈出新增視窗').toBeVisible();
+  await page.getByRole('button', { name: '新增' }).click();
+  const dialog = page.locator('div.panel, .el-dialog').filter({ visible: true }).filter({ hasText: '新增防火牆' }).last();
+  await expect(dialog, '彈出新增防火牆視窗').toBeVisible();
+  const 欄 = (標籤: string) => dialog.locator('.el-form-item')
+    .filter({ has: page.locator('.el-form-item__label', { hasText: new RegExp(`^\\s*\\*?\\s*${標籤}\\s*[:：]?\\s*$`) }) }).first().locator('input');
+  await 欄('名稱').fill(fwName);
+  await 欄('host').fill('192.0.2.99');
+  await 欄('帳號').fill('qa_test_val');
+  await 欄('密碼').fill('QaTestVal123!');
+  await 欄('確認密碼').fill('QaTestVal123!');
 
-  // 填寫假防火牆資訊
-  await dialog.locator('input[placeholder*="名稱"], input[name*="name"]').first().fill(fwName);
-  const hostInput = dialog.locator('input[placeholder*="Host"], input[placeholder*="IP"], input[name*="host"]').first();
-  await hostInput.fill('192.0.2.99');
+  const saveBtn = dialog.getByRole('button', { name: '儲存', exact: true });
+  const 要先測 = page.locator('.el-message').filter({ hasText: '請先連線測試成功' });
 
-  const userInputs = dialog.locator('input[type="text"]:visible, input[type="password"]:visible');
-  const count = await userInputs.count();
-  for (let i = 0; i < count; i++) {
-    const val = await userInputs.nth(i).inputValue();
-    if (!val) {
-      await userInputs.nth(i).fill('qa_test_val');
-    }
-  }
+  // 1. 不按測試連線就儲存 → 被擋
+  await saveBtn.click();
+  await expect(要先測.first(), '未測試連線就儲存應提示「請先連線測試成功」').toBeVisible();
+  await expect(dialog, '未測試連線時點儲存，視窗應維持開啟').toBeVisible();
 
-  const saveBtn = dialog.getByRole('button', { name: /儲存|確定|確認/i });
-  const testConnBtn = dialog.getByRole('button', { name: /測試連線/i });
-
-  // 1. 不按測試連線就儲存 → 應被擋（視窗維持開啟）
-  if (await saveBtn.isVisible()) {
-    await saveBtn.click();
-    await expect(dialog, '未測試連線時點儲存，對話框應維持開啟').toBeVisible();
-  }
-
-  // 2. 按測試連線（失敗）再儲存
-  if (await testConnBtn.isVisible()) {
-    const testPromise = page.waitForResponse((r) => r.url().includes('/apitest/')).catch(() => null);
-    await testConnBtn.click();
-    await testPromise;
-
-    if (await saveBtn.isVisible()) {
-      await saveBtn.click();
-      await expect(dialog, '測試連線失敗時點儲存，對話框應維持開啟').toBeVisible();
-    }
-  }
+  // 2. 測試連線（連不到）→ 失敗訊息；再儲存 → 一樣被擋
+  const testRes = page.waitForResponse((r) => r.url().includes('/cpfw/apitest/') && r.request().method() === 'POST', { timeout: 120_000 });
+  await dialog.getByRole('button', { name: '測試連線', exact: true }).click();
+  expect((await testRes).status(), '連不到的 host 測試連線應失敗').toBeGreaterThanOrEqual(400);
+  await expect(page.locator('.el-message').filter({ hasText: '無法連線' }).first(), '應提示無法連線').toBeVisible();
+  await expect(要先測).toHaveCount(0, { timeout: 10_000 }); // 等上一則提示消失，才分得出這次有沒有再跳
+  await saveBtn.click();
+  await expect(要先測.first(), '測試連線失敗後儲存應仍被擋').toBeVisible();
+  await expect(dialog, '測試連線失敗時點儲存，視窗應維持開啟').toBeVisible();
+  expect(新增請求, '整個過程不應送出新增防火牆').toEqual([]);
 
   // 關閉視窗
-  const cancelBtn = dialog.getByRole('button', { name: /取消/i });
-  if (await cancelBtn.isVisible()) {
-    await cancelBtn.click();
-  } else {
-    await dialog.locator('.el-dialog__headerbtn').click();
-  }
+  await dialog.getByRole('button', { name: '取消', exact: true }).click();
   await expect(dialog).not.toBeVisible();
 
   // 檢查列表無此筆資料

@@ -1,7 +1,7 @@
 // 流程：部門：新增子部門 → 樹狀位置｜代號：S06｜頁面：部門管理
 // S06 系統設定 › 部門管理 › 新增子部門 → 樹狀位置（API 版）。畫面版在 _flow/系統設定/S06_部門階層.flow.spec.ts。
 // 規格：系統知識/業務流程/系統設定.md S06。
-// 步驟：新增上層部門 → 新增下層部門（parent_department 掛上層）→ 讀回驗證 parent 關聯 → 切換停用。
+// 步驟：新增上層部門 → 新增下層部門（parent 掛上層）→ 讀回驗證 parent 關聯 → 切換停用。
 // 清理：先刪下層再刪上層。鐵律：只動自己建的 QA-FLOW 部門。
 import { test, expect } from '@playwright/test';
 import { Api } from '../資產管理/_lib';
@@ -23,19 +23,16 @@ test('S06 API 部門：新增上層與子部門 → 階層關聯正確且可停�
     // 驗證子部門 parent 關聯
     const child = await 讀部門(api, childId);
     expect(
-      child.parent_department === parentId ||
-      child.parent === parentId ||
-      String(child.parent_name ?? '').includes(parentName) ||
-      JSON.stringify(child).includes(String(parentId)),
+      child.parent === parentId || child.parent?.id === parentId,
       '子部門應正確關聯到上層部門'
     ).toBe(true);
 
     // 狀態切換為停用
-    const patchR = await call(api, 'PATCH', `${DEP_URL}${childId}/`, { status: false }, '/depManage');
+    const patchR = await call(api, 'PATCH', `${DEP_URL}${childId}/`, { is_active: false }, '/depManage');
     expect(patchR.status, '切換停用狀態應成功').toBeLessThan(300);
 
     const childAfter = await 讀部門(api, childId);
-    expect(childAfter.status, '子部門狀態應變為 false (停用)').toBe(false);
+    expect(childAfter.is_active, '子部門狀態應變為 false (停用)').toBe(false);
   } finally {
     if (childId) await 刪部門(api, childId);
     await 刪部門(api, parentId);

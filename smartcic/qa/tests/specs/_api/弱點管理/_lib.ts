@@ -24,9 +24,18 @@ export async function 讀取CVSSv3設定(api: Api) {
   return r.json as any[];
 }
 
+/**
+ * data 用讀取CVSSv3設定 回的格式（每列 min_score／max_score）。
+ * 〔實測 2026-12-22〕前端按 CVSSv3 的「儲存」是每個等級各 POST 一次 { score: { min, max }, cvssv3_level_en, … }；
+ * 整個陣列一次送會回 400「Expected a dictionary, but got list」。回最後一個回應（每一個都要 < 300）。
+ */
 export async function 更新CVSSv3設定(api: Api, data: any[]) {
-  const r = await vcall(api, 'POST', CVSSV3_UPDATE, data, VP.風險等級分類);
-  expect(r.status, `更新 CVSSv3 設定：${r.text}`).toBeLessThan(300);
+  let r!: Res;
+  for (const x of data) {
+    const body = { score: { min: x.min_score, max: x.max_score }, cvssv3_level_en: x.cvssv3_level_en, cvssv3_level_tw: x.cvssv3_level_tw, cvssv3_level_descript: x.cvssv3_level_descript ?? '' };
+    r = await vcall(api, 'POST', CVSSV3_UPDATE, body, VP.風險等級分類);
+    expect(r.status, `更新 CVSSv3 設定（${x.cvssv3_level_en}）：${r.text}`).toBeLessThan(300);
+  }
   return r;
 }
 

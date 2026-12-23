@@ -9,6 +9,7 @@
 //   IP配發申請 明細「新增」的 IP 是開關（要不要配 IP），沒有可以打 IP 位址的欄位。
 import { test, expect, type Page } from '@playwright/test';
 import { Api, AM, PATH, ADMIN, OTHER, mark } from '../../_api/資產管理/_lib';
+import { 名稱 } from '../../../../pom/lib/同名';
 import type { ListPage } from '../../../../pom/lib/ListPage';
 import { IP配發申請頁 } from '../../../../pom/pages/IP配發申請頁';
 import { IP配發許可頁 } from '../../../../pom/pages/IP配發許可頁';
@@ -302,7 +303,7 @@ test('N6 配發申請中的 IP（API 指定），管理者在 IP資產指派/回
     await 列.locator('.el-checkbox').first().click();
     await page.getByRole('button', { name: /批量指派/ }).first().click();
     const dlg = page.getByRole('dialog').filter({ hasText: '指派原因' });
-    await dlg.locator('.el-form-item', { hasText: '一級維運' }).locator('.el-select').click();
+    await dlg.locator('.el-form-item', { hasText: 名稱('一級維運') }).locator('.el-select').click();
     await page.locator('.el-select-dropdown:visible .el-select-dropdown__item', { hasText: new RegExp(`^${esc(ADMIN)}`) }).first().click();
     await dlg.locator('.el-form-item', { hasText: '指派原因' }).locator('input, textarea').first().fill(mark('N6畫面指派'));
     const sent = page.waitForResponse((r) => r.url().includes('/allocate/easy-allocate/') && r.request().method() === 'POST', { timeout: 60_000 });

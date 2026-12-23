@@ -31,7 +31,8 @@ test('S01 密碼檢查規則：畫面編輯帳號密碼並成功儲存', async (
     await row.first().locator('.el-icon-edit, [class*="icon-edit"]').first().click();
 
     // 編輯彈窗出現
-    const modal = page.locator('.el-dialog:visible, .el-overlay-dialog:visible').first();
+    // 帳號管理的編輯開的是自製 div.panel「編輯使用者」，不是 el-dialog（12-22 截圖）；兩種都認
+    const modal = page.locator('div.panel, .el-dialog').filter({ visible: true }).filter({ has: page.getByRole('button', { name: '儲存' }) }).last();
     await expect(modal).toBeVisible();
 
     // 點擊密碼欄旁的編輯密碼按鈕（若有）或直接填寫密碼
@@ -40,9 +41,9 @@ test('S01 密碼檢查規則：畫面編輯帳號密碼並成功儲存', async (
       await editPwBtn.click();
     }
 
-    const pwInput = modal.locator('input[type="password"]').first();
-    if (await pwInput.isVisible()) {
-      await pwInput.fill('NewPwValid123!');
+    // 密碼、確認密碼兩格都要填，只填第一格會被「兩次密碼不一致」擋下
+    for (const pwInput of await modal.locator('input[type="password"]').all()) {
+      if (await pwInput.isVisible()) await pwInput.fill('NewPwValid123!');
     }
 
     // 點擊儲存

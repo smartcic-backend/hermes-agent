@@ -12,7 +12,7 @@ test('S07 標籤管理：建立標籤後畫面上能查到該標籤', async ({ p
   test.setTimeout(240_000);
   const api = await Api.as(page);
   const m = 'QA-FLOW-TAG-' + Date.now().toString(36).toUpperCase();
-  const id = await 建標籤(api, m, 'assetsmanager', true);
+  const id = await 建標籤(api, m, 'assets', true);
 
   try {
     const p = new 標籤管理頁(page);

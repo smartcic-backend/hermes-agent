@@ -23,13 +23,16 @@ test('W01 確認原因：新增不保留原因後，Rule盤點頁下拉可選擇
     const reasonEditBtn = page.getByRole('button', { name: /確認原因|原因編輯/i });
     if (await reasonEditBtn.isVisible()) {
       await reasonEditBtn.click();
-      const dialog = page.locator('.el-dialog:visible');
-      if (await dialog.isVisible()) {
-        const removeTab = dialog.getByRole('tab', { name: /不保留/i });
-        if (await removeTab.isVisible()) await removeTab.click();
-        await expect(dialog.filter({ hasText: name })).toBeVisible();
-        await dialog.locator('.el-dialog__headerbtn, button:has-text("取消"), button:has-text("關閉")').first().click();
-      }
+      // 「防火牆 Rule 原因管理」：保留／不保留是一組按鈕（不是 tab），原因名稱放在每列的輸入框裡（不是文字）（12-22 截圖）
+      const dialog = page.locator('div.panel, .el-dialog').filter({ visible: true }).filter({ hasText: '原因管理' }).last();
+      await expect(dialog, '應開啟防火牆 Rule 原因管理視窗').toBeVisible();
+      await dialog.getByText('不保留', { exact: true }).click();
+      await expect.poll(async () => {
+        const values = await Promise.all((await dialog.locator('input').all()).map((i) => i.inputValue()));
+        return values.includes(name);
+      }, { message: `不保留清單應有 ${name}` }).toBe(true);
+      // exact：標題列 X 的 aria-label 是「關閉此對話框」，不加會同時對到兩顆（_docs-capture/防火牆稽核啟動 踩過）
+      await dialog.getByRole('button', { name: '關閉', exact: true }).click();
     }
 
     // 2. 前往防火牆 Rule 盤點頁面

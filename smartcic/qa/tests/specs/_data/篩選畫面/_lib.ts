@@ -9,6 +9,7 @@ import { ListApi } from '../../../../pom/lib/ListApi';
 import { cellOf, externalReason, lookupOf } from '../../../../pom/lib/models';
 import { 明細檢查, type 明細欄位 } from './_明細';
 import { 對不上 } from '../../../../pom/lib/對不上';
+import { 名稱樣式 } from '../../../../pom/lib/同名';
 import { 勾選切換檢查, 面板下拉檢查, 階層請求檢查 } from './_面板';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../../playwright/.auth/agents-admin.json');
@@ -116,7 +117,7 @@ export async function 逐欄檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
   const p = new ListPage(page, cfg);
   await p.開啟();
   if (o.頁籤) await p.切換分頁(o.頁籤);
-  const heads = await p.讀取表頭();
+  const heads = await p.讀取表頭(o.表格欄);
   const cols = [o.表格欄].flat();
   // 表頭對不上＝頁面改版或缺陷：中斷、開卡問（12-16 篩選也邊跑邊修；回答改版會重新實測這頁、重產測試）
   for (const c of cols) if (heads.length && !heads.includes(c)) await 對不上(page, { page: cfg.path, where: '篩選', item: c, what: '表格欄' }, { heads });
@@ -165,7 +166,7 @@ export async function 種子單檢查(page: Page, cfg: ListPageConfig, o: { 頁�
   const p = new ListPage(page, cfg);
   await p.開啟();
   if (o.頁籤) await p.切換分頁(o.頁籤);
-  const heads = await p.讀取表頭();
+  const heads = await p.讀取表頭(o.表格欄);
   expect(heads, `表格要有「${o.表格欄}」欄（spec 寫的對應）；畫面表頭：${heads.join('、')}`).toContain(o.表格欄);
   const before = await p.讀取總筆數();
 
@@ -221,7 +222,7 @@ export async function 日期檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
   const p = new ListPage(page, cfg);
   await p.開啟();
   if (o.頁籤) await p.切換分頁(o.頁籤);
-  const heads = await p.讀取表頭();
+  const heads = await p.讀取表頭(o.表格欄);
   expect(heads, `表格要有「${o.表格欄}」欄（spec 寫的對應）；畫面表頭：${heads.join('、')}`).toContain(o.表格欄);
   await expect.poll(() => p.讀取總筆數(), { timeout: 15_000, message: `「${o.頁籤 ?? '本頁'}」要有資料` }).toBeGreaterThan(0);
   const before = await p.讀取總筆數();
@@ -268,7 +269,7 @@ export async function 無標題下拉檢查(page: Page, cfg: ListPageConfig, o: 
   await p.開啟();
   if (o.頁籤) await p.切換分頁(o.頁籤);
   await 等畫面穩定(p);
-  const heads = await p.讀取表頭();
+  const heads = await p.讀取表頭(o.表格欄);
   if (o.表格欄) expect(heads, `表格要有「${o.表格欄}」欄；畫面表頭：${heads.join('、')}`).toContain(o.表格欄);
   const sent: string[] = [];
   const onReq = (r: { url(): string; postData(): string | null }) => { if (cfg.listApi && r.url().includes(cfg.listApi)) sent.push(decodeURIComponent(r.url()) + ' ' + (r.postData() ?? '')); };
@@ -300,7 +301,7 @@ export async function 無標題下拉檢查(page: Page, cfg: ListPageConfig, o: 
   await 等畫面穩定(p);
   page.off('request', onReq);
   const tags = (await page.locator('.el-tag').allInnerTexts()).map((t) => t.replace(/\s+/g, ''));
-  expect(tags.some((t) => t.startsWith(`${o.名稱}：`)), `選完要出現「${o.名稱}：…」篩選標籤（沒有＝第 ${o.第幾格} 格不是這個欄位）；實際標籤：${tags.join('、')}`).toBe(true);
+  expect(tags.some((t) => new RegExp(`^${名稱樣式(o.名稱)}：`).test(t)), `選完要出現「${o.名稱}：…」篩選標籤（沒有＝第 ${o.第幾格} 格不是這個欄位）；實際標籤：${tags.join('、')}`).toBe(true);
   if (o.請求含) expect(sent.some((x) => x.includes(o.請求含!)), `送出的列表請求要含「${o.請求含}」；實際：${sent.map((x) => x.slice(0, 300)).join(' ｜ ') || '（沒有）'}`).toBe(true);
   const rows = await p.讀取資料列();
   if (o.表格欄) {
@@ -319,7 +320,7 @@ export async function 勾選檢查(page: Page, cfg: ListPageConfig, o: { 第幾�
   await p.開啟();
   await expect.poll(() => p.讀取總筆數(), { timeout: 15_000, message: '要有資料' }).toBeGreaterThan(0);
   const before = await p.讀取總筆數();
-  const heads = await p.讀取表頭();
+  const heads = await p.讀取表頭(o.表格欄);
   expect(heads, `表格要有「${o.表格欄}」欄`).toContain(o.表格欄);
   await p.打開篩選();
   const panel = page.getByRole('tooltip').filter({ visible: true }).filter({ has: page.getByRole('button', { name: '確認', exact: true }) }).first();
@@ -350,7 +351,7 @@ const 展開資料列 = '.el-table__body-wrapper tbody tr:not(:has(> td.el-table
 
 /** 展開第一列 → 按「標籤：＋」開「編輯標籤」→ 打開標籤下拉；回 { 視窗, 列id }，頁面沒有標籤＋回 null */
 async function 開編輯標籤(page: Page, p: ListPage, 表格欄: string) {
-  const col = (await p.讀取表頭()).indexOf(表格欄);
+  const col = (await p.讀取表頭(表格欄)).indexOf(表格欄);
   const row = p.目前區塊().locator(展開資料列).first();
   const 列id = (await row.locator('td').nth(col).innerText()).trim();
   const arrow = row.locator('.el-table__expand-icon');
@@ -420,7 +421,7 @@ export async function 階層檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
     test.info().annotations.push({ type: '自己加的標籤', description: `${o.表格欄}=${id} 加「${路徑}」（留著，下次直接用）` });
     await 開頁();
   }
-  const heads = await p.讀取表頭();
+  const heads = await p.讀取表頭(o.表格欄);
   expect(heads, `表格要有「${o.表格欄}」欄（認列用）；畫面表頭：${heads.join('、')}`).toContain(o.表格欄);
   const before = await p.讀取總筆數();
 
@@ -481,7 +482,7 @@ export async function 取值(page: Page, cfg: ListPageConfig, 頁籤: string | u
   await p0.開啟();
   if (頁籤) await p0.切換分頁(頁籤);
   await expect.poll(() => p0.讀取總筆數(), { timeout: 15_000 }).toBeGreaterThan(0);
-  值 = 挑表格值(await p0.讀取資料列(), (await p0.讀取表頭()).indexOf([表格欄].flat()[0]!));
+  值 = 挑表格值(await p0.讀取資料列(), (await p0.讀取表頭(表格欄)).indexOf([表格欄].flat()[0]!));
   if (!值 && cfg.listApi && param && cfg.listMethod !== 'POST' && !/\{v\}/.test(param)) {
     const status = 頁籤 ? String((cfg.tabs as Record<string, string>)[頁籤] ?? '') : '';
     const api = await ListApi.create({ baseURL, storageStatePath: AUTH_FILE, listApi: cfg.listApi, statusParam: cfg.statusParam ?? undefined });
@@ -495,7 +496,7 @@ export async function 取值(page: Page, cfg: ListPageConfig, 頁籤: string | u
     const opts = (await p0.讀取下拉選項(名稱)).map((o) => o.replace(/\(.*\)$/, '').trim()).filter(Boolean);
     // 表格顯示「帳號(顯示名稱)」：先比括號前的帳號（11-26：admin(danielhtlin) 用 includes 誤選到另一個叫 danielhtlin 的帳號）
     const base = 值.replace(/\(.*\)$/, '').trim();
-    const heads = await p0.讀取表頭();
+    const heads = await p0.讀取表頭(表格欄);
     const i = heads.indexOf([表格欄].flat()[0]!);
     const colCells = (await p0.讀取資料列()).map((r) => r[i] ?? '');
     值 = opts.find((o) => o === base) ?? opts.find((o) => o === 值) ?? opts.find((o) => base && o.toLowerCase().startsWith(base.toLowerCase()))

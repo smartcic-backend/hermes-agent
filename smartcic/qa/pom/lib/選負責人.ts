@@ -4,6 +4,7 @@
 //   → 那一列、表頭＝欄名的那一格 input 點下去 → 跳出人員清單（上方「搜尋名稱」，項目「帳號 (姓名)」）→ 點人
 // 清單不是 el-select-dropdown，外層沒有固定 class：用「搜尋名稱」框和項目文字找
 import type { Page } from '@playwright/test';
+import { 同名 } from './同名';
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -24,7 +25,8 @@ export async function 選新負責人(page: Page, ip: string, 欄: '新一級維
     while (box && !box.querySelector('th')) box = box.parentElement;
     return [...(box?.querySelectorAll('th') || [])].map((th) => ((th as HTMLElement).innerText || '').split('\n')[0].trim());
   });
-  const i = heads.indexOf(欄);
+  // 兩個版本表頭叫法不同（新一級維運／新負責人，./同名.ts）
+  const i = heads.findIndex((h) => 同名(欄, h));
   if (i < 0) throw new Error(`表頭沒有「${欄}」：${heads.join('、')}`);
   await row.locator('td').nth(i).locator('input').first().click();
   const q = page.getByPlaceholder('搜尋名稱').filter({ visible: true }).last();

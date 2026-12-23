@@ -1,5 +1,7 @@
 import type { Locator, Page, Response } from '@playwright/test';
 import { 對不上, 讀視窗現場, 讀頁面現場 } from './對不上';
+import { 名稱樣式 } from './同名';
+import { 記叫法混用, 讀範圍文字 } from './叫法檢查';
 
 /**
  * 「列表型頁面」共用的 Page Object 邏輯（分頁籤＋進階篩選＋表格＋列操作＋彈窗）。
@@ -71,9 +73,12 @@ export type ListPageConfig = {
 
 const DATA_TIMEOUT = 120_000; // 這套系統某些查詢實測要 60 秒以上
 
-function escapeRegExp(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+// 名稱變比對樣式都走這裡：特殊字元跳脫，兩個版本的不同叫法（一級維運／負責人）都算對（./同名.ts）
+const escapeRegExp = 名稱樣式;
+/** 整段相同（叫法不同也算） */
+const 整段 = (s: string) => new RegExp(`^\\s*${名稱樣式(s)}\\s*$`);
+/** 含這一段（叫法不同也算） */
+const 含 = (s: string) => new RegExp(名稱樣式(s));
 
 export class ListPage {
   private currentTab?: string;
@@ -88,6 +93,14 @@ export class ListPage {
   /** 等 ms 內看得到回 true */
   protected 看得到(l: Locator, ms = 8_000): Promise<boolean> {
     return l.first().waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
+  }
+
+  /**
+   * 兩個版本的叫法（一級維運／負責人）混在同一個視窗：記「叫法混用」標註，不讓測試失敗（./叫法檢查.ts）。
+   * 視窗沒開著就不查（只是順手查，不等）
+   */
+  protected async 查視窗叫法(dlg: Locator, 標題: string) {
+    if (await dlg.isVisible()) 記叫法混用(`「${標題.replace(/｜.*$/, '')}」視窗`, await 讀範圍文字(dlg));
   }
 
   /** 頁面上方對不上（分頁、按鈕、列操作）：頁面主體看得到才判定，否則丟 fallback */
@@ -108,7 +121,7 @@ export class ListPage {
    */
   protected async 篩選欄位要在(欄位: string) {
     const panel = this.篩選面板();
-    const item = panel.locator('.el-form-item').filter({ hasText: 欄位 }).or(panel.getByPlaceholder(欄位, { exact: true })).or(panel.getByRole('textbox', { name: 欄位, exact: true }));
+    const item = panel.locator('.el-form-item').filter({ hasText: 含(欄位) }).or(panel.getByPlaceholder(整段(欄位))).or(panel.getByRole('textbox', { name: 整段(欄位) }));
     if (await this.看得到(item, 3_000)) return;
     const live = await 讀視窗現場(panel);
     const 提示字 = await panel.locator('input[placeholder]').evaluateAll((xs) => xs.map((x) => x.getAttribute('placeholder') || '')).catch(() => [] as string[]);
@@ -279,6 +292,8 @@ export class ListPage {
     if ((await opener.count()) > 1 && !this.cfg.filterOpener.includes('el-tooltip__trigger')) opener = this.page.locator(`${this.cfg.filterOpener}.el-tooltip__trigger`);
     await opener.click();
     await this.篩選面板().waitFor();
+    // 篩選面板、預設篩選標籤、表頭算同一個範圍（12-22 個人IP資產查詢：提示字「請選擇二級維運」、標籤「第二負責人：…」）
+    記叫法混用('列表與篩選', [...(await 讀範圍文字(this.篩選面板())), ...(await this.讀取篩選標籤()), ...(await this.讀取表頭())]);
   }
 
   /** 文字欄位：填值 → 按確認 → 等查詢回來 */
@@ -287,9 +302,9 @@ export class ListPage {
     await this.打開篩選();
     await this.篩選欄位要在(欄位);
     // 標籤沒綁到輸入框時（弱點描述管理「弱點中文名稱：」，11-20），用名稱找不到：改找含這個欄位名的表單列裡的輸入框
-    const byName = this.篩選面板().getByRole('textbox', { name: 欄位, exact: true });
+    const byName = this.篩選面板().getByRole('textbox', { name: 整段(欄位) });
     // 標籤全文比對（「名稱」不能對到「弱點中文名稱」，11-20 Critic）
-    const exact = new RegExp(`^\\s*${欄位.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[：:]?\\s*$`);
+    const exact = new RegExp(`^\\s*${名稱樣式(欄位)}\\s*[：:]?\\s*$`);
     const box = (await byName.count()) ? byName : this.篩選面板().locator('.el-form-item').filter({ has: this.page.locator('.el-form-item__label', { hasText: exact }) }).locator('input').first();
     await box.fill(值);
     const param = this.cfg.textFields[欄位];
@@ -342,7 +357,7 @@ export class ListPage {
     if (舊.some((t) => !預設.has(ListPage.標籤欄名(t)))) await this.移除篩選標籤(欄位);
     await this.打開篩選();
     await this.篩選欄位要在(欄位);
-    await this.篩選面板().locator('.el-form-item').filter({ hasText: 欄位 }).locator('.el-select').click();
+    await this.篩選面板().locator('.el-form-item').filter({ hasText: 含(欄位) }).locator('.el-select').click();
     const option = this.page.getByRole('option', { name: new RegExp(`^${escapeRegExp(帳號或選項)}(\\(|$)`) });
     const param = this.cfg.selectFields[欄位];
     if (this.cfg.frontendFilter || !this.cfg.listApi) {
@@ -523,7 +538,7 @@ export class ListPage {
   async 讀取下拉選項(欄位: string): Promise<string[]> {
     await this.打開篩選();
     await this.篩選欄位要在(欄位);
-    await this.篩選面板().locator('.el-form-item').filter({ hasText: 欄位 }).locator('.el-select').click();
+    await this.篩選面板().locator('.el-form-item').filter({ hasText: 含(欄位) }).locator('.el-select').click();
     const opts = this.page.getByRole('option');
     await opts.first().waitFor();
     const texts = (await opts.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
@@ -539,7 +554,7 @@ export class ListPage {
       .locator('.el-tag:not(.el-select .el-tag)')
       .filter({ visible: true })
       .filter({ has: this.page.getByRole('button', { name: '關閉此標籤' }) });
-    return 欄位 ? tags.filter({ hasText: `${欄位}：` }) : tags;
+    return 欄位 ? tags.filter({ hasText: 含(`${欄位}：`) }) : tags;
   }
 
   async 讀取篩選標籤(): Promise<string[]> {
@@ -548,9 +563,20 @@ export class ListPage {
 
   async 移除篩選標籤(欄位: string) {
     const done = this.waitForList();
-    await this.篩選標籤(欄位).getByRole('button', { name: '關閉此標籤' }).click();
+    await this.點關閉標籤(this.篩選標籤(欄位));
     await done;
     await this.等標籤消失(欄位);
+  }
+
+  /**
+   * 點篩選標籤的 ✕。點上緣，不點正中間：
+   * 〔實測 2026-12-22〕資產KBID查詢、資產弱點修補…標籤列是可左右捲的 el-scrollbar，它的橫向捲軸（10px 高、吃點擊）
+   * 蓋住 ✕ 按鈕（24px 高）中線以下；點正中間被捲軸攔走，一直重試到逾時。上緣沒被蓋，照樣是真的滑鼠點擊。
+   */
+  private async 點關閉標籤(tag: Locator) {
+    const btn = tag.first().getByRole('button', { name: '關閉此標籤' });
+    const b = await btn.boundingBox();
+    await btn.click(b ? { position: { x: b.width / 2, y: Math.max(1, b.height * 0.2) } } : undefined);
   }
 
   /**
@@ -573,7 +599,7 @@ export class ListPage {
       const idx = texts.findIndex((t) => !預設.has(ListPage.標籤欄名(t)));
       if (idx < 0) return;
       const done = this.waitForList();
-      await this.篩選標籤().nth(idx).getByRole('button', { name: '關閉此標籤' }).click();
+      await this.點關閉標籤(this.篩選標籤().nth(idx));
       await this.等總筆數跟上(await done);
       await this.等標籤消失(ListPage.標籤欄名(texts[idx]!));
     }
@@ -626,9 +652,15 @@ export class ListPage {
     return Number(m[1]);
   }
 
-  async 讀取表頭(): Promise<string[]> {
-    const heads = (await this.目前區塊().locator('.el-table__header-wrapper th').allInnerTexts()).map((t) => t.trim());
-    return heads.length ? heads : (await this.自訂表格()).heads;
+  /**
+   * 表頭文字。給了「照這些叫法」：畫面上叫法不同、其實同一欄的（一級維運／負責人，./同名.ts），換成給的叫法，
+   * 呼叫端照 metadata／測試的名字 indexOf 就對得到
+   */
+  async 讀取表頭(...照這些叫法: (string | string[] | undefined)[]): Promise<string[]> {
+    const live = (await this.目前區塊().locator('.el-table__header-wrapper th').allInnerTexts()).map((t) => t.trim());
+    const heads = live.length ? live : (await this.自訂表格()).heads;
+    const 叫法 = 照這些叫法.flat().filter((x): x is string => !!x);
+    return heads.map((h) => 叫法.find((n) => 整段(n).test(h)) ?? h);
   }
 
   /** 目前這一頁顯示的所有資料列，每列是各欄位文字 */
@@ -766,6 +798,7 @@ export class ListPage {
     // 標題對得到的視窗沒出現、卻有別的視窗開著＝視窗標題換了
     // 只有「別的視窗開著」才算；什麼都沒開可能只是慢，照舊交給後面的動作等
     if (!(await this.看得到(dlg)) && (await this.看得到(this.目前彈窗(), 1_000))) await this.視窗對不上(this.目前彈窗(), 標題, 標題, '視窗', `「${標題}」視窗沒有出現`);
+    await this.查視窗叫法(dlg, 標題);
     for (const [名稱, v] of Object.entries(值)) {
       const f = d!.fields.find((x) => x.name === 名稱);
       if (!f) {
@@ -924,6 +957,7 @@ export class ListPage {
     const dlg = this.視窗(標題);
     // 只有「別的視窗開著」才算；什麼都沒開可能只是慢，照舊交給後面的動作等
     if (!(await this.看得到(dlg)) && (await this.看得到(this.目前彈窗(), 1_000))) await this.視窗對不上(this.目前彈窗(), 標題, 標題, '視窗', `「${標題}」視窗沒有出現`);
+    await this.查視窗叫法(dlg, 標題);
     const btn = dlg.getByRole('button', { name: new RegExp(`^[^\\p{L}\\p{N}]*${escapeRegExp(bare(按鈕))}\\s*$`, 'u') }).first();
     const known = d!.buttons.some((b) => bare(b) === bare(按鈕));
     const live = await this.看得到(btn, known ? 8_000 : 1_000);

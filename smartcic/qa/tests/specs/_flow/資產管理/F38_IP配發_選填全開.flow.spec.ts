@@ -11,12 +11,13 @@ import { IP配發申請頁 } from '../../../../pom/pages/IP配發申請頁';
 import { IP配發許可頁 } from '../../../../pom/pages/IP配發許可頁';
 import { 讀表單 } from '../../../../pom/lib/讀表單';
 import { 關收據 } from './_畫面共用';
+import { 名稱, 同名 } from '../../../../pom/lib/同名';
 
 const 原附件 = path.resolve(__dirname, '../../../_共用附件/test_pdf.pdf');
 const 原圖片 = path.resolve(__dirname, '../../../_共用附件/test_pic.png');
 // 每次換檔名：同檔名的附件第二次上傳後端回 400「…test_pdf.pdf exists」（11-17 實測，Notion 待核對），不換這支只會測到那個問題
 const top = (p: Page) => p.locator('div.panel, .el-dialog, .el-drawer').filter({ visible: true }).last();
-const 欄 = (scope: Locator, label: string) => scope.locator('.el-form-item').filter({ has: scope.page().locator('.el-form-item__label', { hasText: label }) }).first();
+const 欄 = (scope: Locator, label: string) => scope.locator('.el-form-item').filter({ has: scope.page().locator('.el-form-item__label', { hasText: 名稱(label) }) }).first();
 
 /** 二級維運：選第一個可選的人（一級維運那個人會被停用）；回傳選到的帳號 */
 async function 選二級維運(page: Page): Promise<string> {
@@ -48,7 +49,8 @@ async function 明細第一列(page: Page): Promise<Record<string, string>> {
   const d = top(page);
   const heads = (await d.locator('.el-table__header-wrapper th').allInnerTexts()).map((s) => s.trim());
   const cells = (await d.locator('.el-table__body-wrapper tbody tr').first().locator('td').allInnerTexts()).map((s) => s.trim());
-  return Object.fromEntries(heads.map((h, i) => [h, cells[i] ?? '']).filter(([h]) => h));
+  // 表頭換成這支用的叫法（兩個版本：二級維運／第二負責人，pom/lib/同名.ts）
+  return Object.fromEntries(heads.map((h, i) => [同名('二級維運', h) ? '二級維運' : h, cells[i] ?? '']).filter(([h]) => h));
 }
 
 test('IP配發申請 選填欄位全開：附件、圖片、二級維運、說明、SwitchPort 一路帶得出來', async ({ page }) => {

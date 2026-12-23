@@ -8,6 +8,7 @@ import { Api, PATH, ADMIN, EMP, mark, inTab } from '../../_api/資產管理/_lib
 import { 資產負責人變更頁 } from '../../../../pom/pages/資產負責人變更頁';
 import { 資產負責人核可頁 } from '../../../../pom/pages/資產負責人核可頁';
 import { 關收據, 收據開著 } from './_畫面共用';
+import { 名稱, 名稱樣式 } from '../../../../pom/lib/同名';
 
 const 表單 = '新增資產一級維運變更表單';
 
@@ -24,7 +25,7 @@ test('F13 資產負責人變更 批次修改：畫面勾 3 顆、表頭「變更
     await 申請.開啟();
     await 申請.按頁面按鈕('新增');
     await 申請.填視窗(表單, { 申請說明: mark('F13畫面') });
-    const box = page.getByText(表單, { exact: true }).filter({ visible: true }).last()
+    const box = page.getByText(new RegExp(`^\\s*${名稱樣式(表單)}\\s*$`)).filter({ visible: true }).last()
       .locator('xpath=ancestor::*[.//button[normalize-space()="送出申請"]][1]');
     const hn = box.getByPlaceholder('搜尋Hostname');
     await hn.fill(host);
@@ -34,7 +35,7 @@ test('F13 資產負責人變更 批次修改：畫面勾 3 顆、表頭「變更
 
     // 2. 表頭勾全選（這頁只有這 3 顆）→ 新一級維運表頭「變更己勾選」選 EMP
     await box.locator('thead th.select .el-checkbox').first().click();
-    const th = box.locator('th').filter({ hasText: '新一級維運' }).first();
+    const th = box.locator('th').filter({ hasText: 名稱('新一級維運') }).first();
     await th.locator('.el-select').click();
     await th.locator('input').fill(EMP);
     await page.locator('.el-select-dropdown__item').filter({ visible: true }).filter({ hasText: EMP }).first().click();
