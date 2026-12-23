@@ -30,7 +30,8 @@ test('F18-1 IP清除使用：使用中、未配發的 IP 清除 → 變未使用
   const api = await Api.as(page);
   const used = await api.aggRows('network-ip-status', `used = 'True' and allotted = 'False'`);
   test.skip(used.length === 0, '「未配發但在用」的真資料清光了，要等下次重置才補得回來');
-  const ip = used.find((r) => !r.locked)?.ip;
+  // 篩選是「包含」比對：挑 172.18.0.1 會連 172.18.0.10～18 一起出現、不知道按哪一列（12-23），所以挑不是別顆開頭的
+  const ip = used.find((r) => !r.locked && !used.some((o) => o.ip !== r.ip && o.ip.includes(r.ip)))?.ip;
   test.skip(!ip, '「未配發但在用」的都被鎖住');
   test.info().annotations.push({ type: '清掉的真資料', description: `${ip}（剩 ${used.length - 1} 筆）` });
 

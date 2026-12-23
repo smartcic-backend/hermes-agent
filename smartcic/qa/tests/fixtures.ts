@@ -17,6 +17,7 @@ import {
   recordTraversal,
 } from './state-map.cjs';
 import { attachFilterDiscovery } from './filter-discovery.cjs';
+import { attachClickCoverage } from './click-coverage.cjs';
 import { paths } from '../scripts/lib/paths.cjs';
 import { liveView } from '../scripts/lib/live_view.cjs';
 import {
@@ -1158,6 +1159,8 @@ export const test = base.extend<TestOptions>({
     // state-map.cjs／teardown 那段 flushAllModules() 呼叫不用動。
     // await page.addInitScript(CLICK_CAPTURE_INIT_SCRIPT);
     // await attachStateMapRecorder(page, path.basename(testInfo.file));
+    // 點擊覆蓋率：設 CLICK_COVERAGE=<名字> 才記，沒設完全不掛（tests/click-coverage.cjs）
+    await attachClickCoverage(page, paths.rel(testInfo.file));
     wrapChartClicksAsBestEffort(page);
     wrapDynamicIdAndElementUIFixes(page);
     // 篩選框探查：旁觀任何一支腳本「怎麼打開篩選框/彈窗、填了哪些欄位、打了哪支 API」，

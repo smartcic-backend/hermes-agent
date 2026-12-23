@@ -45,6 +45,7 @@ import { PAGE_RECIPES } from '../../pom/recipes/index.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { liveView } from '../lib/live_view.cjs';
+import { attachClickCoverage } from '../../tests/click-coverage.cjs';
 import { protectPattern } from './protect_rows.mjs';
 import { SEED_ANSWERS } from '../seed/seed_answers.mjs';
 import { formValue } from './form_rules.mjs';
@@ -1062,6 +1063,7 @@ async function main() {
   await context.addInitScript(() => { window.__dxPrinted = 0; window.print = () => { window.__dxPrinted++; }; });
   context.on('page', (p) => { liveView(p); }); // 辦公室「即時畫面」（12-08）
   const page = await context.newPage();
+  await attachClickCoverage(page, '探索'); // 設 CLICK_COVERAGE 才記（tests/click-coverage.cjs）
   showClicks(page, !HEADLESS);
   trackInflight(page);
   page.on('dialog', (d) => d.accept().catch(() => {})); // 原生 confirm() 一律按確定，才走得到下一層
