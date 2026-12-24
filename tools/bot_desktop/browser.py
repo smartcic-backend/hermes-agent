@@ -85,8 +85,10 @@ def dock_launch() -> Optional[tuple[str, str]]:
 # Flags the agent's launch and the dock's icon share on the persistent profile. --test-type hides the
 # "Chrome for Testing is only for automated testing" and unsupported-flag (--no-sandbox as root) infobars
 # that would sit over the human's takeover view; the persistent profile's HTTP cache is capped (uncapped it
-# grows for months toward a hosted instance's 6 GB).
-SHARED_PROFILE_ARGS = ("--test-type", f"--disk-cache-size={DISK_CACHE_BYTES}")
+# grows for months toward a hosted instance's 6 GB). --force-renderer-accessibility: Chromium on Linux hands
+# page content to AT-SPI only when it detects assistive tech, so computer_use's SoM capture saw the window
+# alone (one element) and could only guess pixel coordinates on the Bot Screen.
+SHARED_PROFILE_ARGS = ("--test-type", f"--disk-cache-size={DISK_CACHE_BYTES}", "--force-renderer-accessibility")
 
 
 def dock_argv(exe: str, user_data_dir: str, *, sandbox_bypass: Optional[bool] = None) -> list[str]:

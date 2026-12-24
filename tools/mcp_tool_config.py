@@ -196,7 +196,7 @@ class _RenderedStr(str):
         return rendered
 
 
-def _build_safe_env(user_env: Optional[dict]) -> dict:
+def _build_safe_env(user_env: Optional[dict], *, bot_desktop: bool = False) -> dict:
     """Filtered env for stdio subprocesses so API keys/tokens don't leak: the safe baseline
     keys, ``XDG_*``, vars injected by an external secret source (users configured that backend
     precisely so subprocesses can consume them), plus the server config's own ``env``."""
@@ -225,6 +225,13 @@ def _build_safe_env(user_env: Optional[dict]) -> dict:
     # the launch profile's home. An explicit server ``env.HERMES_HOME`` still wins below.
     from hermes_constants import get_hermes_home
     env["HERMES_HOME"] = str(get_hermes_home())
+    if bot_desktop:
+        # A server opted in with ``bot_desktop: true`` (one that opens a browser, e.g. Playwright MCP,
+        # which goes headed when DISPLAY is set) gets this profile's Bot Screen, as the local terminal
+        # does (tools/environments/local.py), so the user watches it instead of it running unseen.
+        # Pure read: the transport starts the screen before spawning. The config's own env still wins.
+        from tools.bot_desktop.runtime import published_env
+        env.update(published_env())
     if user_env:
         # An entry rendered from one whole ``${VAR}`` that is unset (or empty) counts as absent, so
         # a plugin can forward an optional var without the child seeing the literal placeholder.

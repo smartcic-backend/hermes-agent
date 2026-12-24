@@ -126,7 +126,8 @@ def _http_endpoint(server_name: str, config: dict) -> tuple[str, dict]:
 
 def _stdio_launch(config: dict) -> tuple:
     """(command, env, cwd) a stdio child is spawned with, resolved in the current profile's scope."""
-    command, env = _config._resolve_stdio_command(config["command"], _config._build_safe_env(config.get("env")))
+    safe_env = _config._build_safe_env(config.get("env"), bot_desktop=bool(config.get("bot_desktop")))
+    command, env = _config._resolve_stdio_command(config["command"], safe_env)
     # A stdio child inherits this process's cwd when none is configured. Hosted sessions (ACP,
     # gateway) pin a logical cwd via agent.runtime_cwd; without it the child resolves relative
     # paths against the daemon's launch dir, not the session workspace. Explicit config always
@@ -373,6 +374,11 @@ class MCPServerTransportMixin:
         command = config.get("command")
         if not command:
             raise ValueError(f"MCP server '{self.name}' has no 'command' in config")
+        if config.get("bot_desktop"):
+            # The screen is otherwise started lazily by the browser tools; a session that only uses
+            # this server would spawn it headless. Honours bot_desktop.auto_start like those tools.
+            from tools.bot_desktop.runtime import ensure_started_for_tool
+            await asyncio.to_thread(ensure_started_for_tool)
         inputs, _ = _connect_inputs(self.name, config)
         # Hash the inputs this attempt spawns with, never a second resolution of them.
         self._resolved_identity = _registration._identity_digest(inputs)

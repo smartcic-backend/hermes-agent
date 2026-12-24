@@ -100,6 +100,16 @@ def test_dock_browser_caps_its_disk_cache():
     assert 0 < int(cap.split("=", 1)[1]) <= 512 * 1024 * 1024
 
 
+def test_bot_screen_browser_exposes_page_content_to_computer_use(monkeypatch, tmp_path):
+    """Chromium on Linux hands page content to AT-SPI only when forced; without it computer_use's SoM
+    capture of the Bot Screen sees one window and no buttons. Both the agent's launch and the dock's icon."""
+    home = tmp_path / "hermes-home"
+    monkeypatch.setattr(runtime, "get_hermes_home", lambda: home)
+    _browser_config(monkeypatch, home)
+    assert "--force-renderer-accessibility" in browser.dock_argv("/opt/chrome", "/p/dir")
+    assert "--force-renderer-accessibility" in _agent_launch(monkeypatch)["extra_args"]
+
+
 def _fake_running_instance(user_data_dir, pid: int, port: int) -> None:
     (user_data_dir / "DevToolsActivePort").write_text(f"{port}\n/devtools/browser/abc\n", encoding="utf-8")
     os.symlink(f"host-{pid}", user_data_dir / "SingletonLock")
