@@ -84,6 +84,9 @@ export async function openTicketBrowser(url) {
     await context.route((u) => !STATIC.test(u.pathname), (r) => (notAllowed(r.request()) ? r.abort() : r.continue()));
     await browser.bind(name);
     await promisify(execFile)(process.execPath, [CLI, 'cli', 'attach', name], { windowsHide: true, timeout: 30000, env: { ...process.env, XDG_CACHE_HOME: CACHE, PLAYWRIGHT_MCP_OUTPUT_DIR: dir } });
-    return { command: `XDG_CACHE_HOME='${CACHE}' node ${CLI.replace(/\\/g, '/')} cli -s=${name}`, dir, writes, close };
+    // 指令包成一個小檔：AI 每次少打一長串，也才能只准它跑這一支（ask_claude.mjs 的 allow）
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(`${dir}/b`, `cd '${paths.root().replace(/\\/g, '/')}' && XDG_CACHE_HOME='${CACHE}' PLAYWRIGHT_MCP_OUTPUT_DIR='${dir}' exec '${process.execPath.replace(/\\/g, '/')}' '${CLI.replace(/\\/g, '/')}' cli -s=${name} "$@"\n`);
+    return { command: `sh ${dir}/b`, dir, writes, close };
   } catch (e) { await close(); throw e; }
 }

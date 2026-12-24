@@ -11,7 +11,8 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { askAI, isAiDown, QA_PROFILE } from '../flow/ask_ai.mjs';
+import { isAiDown } from '../flow/ask_ai.mjs';
+import { askClaude } from '../flow/ask_claude.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { failReason } from '../lib/fail_reason.mjs';
 import { 模組名稱of } from '../lib/modules.mjs';
@@ -20,8 +21,8 @@ import { 讀頁面 } from '../lib/page_store.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { openTicketBrowser } from './ticket_browser.mjs';
 
-// 12-24 實測 Qwen：low 約 11 分鐘跑完、抓得到；medium 想到繞圈當掉；關掉思考會漏看
-const AI = { reasoning: 'low', timeoutMs: 25 * 60e3, maxTurns: 150, toolsets: 'terminal,file,vision' };
+// 用 Haiku（12-24 使用者）：本機的 Qwen 常常原地打轉，被切斷或做到逾時，拆成幾段對話也一樣
+const AI = { timeoutMs: 25 * 60e3, maxTurns: 150 };
 // 動作少於這個數就說「沒問題」不算測過（12-24 實測：只動 3 下就回報正常的，兩個真缺陷都漏掉）
 export const MIN_ACTIONS = 5;
 const HAND_IN_MS = 5 * 60e3; // 留給 AI 交報告的時間
@@ -70,13 +71,13 @@ const briefOf = (name, browser, { readonly, protect }) => [
 ].filter(Boolean).join('\n');
 
 // AI 話講到一半斷掉、時間到、沒照格式回：接著同一段對話，先請它做完，再不行就請它把看到的交出來。
-// 12-24 實測 Qwen 四次有三次會一直重複同一段話被切斷；以前整張變空白，連它已經找到的問題、新增的資料都沒回報
+// 以前整張變空白，連它已經找到的問題、新增的資料都沒回報
 const GO_ON = '剛才中斷了，瀏覽器還開著。從剛才的地方繼續，做過的不用重做；做完照原本說的四段格式回報。';
 const BAD_FORMAT = 'AI 沒照格式回報';
 const HAND_IN = '不要再操作，也不要用任何工具。照原本說的四段格式，回報到目前為止看到的。';
 
 /** 探索一頁：網址進，verdict 出。AI 沒開起來、沒照格式回、動太少都是「沒跑完」，不丟錯（其他頁照跑） */
-export async function explorePage({ page, name, base, out }, { ask = askAI, openBrowser = openTicketBrowser, log = console.log, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export async function explorePage({ page, name, base, out }, { ask = askClaude, openBrowser = openTicketBrowser, log = console.log } = {}) {
   const file = (x) => path.join(out, `${page.replace(/\W+/g, '_')}_${x}`);
   const shots = [];
   const result = (verdict, { fails = [], warns = [], changed = [], env = false } = {}) => ({ module: page.split('/')[1], page, name, verdict, fails, warns, changed: [...changed, ...sent(browser)], env, shots });
@@ -97,27 +98,17 @@ export async function explorePage({ page, name, base, out }, { ask = askAI, open
     actions += did.length;
     log(`${name}：第 ${actions} 次操作，${did.join('、') || '看畫面'}${said && `｜AI：${said}`}`);
   };
-  // 連不上 Hermes（機器忙的時候）：這句話還沒送到 AI，等一下再送不會重做（12-24 實測：負載 22 時兩張都卡在這）
-  const send = async (prompt, opts) => {
-    for (let tries = 2; ; tries--) {
-      try { return await ask(QA_PROFILE, prompt, opts); } catch (e) {
-        if (!tries || !/Gateway connection failed/.test(e.message)) throw e;
-        log(`${name}：連不上 Hermes，45 秒後再試`);
-        await wait(45e3);
-      }
-    }
-  };
   try {
     log(`${name}：開瀏覽器、登入`);
     browser = await openBrowser(base + page);
-    const chat = { ...AI, session: `explore-${randomUUID()}`, cwd: ROOT, onEvent };
+    const chat = { ...AI, session: randomUUID(), cwd: browser.dir, allow: [`Bash(${browser.command} *)`, 'Bash(sleep *)'], onEvent };
     const deadline = Date.now() + AI.timeoutMs;
     let report = null, cut = null; // cut＝被切斷還沒做完（重複輸出、時間到）；只是格式不對不算
     for (const prompt of [briefOf(name, browser, rules), GO_ON, HAND_IN]) {
       const left = deadline - Date.now(), first = !actions;
       if (prompt === GO_ON && (!cut || left < HAND_IN_MS)) continue; // 做完了只是格式不對、或時間不夠再做：直接請它交
       try {
-        const { text } = await send(prompt, { ...chat, ...(first ? { skill: 'explore-page' } : {}), timeoutMs: prompt === HAND_IN ? HAND_IN_MS : left });
+        const { text } = await ask(prompt, { ...chat, ...(first ? { skill: 'explore-page' } : {}), timeoutMs: prompt === HAND_IN ? HAND_IN_MS : left });
         fs.writeFileSync(file('AI報告.md'), text);
         report = parseReport(text);
         if (prompt !== HAND_IN) cut = null;
