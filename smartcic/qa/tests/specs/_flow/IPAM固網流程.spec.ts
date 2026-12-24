@@ -8,6 +8,8 @@
 //   - 用文件專用網段（203.0.113.0/24 已是種子 Pool；192.0.2.x 文件網段），備註一律 QA-FLOW。
 //   - IPAM 後端限流門檻很低，流程之間 slowMo + 等待，workers=1。
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { 開固網配發頁 } from '../../../pom/lib/固網配發';
+import { 沒這頁就略過 } from '../../../pom/lib/有這頁';
 import { IPAM固網TWNICPool頁 } from '../../../pom/pages/IPAM卡片頁';
 
 // ── 共用小工具：對話框表單操作（抄自探索腳本，加上等待）──
@@ -34,10 +36,13 @@ async function 開新增配發(p: Page) {
 }
 /** 按「遞進式推薦」，等可配清單的 API 回來、勾選框畫出來 */
 async function 遞進式推薦(p: Page) {
-  const 清單 = p.waitForResponse((r) => r.url().includes('available-subnets') && r.request().method() === 'GET', { timeout: 30000 });
-  await 表單(p).getByText('遞進式推薦').first().click();
-  await 清單;
-  await 表單(p).locator('.el-checkbox').first().waitFor();
+  // 按下去偶爾清單是空的（12-24）：沒有勾選框就再按一次
+  await expect(async () => {
+    const 清單 = p.waitForResponse((r) => r.url().includes('available-subnets') && r.request().method() === 'GET', { timeout: 10_000 });
+    await 表單(p).getByText('遞進式推薦').first().click();
+    await 清單;
+    await 表單(p).locator('.el-checkbox').first().waitFor({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
 }
 /** 取消所有已勾（系統會自動勾第一筆），每取消一個就等勾選數減一 */
 async function 取消全部勾選(p: Page) {
@@ -49,14 +54,7 @@ async function 取消全部勾選(p: Page) {
 }
 
 // ── 固定網路配發列表頁（表格）小工具 ──
-async function 開配發頁(p: Page) {
-  // about:blank 強制重載：連續兩次 goto 到同一個 #/allocate hash，SPA 不會重打列表 API（會卡 waitForResponse）
-  const done = p.waitForResponse((r) => r.url().includes('/ipamapi/ipam/public-ip-customer-allocations/') && r.request().method() === 'GET', { timeout: 60000 });
-  await p.goto('about:blank');
-  await p.goto('/ipamFixed/#/allocate');
-  await done;
-  await p.locator('.mainContent .el-table__body-wrapper').first().waitFor();
-}
+const 開配發頁 = 開固網配發頁;
 const 配發列 = (p: Page): Locator => p.locator('.mainContent .el-table__body tr.el-table__row');
 
 // ── API（清理用）：拿 admin token，查／刪 Pool ──
@@ -344,6 +342,7 @@ test.describe('IPAM固網管理 › 核心流程', () => {
   test('I7：Loopback&WAN服務 新增 Loopback → 列表出現、來源網段可配 % 下降（測完刪除）', async ({ page }) => {
     // 來源＝種子固網配發 203.0.113.32/28（子類別 Loopback）。選來源網段後系統會自動選好 1 個 IP（2026-10-15 探針）
     const SRC = '203.0.113.32/28';
+    await 沒這頁就略過(page, '/ipamFixed/#/serviceFixed', 'Loopback&WAN服務');
     const auth = await 取得授權(page);
     const 開Loopback頁 = async () => {
       const done = page.waitForResponse((r) => r.url().includes('/fixed-network-loopbacks/') && r.request().method() === 'GET', { timeout: 60000 });

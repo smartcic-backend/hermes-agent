@@ -11,6 +11,7 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { Ipam, IP } from '../../_api/IPAM/_lib';
 import { IPAM行網IPPool頁 } from '../../../../pom/pages/IPAM卡片頁';
+import { 開固網配發頁 } from '../../../../pom/lib/固網配發';
 import { 開行網配發頁, 開新增配發 as 開行網新增配發, 選網段, 送出配發 as 送出行網配發, 配發列 as 行網配發列 } from '../../../../pom/lib/行網配發';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -30,22 +31,18 @@ async function 選(p: Page, label: string, v: string) {
 async function 單選(p: Page, label: string, v: string) {
   await 欄位(p, label).locator('label.el-radio, label.el-radio-button').filter({ hasText: v }).first().click();
 }
-async function 開固網配發頁(p: Page) {
-  const done = p.waitForResponse((r) => r.url().includes('/ipamapi/ipam/public-ip-customer-allocations/') && r.request().method() === 'GET', { timeout: 60000 });
-  await p.goto('about:blank');
-  await p.goto('/ipamFixed/#/allocate');
-  await done;
-  await p.locator('.mainContent .el-table__body-wrapper').first().waitFor();
-}
 async function 開固網新增配發(p: Page) {
   await p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first().click();
   await 欄位(p, 'CIDR /').waitFor();
 }
 async function 遞進式推薦(p: Page) {
-  const 清單 = p.waitForResponse((r) => r.url().includes('available-subnets') && r.request().method() === 'GET', { timeout: 30000 });
-  await 表單(p).getByText('遞進式推薦').first().click();
-  await 清單;
-  await 表單(p).locator('.el-checkbox').first().waitFor();
+  // 按下去偶爾清單是空的（12-24）：沒有勾選框就再按一次
+  await expect(async () => {
+    const 清單 = p.waitForResponse((r) => r.url().includes('available-subnets') && r.request().method() === 'GET', { timeout: 10_000 });
+    await 表單(p).getByText('遞進式推薦').first().click();
+    await 清單;
+    await 表單(p).locator('.el-checkbox').first().waitFor({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
 }
 async function 取消全部勾選(p: Page) {
   const 已勾 = 表單(p).locator('.el-checkbox.is-checked');

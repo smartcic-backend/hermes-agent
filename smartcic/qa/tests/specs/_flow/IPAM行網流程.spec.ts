@@ -42,7 +42,7 @@ async function 讀選項(p: Page, label: string) {
 async function 開行網配發頁(p: Page) {
   const done = p.waitForResponse((r) => r.url().includes('/ipamapi/ipam/mappings/') && r.request().method() === 'GET', { timeout: 60000 });
   await p.goto('about:blank');
-  await p.goto('/ipamMobile/#/mobileAllocate');
+  await p.goto('/ipamMobile/#/mobileAllocate/v4');
   await done;
   await expect(p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first()).toBeVisible();
 }
@@ -58,7 +58,7 @@ const B = process.env.TEST_BASE_URL!.replace(/\/$/, '');
 async function 取得授權(p: Page): Promise<string> {
   const req = p.waitForRequest((r) => /ipamapi/.test(r.url()) && !!r.headers().authorization, { timeout: 30000 });
   await p.goto('about:blank');
-  await p.goto('/ipamMobile/#/mobileAllocate');
+  await p.goto('/ipamMobile/#/mobileAllocate/v4');
   const auth = (await req).headers().authorization;
   await p.goto('about:blank');
   return auth;

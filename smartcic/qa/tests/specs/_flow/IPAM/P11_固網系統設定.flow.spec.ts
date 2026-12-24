@@ -5,6 +5,7 @@
 //   列上刪除＝紅色圓鈕（.el-button--danger）→「提醒 確認刪除？」→ 確認（DELETE syscodes/<id>/）。
 //   固定網路配發 › 新增配發 的「子類別」下拉列出全部 SUB_TYPE 代碼。
 import { test, expect, type Page } from '@playwright/test';
+import { 開固網配發頁 } from '../../../../pom/lib/固網配發';
 import { Ipam } from '../../_api/IPAM/_lib';
 
 const 表單 = (p: Page) => p.locator('div.panel:visible, .el-dialog:visible').last();
@@ -20,8 +21,7 @@ async function 開子類別設定(p: Page) {
   await p.locator('.mainContent .el-table__body-wrapper').first().waitFor();
 }
 async function 子類別選項(p: Page): Promise<string[]> {
-  await p.goto('about:blank');
-  await p.goto('/ipamFixed/#/allocate');
+  await 開固網配發頁(p);
   await p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first().click();
   // 11-24 實測：對話框剛開時下拉的資料還沒載完（點開是「無資料」），選完服務類別後子類別欄又會重畫；
   // 所以「點開 → 看到要的選項才算數，沒看到就再點一次」

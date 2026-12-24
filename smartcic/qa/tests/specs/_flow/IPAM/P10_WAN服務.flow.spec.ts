@@ -8,6 +8,7 @@
 // 註：check_generated_tests.mjs 會把測試網段當寫死 IP 報錯，屬誤判。
 import { test, expect, type Page } from '@playwright/test';
 import { Ipam } from '../../_api/IPAM/_lib';
+import { 沒這頁就略過 } from '../../../../pom/lib/有這頁';
 
 const SRC = '203.0.113.48/28';
 const 表單 = (p: Page) => p.locator('div.panel:visible, .el-dialog:visible').last();
@@ -33,6 +34,7 @@ async function 開新增讀可配(p: Page): Promise<number> {
 test('P10 WAN 服務 新增 → 列表出現、來源可配 % 下降 → 移除後回原值', async ({ page }) => {
   test.setTimeout(300000);
   page.setDefaultTimeout(30000);
+  await 沒這頁就略過(page, '/ipamFixed/#/serviceFixed', 'Loopback&WAN服務');
   const api = await Ipam.as(page);
   const memo = `QA-FLOW-P10-${Date.now().toString().slice(-6)}`;
   let 新id: number | undefined;

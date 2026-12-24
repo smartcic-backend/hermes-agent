@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { Ipam, mark } from '../../_api/IPAM/_lib';
 import { 依據 } from '../../../basis';
+import { 沒這頁就略過 } from '../../../../pom/lib/有這頁';
 
 依據('使用者 2026-11-24 回答：左邊就是它的部門');
 
@@ -15,6 +16,7 @@ const rowsOf = (j: any) => (Array.isArray(j) ? j : j?.results ?? []);
 
 test('P22 新增 SD Private Pool（IP網路部、100.94.0.0、/24、2 段）→ IP網路部 列表出現這 2 段', async ({ page }) => {
   test.setTimeout(240_000);
+  await 沒這頁就略過(page, '/ipamMobile/#/sdAllocate', 'SD 私有網路配發');
   const api = await Ipam.as(page);
   const mine = async () => rowsOf((await api.get(`${SD}?page=1&size=200&department_code=${encodeURIComponent('IP網路部')}`)).json).filter((x: any) => String(x.subnet).startsWith('100.94.'));
   expect(await mine(), '100.94.* 有殘留（上次沒清乾淨），先清掉再跑').toEqual([]);

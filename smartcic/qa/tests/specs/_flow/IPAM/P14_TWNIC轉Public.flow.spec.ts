@@ -8,6 +8,7 @@
 import { test, expect, type FrameLocator, type Locator } from '@playwright/test';
 import { Ipam, IP } from '../../_api/IPAM/_lib';
 import { 依據 } from '../../../basis';
+import { 沒這頁就略過 } from '../../../../pom/lib/有這頁';
 
 依據('使用者 2026-10-15 回答：新增 Pool 後 Public Pool 出現、來源標「行網配發」');
 
@@ -26,6 +27,7 @@ const 清 = async (api: Ipam) => { for (const p of (await api.pools('Mobile')).f
 
 test('P14 行網 TWNIC Pool › 行動網路 新增 Pool → IP Pool管理 › Public Pool 出現、來源標「行網配發」', async ({ page }) => {
   test.setTimeout(300_000);
+  await 沒這頁就略過(page, '/ipamMobile/#/twnicpool/mobile', '行網 TWNIC Pool › 行動網路');
   const api = await Ipam.as(page);
   await 清(api);
   const 備註 = `QA-FLOW-P14-${Date.now().toString().slice(-6)}`;

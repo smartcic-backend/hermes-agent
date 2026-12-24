@@ -46,7 +46,7 @@ export const 欄位下拉 = (p: Page, label: string): Locator =>
 export async function 開行網配發頁(p: Page) {
   const done = p.waitForResponse((r) => r.url().includes('/ipamapi/ipam/mappings/') && r.request().method() === 'GET', { timeout: 60_000 });
   await p.goto('about:blank');
-  await p.goto('/ipamMobile/#/mobileAllocate');
+  await p.goto('/ipamMobile/#/mobileAllocate/v4'); // 12-24 起不寫 /v4 會開到 IP v6
   await done;
   await expect(p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first()).toBeVisible();
 }
