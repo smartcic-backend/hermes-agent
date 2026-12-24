@@ -31,6 +31,7 @@ import { startFlow } from './start.mjs';
 import { acceptsJobs, headless, NOT_ACCEPTING } from '../lib/host_role.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { findTest } from '../lib/test_path.mjs';
+import { pageRef } from '../lib/page_ref.mjs';
 
 
 /** 回 { title, background, module, expect }；expect＝預期配到的規則（null＝配不到、等人決定，例：探索） */
@@ -101,7 +102,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
   if (o.type === 'update' || o.type === 'explore') {
     const pg = pageOf(o.page);
     if (!pg) throw new Error('頁面要從清單選');
-    const where = `${o.module} › ${pg.name}（${pg.url}）`;
+    const where = pageRef(o.module, pg);
     return o.type === 'update'
       ? { title: `已更版：${o.module} › ${pg.name}`, background: `.89 更版了，${where}這頁要確認`, module: o.module, page: pg.name, expect: '已更版' }
       : { title: `探索：${o.module} › ${pg.name}`, background: `只探索 ${where}，只做唯讀`, module: o.module, page: pg.name, expect: null };
@@ -153,9 +154,9 @@ export function buildTest(o, { cat = catalog() } = {}) {
     // 沒選頁＝整個模組：探索不了的頁（p.skip）、線上選單沒有的頁（畫面上灰掉那些）不列（業務流程另開「業務流程」工單）
     const pages = picked.length ? picked : mod.pages.filter((p) => !p.skip && p.menu !== '選單沒有');
     if (!pages.length) throw new Error(`模組「${name}」沒有可探索的頁`);
-    const list = pages.map((p) => `${name} › ${p.name}（${p.url}）`).join('\n');
+    const list = pages.map((p) => pageRef(name, p)).join('\n');
     const title = picked.length ? `測試：${name} › ${pages.map((p) => p.name).join('、')}` : `測試：${name} › 全部 ${pages.length} 頁`;
-    return { title: title.slice(0, 90), background: `只測這幾頁（探索即測試）：\n${list}${o.headed ? '\n看畫面：是' : ''}`, module: name, page: pages.map((p) => p.name).join('、'), expect: '探索幾頁' }; // 11-17 搬進固定流程
+    return { title: title.slice(0, 90), background: `只測這幾頁（探索即測試）：\n${list}`, module: name, page: pages.map((p) => p.name).join('、'), expect: '探索幾頁' }; // 11-17 搬進固定流程
   });
   if (left.size) throw new Error(`這幾頁不屬於選到的模組：${[...left].join('、')}`);
   return out;
@@ -174,7 +175,7 @@ export function buildDocCheck(o, { cat = catalog() } = {}) {
   const p = mod.pages.find((x) => x.name === pages[0]);
   if (!p) throw new Error(`這頁不屬於選到的模組：${pages[0]}`);
   return [{ title: `比對文件：${name} › ${p.name}`, background: `只比對文件、不改文件；只比這一頁：
-${name} › ${p.name}（${p.url}）`, module: name, page: p.name, expect: '比對文件' }];
+${pageRef(name, p)}`, module: name, page: p.name, expect: '比對文件' }];
 }
 
 // filter（辦公室「篩選」頁籤，11-18 使用者）：一個模組一張，跑 tests/specs/_data/篩選.api.spec.ts（不開瀏覽器、只讀），

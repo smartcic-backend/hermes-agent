@@ -76,6 +76,7 @@ import { 模組們 } from '../lib/modules.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
 import { 套快照 } from '../lib/live_menu.mjs';
 import { 寫頁面區塊 } from '../lib/page_store.mjs';
+import { isWrite } from '../lib/writes.mjs';
 
 loadEnv();
 
@@ -529,11 +530,7 @@ function watchNetwork(page) {
     state.loadApis.push({ method: r.request().method(), path: u.pathname, status: r.status(), ...(body ? { body, query: u.search } : {}) });
   });
   page.on('request', (r) => {
-    if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return;
-    if (/\/login|auth\/login/.test(r.url())) return;
-    // 查詢類 POST 不是寫入（資安查詢、軟體查詢這類用 agg-query 查列表）
-    if (r.method() === 'POST' && /agg-query|query|search|filter/i.test(new URL(r.url()).pathname)) return;
-    state.writes.push(`${r.method()} ${r.url().replace(B, '')}`);
+    if (isWrite(r)) state.writes.push(`${r.method()} ${r.url().replace(B, '')}`);
   });
   return {
     state,

@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 
 import { hermesUpdateState, BLOCKED_BY_UPDATE, HOW_TO_FIX } from './hermes_update.mjs';
 import { hermesBin } from '../lib/hermes_paths.mjs';
@@ -112,30 +113,47 @@ export async function askViaKanban(profile, prompt, o = {}) {
   }
 }
 
-export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', cwd } = {}) {
+// stream-json 的 AI 跑在 Hermes gateway 裡，我們這端斷線 20 秒後 gateway 才真的停它（12-24 實測）：等它停了才算結束，不然呼叫端放了鎖、它還在動
+const GATEWAY_STOP_MS = 30e3;
+
+// reasoning：這次的思考強度（low／medium…），沒給照 profile 設定
+// session：幫這段對話取名字；再用同一個名字（其他設定也一樣）叫一次＝接著同一段對話講
+// onEvent：AI 每用一次工具就回報（Hermes --format stream-json 的一筆：tool_use／tool_result／result），呼叫端拿來顯示進度
+export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', reasoning = '', session = '', onEvent, cwd } = {}) {
   // 用 --query-file：中文長文字放命令列參數在 Windows 會被截斷或跳脫錯
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-ask-'));
   const q = path.join(dir, 'q.txt');
   fs.writeFileSync(q, prompt, 'utf8');
   const bin = HERMES();
-  const args = ['-p', profile, 'chat', '-Q', '--oneshot', '--max-turns', String(maxTurns), ...(toolsets ? ['-t', toolsets] : []), '--query-file', q];
+  const args = ['-p', profile, 'chat', '-Q', '--oneshot', '--max-turns', String(maxTurns), ...(toolsets ? ['-t', toolsets] : []),
+    ...(reasoning ? ['--reasoning', reasoning] : []), ...(onEvent ? ['--format', 'stream-json'] : []), ...(session ? ['-c', session, '--create-if-missing'] : []), '--query-file', q];
   const [cmd, argv] = bin.endsWith('.mjs') ? [process.execPath, [bin, ...args]] : [bin, args];
   const t0 = Date.now();
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, argv, { windowsHide: true, ...(cwd ? { cwd } : {}) });
     let out = '';
     let err = '';
-    p.stdout.on('data', (d) => { out += d; });
+    if (onEvent) readEvents(p.stdout, (e) => { if (e.type === 'result') out += `${e.text || ''}\n${e.error || ''}`; onEvent(e); }, (l) => { out += `${l}\n`; });
+    else p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; p.kill(); }, timeoutMs);
-    p.on('close', (code) => {
+    p.on('close', async (code) => {
       clearTimeout(timer);
+      if (timedOut && onEvent) await new Promise((r) => setTimeout(r, GATEWAY_STOP_MS));
       fs.rmSync(dir, { recursive: true, force: true });
       const r = oneshotOutcome({ profile, code, out, err, timedOut, ms: Date.now() - t0, timeoutMs });
       if (r.error) reject(new Error(r.error));
       else resolve({ text: r.text, ms: r.ms });
     });
+  });
+}
+
+// stream-json：一行一筆 JSON；不是 JSON 的行（Hermes 自己印的錯誤）交給 onText，跟一般輸出一樣拿來判斷原因
+function readEvents(stream, onEvent, onText) {
+  createInterface({ input: stream }).on('line', (l) => {
+    if (l.startsWith('{"type"')) onEvent(JSON.parse(l));
+    else if (l.trim()) onText(l);
   });
 }
 
@@ -152,6 +170,7 @@ export function oneshotOutcome({ profile, code, out = '', err = '', timedOut = f
   if (timedOut) return { ms, error: `${profile} 做到時間上限（${Math.round(timeoutMs / 60e3)} 分）還沒做完，被停掉` };
   if (BLOCKED_BY_UPDATE.test(all)) return { ms, error: `${profile} 沒回答：Hermes 更新沒做完，擋掉了 AI 呼叫。${HOW_TO_FIX}` };
   if (NOT_SENT.test(all)) return { ms, error: `${profile} 沒回答：Hermes 連不上模型，問題沒送出去。到容器跑 hermes doctor 看原因` };
+  if (/repetition loop/i.test(all)) return { ms, error: `${profile} 一直重複同一段話，被 Hermes 切斷` };
   if (code !== 0 || !text) return { ms, error: `${profile} 沒回答（等了 ${Math.round(ms / 1000)} 秒）。Hermes 的原始訊息：${all.slice(-300) || '（沒有）'}` };
   return { text, ms };
 }

@@ -19,6 +19,7 @@ import path from 'node:path';
 import { loadEnv } from '../lib/env.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
+import { isWrite } from '../lib/writes.mjs';
 loadEnv();
 
 const args = process.argv.slice(2);
@@ -139,12 +140,7 @@ let auth = null;
 const writes = [];
 page.on('request', (r) => {
   if (!auth && /api\//.test(r.url()) && r.headers().authorization) auth = r.headers().authorization;
-  if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return;
-  if (/\/login|token/.test(r.url())) return;
-  // 查詢類 POST 不是寫入：路徑像查詢，或帶分頁參數（弱點管理用 POST ?page=&size= 查列表）
-  const u = new URL(r.url());
-  if (r.method() === 'POST' && (/agg-query|query|search|filter/i.test(u.pathname) || u.searchParams.has('page'))) return;
-  writes.push(`${r.method()} ${r.url().replace(B, '')}`);
+  if (isWrite(r)) writes.push(`${r.method()} ${r.url().replace(B, '')}`);
 });
 
 async function login() {

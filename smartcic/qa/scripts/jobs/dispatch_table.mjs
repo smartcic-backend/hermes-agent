@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { RULES } from './job_types.mjs';
+import { pageUrls } from '../lib/page_ref.mjs';
 
 const folderOf = (mod) => (/^IPAM/.test(mod) ? 'IPAM' : mod);
 
@@ -44,7 +45,7 @@ export function matchJob(job, { rules = RULES, root = ROOT } = {}) {
       v.路徑 = t.join(' ');
     } else if (r.類型 === '更版') {
       // 背景有網址＝那幾頁；沒有＝標題要寫模組（整個模組）。兩個都沒有交總管
-      const urls = [...new Set(text.match(/\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g) || [])];
+      const urls = pageUrls(text);
       const mod = Object.keys(模組代碼表()).find((n) => String(job.title || '').includes(n));
       if (!urls.length && !mod) continue;
       v.範圍 = urls.length ? urls.join('、') : `整個${mod}`;

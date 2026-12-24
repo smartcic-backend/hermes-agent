@@ -1,29 +1,19 @@
 // 固定流程第二批（契約_固定流程搬遷第二批.md，使用者 11-17「都搬」）：
-//   探索幾頁、缺陷已修重測 → 共用 retest.mjs 的「已知比對 → AI 判斷一次 → 建單」（variant）
+//   缺陷已修重測 → retest.mjs 的 variant（bugRetest）；探索幾頁 12-24 搬到 explore_flow.mjs，兩個在 variants.mjs 登記
 //   已更版 → 11-24 搬到 update_doc.mjs（這裡只留 promotePom、testsTouching 給它用）
 //   跑一輪、測試整個模組 12-17 拆掉（使用者：探索即測試＋各自的業務流程／篩選／比對文件工單已經涵蓋，跑一輪沒意義）
-// 節點只包現有腳本：explore.mjs、retest_run.mjs。
-//
-//   import { VARIANTS, ruleVariant } from './batch2.mjs'
+// 也放 variant 共用的小工具（begin、finish、done、runScript…）。
 import { flowDir } from './flow_dir.mjs';
 import { hms, today } from '../lib/clock.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { errorSig } from '../lib/known_failures.mjs';
-import { failReason, failSummary } from '../lib/fail_reason.mjs';
-import { 模組代碼表 } from '../lib/modules.mjs';
 import { render } from './fail_items.mjs';
-import { stepNames } from './flow_steps.mjs';
-import { ROOT, paths } from '../lib/paths.mjs';
+import { ROOT } from '../lib/paths.mjs';
 import { 讀頁面, 寫頁面區塊 } from '../lib/page_store.mjs';
 
-const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
-const URL_RE = /\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g;
-const jobText = (j) => [j.工單, j.背景, j.頁面].filter(Boolean).join('\n');
-// 模組名單讀頁面 metadata（scripts/lib/modules.mjs）
-const modulesIn = (j) => { const names = Object.keys(模組代碼表()); return (j.模組 || []).length ? names.filter((n) => j.模組.includes(n)) : names.filter((n) => String(j.工單 || '').includes(n)); };
-
+export const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+export const jobText = (j) => [j.工單, j.背景, j.頁面].filter(Boolean).join('\n');
 // 跑專案腳本：輸出導到檔案（explore 輸出很大，不經 pipe）；回 { status, text }
 export function runScript(cmd, args, logFile, { env, timeout } = {}) {
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
@@ -35,159 +25,35 @@ export function runScript(cmd, args, logFile, { env, timeout } = {}) {
 }
 const summaryOf = (text) => (text.split('===== 卡片 summary（照抄）=====')[1] || '').trim().split('\n')[0] || text.trim().split('\n').at(-1) || '';
 
-// 探索即測試的 結果.md：「- ❌ <頁>：失敗」下一行是原因
-export function exploreFailures(md) {
-  const failed = [], failedSig = [];
-  for (const m of md.matchAll(/^- ❌ (.+?)：失敗\s*\n\s+- (.+)$/gm)) { failed.push(`探索即測試 ${m[1]}`); failedSig.push(errorSig(m[2])); }
-  return { failed, failedSig, line: (md.match(/\*\*(通過 \d+、失敗 \d+[^*]*)\*\*/) || [])[1] || '' };
-}
 // retest_run 的交接檔：失敗特徵一行一個「<line>｜<sig>」
 export function handoffFailures(h) {
   if (h.failed) return { failed: h.failed, failedSig: h.failedSig || [], failedBasis: h.failedBasis || [] };
   const pairs = [...String(h.body || '').matchAll(/^失敗特徵：(.+)｜(.*)$/gm)];
   return { failed: pairs.map((p) => p[1]), failedSig: pairs.map((p) => p[2]) };
 }
-const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+export const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 // 工作資料夾跟著流程的 logDir（單元測試給暫存資料夾，不寫進專案的 state/）
-const fdir = (s, d) => path.join(d.logDir || flowDir(), `${s.jobId}_work`);
+export const fdir = (s, d) => path.join(d.logDir || flowDir(), `${s.jobId}_work`);
 
-function begin(d, s, rule, owner, progress) {
+export function begin(d, s, rule, owner, progress) {
   const j = d.showJob(s.jobId);
   const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
   if (m.rule !== rule) return { j, bad: { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是${rule}` : m.why } };
   return { j, m, start: (p = progress, more = {}) => d.updateJob(s.jobId, { status: '處理中', owner, progress: `派工方式：固定流程（${rule}）；${p}`, ...more }) };
 }
-const finish = (d, s, status, lines) => {
+export const finish = (d, s, status, lines) => {
   const result = lines.filter(Boolean).join('\n');
   d.updateJob(s.jobId, { status, result, progress: `固定流程（${s.rule}）做完：${status}` });
   return { status, result };
 };
 // 共用收尾（11-26 使用者：主線不叫 AI）：每條失敗一行、第一行是結論（fail_items.render）；render(s, ai) 是純函式，AI 分析做完一條也用它重寫
-const done = (d, s, r, more = {}) => {
+export const done = (d, s, r, more = {}) => {
   d.updateJob(s.jobId, { status: r.status, result: r.result, progress: `固定流程（${s.rule}）做完：${r.status}` });
   return { ...r, ...more };
 };
 
-// ---------- 探索幾頁 ----------
-const explore = {
-  label: '探索幾頁',
-  async readJob(s, d) {
-    const { j, bad, start } = begin(d, s, '探索幾頁', '固定流程');
-    if (bad) return bad;
-    const urls = [...new Set(jobText(j).match(URL_RE) || [])];
-    if (!urls.length) return { job: j, rule: '探索幾頁', status: '失敗', result: '工單背景沒有頁面網址（/<模組>/#/<頁>）' };
-    // 預估時間（11-18 使用者：探索也要有）：照同模組上次探索一頁花多久 × 頁數；沒紀錄就不填
-    const eta = (d.estimateExplore || estimateExplore)(urls);
-    start(`探索即測試 ${urls.length} 頁（${eta != null ? `照上次約 ${eta} 分鐘` : '第一次探索這個模組，還沒有時間可參考'}）`, eta != null ? { eta } : {});
-    return { job: j, rule: '探索幾頁', tests: urls, extra: { urls, headed: /看畫面[：:]\s*是/.test(j.背景 || '') } };
-  },
-  // 同一個模組的頁一次交給 explore.mjs（--only 逗號分隔，11-18 使用者）：點進去送出照 explore_rules.mjs 的 SPLIT 分線同時跑；
-  // 不同模組各跑一次（各拿各的模組鎖）。結果寫在流程自己的資料夾 explore_<模組>，不動 state/materials/<今天>
-  async runTests(s, d) {
-    const failed = [], failedSig = [], lines = [];
-    const byCode = new Map();
-    for (const u of s.extra.urls) { const c = u.split('/')[1]; byCode.set(c, [...(byCode.get(c) || []), u]); }
-    const done = [], noOutput = [], skips = [], reasons = [], cardNotes = [];
-    for (const [code, urls] of byCode) {
-      const out = path.join(fdir(s, d), `explore_${code}`);
-      const t0 = Date.now();
-      const r = (d.explore || defaultExplore)(code, urls.join(','), out, s.extra.headed);
-      // 看畫面時把瀏覽器關掉＝人工中斷（11-18 使用者）：後面的模組不跑，結果寫「人工停止」（辦公室當成停掉）
-      let log = '';
-      try { log = fs.readFileSync(`${out}.log`, 'utf8'); } catch { /* 沒 log */ }
-      if (s.extra.headed && /Target page, context or browser has been closed|Browser has been closed/i.test(log)) {
-        const left = s.extra.urls.filter((u) => !done.includes(u)).join('、');
-        return { status: '退回', result: `你關掉了看畫面的瀏覽器，當作停掉：沒探索完 ${left}${lines.length ? `；已做完：${lines.join('；')}` : ''}；要結果請重跑` };
-      }
-      // 有產出結果才記時間（中途停掉的不準）：平均到每頁；測試注入假的 explore 時不寫真檔
-      if (r.md && (!d.explore || d.recordRound)) try {
-        const min = (Date.now() - t0) / 60000;
-        (d.recordRound || recordRound)([`explore:${code}`], min / urls.length);
-        // 只跑一頁時也記這一頁自己的時間（11-18 使用者：IP配發申請 照模組平均估 3 分，實際久很多）
-        if (urls.length === 1) (d.recordRound || recordRound)([`explore:${urls[0]}`], min);
-      } catch { /* 記不了不影響結果 */ }
-      cardNotes.push(...(r.notes || []).filter((n) => n.card).map((n) => n.text));
-      const f = exploreFailures(r.md);
-      failed.push(...f.failed); failedSig.push(...f.failedSig);
-      // 被環境檢查擋下（資料不夠…）的模組：結果.md 只剩「通過 0、失敗 0」，原因只寫在 <模組>/summary.json，這裡把它當結論（12-09）
-      if (r.skipped) { skips.push(...urls); lines.push(`${urls.join('、')}：沒測（${r.skipped}）`); }
-      else if (r.md) lines.push(`${urls.join('、')}：${f.line || '看結果.md'}`);
-      else {
-        // 沒產出結果：原因從 log 抓出來翻成人話（12-17 #7：以前只寫結束碼、叫人自己看 log）
-        const why = failReason(log);
-        reasons.push(why);
-        lines.push(`${urls.join('、')}：沒跑完，${failSummary(log)}`);
-        noOutput.push(...urls);
-      }
-      done.push(...urls);
-    }
-    return { run: { failed, failedSig, trace: rel(fdir(s, d)), scope: s.extra.urls[0].split('/')[1], passed: 0, report: rel(fdir(s, d)) }, extra: { ...s.extra, lines, noOutput, skips, notes: [...new Set(cardNotes)], envBroken: reasons.length > 0 && reasons.every((x) => x.env), why: [...new Set(reasons.map((x) => x.why))] } };
-  },
-  // 探索沒有「通過幾支」：數字在每個模組那行（結果.md 的「通過 N、失敗 M」），第一行不再重寫一次（辦公室會把兩處加總）
-  // 沒產出結果.md（登入失敗、explore 當掉）就沒有失敗項目可列：不能落到「✓ 全部通過」（12-08）
-  render(s, ai) {
-    const out = render(s, ai, { counts: '', head: [`測了什麼：${s.extra.urls.length} 頁探索即測試（規則「探索幾頁」）`, ...s.extra.lines.map((l) => `- ${l}`), ...(s.extra.notes || []).map((n) => `⚠ ${n}`)] });
-    const miss = s.extra.noOutput || [];
-    const skipped = s.extra.skips || [];
-    if (!miss.length && !skipped.length) return out;
-    // 被擋的頁根本沒測，不是通過：結論放第一行，原因與要怎麼處理在下面各頁那行（12-09 使用者：接單後就有這個結論，要直接顯示）
-    const heads = [
-      skipped.length ? `⛔ 沒測到：${skipped.length} 頁被環境檢查擋下，一頁都沒測（不是通過），原因和處理方式在下面` : '',
-      miss.length ? `✗ 沒跑完：${miss.length} 頁探索沒產出結果——${(s.extra.why || []).join('；') || '原因沒記到'}` : '',
-    ].filter(Boolean);
-    const [, ...rest] = out.result.split('\n');
-    // 全是環境壞了（瀏覽器沒裝、連不到…）：不是要人決定的事，算失敗，修好環境重跑（12-17 #7）
-    return { status: !skipped.length && s.extra.envBroken ? '失敗' : '等人決定', result: [...heads, ...rest].join('\n') };
-  },
-  close(s, d) {
-    if (s.status && !s.run) return finish(d, s, s.status, [s.result]);
-    return done(d, s, this.render(s));
-  },
-};
-// headed＝辦公室勾「看畫面」（11-18 使用者：探索也要能看畫面）
-function defaultExplore(code, url, out, headed) {
-  const r = runScript(process.execPath, ['scripts/explore/explore.mjs', `--module=${code}`, `--only=${url.split(',').map((u) => u.split('#')[1]).join(',')}`, '--redo=all', `--out=${out}`, ...(headed ? ['--headed'] : [])], `${out}.log`);
-  let md = '';
-  try { md = fs.readFileSync(path.join(out, '結果.md'), 'utf8'); } catch { /* 沒產出 */ }
-  // explore.mjs 把模組被擋的原因（環境檢查：資料不夠…）和處理方式寫在 <out>/<模組>/summary.json
-  let skipped = '';
-  try {
-    const sm = JSON.parse(fs.readFileSync(path.join(out, code, 'summary.json'), 'utf8'));
-    if (sm.skipped) skipped = sm.dataCheck?.fix ? `${sm.skipped}。要處理：${sm.dataCheck.fix}（確定要做可加 --force）` : sm.skipped;
-  } catch { /* 沒有 summary.json：沒被擋或沒跑到 */ }
-  // 要注意（12-17 #10：改過受測系統資料的提醒以前只在 log）：讀結構化的 結果.json，不解析 log 文字
-  const notes = readJson(path.join(out, '結果.json'))?.notes || [];
-  return { status: r.status, md, skipped, notes };
-}
-
-// ---------- 探索時間紀錄 ----------
-// 預估時間（11-17 使用者：照上次跑的時間估）：探索跑完把實際分鐘數記在 state/round_durations.json（檔名沿用，以前跑一輪也記這裡）。
-const DUR_FILE = paths.state('round_durations.json')
-const durKey = (codes) => (codes.length ? [...codes].sort().join('+') : '全部')
-export function recordRound(codes, min, file = DUR_FILE) {
-  let rec = {}
-  try { rec = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { /* 第一次 */ }
-  const k = durKey(codes)
-  rec[k] = [...(rec[k] || []), { min: Math.round(min), at: new Date().toISOString() }].slice(-5)
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, JSON.stringify(rec, null, 2))
-}
-// 探索一頁的時間記在同一個檔，key 是 explore:<模組代碼>（一頁一筆）
-export function estimateExplore(urls, file = DUR_FILE) {
-  let rec = {}
-  try { rec = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return null }
-  let sum = 0
-  for (const u of urls) {
-    // 先用這一頁自己的紀錄，沒有才用同模組每頁平均
-    const own = rec[durKey([`explore:${u}`])]
-    const list = Array.isArray(own) && own.length ? own : rec[`explore:${u.split('/')[1]}`]
-    if (!Array.isArray(list) || !list.length) return null
-    sum += list.reduce((a, b) => a + b.min, 0) / list.length
-  }
-  return Math.max(1, Math.round(sum))
-}
 // ---------- 缺陷已修重測 ----------
-const bugRetest = {
+export const bugRetest = {
   label: '缺陷已修重測',
   async readJob(s, d) {
     const { j, bad, start } = begin(d, s, '缺陷已修重測', '缺陷員');
@@ -307,7 +173,3 @@ export function fixPageTs(ts, kept = []) {
   for (const { field, param } of kept) out = out.replace(`${JSON.stringify(field)}: null`, `${JSON.stringify(field)}: ${JSON.stringify(param)}`);
   return out;
 }
-export const VARIANTS = { 探索幾頁: explore, 缺陷已修重測: bugRetest };
-// 步驟中文名（外掛畫面用）：步驟表只有一份 flow_steps.json（plugin_api.py 也讀它，11-27 使用者：只留一份）
-// 探索幾頁／缺陷已修重測都走 retest.mjs 同一張圖 readJob→fresh→seed→runTests→checkKnown→close，fresh／seed 沒事做時一閃就過
-export const BATCH2_STEPS = Object.fromEntries(Object.keys(VARIANTS).map((k) => [k, stepNames(k)]));

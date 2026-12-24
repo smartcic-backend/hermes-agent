@@ -27,11 +27,11 @@ import { metaPages } from '../lib/page_meta.mjs';
 import { affectedTests, describeDiff, metaDiff } from '../lib/meta_diff.mjs';
 import crypto from 'node:crypto';
 import { 寫頁面區塊 } from '../lib/page_store.mjs';
+import { pageUrls } from '../lib/page_ref.mjs';
 
 // 「已更版一頁」＝舊工單（11-24 前開的）：對照表已改名成「已更版」，同一條比對規則，舊單一樣導到這裡
 export const UPDATE_RULES = ['已更版', '已更版一頁'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
-const URL_RE = /\/[A-Za-z]+\/#\/[A-Za-z0-9_/]+/g;
 // 快照檔名（同 update_page_check 的 fileOf）：這頁這次有沒有拍到
 export const snapName = (p) => { const [pathname, hash = ''] = p.split('#'); return `${pathname.split('/').filter(Boolean)[0] || 'root'}__${hash.replace(/^\/?/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'index'}.yaml`; };
 const hasSnap = (dir, u) => fs.existsSync(path.join(dir, snapName(u)));
@@ -184,7 +184,7 @@ export function buildUpdateDoc(deps = defaultDeps, { checkpointer, interruptAfte
     if (!module) return { job: j, rule: m.rule, status: '失敗', result: '工單沒寫模組（例：已更版：資產管理）' };
     const code = MODULE_CODE[module];
     const all = d.modulePages(module);
-    let urls = [...new Set(text.match(URL_RE) || [])].filter((u) => u.startsWith(`/${code}/#/`));
+    let urls = pageUrls(text).filter((u) => u.startsWith(`/${code}/#/`));
     const whole = !urls.length;
     if (whole) urls = all.map((p) => p.url);
     if (!urls.length) return { job: j, rule: m.rule, module, code, status: '失敗', result: `${module} 沒有可以比的頁（頁面物件、知識索引都沒有）` };

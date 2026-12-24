@@ -16,7 +16,7 @@ import { loadKnown } from '../lib/known_failures.mjs';
 import { askAI, QA_PROFILE } from './ask_ai.mjs';
 import { aiKey, classify, loadAI, loadFlowState, saveAI, stripLabel, ROOT } from './fail_items.mjs';
 import { defaultDeps as retestDeps, renderMain } from './retest.mjs';
-import { VARIANTS } from './batch2.mjs';
+import { VARIANTS } from './variants.mjs';
 
 // 12-11 使用者：判斷失敗可以自己查（讀測試檔、trace、上 .89 打 API 查證），但只能查、不能改；建單／回寫由腳本代做
 const PROMPT_HEAD = '下面的資料腳本已經先查好；不夠判斷時可以自己查（讀測試檔、trace、上 .89 唯讀查證），但不要改任何檔、不要建單、不要改 Notion 或看板。最後只回問題要的那一行 JSON。\n';

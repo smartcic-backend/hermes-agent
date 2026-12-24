@@ -285,9 +285,12 @@ export const btnName = (s) => String(s).replace(/\b(row|button|span|div|i|a|li):
 function shotsOf(work) {
   const items = [];
   const seen = new Set();
-  let dirs = [];
+  let dirs = [], all = [];
   // explore_1（舊）或 explore_<模組代碼>（11-18 起同模組一次交給探索）
-  try { dirs = fs.readdirSync(work).filter((d) => /^explore_[A-Za-z0-9]+$/.test(d)).map((d) => path.join(work, d, '_deep')).filter((d) => fs.existsSync(d)); } catch { return ''; }
+  try { all = fs.readdirSync(work).filter((d) => /^explore_[A-Za-z0-9]+$/.test(d)).map((d) => path.join(work, d)); } catch { return ''; }
+  dirs = all.map((d) => path.join(d, '_deep')).filter((d) => fs.existsSync(d));
+  // AI 探索截的圖（ai_explore.mjs，12-24）
+  for (const d of all) for (const v of readJson(path.join(d, '結果.json'))?.verdicts || []) for (const shot of v.shots || []) if (fs.existsSync(path.resolve(ROOT, shot))) items.push({ where: v.name, what: `AI 截圖：${path.basename(shot, '.png')}`, shot });
   for (const d of dirs) for (const jf of fs.readdirSync(d).filter((x) => x.endsWith('.json'))) {
     const j = readJson(path.join(d, jf)); if (!j) continue;
     const shotOf = (p) => (j.screens || []).find((x) => (x.path || []).join('>') === p.join('>'))?.screenshot;

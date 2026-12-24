@@ -68,10 +68,8 @@ const settings = (s) => [
   // 12-03：寫測試直接用 Playwright MCP 探路（跟測試同一套定位／等待），不用 Hermes 的 browser 工具。
   // Hermes 只啟動 -t 點名的 MCP（看板派的 AI 照 profile 的「工具」），所以只有 write_test.mjs 帶 playwright-test 時才開，判斷類節點不會多等
   ...(s.playwrightMcp ? [['mcp_servers.playwright-test', JSON.stringify({
-    // Windows 的 npx 是 .cmd，要經過 cmd；容器（Linux）直接跑 npx
-    ...(process.platform === 'win32'
-      ? { command: 'cmd', args: ['/c', 'npx', 'playwright', 'run-test-mcp-server'] }
-      : { command: 'npx', args: ['playwright', 'run-test-mcp-server'] }),
+    // 直接指定專案裡的 Playwright，不經 npx：npx 可能抓到快取裡別的版本，開頁面就報「two different versions of @playwright/test」（12-24）
+    command: 'node', args: ['node_modules/@playwright/test/cli.js', 'run-test-mcp-server'],
     cwd: ROOT_FWD,
     // 跟 playwright.config.ts 一樣先載入 fixtures 攔截邏輯（CLAUDE.md 已知的坑 3）
     // PLAYWRIGHT_BROWSERS_PATH 要寫進來：Hermes 開 MCP 只傳 PATH／HOME 等白名單環境變數，不寫的話容器裡找不到 setup.sh 裝的 Chromium

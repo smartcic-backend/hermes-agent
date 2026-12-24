@@ -1608,7 +1608,7 @@ a.qa-a:hover{color:#9AD3DC}
       setAsk(null)
       if (tab === 'filter') return a.run('go', `/job-open?${qs({ type: 'filter', modules: picked.join('|'), pages: pages.join('|'), kind: fver, headed: headed && fver !== 'api' })}`, (r) => { done(r); setPages([]); setPicked([]) })
       if (tab === 'doc') return a.run('go', `/job-open?${qs({ type: 'doccheck', modules: picked.join('|'), pages: pages.join('|') })}`, (r) => { done(r); setPages([]); setPicked([]) })
-      if (tab === 'test') return a.run('go', `/job-open?${qs({ type: 'test', modules: picked.join('|'), pages: pages.join('|'), headed: headed && pages.length > 0 })}`, (r) => { done(r); setPages([]); setPicked([]) })
+      if (tab === 'test') return a.run('go', `/job-open?${qs({ type: 'test', modules: picked.join('|'), pages: pages.join('|') })}`, (r) => { done(r); setPages([]); setPicked([]) })
       if (tab === 'retest') return a.run('go', `/job-open?${qs({ type: 'retest', module: rm.module, flow: sel, kind: rkind, headed: headed && rkind !== 'api' })}`, (r) => { done(r); setFeature('') })
       if (tab === 'write') {
         const wk = chatKey(wm.module, editing ? wed : '')
@@ -1634,10 +1634,6 @@ a.qa-a:hover{color:#9AD3DC}
             jsx('span', { style: { flex: 1, minWidth: 0, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: p.pages.join('、'), children: p.pages.length ? `${p.pages.length} 頁：${p.pages.join('、')}` : tab === 'doc' ? '還沒選頁' : '整個模組' }),
             jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: tab === 'doc' ? '→ AI 看文件圖文 vs 現在畫面' : tab === 'filter' ? '→ 每個篩選欄位打 API 驗' : `→ ${p.how}` })
           ] }, p.module)) }) : null,
-          // 看畫面：只有選頁（探索即測試）才有；整個模組不開視窗（11-18 使用者：探索也要能看畫面）
-          tab === 'test' && !noScreen ? jsxs('label', { key: 'hd', style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: pages.length ? 'var(--ui-text-secondary)' : 'var(--ui-text-tertiary)', cursor: pages.length ? 'pointer' : 'default', justifySelf: 'start' }, title: pages.length ? '在這台電腦開瀏覽器視窗探索，看得到每一步' : '選了頁才能看畫面；整個模組不開視窗', children: [
-            jsx('input', { type: 'checkbox', checked: headed && pages.length > 0, disabled: !pages.length, onChange: (e) => setHeaded(e.target.checked) }), '看畫面（開瀏覽器）'
-          ] }) : null,
           tab === 'filter' ? jsx('div', { key: 'fv', style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
             ...[['', 'API＋畫面'], ['api', '只跑 API'], ['flow', '只跑畫面版']].map(([k, label]) => jsx(Pill, { key: k || 'both', on: fver === k, onClick: () => setFver(k), children: label })),
             noScreen ? null : jsxs('label', { key: 'hd', style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, marginLeft: 8, color: fver === 'api' ? 'var(--ui-text-tertiary)' : 'var(--ui-text-secondary)', cursor: fver === 'api' ? 'default' : 'pointer' }, title: fver === 'api' ? 'API 版沒有畫面' : '在這台電腦開瀏覽器視窗跑畫面版，看得到每一步', children: [
@@ -1837,7 +1833,8 @@ a.qa-a:hover{color:#9AD3DC}
       `做完的步驟：${doneSteps.length ? doneSteps.join('、') : '還沒有'}`,
       '停掉之後：工單改「退回」（算你不做了，要的話可以再按重跑），結果寫停在哪一步；後面的步驟不會跑，不會有完整報告，也不會開後續工單。',
       
-      /快照|探索/.test(stepNow) ? '快照／探索做到一半：已拍好的留著，下次重跑會接著用（30 分鐘內）或重拍。' : '',
+      /快照/.test(stepNow) ? '快照做到一半：已拍好的留著，下次重跑會接著用（30 分鐘內）或重拍。' : '',
+      /探索/.test(stepNow) ? '探索做到一半：不會有報告；AI 每一步做了什麼留在工單資料夾。它新增的資料不會自動刪。' : '',
       '要結果的話，之後在最近結果按「重跑」從頭跑。',
     ].filter(Boolean)
     const doStop = () => { setStopAsk(false); a.run('stop', `/flow-stop?id=${j.id}`, (r) => setNote(r.message || '已停掉')) }

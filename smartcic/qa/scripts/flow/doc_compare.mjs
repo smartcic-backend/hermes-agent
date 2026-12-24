@@ -28,6 +28,7 @@ import { draftHash } from './doc_publish.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { pageUrls } from '../lib/page_ref.mjs';
 
 export const DOC_RULES = ['比對文件'];
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
@@ -345,7 +346,7 @@ export function buildDocCompare(deps = defaultDeps, { checkpointer, interruptAft
     const module = Object.keys(MODULE_CODE).find((n) => (j.工單 || '').includes(n)) || (j.模組 || []).find((n) => MODULE_CODE[n]);
     if (!module) return { job: j, rule: m.rule, status: '失敗', result: '工單標題沒寫模組（例：比對文件：資產管理 › IP配發申請）' };
     const code = MODULE_CODE[module];
-    const pages = [...new Set((`${j.背景 || ''}\n${j.頁面 || ''}`).match(new RegExp(`/${code}/#/[A-Za-z0-9_/]+`, 'g')) || [])];
+    const pages = pageUrls(`${j.背景 || ''}\n${j.頁面 || ''}`).filter((u) => u.startsWith(`/${code}/#/`));
     // 一張單只比一頁（11-24 使用者：不要丟一堆給 AI）
     if (pages.length !== 1) return { job: j, rule: m.rule, module, code, status: '失敗', result: pages.length ? `比對文件一張單只比一頁，這張寫了 ${pages.length} 頁：請一頁開一張` : '比對文件一張單只比一頁：背景要寫那一頁的網址（/模組代碼/#/頁），整個模組不接' };
     d.updateJob(s.jobId, { status: '處理中', owner: '文件員', progress: `派工方式：固定流程（比對文件）；${module} ${pages[0]}` });

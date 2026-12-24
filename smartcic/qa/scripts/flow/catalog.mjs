@@ -15,6 +15,7 @@ import { ROOT, paths } from '../lib/paths.mjs';
 import { flowsOf } from './flows.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
 import { 套快照 } from '../lib/live_menu.mjs';
+import { readRules } from '../lib/page_rules.mjs';
 
 // 業務流程「只跑」（11-27 契約甲）：一支測試檔常放好幾條流程，只跑標題以流程代碼開頭的測試。
 // 代碼前面是開頭、空白或全形斜線（F04 在「F03／F04 IP配發：…」後面）；後面接空白、冒號、全形斜線（F10 不會中 F10b）
@@ -61,12 +62,7 @@ const EXTRA_PAGES = {
 };
 
 // 探索不碰的頁（config/explore_exclude.txt 的 exclude）：清單照列、標原因，辦公室灰掉不能選（11-18 使用者）
-function ruleLines(root, kind) {
-  try {
-    return fs.readFileSync(path.join(root, 'config', 'explore_exclude.txt'), 'utf8').split(/\r?\n/).map((l) => l.trim())
-      .filter((l) => l.startsWith(`${kind} `)).map((l) => { const [, frag, ...why] = l.split(/\s+/); return { frag, why: why.join(' ') }; });
-  } catch { return []; }
-}
+const ruleLines = (root, kind) => readRules(root).filter((r) => r.kind === kind).map(({ at, why }) => ({ frag: at, why }));
 const excludeRules = (root) => ruleLines(root, 'exclude');
 // deep-skip（只做唯讀）的頁不灰掉，但還沒探索過的頁沒有 metadata，也要列出來（12-11：系統設定的角色、部門），不然目錄就少了它們
 const deepSkipPages = (root, code) => ruleLines(root, 'deep-skip').filter((r) => r.frag.startsWith(`/${code}/#/`)).map((r) => ({ name: r.why.split(/[，：]/)[0], url: r.frag }));

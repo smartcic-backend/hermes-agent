@@ -12,6 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { QA_ACCOUNTS } from '../lib/lock_scope.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { 模組們 } from '../lib/modules.mjs';
 
@@ -22,7 +23,8 @@ const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/seed/
 /** codes：模組代碼（catalog 的 code）。回要跑的種子清單（照順序）；沒有種子程式的模組是 { name, none: true }，不跑 */
 export function seedPlan(codes, { root = ROOT } = {}) {
   const want = new Set(codes.filter(Boolean));
-  const plan = [s('系統設定（QA 帳號）', 'seed_basicsetting.mjs', [], 'basicsetting')];
+  // QA 帳號每張單都要補，用自己的鎖：只動 qa_ 帳號，跟系統設定頁上的測試、探索互不影響（12-24：用 basicsetting 的話，有人在探索系統設定，其他工單全部要等）
+  const plan = [s('系統設定（QA 帳號）', 'seed_basicsetting.mjs', [], QA_ACCOUNTS)];
   if (IPAM.some((c) => want.has(c))) plan.push(s('代碼表', 'seed_syscode.mjs', ['--apply'], 'basicsetting'));
   if (want.has('assetsmanager')) plan.push(s('資產管理', 'seed_asset.mjs', [], 'assetsmanager'), s('資產管理補種子', 'seed_asset.mjs', ['--restore'], 'assetsmanager'));
   for (const { 代碼: c, 名稱: n } of 模組們({ root }).filter((m) => want.has(m.代碼) && !另外處理.has(m.代碼))) {

@@ -17,7 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildRetest, defaultDeps as retestDeps, ROOT } from './retest.mjs';
 import { buildDocCompare, DOC_RULES } from './doc_compare.mjs';
-import { VARIANTS } from './batch2.mjs';
+import { VARIANTS } from './variants.mjs';
 import { buildUpdateDoc, UPDATE_RULES } from './update_doc.mjs';
 import { buildWriteTest, WRITE_RULES } from './write_test.mjs';
 import { buildIssueRetest, ISSUE_RULES } from './issue_retest.mjs';
@@ -72,7 +72,7 @@ try {
   process.exit(1);
 }
 const stopAfter = process.env.FLOW_STOP_AFTER;
-// 選流程：先看工單配到哪條規則（比對文件 → doc_compare；已更版 → update_doc；第二批（batch2.mjs）→ retest 換掉幾步；其他照舊 retest，retest 自己會擋不收的規則）
+// 選流程：先看工單配到哪條規則（比對文件 → doc_compare；已更版 → update_doc；variants.mjs 裡登記的 → retest 換掉幾步；其他照舊 retest，retest 自己會擋不收的規則）
 let flow = 'retest';
 let variant;
 try {
