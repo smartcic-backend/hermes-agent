@@ -55,10 +55,11 @@ const tests = (explicitMatch ? extractTests(explicitMatch[1]) : []).length
   : extractTests(text);
 if (!tests.length) fail('卡片內文沒寫測試路徑（要有 tests/... 開頭、存在的檔案或資料夾）');
 
-const folders = new Set(tests.map((p) => p.split('/').find((seg) => 代碼of測試資料夾(seg))).filter(Boolean));
+// 比代碼、不比資料夾名：IPAM 的測試散在 IPAM/ 和 IPAM固網流程.spec.ts:194 這種檔，都是同一個模組（12-24：整張 IPAM 工單因此沒跑）
+const folders = new Map(tests.map((p) => p.split('/').find((seg) => 代碼of測試資料夾(seg))).filter(Boolean).map((seg) => [代碼of測試資料夾(seg), seg]));
 const scope = arg('scope') || text.match(/模組代碼[：:]\s*([A-Za-z]+)/)?.[1]
-  || (folders.size === 1 ? 代碼of測試資料夾([...folders][0]) : undefined);
-if (!scope) fail(`看不出模組代碼（測試跨了 ${[...folders].join('、') || '不認得的資料夾'}）；卡片請寫「模組代碼：<代碼>」`);
+  || (folders.size === 1 ? [...folders.keys()][0] : undefined);
+if (!scope) fail(`看不出模組代碼（測試跨了 ${[...folders.values()].join('、') || '不認得的資料夾'}）；卡片請寫「模組代碼：<代碼>」`);
 
 // trace 只留失敗的；例外：含 test.fail() 的檔（缺陷重現），缺陷還在＝「如預期失敗」，Playwright 算通過、retain-on-failure 會丟掉 trace
 // → 照舊全錄（還在要有證據；同 scripts/round/retest_run.mjs）
