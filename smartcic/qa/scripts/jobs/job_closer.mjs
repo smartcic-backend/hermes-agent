@@ -12,13 +12,14 @@
 //   （內部）--close-only                          只做第 2 件（常駐時用子程序跑，慢也不擋別的）
 import { spawn, spawnSync } from 'node:child_process';
 import { stamp } from '../lib/clock.mjs';
+import { ROOT } from '../lib/paths.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reviveIfStuck } from '../flow/start.mjs';
 import { queueMode } from '../runner/kanban.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
-const ROOT = path.resolve(path.dirname(SELF), '..');
+// ROOT 用 lib/paths：以前自己退一層，搬進 jobs/ 後變成 scripts/，雜事全部「Cannot find module」、結束碼卻是 0（12-24）
 const arg = (k, d) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 
 const json = (cmd, args) => {

@@ -17,23 +17,12 @@ test('S04 寫入動作 → 操作紀錄：操作紀錄頁查得到異動物件',
 
   try {
     const p = new 操作紀錄頁(page);
-    await p.開啟();
-
-    // 篩選異動內容或來源
-    const kwInput = page.locator('.AdvanceFilter input, input[placeholder*="搜尋"], input[placeholder*="異動"]').first();
-    if (await kwInput.isVisible()) {
-      await kwInput.fill(m);
-      await kwInput.press('Enter');
-    }
-
-    // 輪詢列表包含異動角色名稱
-    await expect.poll(async () => {
-      const text = await page.locator('.el-table__body-wrapper').innerText();
-      return text.includes(m);
-    }, {
-      timeout: 30_000,
-      message: `操作紀錄列表應出現 ${m}`,
-    }).toBe(true);
+    // 用「異動內容」篩（以前抓第一個輸入框＝來源 IP，一定 0 筆；12-24）。紀錄是背景寫入，還沒進來就重開頁再篩
+    await expect(async () => {
+      await p.開啟();
+      await p.篩選文字('異動內容', m);
+      await expect(page.locator('.el-table__body-wrapper').first(), `操作紀錄列表應出現 ${m}`).toContainText(m, { timeout: 5_000 });
+    }).toPass({ timeout: 90_000 });
   } finally {
     await 刪角色(api, id);
     await 清角色(api, [id]);

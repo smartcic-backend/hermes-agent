@@ -47,8 +47,8 @@ test('G03 範本比對：點「範本比對結果」跳至比對查詢並帶範�
     await page.waitForLoadState('networkidle');
 
     // 檢查畫面或標籤/下拉帶有該範本名稱
-    const content = await page.content();
-    expect(content.includes(name), '比對查詢頁應帶有該範本名稱').toBe(true);
+    // 篩選標籤在列表 API 回來後才畫，不能只讀一次（12-24）
+    await expect.poll(async () => (await page.content()).includes(name), { timeout: 30_000, message: '比對查詢頁應帶有該範本名稱' }).toBe(true);
   } finally {
     await 清範本(api, [id]);
   }

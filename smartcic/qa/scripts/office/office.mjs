@@ -25,6 +25,7 @@ import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { 讀快照, 環境名 } from '../lib/live_menu.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { AI_LAST_CALL } from '../flow/ask_ai.mjs';
 import { pendingDecisions } from '../jobs/pending_decisions.mjs';
@@ -270,21 +271,34 @@ export function lastAiCall() {
 
 /**
  * 辦公室打開「要測哪幾頁」時，背景讀一次 .89 選單（nav_order：新頁面建 metadata、消失的標出來、更新順序）。
- * 不等它：這次照現有 metadata 回，下次打開就是新的。30 分鐘最多一次（12-17 起讀選單 API、不開瀏覽器，幾秒就好；「② 模組」旁的重讀圖示＝force）。12-16 使用者：選單以 .89 為準、掛在辦公室打開的時候
+ * 不等它：這次照現有 metadata 回，下次打開就是新的。5 分鐘最多一次（12-17 起讀選單 API、不開瀏覽器，幾秒就好；「② 模組」旁的重讀圖示＝force）。12-16 使用者：選單以 .89 為準、掛在辦公室打開的時候
  */
 export function 背景讀選單({ root = ROOT, now = Date.now(), spawn: sp = spawn, force = false } = {}) {
   const f = path.join(root, 'state', 'nav_sync.json');
   const last = readJson(f);
-  // 正在讀就不再開；按刷新（force）不管 30 分鐘。跑到一半當掉的（running 超過 10 分鐘）當沒在跑
-  if (last.running && now - last.at < 10 * 60e3) return false;
-  if (!force && now - (last.at || 0) < 30 * 60e3) return false;
+  const 環境 = 環境名(); // 換了受測系統：上次讀的是別台，不算數，馬上重讀
+  // 正在讀就不再開；按刷新（force）不管 5 分鐘。跑到一半當掉的（running 超過 10 分鐘）當沒在跑
+  if (last.running && last.環境 === 環境 && 還活著(last.pid) && now - last.at < 10 * 60e3) return false;
+  if (!force && last.環境 === 環境 && now - (last.at || 0) < 5 * 60e3) return false;
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, JSON.stringify({ ...last, at: now, running: true }));
   const out = fs.openSync(path.join(root, 'state', 'nav_sync.log'), 'w');
   // 瀏覽器位置只有一個來源：server.env（loadEnv 的 FILE_WINS 會蓋掉繼承來的 Hermes 舊 Chromium；12-16 容器實測找不到瀏覽器）
   const env = loadEnv({ env: { ...process.env }, force: true });
-  sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out], env }).unref();
+  const p = sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out], env });
+  fs.writeFileSync(f, JSON.stringify({ ...last, 環境, at: now, running: true, pid: p.pid }));
+  p.unref();
   return true;
+}
+const 還活著 = (pid) => { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/** 讀選單的狀態。寫著執行中、程式卻已經不在＝當掉了：馬上回失敗＋原因（12-23 .112：畫面一直轉，其實早就停了） */
+export function 選單讀取狀態({ root = ROOT, alive = 還活著 } = {}) {
+  const s = readJson(path.join(root, 'state', 'nav_sync.json'));
+  s.線上時間 = 讀快照(root)?.at || 0; // 畫面上的清單是幾點讀的（這次讀失敗時還是顯示上次的）
+  if (!s.running || alive(s.pid)) return s;
+  let log = '';
+  try { log = fs.readFileSync(path.join(root, 'state', 'nav_sync.log'), 'utf8'); } catch { /* 沒有紀錄 */ }
+  const why = log.split('\n').find((l) => /^\s*(\w*Error\b|Error:)/.test(l))?.trim().slice(0, 200) || '程式中途停了，沒留下原因';
+  return { ...s, running: false, ok: false, msg: `讀選單失敗：${why}` };
 }
 
 // ---- 命令列 ----
@@ -295,7 +309,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const CMDS = {
     catalog: () => { 背景讀選單(); return { modules: catalog(), headless: webMode() }; },
     // 環境列的「.89 選單」：上次讀的結果；刷新鈕＝馬上讀一次
-    'nav-status': () => readJson(path.join(ROOT, 'state', 'nav_sync.json')),
+    'nav-status': () => 選單讀取狀態(),
     'nav-refresh': () => ({ started: 背景讀選單({ force: true }) }),
     'write-image': () => { let b = {}; try { b = JSON.parse(readStdin() || '{}'); } catch { /* 空 */ } return writeImage(b); },
     'issue-adopt': () => issueAdopt(a('n')),
@@ -303,8 +317,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     'bug-traces': () => bugTraces(a('id')),
     'flow-log': () => flowLog(a('id')),
     'recent-jobs': () => recentJobs(),
-    'env-target': () => envTarget({ url: a('url') }),
-    'env-cred': () => envCred({ user: a('user'), password: a('password') }),
+    // 換受測系統、換帳號：看得到的選單就不同，存好馬上重讀（這個程序的環境變數還是舊的，先換掉再開）
+    'env-target': () => {
+      const r = envTarget({ url: a('url') });
+      if (a('url') && !r.error) { process.env.TEST_BASE_URL = r.url; 背景讀選單({ force: true }); }
+      return r;
+    },
+    'env-cred': () => {
+      const r = envCred({ user: a('user'), password: a('password') });
+      if (r.hasPassword && a('user') && !r.error) { process.env.TEST_USERNAME = r.user; if (a('password')) process.env.TEST_PASSWORD = a('password').trim(); 背景讀選單({ force: true }); }
+      return r;
+    },
     ready: () => ready({ modules: a('modules') }),
     health,
   };

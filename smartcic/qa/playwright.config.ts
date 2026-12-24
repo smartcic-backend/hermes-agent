@@ -132,6 +132,8 @@ export default defineConfig<TestOptions>({
     screenshot: 'only-on-failure',
     // 僅在測試失敗時自動錄影
     video: MCP_SESSION ? 'on' : 'retain-on-failure',
+    // AI 用 MCP 操作時，點到被蓋住的東西 5 秒就報錯，它才能換方法；不設的話會無限等，後面整個卡死
+    actionTimeout: MCP_SESSION ? 5000 : 0,
   },
 
   /* Configure projects for major browsers */

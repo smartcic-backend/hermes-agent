@@ -85,10 +85,13 @@ export async function 建稽核排程(api: Api, title: string, auditEventId: num
   const r = await fwcall(api, 'POST', SCHED, {
     title,
     description: title,
-    fw_audit_event_id: auditEventId,
-    audit_period: 30,
-    notice_days: 7,
-    audit_frequency: 1,
+    fw_audit_eventid: auditEventId,
+    crontab_display: '0 5 * * *',
+    // 遠期日期：就算沒清掉也不會真的開始通知
+    remind_start_date: '2099-01-01',
+    expiration_date: '2099-01-31',
+    remind_after: 7,
+    remind_count: 1,
     status: 'active',
     task_email_enabled: false,
     task_email_to: [],

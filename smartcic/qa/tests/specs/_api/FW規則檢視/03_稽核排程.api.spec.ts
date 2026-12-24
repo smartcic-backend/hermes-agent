@@ -13,7 +13,11 @@ test('W03 API 稽核啟動：新增排程成功、必填空白被擋、讀回驗
   // 1. 取得現有稽核事件 ID
   const eventRes = await fwcall(api, 'GET', `${EVENT}?sync_status=true`, undefined, PATH.防火牆稽核啟動);
   const events = eventRes.json?.results ?? eventRes.json ?? [];
-  const eventId = events[0]?.id ?? 8; // 若無則回退預設 seed 事件 8
+  // 只用還沒排程的事件：已排程的是真的在盤點，不能再掛一個（畫面也不給選）
+  const 排程 = await fwcall(api, 'GET', `${SCHED}?page=1&size=200`, undefined, PATH.防火牆稽核啟動);
+  const 已排 = new Set((排程.json?.results ?? 排程.json ?? []).map((x: any) => x.fw_audit_eventid));
+  const eventId = events.find((e: any) => !已排.has(e.id))?.id;
+  expect(eventId, '前置資料不足：沒有還沒排程的稽核事件').toBeTruthy();
 
   // 2. 測試必填空白儲存失敗
   const emptyRes = await fwcall(api, 'POST', SCHED, {

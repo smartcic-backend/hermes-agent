@@ -74,6 +74,7 @@ import { 讀系統選單 } from './menu_api.mjs';
 import { 模組更新 } from './nav_menu.mjs';
 import { 模組們 } from '../lib/modules.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
+import { 套快照 } from '../lib/live_menu.mjs';
 import { 寫頁面區塊 } from '../lib/page_store.mjs';
 
 loadEnv();
@@ -613,7 +614,7 @@ for (const m of modules) {
     plan[m] = known.filter((x) => ruleFor(x.page)?.kind !== 'exclude').map((x) => ({ ...x, unreachable: undefined }));
     // 清單是上次找頁時的；之後 metadata 多出來的頁（nav_order 照選單建的「新頁面」）不在裡面——辦公室選它探索會什麼都沒做（12-17）。
     //   併進清單，跟一般頁一樣做；選單上已經沒有、人確認拿掉的不併
-    const 補 = metaPages().filter((p) => p.code === m && !/#\/?$/.test(p.url.split('?')[0]) && !['選單沒有', '已拿掉'].includes(p.menu)
+    const 補 = 套快照(metaPages()).filter((p) => p.code === m && !/#\/?$/.test(p.url.split('?')[0]) && !['選單沒有', '已拿掉'].includes(p.menu)
       && !known.some((x) => x.page.toLowerCase() === p.url.split('?')[0].toLowerCase()) && ruleFor(p.url)?.kind !== 'exclude');
     console.log(`\n[${m}] 用清單：${plan[m].length + 補.length} 頁（${master.modules[m].foundAt?.slice(0, 10) || ''} 找的；要重新找頁加 --rediscover）`);
     if (補.length) {

@@ -1,7 +1,7 @@
 # 辦公室外掛的後端：只剩「白名單轉送」（12-03）。畫面打 /api/plugins/qa-map/<名稱>，這裡查 ROUTES、驗參數、跑 node 腳本、回 JSON。
 # 規則：邏輯一律寫在 node 腳本（scripts/office/office.mjs、scripts/flow/*.mjs…）——改了馬上生效，不用重開 gateway。
 #       只有「新增一個入口」或改交付方式（開視窗／下載）才改這支。這支跑在網頁後台（dashboard，8119）的外掛主程序裡：
-#       改了要重開網頁後台（容器版＝docker exec hermes s6-svc -r /run/service/dashboard）；重啟 gateway 不會重載它（12-18 實測）。
+#       改了要重開網頁後台（容器版＝docker exec hermes /command/s6-svc -r /run/service/dashboard）；重啟 gateway 不會重載它（12-18 實測）。
 # 白名單放這裡（不放 node）：網頁打得到的入口，要跑什麼、收哪些參數不能被畫面改掉。參數不經 shell，只擋格式。
 import asyncio
 import base64
@@ -281,7 +281,7 @@ F = "scripts/flow/"
 # mode：json（預設）｜text（印文字的腳本，回 ok／message）｜poll（start=1 背景跑，回 running／result）｜job（背景跑，回 id）
 ROUTES = {
     "hermes-update": dict(args=[F + "hermes_update.mjs"], ttl=8, timeout=20),
-    "catalog": dict(args=[O, "catalog"], ttl=30),  # 30 秒：.89 選單在背景更新（nav-status），刷新後很快看得到
+    "catalog": dict(args=[O, "catalog"], ttl=3),  # 3 秒：選單在背景更新，讀完畫面馬上重抓；留太久會拿到換環境前的清單（12-24）
     "nav-status": dict(args=[O, "nav-status"], ttl=2),
     "nav-refresh": dict(args=[O, "nav-refresh"], forget=("nav-status",), timeout=20),
     "flow-board": dict(args=[F + "office_view.mjs", "board"], ttl=5),
@@ -293,9 +293,9 @@ ROUTES = {
     "env-status": dict(args=["scripts/jobs/env_lock.mjs", "status", "--json"], ttl=10, timeout=20),
     "env-clear": dict(args=["scripts/jobs/env_lock.mjs", "clear-stale"], forget=("env-status",), timeout=30),
     "ready": dict(args=[O, "ready", ("--modules={modules}", "modules")], params={"modules": (_txt(400), False)}, timeout=120),
-    "env-target": dict(args=[O, "env-target", ("--url={url}", "url")], params={"url": (_txt(300), False)}, timeout=120),
+    "env-target": dict(args=[O, "env-target", ("--url={url}", "url")], params={"url": (_txt(300), False)}, forget=("catalog", "nav-status"), timeout=120),
     "env-cred": dict(args=[O, "env-cred", ("--user={user}", "user"), ("--password={password}", "password")],
-                     params={"user": (TXT, False), "password": (TXT, False)}, err="帳密不能有換行", timeout=150),
+                     params={"user": (TXT, False), "password": (TXT, False)}, err="帳密不能有換行", forget=("catalog", "nav-status"), timeout=150),
     "flow-rerun": dict(args=[F + "start.mjs", "--job={id}", "--fresh"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
     "flow-stop": dict(args=[F + "start.mjs", "--job={id}", "--stop"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
     "flow-items": dict(args=[F + "fail_items.mjs", "--job={id}"], params={"id": (JOB, True)}, err="工單 id 不對", ttl=15),

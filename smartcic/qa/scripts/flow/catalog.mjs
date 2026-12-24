@@ -14,6 +14,7 @@ import { ROOT, paths } from '../lib/paths.mjs';
 // 檔名 → 功能關鍵字：去掉編號前綴（01_、F20_、F02-F12_）和 .api/.flow.spec.ts；關鍵字要是檔名的一段，dispatch_table 用 includes 找檔
 import { flowsOf } from './flows.mjs';
 import { metaPages } from '../lib/page_meta.mjs';
+import { 套快照 } from '../lib/live_menu.mjs';
 
 // 業務流程「只跑」（11-27 契約甲）：一支測試檔常放好幾條流程，只跑標題以流程代碼開頭的測試。
 // 代碼前面是開頭、空白或全形斜線（F04 在「F03／F04 IP配發：…」後面）；後面接空白、冒號、全形斜線（F10 不會中 F10b）
@@ -39,8 +40,8 @@ export function featureOf(file) {
 
 // 不列模組首頁（/x/#/）。別頁底下的頁（/allocate/v4、/topology/cdp）頁名前面帶上層頁名，看得出是哪頁的頁籤
 //   （metadata 還分不出「頁籤」和「子頁」，先都列）
-function indexPages(root, code) {
-  const all = metaPages({ root }).filter((p) => p.code === code && !/#\/?$/.test(p.url));
+function indexPages(allPages, code) {
+  const all = allPages.filter((p) => p.code === code && !/#\/?$/.test(p.url));
   const parentOf = (p) => all.filter((o) => o !== p && p.url.startsWith(`${o.url}/`)).sort((x, y) => y.url.length - x.url.length)[0];
   // menu＝.89 選單狀態（新頁面／選單沒有，nav_order 寫）：辦公室在頁名旁標出來
   return all.map((p) => { const up = parentOf(p); return { name: up ? `${up.name} › ${p.name}` : p.name, url: p.url, ...(p.menu ? { menu: p.menu } : {}) }; });
@@ -80,15 +81,16 @@ export function catalog(root = ROOT) {
 }
 function buildCatalog(root) {
   const rules = excludeRules(root);
-  // 選單順序讀頁面 metadata 的「選單順序」（12-15 使用者：一律讀 metadata；以前是 state/nav_order.json，.112 上沒有 → 照名字排）
-  const order = new Map(metaPages({ root }).filter((p) => p.order != null).map((p) => [p.url.split('?')[0], p.order]));
+  // metadata 的頁跟線上選單比一次（12-23 使用者）：順序、新頁面、線上沒有都從這裡來；沒讀過線上就照 metadata 記的
+  const allPages = 套快照(metaPages({ root }), root);
+  const order = new Map(allPages.filter((p) => p.order != null).map((p) => [p.url.split('?')[0], p.order]));
   const skipOf = (url) => rules.find((r) => (r.frag.startsWith('/') ? url.startsWith(r.frag) : url.split('/')[1] === r.frag))?.why;
   const models = pomModels(root).filter((m) => m.page && m.name);
   // 模組讀頁面 metadata（12-17：換到別台、模組比較多，nav_order 建了首頁就會出現）；人確認拿掉的模組不列
-  return 模組們({ root }).filter((m) => m.狀態 !== '已拿掉').map(({ 名稱: module, 代碼: code, 狀態: menu }) => {
+  return 模組們({ pages: allPages }).filter((m) => m.狀態 !== '已拿掉').map(({ 名稱: module, 代碼: code, 狀態: menu }) => {
     // 頁面物件＋知識索引合併（11-18 使用者：FW 探索只有一頁——只有 1 頁有頁面物件，索引有 7 頁）；同網址以頁面物件為準
     const fromPom = models.filter((m) => m.page.startsWith(`/${code}/#/`)).map((m) => ({ name: m.name, url: m.page, ...(m.listApi ? { filter: true } : {}) })); // filter：可以測篩選（篩選.api.spec 讀頁面物件，11-18）
-    const idx = indexPages(root, code);
+    const idx = indexPages(allPages, code);
     const known = [...fromPom.map((m) => ({ ...m, ...(idx.find((p) => p.url === m.url)?.menu ? { menu: idx.find((p) => p.url === m.url).menu } : {}) })), ...idx.filter((p) => !fromPom.some((x) => x.url === p.url))];
     const found = found0(found0(known, excludedPages(rules, code)), deepSkipPages(root, code));
     // 模組本身有頁面物件才補（測試用的假專案沒有 IPAM，不該冒出來）

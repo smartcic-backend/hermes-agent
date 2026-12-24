@@ -150,8 +150,8 @@ export function buildTest(o, { cat = catalog() } = {}) {
     const mod = cat.find((m) => m.module === name);
     if (!mod) throw new Error(`模組「${name}」不在清單`);
     const picked = mod.pages.filter((p) => left.delete(p.name));
-    // 沒選頁＝整個模組：探索不了的頁（p.skip，畫面上灰掉那些）不列（業務流程另開「業務流程」工單）
-    const pages = picked.length ? picked : mod.pages.filter((p) => !p.skip);
+    // 沒選頁＝整個模組：探索不了的頁（p.skip）、線上選單沒有的頁（畫面上灰掉那些）不列（業務流程另開「業務流程」工單）
+    const pages = picked.length ? picked : mod.pages.filter((p) => !p.skip && p.menu !== '選單沒有');
     if (!pages.length) throw new Error(`模組「${name}」沒有可探索的頁`);
     const list = pages.map((p) => `${name} › ${p.name}（${p.url}）`).join('\n');
     const title = picked.length ? `測試：${name} › ${pages.map((p) => p.name).join('、')}` : `測試：${name} › 全部 ${pages.length} 頁`;

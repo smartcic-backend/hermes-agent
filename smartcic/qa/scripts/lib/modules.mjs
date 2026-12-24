@@ -4,6 +4,7 @@
 //   換到別台（.81）模組比較多：nav_order 讀選單 API（scripts/explore/menu_api.mjs），沒見過的模組建首頁 metadata，這裡就看得到。
 import { ROOT } from './paths.mjs';
 import { metaPages } from './page_meta.mjs';
+import { 套快照 } from './live_menu.mjs';
 
 const 首頁 = (url) => /^\/[^/]+\/#\/?$/.test(String(url).split('?')[0]);
 
@@ -19,14 +20,22 @@ export function 模組們({ root = ROOT, dir, pages = 讀頁(root, dir) } = {}) 
     if (首頁(p.url)) Object.assign(m, { 名稱: p.module, 順序: p.order, 狀態: p.menu });
     by.set(p.code, m);
   }
+  // 沒有首頁資料的模組：每一頁線上都沒有＝整個模組線上沒有
+  for (const m of by.values()) {
+    const mine = pages.filter((p) => p.code === m.代碼);
+    if (!m.狀態 && !mine.some((p) => 首頁(p.url)) && mine.every((p) => p.menu === '選單沒有')) m.狀態 = '選單沒有';
+  }
   return [...by.values()].sort((a, b) => (a.順序 ?? 9999) - (b.順序 ?? 9999) || a.名稱.localeCompare(b.名稱, 'zh-Hant'));
 }
 
+// 查名稱、代碼：線上新出現、還沒探索的模組（metadata 沒有）也要查得到，不然開得了單、跑起來說「不認得」（12-24）
+const 含線上 = (opts = {}) => (opts.dir || opts.pages ? opts : { ...opts, pages: 套快照(讀頁(opts.root || ROOT), opts.root || ROOT) });
+
 /** { 名稱: 代碼 }（以前寫死在 round/module_pages.mjs 的 MODULE_CODE）；人確認拿掉的模組不算 */
-export const 模組代碼表 = (opts) => Object.fromEntries(模組們(opts).filter((m) => m.狀態 !== '已拿掉').map((m) => [m.名稱, m.代碼]));
+export const 模組代碼表 = (opts) => Object.fromEntries(模組們(含線上(opts)).filter((m) => m.狀態 !== '已拿掉').map((m) => [m.名稱, m.代碼]));
 
 /** 代碼 → 名稱；metadata 沒有回 '' */
-export const 模組名稱of = (代碼, opts) => 模組們(opts).find((m) => m.代碼 === 代碼)?.名稱 || '';
+export const 模組名稱of = (代碼, opts) => 模組們(含線上(opts)).find((m) => m.代碼 === 代碼)?.名稱 || '';
 
 // 測試資料夾（tests/specs/_api|_flow/<資料夾>）跟模組名稱同名；IPAM 固網、行網共用一個 IPAM 資料夾（檔名分固網／行網），鎖用 ipamFixed
 export const 測試資料夾of = (名稱) => (/^IPAM/.test(名稱) ? 'IPAM' : 名稱);

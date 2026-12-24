@@ -23,7 +23,7 @@ const OUT = getArg('out', path.join('系統知識', '頁面'));
 // 模組代碼 → 名稱：讀頁面 metadata（模組首頁，nav_order 讀模組切換選單時建的；12-17 以前寫死 8 個，換到別台多出來的模組會讓這裡停掉）。
 //   metadata 還沒有的模組先用代碼當名稱，辦公室打開選單（nav_order）後就有中文名
 const moduleNameCache = {};
-const MODULE_NAME = (mod) => (moduleNameCache[mod] ??= 模組名稱of(mod, { dir: path.resolve(OUT) }) || mod);
+const MODULE_NAME = (mod) => (moduleNameCache[mod] ??= 模組名稱of(mod, { dir: path.resolve(OUT) }) || 模組名稱of(mod) || mod);
 const KIND = { text: '文字', select: '下拉', date: '日期', tag: '標籤', other: '其他' };
 // 資料值：IP、單號（A20261028-00004）、email、弱點編號（CVE、VMSA）
 const DATA_RE = [/\b\d{1,3}(\.\d{1,3}){3}\b/g, /[A-Z]\d{8}-\d{5}/g, /[\w.+-]+@[\w-]+\.[\w.]+/g, /\b(cve|vmsa)-\d{4}-\d+/gi];
