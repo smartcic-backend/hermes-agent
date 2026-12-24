@@ -14,7 +14,10 @@ for (const c of RAS_CASES) {
     const ids: number[] = [];
     try {
       for (const x of 'ABC') ids.push(await 建(api, c, m + x, owner));
-      for (const id of ids.slice(0, 2)) expect((await 刪(api, c, id)).status, `刪 ${id}`).toBeLessThan(300);
+      for (const id of ids.slice(0, 2)) {
+        const s = (await 刪(api, c, id)).status;
+        expect(s, `刪除失敗：[${s}] DELETE /${c.資源}/${id}/`).toBeLessThan(300); // 這個寫法工單會去比環境限制表
+      }
       expect(await Promise.all(ids.map((id) => 狀態(api, c, id))), '勾的 2 筆 404、沒勾的 200').toEqual([404, 404, 200]);
     } finally {
       for (const id of ids) if ((await 狀態(api, c, id)) === 200) await 刪(api, c, id);

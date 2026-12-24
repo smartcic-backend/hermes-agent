@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.mjs';
+import { loadLimits } from '../round/classify_findings.mjs';
 
 export function failureKey(line) {
   const s = String(line).replace(/^\s*-\s*/, '').trim();
@@ -183,13 +184,25 @@ export function notionTitleOf(desc) {
 }
 
 /**
+ * 這支測試碰到的 API 錯誤是不是全部都是確認過的環境限制（config/known_env_limits.txt）→ 回原因，否則 ''。
+ *   錯誤訊息裡的「[500] DELETE http://…/x/」（tests/fixtures.ts API 監控、測試自己寫的）。有一個不在表上就回 ''：寧可當新失敗，不蓋掉真缺陷。
+ *   agg-query 很多頁共用（表上那行只指弱點那幾頁）、寫了頁面的也不用：這裡不知道是哪一頁。
+ */
+export function envLimitOf(text, limits = loadLimits()) {
+  const hits = [...String(text || '').replace(/\x1b\[[0-9;]*m/g, '').matchAll(/\[(\d{3})\] (?:GET|POST|PUT|PATCH|DELETE) (\S+)/g)];
+  const use = limits.filter((l) => l.page === '*' && l.api !== '*' && !l.api.includes('/agg-query/'));
+  const whys = hits.map(([, status, url]) => use.find((l) => l.status === status && url.includes(l.api))?.why || '');
+  return whys.length && whys.every(Boolean) ? whys[0] : '';
+}
+
+/**
  * Playwright json 報告 → 失敗、已知缺陷還在、待人判斷、略過原因、通過數（run-flow-card 用；登入 setup 不算通過）
  *   test.fail 的測試「如預期失敗」（status expected、expectedStatus failed）：
  *     斷言不符＝缺陷照原樣重現 → knownStill（不算通過、照樣回寫還在）
  *     其他（逾時、例外）＝沒走到斷言 → 當失敗（knownDefectOutcome 的 abnormal）
  */
 export function summarizeReport(rep) {
-  const failed = [], failedSig = [], failedBasis = [], knownStill = [], observations = [];
+  const failed = [], failedSig = [], failedBasis = [], failedLimit = [], knownStill = [], observations = [];
   let setupPassed = 0, expected = 0, abnormal = 0;
   const skipBy = new Map();
   const errOf = (t) => t.results?.at(-1)?.error?.message || t.results?.at(-1)?.errors?.[0]?.message || '';
@@ -207,16 +220,16 @@ export function summarizeReport(rep) {
       for (const a of anns) if (a.type === '待人判斷' && a.description && !observations.some((o) => o.line === line && o.note === a.description)) observations.push({ line, note: a.description });
       // 依據（tests/basis.ts）：這條斷言憑什麼算對，AI 判斷失敗時看（12-11）
       const basis = anns.find((a) => a.type === '依據')?.description || '';
-      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); continue; }
       const allErr = [errOf(t), ...(t.results?.at(-1)?.errors || []).map((e) => e.message)].filter(Boolean).join('\n');
+      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); failedLimit.push(envLimitOf(allErr)); continue; }
       const k = t.status === 'expected' ? knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr }) : null;
       if (k === 'reproduced') knownStill.push({ line, sig: errorSig(errOf(t)), note: notionTitleOf(anns.find((a) => a.type === 'fail')?.description) });
-      else if (k === 'abnormal') { abnormal++; failed.push(line); failedBasis.push(basis); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
+      else if (k === 'abnormal') { abnormal++; failed.push(line); failedBasis.push(basis); failedLimit.push(envLimitOf(allErr)); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
     }
     (s.suites || []).forEach(walk);
   };
   (rep?.suites || []).forEach(walk);
   const passed = Math.max(0, expected - setupPassed - knownStill.length - abnormal);
   const skipReasons = [...skipBy].sort((a, b) => b[1] - a[1]).map(([reason, n]) => ({ reason, n }));
-  return { failed, failedSig, failedBasis, knownStill, observations, passed, setupPassed, skipReasons };
+  return { failed, failedSig, failedBasis, failedLimit, knownStill, observations, passed, setupPassed, skipReasons };
 }

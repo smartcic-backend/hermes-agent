@@ -37,6 +37,12 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
 .qa-act.primary{background:#E5E4E2;color:#031927;font-weight:600}
 .qa-act.ghost{background:transparent;box-shadow:none;color:var(--ui-text-secondary)}
 .qa-act.ghost:hover:not(:disabled){background:rgba(127,127,127,.12);box-shadow:none}
+/* 開 Trace：湖水藍＋底線，看得出可以點（12-24 使用者） */
+.qa-act.link{background:transparent;box-shadow:none;color:#6FB8C4;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.qa-act.link:hover:not(:disabled){background:rgba(111,184,196,.14);box-shadow:none;color:#9AD3DC}
+.qa-act.link:disabled{text-decoration:none;font-weight:400;color:var(--ui-text-tertiary)}
+a.qa-a{color:#6FB8C4;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+a.qa-a:hover{color:#9AD3DC}
 .qa-act.armed{background:color-mix(in srgb,var(--ui-yellow) 24%,transparent);color:var(--ui-yellow)}
 .qa-act.sm{height:24px;line-height:24px;padding:0 9px;font-size:11px}
 .qa-pill{border:0;border-radius:999px;height:26px;padding:0 11px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
@@ -177,7 +183,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     show({ tone: 'ok', text, node: jsxs('span', { style: { display: 'inline-flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }, children: [
       text,
       ...blocked.map((x, i) => jsx('button', { key: `b${i}`, type: 'button', className: 'qa-lc-link', style: { padding: 0 }, onClick: () => act(x), children: `${x.label} ↗` })),
-      r.viewer ? jsx('a', { key: 'v', href: r.viewer, target: '_blank', rel: 'noopener', title: '檔案在你的瀏覽器裡開，不會上傳', children: '開 Trace 檢視器，把剛下載的檔案拖進去 ↗' }) : null
+      r.viewer ? jsx('a', { key: 'v', className: 'qa-a', href: r.viewer, target: '_blank', rel: 'noopener', title: '檔案在你的瀏覽器裡開，不會上傳', children: '開 Trace 檢視器，把剛下載的檔案拖進去 ↗' }) : null
     ] }) })
     return true
   }
@@ -383,7 +389,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
     }
     return jsxs('span', { onClick: (e) => e.stopPropagation(), style: { display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }, children: [
       msg ? jsx('span', { style: { fontSize: 11, color: msg.tone === 'ok' ? TONE.ok : 'var(--ui-text-secondary)', maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: msg.text, children: msg.node || msg.text }) : null,
-      jsx(Act, { sm: true, kind: 'ghost', busy, disabled: busy, onClick: go, title: '用 Trace Viewer 看這筆失敗的每一步畫面、網路、錯誤', children: 'Trace' })
+      jsx(Act, { sm: true, kind: 'link', busy, disabled: busy, onClick: go, title: '用 Trace Viewer 看這筆失敗的每一步畫面、網路、錯誤', children: 'Trace' })
     ] })
   }
   function KnownList({ ctx, known: all0, q }) {
@@ -1199,7 +1205,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
         jsx(Msg, { key: 'm', msg: aiMsg && !x.ai ? aiMsg : a.msg })
       ] }),
       jsxs('div', { key: 'b', style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: [
-        x.trace ? jsx(Act, { key: 'tr', sm: true, busy: a.busy === 'trace', disabled: !!a.busy, onClick: () => a.run('trace', `/flow-trace?${qs({ id: j.id, n: x.n })}`), title: '只開這一條的 Trace Viewer：每一步的畫面、網路、錯誤', children: 'Trace' }) : null,
+        x.trace ? jsx(Act, { key: 'tr', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: () => a.run('trace', `/flow-trace?${qs({ id: j.id, n: x.n })}`), title: '只開這一條的 Trace Viewer：每一步的畫面、網路、錯誤', children: 'Trace' }) : null,
         ranTests && !pom ? jsx(Act, { key: 'rp', sm: true, kind: 'ghost', busy: a.busy === 'report', disabled: !!a.busy, onClick: () => a.run('report', `/flow-report?${qs({ id: j.id, n: x.n })}`, (r) => { if (!r.opened) ctx.os.openExternal(r.url) }), title: '開報告並跳到這一條', children: '看報告' }) : null,
         canAI ? jsx(Act, { key: 'ai', sm: true, busy: aiRun, disabled: aiRun || noTrace, onClick: () => poll(true), title: noTrace ? '這條的 trace 不見了，要重跑工單才能分析' : 'AI 看這一條的 trace＋查 Bug Tracker 有沒有重複，再建缺陷單或回寫', children: 'AI 分析' }) : null,
         canAI && noTrace ? jsx('span', { key: 'h', style: { ...muted, fontSize: 11, alignSelf: 'center' }, children: 'trace 不見了，要重跑工單' }) : null
@@ -1332,7 +1338,7 @@ function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button,
       jsxs('div', { key: 'act', style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
         j.flow ? jsx(Act, { key: 'r', sm: true, kind: unread ? 'glow' : '', busy: a.busy === 'report', disabled: !!a.busy, onClick: report, title: '開這次測試的報告', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), '報告'] }) : null,
         // 每條失敗自己有 Trace；沒列出失敗時才在這裡放整張單的 Trace
-        j.flow && j.fail && !running && ranTests && !showItems ? jsx(Act, { key: 't', sm: true, busy: a.busy === 'trace', disabled: !!a.busy, onClick: trace, title: '失敗的測試直接開 Trace Viewer：每一步的畫面、網路、錯誤', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), 'Trace'] }) : null,
+        j.flow && j.fail && !running && ranTests && !showItems ? jsx(Act, { key: 't', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: trace, title: '失敗的測試直接開 Trace Viewer：每一步的畫面、網路、錯誤', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), 'Trace'] }) : null,
         j.flow && j.fail && !running && ranTests && !pomOnly ? jsx(Confirm, { key: 'f', sm: true, label: '重跑失敗', ask: '開單重跑失敗？', busy: a.busy === 'failed', disabled: !!a.busy, onDo: failed }) : null,
         j.flow && !running ? jsx(Confirm, { key: 'a', sm: true, kind: 'ghost', label: '重跑', ask: '從頭重跑？', busy: a.busy === 'rerun', disabled: !!a.busy, onDo: rerun }) : null,
         jsx('span', { key: 'sp', style: { flex: 1 } }),

@@ -29,6 +29,10 @@ export const STALE_POM =/沒有「[^」]+」這個(視窗|列操作|分類|欄�
 export const SCRIPT_BUG = /TypeError: .*(is not a function|Cannot read propert)|ReferenceError: /;
 export const NO_SEED = /找不到種子(資料)?，也沒寫在|種子網段 \S+ 的可用 IP 不夠/; // 篩選.api「找不到種子資料，也沒寫在…」／篩選.ui「後端找不到種子，也沒寫在…」／資產管理 _lib.ts freeIps（12-15：.89 重置後種子網段不見，被當新失敗叫 AI）
 
+// 測試自己查出來、講明的（12-24）：不是受測系統的缺陷，也不用叫 AI
+export const NO_DATA = /前置資料不足/;               // 例：FW W03 沒有還沒排程的稽核事件
+export const NO_ACCOUNT = /\S+ 登入失敗（HTTP/;      // 測試帳號（qa_…）登不進去：_api/資產管理/_lib.ts tokenOf
+
 export const aiKey = (line, sig) => `${failureKey(line)}｜${sig || ''}`;
 
 // 報告.html 裡每支測試的錨點（round_report.mjs buildFlow 寫 id、辦公室「看報告」跳到那條）：檔名＋行號
@@ -48,11 +52,16 @@ export function classify(run, known = {}) {
   const fails = (run?.failed || []).map((line, i) => {
     const sig = run.failedSig?.[i] || '';
     const n = i + 1;
+    // AI 探索的發現（run.byAI）是人話，不是程式錯誤訊息：不套下面那些比對（講到「沒有「匯出」按鈕」會被當成知識過時），原文整句給人看
+    if (run.byAI) return { n, line, sig, kind: 'new', text: sig };
     const basis = run.failedBasis?.[i] || '';
     if (NO_SEED.test(`${line} ${sig}`)) return { n, line, sig, kind: 'seed' };
     if (NOT_RUN.test(line)) return { n, line, sig, kind: /auth\.setup/.test(line) ? 'login' : 'notrun' };
     const k = findKnown(known, line)?.entry;
     if (sameKnown(k, sig)) return { n, line, sig, kind: 'known', bug: { id: k.id, title: k.title } };
+    if (run.failedLimit?.[i]) return { n, line, sig, kind: 'limit', why: run.failedLimit[i] };
+    if (NO_DATA.test(sig)) return { n, line, sig, kind: 'data' };
+    if (NO_ACCOUNT.test(sig)) return { n, line, sig, kind: 'account' };
     if (ENV_FAIL.test(sig)) return { n, line, sig, kind: 'env' };
     const pm = sig.match(POM_MISMATCH);
     if (pm) return { n, line, sig, kind: 'pom', mismatch: pm[1] };
@@ -100,7 +109,7 @@ export const pomWhat = (sig) => String(sig).replace(/^.*?【頁面物件不符�
 // applyAnswer 的一句話開頭帶「失敗 1：」：每條各自列時拿掉（也避免辦公室把「失敗 1」算進失敗數）
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
 
-const KIND_NOTE = { seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來',
+const KIND_NOTE = { limit: '環境限制（確認過）：受測環境做不到', data: '環境：缺前置資料', account: '環境：測試帳號登不進去（要重建帳號）', seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來',
   env: '環境：.89 連不到外部系統或缺資料', pom: '頁面物件跟畫面對不上：測試中斷，問你改版還是缺陷', stale:'知識過時：頁面物件跟畫面對不上（開材料更新）', script: '腳本：測試程式本身出錯（修測試）' };
 
 /**
@@ -136,7 +145,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   if (news.length) {
     lines.push('', '新失敗');
     news.forEach((x, i) => {
-      lines.push(`${i + 1}. ${shortName(x.line)}：${reasonOf(x.sig)}`);
+      lines.push(`${i + 1}. ${shortName(x.line)}：${x.text || reasonOf(x.sig)}`);
       const a = ai[aiKey(x.line, x.sig)];
       if (a) lines.push(`   → AI：${stripLabel(a.note)}`);
       if (x.near) lines.push(`   （同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同）`);
@@ -158,7 +167,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   if (env.length) {
     lines.push('', '不是受測系統缺陷（環境、知識過時、腳本，要人看）');
     for (const x of env) {
-      if (x.kind !== 'pom') { lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}`); continue; }
+      if (x.kind !== 'pom') { lines.push(`・${KIND_NOTE[x.kind]}：${shortName(x.line)}${x.why ? `，${x.why}` : x.kind === 'data' || x.kind === 'account' ? `，${reasonOf(x.sig)}` : ''}`); continue; }
       // 頁面物件對不上：哪裡找不到什麼＋問題卡（回答改版會修好、重跑這張單）
       const what = pomWhat(x.sig);
       const card = s.pomCards?.[x.mismatch];
@@ -217,7 +226,7 @@ export function itemsFor(s, ai, known) {
   return classify(s.run, known).map((x) => {
     const tr = s.run.trace ? traceOf(s.run, x.n) : '';
     const pl = parseLine(x.line);
-    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), reason: reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
+    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
   });
 }
 
