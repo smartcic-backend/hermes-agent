@@ -1,5 +1,5 @@
 // 線上選單（12-23 使用者：直接線上讀，metadata 只放頁面內容）：有哪些模組、頁面、順序，以受測系統現在的選單為準。
-//   nav_order.mjs 讀選單 API → 存快照 state/nav_menu.<環境>.json { at, 環境, 切換, rec }（一台一份：只存一份的話，.81 切回 .89 還拿 .81 的選單比，該灰的沒灰；12-24）；catalog 列清單時跟 metadata 的頁比一次。
+//   nav_order.mjs 讀選單 API → 存快照 state/nav_menu.<主機>.json { at, 主機, 環境, 切換, rec }（一台一份：只存一份的話，.81 切回 .89 還拿 .81 的選單比，該灰的沒灰；12-24）；catalog 列清單時跟 metadata 的頁比一次。
 //   以前每次把順序、狀態寫回每一頁的 metadata、commit、重產全部頁面物件：一個檔寫不進去就整個當掉（.112 12-23）。
 //   比對規則只有一份：scripts/explore/nav_menu.mjs。人回答過的（已拿掉／確認還在）仍記在 metadata 的「選單狀態」。
 import fs from 'node:fs';
@@ -14,7 +14,9 @@ export function 環境名(url = process.env.TEST_BASE_URL) {
   const n = base.match(/\.(\d+)\/$/)?.[1];
   return n ? `.${n}` : base;
 }
-export const 快照檔 = (root = ROOT, 環境 = 環境名()) => path.join(root, path.relative(ROOT, paths.state(`nav_menu.${環境.replace(/^\./, '').replace(/[^\w-]+/g, '_')}.json`)));
+/** 一台一個檔，用主機名分（環境名只取 IP 最後一段，不同網段會撞） */
+export const 主機 = (url = process.env.TEST_BASE_URL) => { try { return new URL(String(url).trim()).host; } catch { return '10.11.233.89'; } };
+export const 快照檔 = (root = ROOT, host = 主機()) => path.join(root, path.relative(ROOT, paths.state(`nav_menu.${host.replace(/[^\w.-]+/g, '_')}.json`)));
 
 /** 現在這台受測系統上次讀到的線上選單；這台沒讀過回 null（照 metadata 記的） */
 export function 讀快照(root = ROOT) {
@@ -23,7 +25,7 @@ export function 讀快照(root = ROOT) {
 
 /** 先寫暫存檔再換名：別的程式不會讀到寫一半的 */
 export function 存快照(snap, root = ROOT) {
-  const f = 快照檔(root, snap.環境);
+  const f = 快照檔(root, snap.主機);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(`${f}.${process.pid}.tmp`, JSON.stringify(snap));
   fs.renameSync(`${f}.${process.pid}.tmp`, f);

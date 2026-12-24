@@ -8,7 +8,7 @@
 // 註：check_generated_tests.mjs 會把測試網段當寫死 IP，屬誤判（見 業務規則/IPAM.md）。
 import { test, expect, type Page } from '@playwright/test';
 import { Ipam, IP, PRIV_LIST, P1819, rows } from '../../_api/IPAM/_lib';
-import { 開行網配發頁, 開新增配發, 選網段, 送出配發, 配發列 } from '../../../../pom/lib/行網配發';
+import { 開行網配發頁, 開新增配發, 選網段, 送出配發, 配發列, 畫面釋回 } from '../../../../pom/lib/行網配發';
 
 const 備註 = (t: string) => `QA-FLOW-${t}-${Date.now().toString().slice(-6)}`;
 
@@ -24,18 +24,6 @@ async function 刪Private(api: Ipam, start: string) {
 }
 async function 刪配發(api: Ipam, seg: string) {
   for (const x of await api.mappings(seg)) await api.call('DELETE', `${IP}mappings/${x.id}/`);
-}
-/** 畫面釋回：列上 .icon-recycle → 釋回確認 → 確認（同 IPAM行網流程.spec.ts M1） */
-async function 畫面釋回(page: Page, seg: string, 原因: string) {
-  await 開行網配發頁(page);
-  const 列 = 配發列(page, seg);
-  await 列.hover();
-  await 列.locator('.icon-recycle').first().click({ force: true });
-  const 確認框 = page.locator('.el-message-box:visible, .el-dialog:visible').last();
-  await expect(確認框.getByText('釋回確認'), '應跳出釋回確認框').toBeVisible();
-  await 確認框.locator('input, textarea').first().fill(原因).catch(() => {});
-  await 確認框.getByRole('button', { name: /^(確認|確定)$/ }).last().click();
-  await expect(確認框, '按確認後釋回確認框應關閉').toBeHidden();
 }
 
 test('P19 內部配發（只有 UE）：列表出現、Private Pool 已用增加 → 釋回後回原值', async ({ page }) => {

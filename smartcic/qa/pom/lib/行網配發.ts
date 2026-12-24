@@ -85,3 +85,14 @@ export async function 送出配發(p: Page, 備註: string): Promise<Response | 
 
 /** 列表上含 text 的那一列 */
 export const 配發列 = (p: Page, text: string) => p.locator('.mainContent .el-table__body tr.el-table__row').filter({ hasText: text }).first();
+
+/** 列上「釋回」→ 填原因 → 確認。不用 force 點：表格還在重畫時會點空（12-24 P12、P19） */
+export async function 畫面釋回(p: Page, 網段: string, 原因: string) {
+  await 開行網配發頁(p);
+  await 配發列(p, 網段).locator('.icon-recycle').first().click();
+  const 確認框 = p.locator('.el-message-box:visible, .el-dialog:visible').last();
+  await expect(確認框.getByText('釋回確認'), '應跳出釋回確認框').toBeVisible();
+  await 確認框.locator('input, textarea').first().fill(原因).catch(() => {});
+  await 確認框.getByRole('button', { name: /^(確認|確定)$/ }).last().click();
+  await expect(確認框, '按確認後釋回確認框應關閉').toBeHidden();
+}

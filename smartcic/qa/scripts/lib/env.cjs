@@ -44,8 +44,6 @@ function loadEnv({ env = process.env, platform = process.platform, force = false
   for (const [k, v] of Object.entries(merged)) {
     if (env[k] === undefined || (FILE_WINS.includes(k) && v && fs.existsSync(v))) env[k] = v;
   }
-  // 容器沒設語系（LANG、LC_ALL 都空）：Chromium 打不開中文路徑，上傳時檔案直接不見、也不報錯（F16 匯入，12-24）
-  if (platform === 'linux' && !/utf-?8/i.test(env.LC_ALL || env.LC_CTYPE || env.LANG || '')) env.LC_ALL = 'C.UTF-8';
   return env;
 }
 

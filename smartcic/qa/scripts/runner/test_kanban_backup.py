@@ -2,10 +2,12 @@
 import contextlib
 import datetime
 import io
+import os
 import sqlite3
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path
 
@@ -35,8 +37,12 @@ class T(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 backup_once(Path(d) / "none.db", Path(d) / "bk")
 
-    def test_db_path(self):
-        self.assertEqual(db_path({"HERMES_HOME": "/opt/data"}).as_posix(), "/opt/data/kanban/boards/qa/kanban.db")
+    def test_db_path_跟看板程式同一個(self):
+        from kanban_adapter import BOARD, kb
+        self.assertEqual(db_path(), kb.kanban_db_path(board=BOARD))
+        # 排程跑在 qa profile（HERMES_HOME＝<根>/profiles/qa）也要指到共用的看板，不是 profile 底下
+        with unittest.mock.patch.dict(os.environ, {"HERMES_HOME": "/opt/data/profiles/qa"}):
+            self.assertNotIn("profiles", db_path().as_posix())
 
     def _knowledge(self, d):
         # 假的頁面知識資料夾：一個 json、一個 .git 裡的檔

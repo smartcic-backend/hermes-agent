@@ -11,8 +11,8 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { Ipam, IP } from '../../_api/IPAM/_lib';
 import { IPAM行網IPPool頁 } from '../../../../pom/pages/IPAM卡片頁';
-import { 開固網配發頁 } from '../../../../pom/lib/固網配發';
-import { 開行網配發頁, 開新增配發 as 開行網新增配發, 選網段, 送出配發 as 送出行網配發, 配發列 as 行網配發列 } from '../../../../pom/lib/行網配發';
+import { 列出全部可配網段, 開固網配發頁 } from '../../../../pom/lib/固網配發';
+import { 開行網配發頁, 開新增配發 as 開行網新增配發, 選網段, 送出配發 as 送出行網配發, 配發列 as 行網配發列, 畫面釋回 as 行網畫面釋回 } from '../../../../pom/lib/行網配發';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const 表單 = (p: Page): Locator => p.locator('div.panel:visible, .el-dialog:visible, .el-drawer:visible').last();
@@ -35,15 +35,6 @@ async function 開固網新增配發(p: Page) {
   await p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first().click();
   await 欄位(p, 'CIDR /').waitFor();
 }
-async function 遞進式推薦(p: Page) {
-  // 按下去偶爾清單是空的（12-24）：沒有勾選框就再按一次
-  await expect(async () => {
-    const 清單 = p.waitForResponse((r) => r.url().includes('available-subnets') && r.request().method() === 'GET', { timeout: 10_000 });
-    await 表單(p).getByText('遞進式推薦').first().click();
-    await 清單;
-    await 表單(p).locator('.el-checkbox').first().waitFor({ timeout: 5_000 });
-  }).toPass({ timeout: 45_000 });
-}
 async function 取消全部勾選(p: Page) {
   const 已勾 = 表單(p).locator('.el-checkbox.is-checked');
   for (let n = await 已勾.count(); n > 0; n--) {
@@ -52,18 +43,6 @@ async function 取消全部勾選(p: Page) {
   }
 }
 const 固網配發列 = (p: Page) => p.locator('.mainContent .el-table__body tr.el-table__row');
-
-async function 行網畫面釋回(page: Page, seg: string, 原因: string) {
-  await 開行網配發頁(page);
-  const 列 = 行網配發列(page, seg);
-  await 列.hover();
-  await 列.locator('.icon-recycle').first().click({ force: true });
-  const 確認框 = page.locator('.el-message-box:visible, .el-dialog:visible').last();
-  await expect(確認框.getByText('釋回確認'), '應跳出釋回確認框').toBeVisible();
-  await 確認框.locator('input, textarea').first().fill(原因).catch(() => {});
-  await 確認框.getByRole('button', { name: /^(確認|確定)$/ }).last().click();
-  await expect(確認框, '按確認後釋回確認框應關閉').toBeHidden();
-}
 
 async function 固網畫面釋回(page: Page, seg: string, 原因: string) {
   await 開固網配發頁(page);
@@ -98,12 +77,11 @@ test('P12 固網配發（業務類型＝行動網路）→ 行網 Public Pool �
     // 1. 固定網路配發 新增一段 /28，業務類型＝行動網路
     await 開固網配發頁(page);
     await 開固網新增配發(page);
-    await 填(page, 'CIDR /', '28');
     await 填(page, '數量', '1');
-    await 遞進式推薦(page);
+    await 列出全部可配網段(page, 28);
 
     const 候選 = 表單(page).getByText(seg, { exact: true });
-    await expect(候選.first(), `遞進式推薦後應列出可配的 ${seg}`).toBeVisible({ timeout: 30000 });
+    await expect(候選.first(), `全部可配網段應列出可配的 ${seg}`).toBeVisible({ timeout: 30000 });
     await 取消全部勾選(page);
     const 目標勾選框 = 候選.first().locator('xpath=ancestor::*[.//*[contains(@class,"el-checkbox")]][1]').locator('.el-checkbox').first();
     await 目標勾選框.click();

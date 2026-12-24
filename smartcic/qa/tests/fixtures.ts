@@ -5,7 +5,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { test as base, expect } from '../node_modules/@playwright/test/index.js';
-import type { Frame, Locator, Page, Response } from '@playwright/test';
+import type { Frame, Locator, Page, Response, TestInfo } from '@playwright/test';
 import {
   moduleKeyFromUrl,
   routeKeyFromUrl,
@@ -1070,6 +1070,24 @@ function wrapDynamicIdAndElementUIFixes(page: Page): void {
 // 2026-11-20 使用者：看畫面（--headed）時，測試還在用 API 準備資料就不要把瀏覽器叫出來（會以為卡住）。
 // 開頭先把視窗縮到工作列；第一個畫面動作（page.goto、或 locator 的點擊／輸入…）才還原。
 // _api/*/_lib.ts 的 Api.as 導頁帶 qaPrep: true，不算畫面動作。CDP 只有 Chromium 有，失敗就照舊顯示。
+// 開頁的唯一入口（12-24）：前端選單權限讀完後，不是畫出主內容，就是把網址換成 #/404（9 個模組量過，兩者只會有一個）。
+// 到 404＝這台受測系統沒有這頁（版本或帳號權限不同），不是失敗：標略過並寫原因，不讓後面每一步等到逾時。
+// 等不到兩者（整頁看板沒有主內容）就照原本往下走。
+function skipWhenPageMissing(page: Page, testInfo: TestInfo) {
+  // 測試常先掛「等某支 API」再開頁：略過時那個等待沒人收，Playwright 會把它當成錯誤、略過變失敗。先接住；有 await 的照樣拿到錯誤
+  const waitForResponse = page.waitForResponse.bind(page);
+  page.waitForResponse = ((...a: Parameters<Page['waitForResponse']>) => { const p = waitForResponse(...a); p.catch(() => {}); return p; }) as Page['waitForResponse'];
+  const goto = page.goto.bind(page);
+  page.goto = (async (url: string, opts?: any) => {
+    const r = await goto(url, opts);
+    if (/\/[\w-]+\/#\/\w/.test(url)) {
+      await page.waitForFunction(() => /#\/404$/.test(location.href) || !!document.querySelector('.mainContent'), null, { timeout: 8_000 }).catch(() => {});
+      testInfo.skip(/#\/404$/.test(page.url()), `這台受測系統沒有這頁：${url}`);
+    }
+    return r;
+  }) as Page['goto'];
+}
+
 const revealers = new WeakMap<Page, () => Promise<void>>();
 let locatorPatched = false;
 async function hideUntilUiStep(page: Page) {
@@ -1151,6 +1169,10 @@ export const test = base.extend<TestOptions>({
     hookInputFilesResolution(page);
     await liveView(page); // 辦公室「即時畫面」：有人在看才錄（scripts/lib/live_view.cjs）
     if (!headless) await hideUntilUiStep(page);
+    skipWhenPageMissing(page, testInfo);
+    // 這支測試期間受測系統回的 5xx（畫面自己打的、測試打的都算）→ 寫進報告給工單分類用（scripts/lib/known_failures.mjs）
+    const serverErrors = new Set<string>();
+    page.on('response', (r) => { if (r.status() >= 500) serverErrors.add(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
     // 2026-08-26 應使用者要求暫時整個停用「功能狀態地圖」記錄（state-map/*.json），
     // 先確保跑腳本的速度不受影響——已經做過一輪批次寫檔優化（見 state-map.cjs 的
     // 「批次寫檔（效能優化）」那段＋這支檔案下面的 getWorkingMap/markDirty/
@@ -1238,6 +1260,7 @@ export const test = base.extend<TestOptions>({
     }
 
     await use(page);
+    for (const e of serverErrors) testInfo.annotations.push({ type: '伺服器錯誤', description: e });
 
     // 這支測試已經跑完（不管成功或失敗）：state-map 這次測試累積的變更目前還只在
     // 這個 process 的記憶體裡（見上面 getWorkingMap/markDirty 的批次寫檔優化），在

@@ -7,7 +7,7 @@
 //
 // 請求格式來源：新版前端程式碼（10-12 build）逆推＋10-07 HAR＋10-16 實測，見 種子資料_資產管理.md 的「API 請求格式」。
 // 資料：一律用文件網段 192.0.2.0/24（種子網段，不刪）、198.51.100.0/24（網段測試自己建自己刪）；說明一律 QA- 開頭。
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 export const BASE = (process.env.TEST_BASE_URL ?? '').replace(/\/$/, '');
 export const ADMIN = process.env.TEST_USERNAME ?? 'admin';
@@ -43,6 +43,7 @@ export type Res = { status: number; json: any; text: string };
 const tokens = new Map<string, string>();
 async function tokenOf(user: string): Promise<string> {
   if (!tokens.has(user)) {
+    test.skip(user !== ADMIN && !QA_PW, `這台沒設 QA_PASSWORD，不能用測試帳號 ${user} 登入（本機寫 .env；伺服器在 Hermes 網頁 Keys 頁選 qa）`);
     const r = await fetch(`${BASE}/esmanageapi/auth/login/`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

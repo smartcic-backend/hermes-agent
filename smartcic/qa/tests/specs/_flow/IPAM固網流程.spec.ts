@@ -8,8 +8,7 @@
 //   - 用文件專用網段（203.0.113.0/24 已是種子 Pool；192.0.2.x 文件網段），備註一律 QA-FLOW。
 //   - IPAM 後端限流門檻很低，流程之間 slowMo + 等待，workers=1。
 import { test, expect, type Page, type Locator } from '@playwright/test';
-import { 開固網配發頁 } from '../../../pom/lib/固網配發';
-import { 沒這頁就略過 } from '../../../pom/lib/有這頁';
+import { 列出全部可配網段, 開固網配發頁 } from '../../../pom/lib/固網配發';
 import { IPAM固網TWNICPool頁 } from '../../../pom/pages/IPAM卡片頁';
 
 // ── 共用小工具：對話框表單操作（抄自探索腳本，加上等待）──
@@ -33,16 +32,6 @@ async function 單選(p: Page, label: string, v: string) {
 async function 開新增配發(p: Page) {
   await p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first().click();
   await 欄位(p, 'CIDR /').waitFor();
-}
-/** 按「遞進式推薦」，等可配清單的 API 回來、勾選框畫出來 */
-async function 遞進式推薦(p: Page) {
-  // 按下去偶爾清單是空的（12-24）：沒有勾選框就再按一次
-  await expect(async () => {
-    const 清單 = p.waitForResponse((r) => r.url().includes('available-subnets') && r.request().method() === 'GET', { timeout: 10_000 });
-    await 表單(p).getByText('遞進式推薦').first().click();
-    await 清單;
-    await 表單(p).locator('.el-checkbox').first().waitFor({ timeout: 5_000 });
-  }).toPass({ timeout: 45_000 });
 }
 /** 取消所有已勾（系統會自動勾第一筆），每取消一個就等勾選數減一 */
 async function 取消全部勾選(p: Page) {
@@ -122,17 +111,16 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     expect(前卡片, '種子 Pool 203.0.113.0/24 應該在卡片清單中').toBeTruthy();
     const 配發前 = 前卡片!.已配發 ?? 0;
 
-    // (2) 到配發頁，開新增配發，用遞進式推薦列出可配網段，點「第一個可配的 /28 卡片」（動態取，避免撞到既有配發）
+    // (2) 到配發頁，開新增配發，列出全部可配網段，點「第一個可配的 /28 卡片」（動態取，避免撞到既有配發）
     await 開配發頁(page);
     await 開新增配發(page);
-    await 填(page, 'CIDR /', '28');
     await 填(page, '數量', '1');
-    await 遞進式推薦(page);
+    await 列出全部可配網段(page, 28);
     // 可配清單是勾選框：系統會自動勾好第一筆（可能是別的 Pool 的網段），數量 1 已勾滿時點別張不會換選（2026-10-15 實測）。
     // 所以先取消預設勾選，再勾 203.0.113.x 的第一張
     // 只用分給固網 session 的 203.0.113.96/28（203.0.113.112/28 等是另一個 session 的，2026-10-15 分工）
     const 候選 = 表單(page).getByText('203.0.113.96/28', { exact: true });
-    await expect(候選.first(), '遞進式推薦後應列出可配的 203.0.113.96/28（被占用就先清 QA-FLOW 殘留）').toBeVisible();
+    await expect(候選.first(), '全部可配網段應列出可配的 203.0.113.96/28（被占用就先清 QA-FLOW 殘留）').toBeVisible();
     const 目標網段 = (await 候選.first().innerText()).trim();
     const 已勾 = 表單(page).locator('.el-checkbox.is-checked');
     await 取消全部勾選(page);
@@ -191,9 +179,8 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     // 種子資料：192.0.2.192/28 是「停用」的 Fixed Pool（seed_ipam.mjs）
     await 開配發頁(page);
     await 開新增配發(page);
-    await 填(page, 'CIDR /', '28');
     await 填(page, '數量', '1');
-    await 遞進式推薦(page);
+    await 列出全部可配網段(page, 28);
     // 停用 Pool 192.0.2.192/28 的網段不應該出現在可配卡片中
     await expect(
       表單(page).locator('text=/^192\\.0\\.2\\.19[2-9]\\/\\d+$|^192\\.0\\.2\\.2(0[0-7])\\/\\d+$/'),
@@ -243,9 +230,8 @@ test.describe('IPAM固網管理 › 核心流程', () => {
     // 種子資料：192.0.2.128/28 是「配滿的 Pool」（整段配給 QA-把Pool配滿，已配發 100%），範圍 .128～.143
     await 開配發頁(page);
     await 開新增配發(page);
-    await 填(page, 'CIDR /', '28');
     await 填(page, '數量', '1');
-    await 遞進式推薦(page);
+    await 列出全部可配網段(page, 28);
     // 對照組：清單本身不是空的（不然「沒出現」不代表任何事）
     await expect(表單(page).locator('text=/^203\\.0\\.113\\.\\d+\\/28$/').first(), '可配清單應列出其他 Pool 的網段').toBeVisible();
     await expect(
@@ -342,7 +328,6 @@ test.describe('IPAM固網管理 › 核心流程', () => {
   test('I7：Loopback&WAN服務 新增 Loopback → 列表出現、來源網段可配 % 下降（測完刪除）', async ({ page }) => {
     // 來源＝種子固網配發 203.0.113.32/28（子類別 Loopback）。選來源網段後系統會自動選好 1 個 IP（2026-10-15 探針）
     const SRC = '203.0.113.32/28';
-    await 沒這頁就略過(page, '/ipamFixed/#/serviceFixed', 'Loopback&WAN服務');
     const auth = await 取得授權(page);
     const 開Loopback頁 = async () => {
       const done = page.waitForResponse((r) => r.url().includes('/fixed-network-loopbacks/') && r.request().method() === 'GET', { timeout: 60000 });
@@ -409,9 +394,8 @@ test.describe('IPAM固網管理 › 核心流程', () => {
 
     await 開新增配發(page);
     await expect(表單(page), '應是 IPv6 的新增表單').toContainText('IP v6');
-    await 填(page, 'CIDR /', '64');
     await 填(page, '數量', '1');
-    await 遞進式推薦(page);
+    await 列出全部可配網段(page, 64);
     const 候選 = 表單(page).getByText(目標, { exact: true });
     await expect(候選.first(), `可配清單應列出 ${目標}`).toBeVisible();
     await 取消全部勾選(page);

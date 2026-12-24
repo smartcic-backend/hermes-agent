@@ -10,6 +10,7 @@
 //   - 註：check_generated_tests.mjs 會把下面的「測試網段」當成寫死 IP 報錯——那條規則是防寫死受測系統位址，
 //     IPAM 的測試資料本身就是網段，屬誤判（2026-10-15 回報使用者，待決定要不要讓檢查放行網段）。
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { 開行網配發頁 } from '../../../pom/lib/行網配發';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const 表單 = (p: Page): Locator => p.locator('div.panel:visible, .el-dialog:visible, .el-drawer:visible').last();
@@ -39,13 +40,6 @@ async function 讀選項(p: Page, label: string) {
   return t;
 }
 
-async function 開行網配發頁(p: Page) {
-  const done = p.waitForResponse((r) => r.url().includes('/ipamapi/ipam/mappings/') && r.request().method() === 'GET', { timeout: 60000 });
-  await p.goto('about:blank');
-  await p.goto('/ipamMobile/#/mobileAllocate/v4');
-  await done;
-  await expect(p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first()).toBeVisible();
-}
 async function 開直接配發表單(p: Page) {
   await p.locator('.mainContent button:visible').filter({ hasText: /新增配發/ }).first().click();
   await expect(表單(p), '應打開新增配發表單').toBeVisible();
@@ -148,7 +142,7 @@ test.describe('IPAM行動網路管理 › 核心流程', () => {
 
       // (3) 釋回（列上 .icon-recycle → 釋回確認框）
       await 列.hover();
-      await 列.locator('.icon-recycle').first().click({ force: true });
+      await 列.locator('.icon-recycle').first().click();
       const 確認框 = page.locator('.el-message-box:visible, .el-dialog:visible').last();
       await expect(確認框.getByText('釋回確認'), '應跳出釋回確認框').toBeVisible();
       await 確認框.locator('input, textarea').first().fill(`${備註}-釋回`).catch(() => {});

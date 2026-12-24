@@ -25,7 +25,7 @@ import { flowPath } from '../flow/flow_dir.mjs';
 import { hermesBin, qaProfileEnvPath } from '../lib/hermes_paths.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
-import { 讀快照, 環境名 } from '../lib/live_menu.mjs';
+import { 讀快照, 環境名, 主機 } from '../lib/live_menu.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { AI_LAST_CALL } from '../flow/ask_ai.mjs';
 import { pendingDecisions } from '../jobs/pending_decisions.mjs';
@@ -276,16 +276,16 @@ export function lastAiCall() {
 export function 背景讀選單({ root = ROOT, now = Date.now(), spawn: sp = spawn, force = false } = {}) {
   const f = path.join(root, 'state', 'nav_sync.json');
   const last = readJson(f);
-  const 環境 = 環境名(); // 換了受測系統：上次讀的是別台，不算數，馬上重讀
+  const 現在 = 主機(); // 換了受測系統：上次讀的是別台，不算數，馬上重讀
   // 正在讀就不再開；按刷新（force）不管 5 分鐘。跑到一半當掉的（running 超過 10 分鐘）當沒在跑
-  if (last.running && last.環境 === 環境 && 還活著(last.pid) && now - last.at < 10 * 60e3) return false;
-  if (!force && last.環境 === 環境 && now - (last.at || 0) < 5 * 60e3) return false;
+  if (last.running && last.主機 === 現在 && 還活著(last.pid) && now - last.at < 10 * 60e3) return false;
+  if (!force && last.主機 === 現在 && now - (last.at || 0) < 5 * 60e3) return false;
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const out = fs.openSync(path.join(root, 'state', 'nav_sync.log'), 'w');
   // 瀏覽器位置只有一個來源：server.env（loadEnv 的 FILE_WINS 會蓋掉繼承來的 Hermes 舊 Chromium；12-16 容器實測找不到瀏覽器）
   const env = loadEnv({ env: { ...process.env }, force: true });
   const p = sp(process.execPath, ['scripts/explore/nav_order.mjs'], { cwd: root, detached: true, windowsHide: true, stdio: ['ignore', out, out], env });
-  fs.writeFileSync(f, JSON.stringify({ ...last, 環境, at: now, running: true, pid: p.pid }));
+  fs.writeFileSync(f, JSON.stringify({ ...last, 主機: 現在, 環境: 環境名(), at: now, running: true, pid: p.pid }));
   p.unref();
   return true;
 }

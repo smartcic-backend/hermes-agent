@@ -4,13 +4,12 @@
 每次也順便備份頁面知識資料夾 系統知識/頁面/（qa 專案根目錄底下；伺服器上頁面知識只有這一份），
 整個資料夾連同裡面的 .git（本機版本紀錄）一起打包成 knowledge-<日期時間>.zip，放同一個 QA_BACKUP_DIR。
 資料夾不在就印一行、跳過（不算失敗）。兩樣各備各的：一樣失敗不會擋另一樣。
-只用標準函式庫，誰的 Python 都能跑（容器裡用 HERMES_PYTHON）。
 
   python -I scripts/runner/kanban_backup.py                      備份一次就結束
   python -I scripts/runner/kanban_backup.py --every=86400        每天一次、一直跑（scripts/jobs/daemons.mjs 顧）
 
 環境變數：
-  HERMES_HOME        看板在 <HERMES_HOME>/kanban/boards/<QA_BOARD>/kanban.db（QA_BOARD 預設 qa）
+  QA_BOARD           看板名稱，預設 qa（db 位置問 Hermes，要用 HERMES_PYTHON 跑）
   QA_BACKUP_DIR      備份放哪（要在 HERMES_HOME 以外的磁碟；沒設就不備份、印一行說明後結束）
   QA_BACKUP_KEEP     留幾份，預設 14（看板 db 跟頁面知識 zip 各自留這麼多份）
 結束碼：0 備份好（或沒設 QA_BACKUP_DIR 跳過、頁面知識資料夾不在跳過）；1 看板 db 或頁面知識有一樣失敗。
@@ -27,9 +26,12 @@ from pathlib import Path
 QA_ROOT = Path(__file__).resolve().parents[2]
 
 
-def db_path(env=os.environ):
-    home = Path(env.get("HERMES_HOME") or Path.home() / ".hermes")
-    return home / "kanban" / "boards" / env.get("QA_BOARD", "qa") / "kanban.db"
+def db_path():
+    """看板 db 在哪由 Hermes 決定（看板全 profile 共用，不在 HERMES_HOME 底下）：跟認領工單的 kanban_adapter 問同一支。
+    以前自己拿 HERMES_HOME 拼，排程跑在 qa profile 時就找錯，12-18～12-24 每天都沒備到（12-24）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I 不會自己加這個資料夾
+    from kanban_adapter import BOARD, kb
+    return kb.kanban_db_path(board=BOARD)
 
 
 def knowledge_dir(root=QA_ROOT):

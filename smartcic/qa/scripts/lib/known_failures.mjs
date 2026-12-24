@@ -184,14 +184,12 @@ export function notionTitleOf(desc) {
 }
 
 /**
- * 這支測試碰到的 API 錯誤是不是全部都是確認過的環境限制（config/known_env_limits.txt）→ 回原因，否則 ''。
- *   錯誤訊息裡的「[500] DELETE http://…/x/」（tests/fixtures.ts API 監控、測試自己寫的）。有一個不在表上就回 ''：寧可當新失敗，不蓋掉真缺陷。
- *   agg-query 很多頁共用（表上那行只指弱點那幾頁）、寫了頁面的也不用：這裡不知道是哪一頁。
+ * 這支測試碰到的伺服器錯誤（tests/fixtures.ts 記的「伺服器錯誤」：「500 DELETE /x/1/」）是不是全部都是確認過的環境限制（config/known_env_limits.txt）→ 回原因，否則 ''。
+ *   有一個不在表上就回 ''：寧可當新失敗，不蓋掉真缺陷。寫了頁面的、很多頁共用的 agg-query 不用：這裡不知道是哪一頁。
  */
-export function envLimitOf(text, limits = loadLimits()) {
-  const hits = [...String(text || '').replace(/\x1b\[[0-9;]*m/g, '').matchAll(/\[(\d{3})\] (?:GET|POST|PUT|PATCH|DELETE) (\S+)/g)];
+export function envLimitOf(errors, limits = loadLimits()) {
   const use = limits.filter((l) => l.page === '*' && l.api !== '*' && !l.api.includes('/agg-query/'));
-  const whys = hits.map(([, status, url]) => use.find((l) => l.status === status && url.includes(l.api))?.why || '');
+  const whys = errors.map((e) => { const [status, , path] = e.split(' '); return use.find((l) => l.status === status && path.includes(l.api))?.why || ''; });
   return whys.length && whys.every(Boolean) ? whys[0] : '';
 }
 
@@ -220,11 +218,12 @@ export function summarizeReport(rep) {
       for (const a of anns) if (a.type === '待人判斷' && a.description && !observations.some((o) => o.line === line && o.note === a.description)) observations.push({ line, note: a.description });
       // 依據（tests/basis.ts）：這條斷言憑什麼算對，AI 判斷失敗時看（12-11）
       const basis = anns.find((a) => a.type === '依據')?.description || '';
+      const limit = envLimitOf([...new Set(anns.filter((a) => a.type === '伺服器錯誤').map((a) => a.description))]);
+      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); failedLimit.push(limit); continue; }
       const allErr = [errOf(t), ...(t.results?.at(-1)?.errors || []).map((e) => e.message)].filter(Boolean).join('\n');
-      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); failedLimit.push(envLimitOf(allErr)); continue; }
       const k = t.status === 'expected' ? knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr }) : null;
       if (k === 'reproduced') knownStill.push({ line, sig: errorSig(errOf(t)), note: notionTitleOf(anns.find((a) => a.type === 'fail')?.description) });
-      else if (k === 'abnormal') { abnormal++; failed.push(line); failedBasis.push(basis); failedLimit.push(envLimitOf(allErr)); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
+      else if (k === 'abnormal') { abnormal++; failed.push(line); failedBasis.push(basis); failedLimit.push(limit); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
     }
     (s.suites || []).forEach(walk);
   };
