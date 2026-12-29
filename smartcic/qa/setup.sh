@@ -47,6 +47,12 @@ if [ -d "$prof_home" ]; then
 fi
 if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$fonts" >/dev/null; else echo "  （沒有 fc-cache：Chromium 開的時候會自己掃 ~/.local/share/fonts）"; fi
 
+echo "── 3b. gh（GitHub 命令列）"
+bash scripts/cron/install_gh.sh || echo "  ✗ gh 沒裝起來：追 issue、讀前端 commit 會失敗，其他不影響"
+
+echo "── 3c. Claude Code 命令列"
+bash scripts/cron/install_claude.sh || echo "  ✗ Claude 沒裝起來：AI 看 issue、AI 探索會失敗，其他不影響"
+
 echo "── 4. Hermes profile、SOUL.md、外掛"
 node hermes/setup.mjs --no-health
 

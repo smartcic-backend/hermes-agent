@@ -5,7 +5,8 @@
 //   node scripts/github/issue_watch.mjs --print  只印結果，不寫檔
 //
 // 對應方式：Notion Bug Tracker「下一步」裡的 issue 連結（bug_issue.mjs 發的、或 11-24 手動補的「issue：<url>」）。
-// 只留 GITHUB_ISSUE_REPO 裡、作者＝gh 登入帳號的 issue；別人開的、別的 repo 的連結不追。
+// 只留 GITHUB_ISSUE_REPO 裡、作者＝GITHUB_ISSUE_AUTHOR 的 issue（沒設＝gh 登入帳號）；別人開的、別的 repo 的連結不追。
+// 12-29：token 可能是別人的帳號，追誰的 issue 要寫明，不能看 token 是誰。
 // 看板：GITHUB_ISSUE_PROJECT（預設「前端專案進度管理」）的 Status 欄。gh 要有 read:project 權限，沒有的話 projectItems 會是空的 → 全部顯示「不在看板」（gh auth refresh -h github.com -s read:project）。
 // 判斷修好看看板欄位，不看 issue 有沒有關（11-24 實查：Done 但 issue 還開著、已關但還是 Done(未部屬) 都有）。
 // boardSince：看板欄位變成現在這個值的時間（第一次看到＝那一刻）；Issue 重測流程用它判斷「Done 之後重測過沒」。
@@ -126,11 +127,14 @@ async function notionBugs(repo) {
   return out;
 }
 
+/** 追誰開的 issue */
+export const authorOf = (env, ask) => (env.GITHUB_ISSUE_AUTHOR || '').trim() || ask();
+
 /** 查一次；回存好的物件。write=false 只回不寫 */
 export async function watch({ write = true } = {}) {
   const repo = process.env.GITHUB_ISSUE_REPO || '';
   if (!repo) return { skipped: '.env 沒有 GITHUB_ISSUE_REPO，不追' };
-  const me = gh(['api', 'user', '--jq', '.login']).trim();
+  const me = authorOf(process.env, () => gh(['api', 'user', '--jq', '.login']).trim());
   const issues = JSON.parse(gh(['issue', 'list', '--repo', repo, '--author', me, '--state', 'all', '--limit', '300', '--json', 'number,title,state,url,projectItems']) || '[]');
   const bugs = await notionBugs(repo);
   const archived = archivedNumbers(repo, issues.map((i) => i.number));
