@@ -14,6 +14,7 @@ import path from 'node:path';
 import { ListPage } from '../../../pom/lib/ListPage';
 import { ListApi } from '../../../pom/lib/ListApi';
 import { loadPageModels, lookupOf, cellOf, pageMeta } from '../../../pom/lib/models';
+import { SEED_ROW_RE } from '../../../scripts/lib/seed_marks.cjs';
 import type { Request } from '@playwright/test';
 import { 等畫面穩定, 日子 as ymdOf } from '../_data/篩選畫面/_lib';
 
@@ -22,7 +23,6 @@ const OUT = path.join(ROOT, 'state', 'filter_probe');
 const AUTH_FILE = path.join(ROOT, 'playwright', '.auth', 'agents-admin.json');
 const FP = (process.env.FILTER_PAGES || '').split(/[、,]/).map((s) => s.trim()).filter(Boolean);
 const ipamOk = (p: string) => (process.env.FILTER_IPAM === 'only' ? /^\/ipam/.test(p) : process.env.FILTER_IPAM === 'skip' ? !/^\/ipam/.test(p) : true);
-const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|qa_|10\.99\.1\.|203\.0\.113\.|198\.51\.100\.|192\.0\.2\.|2001:db8/i;
 const SKIP_HEAD = (h: string) => !h || /^(功能|操作|大頭貼)$/.test(h);
 const KIND = (process.env.FILTER_PROBE_KIND || '').split(/[、,]/).filter(Boolean);
 const 要測 = (k: string) => !KIND.length || KIND.includes(k);
@@ -46,7 +46,7 @@ async function 後端取值(api: ListApi | null, base: Record<string, string>, p
   const field = lookupOf(param).field;
   const rows = (await api.query(base, 1, 200).catch(() => ({ results: [] as any[] }))).results as Record<string, unknown>[];
   const val = (r: Record<string, unknown>) => { const c = cellOf(r, field); return String((Array.isArray(c) ? c[0] : c) ?? '').trim(); };
-  const seed = rows.find((r) => val(r) && SEED_RE.test(JSON.stringify(r)));
+  const seed = rows.find((r) => val(r) && SEED_ROW_RE.test(JSON.stringify(r)));
   if (seed) return { 值: val(seed), 來源: '後端種子列' };
   const any = rows.find((r) => val(r));
   return any ? { 值: val(any), 來源: '後端第一筆有值的列' } : null;
@@ -168,10 +168,10 @@ for (const m of loadPageModels().filter((x) => (x.config.filterOpener || x.keywo
             const cands: { 值: string; 來源: string }[] = [];
             const usable = (x: string) => x && x.length <= 40 && /[\p{L}\p{N}]/u.test(x) && !/^(是|否|—|-|N\/A)$/i.test(x);
             const order = heads.map((h, i) => ({ h, i })).filter(({ h }) => !SKIP_HEAD(h)).sort((a, b) => Number(norm(b.h) === norm(f.label)) - Number(norm(a.h) === norm(f.label)));
-            const seedFirst = [...first].sort((a, b) => Number(SEED_RE.test(b.join(' '))) - Number(SEED_RE.test(a.join(' '))));
+            const seedFirst = [...first].sort((a, b) => Number(SEED_ROW_RE.test(b.join(' '))) - Number(SEED_ROW_RE.test(a.join(' '))));
             for (const { h, i } of order) {
               const v = seedFirst.map((row) => (row[i] ?? '').trim().split(/\n/)[0]!.trim()).find(usable);
-              if (v && !cands.some((c) => c.值 === v)) cands.push({ 值: v, 來源: `表格「${h}」欄（${SEED_RE.test(seedFirst[0]?.join(' ') ?? '') ? '種子列優先' : '第一個有值的列'}）` });
+              if (v && !cands.some((c) => c.值 === v)) cands.push({ 值: v, 來源: `表格「${h}」欄（${SEED_ROW_RE.test(seedFirst[0]?.join(' ') ?? '') ? '種子列優先' : '第一個有值的列'}）` });
             }
             const be = await 後端取值(api, base, f.param);
             // 沒有同名欄（退回說明↔退回原因）：後端這個欄位的值排第二，比拿別欄的值亂試準
@@ -215,7 +215,7 @@ for (const m of loadPageModels().filter((x) => (x.config.filterOpener || x.keywo
             const r: any = { 名稱: x.名稱 };
             rec.日期.push(r);
             if (!rec.總筆數) { r.備註 = '這個頁籤沒有資料，篩不了'; continue; }
-            const seedFirst = [...first].sort((a, b) => Number(SEED_RE.test(b.join(' '))) - Number(SEED_RE.test(a.join(' '))));
+            const seedFirst = [...first].sort((a, b) => Number(SEED_ROW_RE.test(b.join(' '))) - Number(SEED_ROW_RE.test(a.join(' '))));
             const cols = heads.map((h, i) => ({ h, i })).filter(({ h, i }) => !SKIP_HEAD(h) && first.some((row) => ymdOf(row[i] ?? '')))
               .sort((a, b) => Number(norm(b.h) === norm(x.名稱)) - Number(norm(a.h) === norm(x.名稱)));
             if (!cols.length) { r.備註 = '表格沒有像日期的欄'; continue; }

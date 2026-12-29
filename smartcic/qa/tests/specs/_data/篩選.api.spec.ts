@@ -13,6 +13,7 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { ListApi, NotListShapeError } from '../../../pom/lib/ListApi';
 import { loadPageModels, lookupOf, cellOf, externalReason, pageMeta } from '../../../pom/lib/models';
+import { SEED_MARKS, SEED_RE } from '../../../scripts/lib/seed_marks.cjs';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../playwright/.auth/agents-admin.json');
 // 「第一頁」＝前端自己查這支 API 時用的每頁筆數（頁面 metadata「每頁筆數」）。不能不帶 size：
@@ -25,9 +26,6 @@ const FP = (process.env.FILTER_PAGES || '').split(/[、,]/).map((s) => s.trim())
 // FILTER_IPAM=only／skip：IPAM 有限流，每輪把 IPAM 頁拆出來用 1 個 worker 跑（run_round.ps1 2_篩選檢查，11-20）
 const ipamOk = (p: string) => (process.env.FILTER_IPAM === 'only' ? /^\/ipam/.test(p) : process.env.FILTER_IPAM === 'skip' ? !/^\/ipam/.test(p) : true);
 
-// 種子標記：種子腳本建的資料名稱都是 QA-SEED／qa-seed 開頭、測試帳號 qa_ 開頭；資產管理種子網段 10.99.1.0/28（seed_asset.mjs）
-const SEED_MARKS = ['QA-SEED', 'qa-seed', 'QA-IPAM', 'qa_', '10.99.1.', '203.0.113.', '198.51.100.', '192.0.2.', '2001:db8', 'CMGA01', 'SRMGA0', 'UPFA01'];  // 最後三個：IPAM PGW 種子（seed_ipam.mjs PGW_CONFIGS，名稱沒帶 QA 標記）
-// IPAM 種子（seed_ipam.mjs）名稱是 QA-IPAM種子／QA-…、網段用文件專用網段 203.0.113／198.51.100／192.0.2／2001:db8
 // 一列的身分：有 id 用 id；agg-query 這種沒有 id 的用第一個 xxx_id 欄（資產CPE查詢 agent_fk__software__softwarematch_id），都沒有用整列
 const idOf = (r: Record<string, unknown>) => String(r.id ?? Object.entries(r).find(([k]) => /(^|_)id$/i.test(k))?.[1] ?? JSON.stringify(r));
 // 列表回應沒有這個欄位、點表格格子開的明細視窗裡才有（資產CPE查詢 一列是一個軟體，IP／Hostname／作業系統在「資產清單詳細資訊」，12-16）：
@@ -92,7 +90,6 @@ async function 明細篩選(api: ListApi, q: 明細設定, o: { base: Record<str
   }
 }
 
-const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|10.99.1.|203.0.113.|198.51.100.|192.0.2.|2001:db8|CMGA01|SRMGA0|UPFA01|"username":"qa_/i;
 for (const m of loadPageModels().filter((x) => (!FM || x.config.path.startsWith(`/${FM}/`)) && (!FP.length || FP.includes(x.name)) && ipamOk(x.config.path))) {
   // 沒有分頁籤的頁面 tabs 是空物件 {}（不是 undefined），要看長度，不然一個測試都不會產生
   const tabs = m.config.tabs && Object.keys(m.config.tabs).length ? Object.entries(m.config.tabs) : [['(本頁)', ''] as const];

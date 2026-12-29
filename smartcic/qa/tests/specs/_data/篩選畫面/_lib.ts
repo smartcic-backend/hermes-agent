@@ -11,6 +11,7 @@ import { 明細檢查, type 明細欄位 } from './_明細';
 import { 對不上 } from '../../../../pom/lib/對不上';
 import { 名稱樣式 } from '../../../../pom/lib/同名';
 import { 挑, 查詢, 種類of } from '../../../../scripts/lib/asset_seeds.cjs';
+import { SEED_ROW_RE } from '../../../../scripts/lib/seed_marks.cjs';
 import { 勾選切換檢查, 面板下拉檢查, 階層請求檢查 } from './_面板';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../../playwright/.auth/agents-admin.json');
@@ -223,7 +224,7 @@ export async function 日期檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
   await expect.poll(() => p.讀取總筆數(), { timeout: 15_000, message: `「${o.頁籤 ?? '本頁'}」要有資料` }).toBeGreaterThan(0);
   const before = await p.讀取總筆數();
   const i = heads.indexOf(o.表格欄);
-  const first = (await p.讀取資料列()).sort((a, b) => Number(SEED_RE.test(b.join(' '))) - Number(SEED_RE.test(a.join(' '))));
+  const first = (await p.讀取資料列()).sort((a, b) => Number(SEED_ROW_RE.test(b.join(' '))) - Number(SEED_ROW_RE.test(a.join(' '))));
   const row = first.find((r) => 日子(r[i] ?? ''));
   test.skip(!row, `「${o.頁籤 ?? '本頁'}」第一頁的「${o.表格欄}」都沒有日期（這狀態的單還沒有這個時間），篩不了`);
   const day = 日子(row![i]!);
@@ -457,11 +458,9 @@ export async function 不存在檢查(page: Page, cfg: ListPageConfig, o: { 頁�
   expect(await p.讀取資料列()).toHaveLength(0);
 }
 
-const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|qa_|10\.99\.1\.|203\.0\.113\.|198\.51\.100\.|192\.0\.2\.|2001:db8/i;
-
 /** 表格第 i 欄挑一個能拿來篩的值：種子列優先；短的優先（長的多半是描述文字），整欄都長才用長的（12-16 資產CPE查詢 CPE 2.3：cpe:2.3:a:… 每格都超過 40 字） */
 function 挑表格值(rows: string[][], i: number): string {
-  const cells = [...rows].sort((a, b) => Number(SEED_RE.test(b.join(' '))) - Number(SEED_RE.test(a.join(' '))))
+  const cells = [...rows].sort((a, b) => Number(SEED_ROW_RE.test(b.join(' '))) - Number(SEED_ROW_RE.test(a.join(' '))))
     .map((r) => (r[i] ?? '').trim().split(/\n/)[0]!.trim()).filter((x) => x && /[\p{L}\p{N}]/u.test(x) && !/^(是|否|—|-|N\/A)$/i.test(x));
   return cells.find((x) => x.length <= 40) ?? cells.find((x) => x.length <= 200) ?? '';
 }
@@ -485,7 +484,7 @@ export async function 取值(page: Page, cfg: ListPageConfig, 頁籤: string | u
     try {
       const rows = (await api.query(status && cfg.statusParam ? { [cfg.statusParam]: status } : {}, 1, 200)).results as Record<string, unknown>[];
       const v = (r: Record<string, unknown>) => 種子值(r, param);
-      值 = v(rows.find((r) => v(r) && SEED_RE.test(JSON.stringify(r))) ?? {}) || v(rows.find((r) => v(r)) ?? {});
+      值 = v(rows.find((r) => v(r) && SEED_ROW_RE.test(JSON.stringify(r))) ?? {}) || v(rows.find((r) => v(r)) ?? {});
     } finally { await api.dispose(); }
   }
   if (種類 === '下拉') {

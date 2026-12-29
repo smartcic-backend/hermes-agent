@@ -12,6 +12,7 @@ import { ListPage } from '../../../pom/lib/ListPage';
 import { loadPageModels, lookupOf, cellOf, externalReason } from '../../../pom/lib/models';
 import { ListApi } from '../../../pom/lib/ListApi';
 import { 挑, 查詢, 種子單, 種類of } from '../../../scripts/lib/asset_seeds.cjs';
+import { SEED_MARKS, SEED_RE } from '../../../scripts/lib/seed_marks.cjs';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../playwright/.auth/agents-admin.json');
 
@@ -69,9 +70,6 @@ const FM = process.env.FILTER_MODULE;
 const FP = (process.env.FILTER_PAGES || '').split(/[、,]/).map((s) => s.trim()).filter(Boolean);
 // FILTER_IPAM=only／skip：IPAM 有限流，每輪把 IPAM 頁拆出來用 1 個 worker 跑（run_round.ps1 2_篩選檢查，11-20）
 const ipamOk = (p: string) => (process.env.FILTER_IPAM === 'only' ? /^\/ipam/.test(p) : process.env.FILTER_IPAM === 'skip' ? !/^\/ipam/.test(p) : true);
-// 種子標記：跟後端版 篩選.api.spec.ts 同一套；需要外部資料讀頁面 metadata（pom/lib/models.ts externalReason）
-const SEED_MARKS = ['QA-SEED', 'qa-seed', 'QA-IPAM', 'qa_', '10.99.1.', '203.0.113.', '198.51.100.', '192.0.2.', '2001:db8', 'CMGA01', 'SRMGA0', 'UPFA01'];  // 最後三個：IPAM PGW 種子（seed_ipam.mjs PGW_CONFIGS，名稱沒帶 QA 標記）
-const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|10.99.1.|203.0.113.|198.51.100.|192.0.2.|2001:db8|CMGA01|SRMGA0|UPFA01|"username":"qa_/i;
 // 用後端找這頁籤的種子：任一「包含」類篩選參數打種子標記，結果再用 SEED_RE 過濾（同 篩選.api.spec.ts 的 findSeeds）
 // 申請單的種子（scripts/lib/asset_seeds.cjs）：直接照清單查，不用拿標記去每個欄位猜（11-25 使用者：盡量用種子查）。
 // 以前一律猜標記：IP配發申請 7 欄 × 11 標記 ≈ 70 次模糊查詢掃六千多筆，畫面停很久
