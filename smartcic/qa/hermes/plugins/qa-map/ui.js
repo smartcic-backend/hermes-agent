@@ -1618,11 +1618,13 @@ a.qa-a:hover{color:#9AD3DC}
   function DoneRow({ j, children }) {
     const [open, setOpen] = useState(false)
     const t = TONE[JOB_TONE[j.status]] || muted.color
+    // 失敗有兩種：測了沒過、根本沒跑起來（程式或 AI 沒開成，跟受測系統無關）（12-29：7 張都沒跑，畫面只寫失敗）
+    const never = j.status === '失敗' && !j.pass && !j.fail && /載入失敗|沒跑起來|沒開起來|開不起來|用錯 Node/.test(j.result || '')
     return jsxs('div', { style: { borderBottom: '1px solid var(--ui-stroke-tertiary)' }, children: [
       jsxs('button', { key: 'b', type: 'button', className: 'qa-opt', 'aria-expanded': open, onClick: () => setOpen(!open), style: { width: '100%', display: 'flex', gap: 10, alignItems: 'center', padding: '9px 4px', background: 'none', border: 0, textAlign: 'left', font: 'inherit', cursor: 'pointer' }, children: [
         jsx(Icon, { key: 'i', name: ({ 完成: 'check', 失敗: 'alert' })[j.status] || 'clock', size: 15, color: t }),
         jsx('span', { key: 't', style: { flex: '1 1 auto', minWidth: 0, fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: headline(j.result), children: j.title }),
-        jsx('span', { key: 's', style: { fontSize: 12, color: t, whiteSpace: 'nowrap' }, children: j.status === '完成' && (j.pass || j.fail) ? `通過 ${j.pass}${j.fail ? `・失敗 ${j.fail}` : ''}` : j.status }),
+        jsx('span', { key: 's', style: { fontSize: 12, color: t, whiteSpace: 'nowrap' }, children: j.status === '完成' && (j.pass || j.fail) ? `通過 ${j.pass}${j.fail ? `・失敗 ${j.fail}` : ''}` : never ? '沒跑起來' : j.status }),
         jsx('span', { key: 'd', style: { ...muted, whiteSpace: 'nowrap', minWidth: 74, textAlign: 'right' }, children: hhmm(j.updated || j.created) })
       ] }),
       open ? children : null
@@ -2559,7 +2561,7 @@ a.qa-a:hover{color:#9AD3DC}
           jsx(RunningCard, { key: 'run', bump, q: jq, bare: true, quiet: waitingNew.some((p) => !p.j) }),
           ...queued.map(row)
         ] }) : null,
-        rested.length ? jsx(Section, { key: 'done', at: mustPick.length ? undefined : 'results', icon: 'check', iconColor: TONE.ok, label: '做完的', children: [
+        rested.length ? jsx(Section, { key: 'done', at: mustPick.length ? undefined : 'results', icon: 'check', iconColor: TONE.ok, label: '已結束', children: [
           jsx('div', { key: 'list', children: rested.slice(0, jobQ ? 50 : 8).map(doneRow) }),
           rested.length > 8 && !jobQ ? jsx(Details, { key: 'more', label: `再看 ${rested.length - 8} 張`, children: jsx('div', { children: rested.slice(8).map(doneRow) }) }) : null
         ] }) : null,
