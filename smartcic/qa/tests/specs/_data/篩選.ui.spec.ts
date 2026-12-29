@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import { ListPage } from '../../../pom/lib/ListPage';
 import { loadPageModels, lookupOf, cellOf, externalReason } from '../../../pom/lib/models';
 import { ListApi } from '../../../pom/lib/ListApi';
+import { 挑, 查詢, 種子單, 種類of } from '../../../scripts/lib/asset_seeds.cjs';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../playwright/.auth/agents-admin.json');
 
@@ -72,21 +73,17 @@ const ipamOk = (p: string) => (process.env.FILTER_IPAM === 'only' ? /^\/ipam/.te
 const SEED_MARKS = ['QA-SEED', 'qa-seed', 'QA-IPAM', 'qa_', '10.99.1.', '203.0.113.', '198.51.100.', '192.0.2.', '2001:db8', 'CMGA01', 'SRMGA0', 'UPFA01'];  // 最後三個：IPAM PGW 種子（seed_ipam.mjs PGW_CONFIGS，名稱沒帶 QA 標記）
 const SEED_RE = /QA-SEED|qa-seed|QA-IPAM|10.99.1.|203.0.113.|198.51.100.|192.0.2.|2001:db8|CMGA01|SRMGA0|UPFA01|"username":"qa_/i;
 // 用後端找這頁籤的種子：任一「包含」類篩選參數打種子標記，結果再用 SEED_RE 過濾（同 篩選.api.spec.ts 的 findSeeds）
-// 有記單號的種子（state/seed_asset.json，seed_asset.mjs 寫）：直接用單號查，不用拿標記去每個欄位猜（11-25 使用者：盡量用種子查）。
+// 申請單的種子（scripts/lib/asset_seeds.cjs）：直接照清單查，不用拿標記去每個欄位猜（11-25 使用者：盡量用種子查）。
 // 以前一律猜標記：IP配發申請 7 欄 × 11 標記 ≈ 70 次模糊查詢掃六千多筆，畫面停很久
-const SEED_REC = path.resolve(__dirname, '../../../state/seed_asset.json');
 async function recordedSeeds(api: ListApi, m: ReturnType<typeof loadPageModels>[number], base: Record<string, string>) {
-  let rec: any;
-  try { rec = JSON.parse(fs.readFileSync(SEED_REC, 'utf8')).單; } catch { return []; }
-  const kind = Object.keys(rec || {}).find((k) => m.config.listApi?.replace(/\/$/, '').endsWith('/' + k));
-  // 單號欄：參數名是 XxxCode 開頭的那個篩選欄位（ApplyCode__icontains）
-  const codeParam = m.fields.map((f) => f.param).find((p) => p && /^\w*Code(__|$)/.test(p));
-  if (!kind || !codeParam) return [];
+  const kind = 種類of(m.config.listApi);
+  if (!kind) return [];
   const st = m.config.statusParam ? base[m.config.statusParam] : '';
   const got: Record<string, unknown>[] = [];
-  for (const [status, v] of Object.entries<any>(rec[kind])) {
+  for (const status of Object.keys(種子單[kind].說明)) {
     if (st && status !== st) continue;
-    for (const r of (await api.query({ ...base, [codeParam]: v.單號 }, 1, 5)).results) if (String(cellOf(r, lookupOf(codeParam).field)) === v.單號) got.push(r);
+    const seed = 挑((await api.query({ ...base, ...查詢(kind, status) }, 1, 500)).results, kind, status);
+    if (seed) got.push(seed);
   }
   return got;
 }

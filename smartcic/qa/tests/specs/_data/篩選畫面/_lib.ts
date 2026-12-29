@@ -10,10 +10,10 @@ import { cellOf, externalReason, lookupOf } from '../../../../pom/lib/models';
 import { 明細檢查, type 明細欄位 } from './_明細';
 import { 對不上 } from '../../../../pom/lib/對不上';
 import { 名稱樣式 } from '../../../../pom/lib/同名';
+import { 挑, 查詢, 種類of } from '../../../../scripts/lib/asset_seeds.cjs';
 import { 勾選切換檢查, 面板下拉檢查, 階層請求檢查 } from './_面板';
 
 const AUTH_FILE = path.resolve(__dirname, '../../../../playwright/.auth/agents-admin.json');
-const SEED_REC = path.resolve(__dirname, '../../../../state/seed_asset.json');
 
 /** 一個篩選欄位的寫法：表格欄＝篩完要逐列比對的欄（可以多欄，任一欄包含就算）；null＝畫面上沒有，原因寫在「原因」 */
 export type 欄位 =
@@ -86,20 +86,16 @@ export async function 等畫面穩定(p: ListPage) {
 }
 
 /**
- * 有記單號的種子（state/seed_asset.json，scripts/seed/seed_asset.mjs 寫）：用單號向後端拿整筆，給逐欄測試挑篩選值。
+ * 這個頁籤的種子單（清單和認法在 scripts/lib/asset_seeds.cjs）：向後端拿整筆，給逐欄測試挑篩選值。
  * 找不到＝種子沒建／被重置：回 null，測試紅（要補種子），不退回拿表格第一列（那樣驗不到種子）。
  */
-export async function 種子資料(cfg: ListPageConfig, 頁籤: string, 單號參數: string, baseURL: string): Promise<Record<string, unknown> | null> {
-  let rec: any;
-  try { rec = JSON.parse(fs.readFileSync(SEED_REC, 'utf8')).單; } catch { return null; }
-  const kind = Object.keys(rec || {}).find((k) => cfg.listApi?.replace(/\/$/, '').endsWith('/' + k));
+export async function 種子資料(cfg: ListPageConfig, 頁籤: string, baseURL: string): Promise<Record<string, unknown> | null> {
+  const kind = 種類of(cfg.listApi);
   const status = String((cfg.tabs as Record<string, string>)[頁籤] ?? '');
-  const 單號 = kind && rec[kind][status]?.單號;
-  if (!單號) return null;
+  if (!kind || !status) return null;
   const api = await ListApi.create({ baseURL, storageStatePath: AUTH_FILE, listApi: cfg.listApi!, statusParam: cfg.statusParam ?? undefined });
   try {
-    const rows = (await api.query({ [cfg.statusParam!]: status, [單號參數]: 單號 }, 1, 5)).results;
-    return rows.find((r) => String(cellOf(r, lookupOf(單號參數).field)) === 單號) ?? null;
+    return 挑((await api.query(查詢(kind, status), 1, 500)).results, kind, status);
   } finally { await api.dispose(); }
 }
 
@@ -157,7 +153,7 @@ export async function 逐欄檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?
  * 〔實測 11-26〕IP回收申請 申請中 填 10.99.1.5 → GET ?revoke_ip=10.99.1.5，只剩 R20261120-00001
  */
 export async function 種子單檢查(page: Page, cfg: ListPageConfig, o: { 頁籤?: string; 欄位: string } & Omit<種子單欄位, '種類'>, baseURL: string) {
-  const seed = await 種子資料(cfg, o.頁籤 ?? '', o.單號參數, baseURL);
+  const seed = await 種子資料(cfg, o.頁籤 ?? '', baseURL);
   expect(seed, `「${o.頁籤 ?? '本頁'}」的種子不見了：跑 node scripts/seed/seed_asset.mjs 補種子`).toBeTruthy();
   const 值 = 種子值(seed!, o.參數);
   const 單號 = 種子值(seed!, o.單號參數);

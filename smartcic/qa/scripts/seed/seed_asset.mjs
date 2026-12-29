@@ -1,16 +1,11 @@
 // 資產管理 › 種子資料（空環境用）：可重複執行，已存在的跳過。名稱一律 QA-SEED 開頭。
 // 依據：系統知識/測試環境初始化/種子資料_資產管理.md（API 請求格式一節，2026-10-16 實測）
 // 用法：node scripts/seed/seed_asset.mjs [--skip-confirm]（不建盤點） [--restore]（補種子：見第 3 節）
-// 種子單號記在 state/seed_asset.json（{單: {ip-apply: {allotment: {單號, 建立時間}}}}）：探索會「重新申請」複製出說明文字一樣的副本，
-// 只靠說明文字認不出哪張是種子（2026-11-11）。check_seed_state.mjs、09_篩選精確 讀同一份記錄。
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// 申請單的種子有哪幾張、怎麼認：scripts/lib/asset_seeds.cjs（每次問受測系統，不記單號）。
 import { loadEnv } from '../lib/env.mjs';
-import { paths } from '../lib/paths.mjs';
+import seeds from '../lib/asset_seeds.cjs';
 loadEnv();
 const RESTORE = process.argv.includes('--restore');
-const REC_FILE = paths.state('seed_asset.json');
 const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const ADMIN = process.env.TEST_USERNAME, EMP = 'qa_no_ipam';
 const AM = '/assetsmanagerapi/assetsmanager/';
@@ -114,47 +109,28 @@ for (const [nums, first, second] of want) {
   }
 }
 
-// ── 3. 申請單：每種單每個頁籤一張，單號記在 state/seed_asset.json ──
-// 每張的判斷順序：
-//   1. 有記錄 → 照單號查：還在該在的狀態＝✓；不在（被核可／退回／抽單）→ 預設模式只提醒，--restore 才重建
-//   2. 沒記錄（第一次）或記錄的單號查不到（.89 重置過）→ 認領：這個狀態裡說明文字完全一樣、最早建的那張（副本都比種子晚建）
-//   3. 認領不到 → 照原本的建法建一張（說明文字不變）
-// 單子狀態只能往前走、申請中的單也刪不掉，所以「補」＝重建一張新的，舊的留著（副本不算種子）。
-const KINDS = {
-  'ip-apply': { label: '配發', code: 'ApplyCode', status: 'ApplyStatus', reason: 'ApplyReason', path: '/assetsManager/userIpAllotment/apply' },
-  'ip-revoke': { label: '回收', code: 'RevokeCode', status: 'RevokeStatus', reason: 'RevokeReason', path: '/assetsManager/userIpRevoke/apply' },
-  'ip-admin-swap': { label: '變更', code: 'SwapCode', status: 'SwapStatus', reason: 'SwapReason', path: '/assetsManager/userIpChange/apply' },
-};
-let rec = { 單: {} };
-try { if (existsSync(REC_FILE)) rec = JSON.parse(readFileSync(REC_FILE, 'utf8')); } catch { console.log(`— ${REC_FILE} 讀不了，當作沒有記錄`); }
-rec.單 ??= {};
+// ── 3. 申請單：每種單每個頁籤一張（清單和認法在 lib/asset_seeds.cjs）──
+// 單子狀態只能往前走、申請中的單也刪不掉，所以「補」＝重建一張新的，舊的留著。
+const { 種子單, 找種子單 } = seeds;
 let built = 0, drifted = 0;
-const byCode = async (kind, code) => { const r = await call('GET', `${AM}${kind}/${code}/`, undefined, KINDS[kind].path); return r.s === 200 ? r.j : null; };
-const remember = (kind, st, d) => { (rec.單[kind] ??= {})[st] = { 單號: d[KINDS[kind].code], 建立時間: d.created_at }; };
-// 回傳 true＝這張不用建（已經好了，或預設模式下被改過只提醒）
-async function settle(kind, st, adoptMatch) {
-  const K = KINDS[kind];
-  const what = `${K.label}申請 ${st}`;
-  const code = rec.單[kind]?.[st]?.單號;
-  if (code) {
-    const d = await byCode(kind, code);
-    if (d && d[K.status] === st) { log(true, `${what} ${code}（已存在／狀態正確）`); return true; }
-    if (d) {
-      if (!RESTORE) { drifted++; console.log(`✗ ${what} ${code} 被改成 ${d[K.status]}：跑 node scripts/seed/seed_asset.mjs --restore 補`); return true; }
-      console.log(`— ${what} ${code} 被改成 ${d[K.status]}，重建一張`);
-      return false;
-    }
-  }
-  const cand = rows(await call('GET', `${AM}${kind}/?${K.status}=${st}&page=1&size=500`, undefined, K.path))
-    .filter((d) => d[K.status] === st && adoptMatch(String(d[K.reason])))
-    .sort((a, b) => a.id - b.id)[0];
-  if (cand) { remember(kind, st, cand); log(true, `${what} ${cand[K.code]}（已存在，記下單號）`); return true; }
-  return false;
+const getRows = async (url, page) => { const r = await call('GET', url, undefined, page); if (r.s !== 200) throw new Error(`讀不到 ${url}：${r.s} ${r.t}`); return rows(r); };
+const byCode = async (kind, code) => { const r = await call('GET', `${AM}${kind}/${code}/`, undefined, 種子單[kind].頁); return r.s === 200 ? r.j : null; };
+// 回傳 true＝這張不用建（已經有了，或沒加 --restore 只提醒）
+async function settle(kind, st) {
+  const K = 種子單[kind];
+  const what = `${K.名稱}申請 ${st}`;
+  const d = await 找種子單(getRows, kind, st);
+  if (d) { log(true, `${what} ${d[K.單號欄]}（已存在）`); return true; }
+  if (RESTORE) return false;
+  // 同樣說明的單在別的狀態＝建過、被核可／退回／抽單了：IP 也可能被動過，要 --restore 先還原 IP 再建
+  const moved = (await getRows(`${AM}${kind}/?${new URLSearchParams({ [`${K.說明欄}__icontains`]: K.說明[st], page: 1, size: 500 })}`, K.頁)).find((x) => x[K.說明欄] === K.說明[st]);
+  if (!moved) return false;
+  drifted++;
+  console.log(`✗ ${what} ${moved[K.單號欄]} 被改成 ${moved[K.狀態欄]}：跑 node scripts/seed/seed_asset.mjs --restore 補`);
+  return true;
 }
-const exact = (kind, st) => (s) => s === `${TAG} ${KINDS[kind].label}-${st}`;
 // 明細帶 SwitchPort（實體設備）：配發許可 各頁籤的第一列才有「配發回覆」「內容」按鈕給探索點（11-17）
 const newApply = (reason) => call('POST', AM + 'ip-apply/', { details: [{ IP: true, Hostname: 'QA-SEED-APPLY', ApplyNotes: reason, OsType: 'QA-SEED-Windows', DeviceType: false, SwitchPort: true, SwitchPortDesc: `${TAG}-SP說明` }], ApplyName: ADMIN, ApplyReason: reason, ApplyStatus: 'allotment', Attachment: [], Pictures: [], CancelReason: '' }, '/assetsManager/userIpAllotment/apply');
-const done = (kind, st, d) => { built++; remember(kind, st, d); };
 
 // 補 IP（只在 --restore）：建回收／變更單前，IP 要是已配發、一級／二級維運是指定的人
 const easySwap = (ip, from, to, role = 'first') => call('POST', AM + 'admin-swap/easy-admin-swap/', { custom_reason: `${TAG} 補種子`, SwapDetail: [{ SwapTarget: ip, SwapFrom: from, SwapTo: to, SwapRole: role }] }, '/twmadmin/illegal');
@@ -194,18 +170,18 @@ if (RESTORE) {
 // 配發申請：申請中、已配發、已抽單、已退回
 // 「已配發」認領第 2 節「指派」自動產生的單（說明「QA-SEED 指派」），不另外核可一張：核可會把 .13 配出去，
 // 09_篩選精確 的「已配發＝.5 .7～.12」就不對了（11-11 查：以前 has() 看到指派單就當已存在，從來沒建過 .13）
-if (!(await settle('ip-apply', 'approve', (s) => s === `${TAG} 指派`))) log(false, '配發申請 approve（找不到第 2 節「QA-SEED 指派」產生的已配發單）');
+if (!(await settle('ip-apply', 'approve'))) log(false, '配發申請 approve（找不到第 2 節「QA-SEED 指派」產生的已配發單）');
 for (const [st, fn] of [
   ['allotment', async () => ({ s: 201 })],
   ['draw', (c) => call('POST', AM + 'apply-update/draw-apply/', { code: c }, '/assetsManager/userIpAllotment/apply')],
   ['cancel', (c) => call('POST', AM + 'apply-update/cancel-apply/', { code: c, reason: `${TAG} 退回` }, '/assetsManager/userIpAllotment/approve')],
 ]) {
-  if (await settle('ip-apply', st, exact('ip-apply', st))) continue;
-  const c = await newApply(`${TAG} 配發-${st}`);
+  if (await settle('ip-apply', st)) continue;
+  const c = await newApply(種子單['ip-apply'].說明[st]);
   if (c.s !== 201) { log(false, `配發申請 ${st}`, c); continue; }
   const r = await fn(c.j.ApplyCode);
   log(r.s < 300, `配發申請 ${st} ${c.j.ApplyCode}（新建）`, st === 'allotment' ? c : r);
-  if (r.s < 300) done('ip-apply', st, (await byCode('ip-apply', c.j.ApplyCode)) ?? c.j);
+  if (r.s < 300) built++;
 }
 
 // 回收申請：申請中（.5）、已核可（.6 → 變回未配發）、已抽單（.7）、已退回（.11）
@@ -215,16 +191,16 @@ for (const [st, ip, fn] of [
   ['draw', `${NET}.7`, (c) => call('POST', AM + 'apply-update/draw-apply/', { code: c }, '/assetsManager/userIpRevoke/apply')],
   ['cancel', `${NET}.11`, (c) => call('POST', AM + 'apply-update/cancel-apply/', { code: c, reason: `${TAG} 退回` }, '/assetsManager/userIpRevoke/approve')],
 ]) {
-  if (await settle('ip-revoke', st, exact('ip-revoke', st))) continue;
+  if (await settle('ip-revoke', st)) continue;
   const n = Number(ip.split('.')[3]);
   if (RESTORE && !(await ensureIp(ip, ...(FINAL[n] ?? [ADMIN, ''])))) { log(false, `回收申請 ${st}（${ip} 補不回建單前的樣子）`); continue; }
   const row = await ipRow(ip);
   const by = row?.firstipuserlink__username__username || ADMIN;
-  const c = await call('POST', AM + 'ip-revoke/', { RevokeReason: `${TAG} 回收-${st}`, ApplyBy: by, ApproveBy: '', RevokeIPs: [ip], pre_revoke_mode: false }, '/assetsManager/userIpRevoke/apply');
+  const c = await call('POST', AM + 'ip-revoke/', { RevokeReason: 種子單['ip-revoke'].說明[st], ApplyBy: by, ApproveBy: '', RevokeIPs: [ip], pre_revoke_mode: false }, '/assetsManager/userIpRevoke/apply');
   if (c.s !== 201) { log(false, `回收申請 ${st} ${ip}`, c); continue; }
   const r = fn ? await fn(c.j.RevokeCode) : c;
   log(r.s < 300, `回收申請 ${st} ${c.j.RevokeCode}（${ip}，新建）`, r);
-  if (r.s < 300) done('ip-revoke', st, (await byCode('ip-revoke', c.j.RevokeCode)) ?? c.j);
+  if (r.s < 300) built++;
 }
 
 // 負責人變更：申請中（.8 admin→qa_no_ipam）、已變更（.9 admin→qa_no_ipam）、已抽單（.10 admin→qa_no_ipam）、已退回（.12 qa_no_ipam→admin）
@@ -235,23 +211,19 @@ for (const [st, ip, from, to, fn] of [
   ['draw', `${NET}.10`, ADMIN, EMP, (c) => call('POST', AM + 'apply-update/draw-apply/', { code: c }, '/assetsManager/userIpChange/apply')],
   ['cancel', `${NET}.12`, EMP, ADMIN, (c) => call('POST', AM + 'apply-update/cancel-apply/', { code: c, reason: `${TAG} 退回` }, '/assetsManager/userIpChange/approve')],
 ]) {
-  if (await settle('ip-admin-swap', st, exact('ip-admin-swap', st))) continue;
+  if (await settle('ip-admin-swap', st)) continue;
   const n = Number(ip.split('.')[3]);
   if (RESTORE && !(await ensureIp(ip, from, FINAL[n][1]))) { log(false, `負責人變更 ${st}（${ip} 補不回建單前的樣子）`); continue; }
   const cur = (await ipRow(ip))?.firstipuserlink__username__username;
   if (cur !== from) { log(false, `負責人變更 ${st}（${ip} 一級維運是 ${cur}，不是 ${from}；要補請加 --restore）`); continue; }
-  const c = await call('POST', AM + 'ip-admin-swap/', { SwapReason: `${TAG} 變更-${st}`, ApplyBy: from, ApproveBy: '', SwapDetail: [{ SwapTarget: ip, SwapFrom: from, SwapTo: to, SwapRole: 'first' }] }, '/assetsManager/userIpChange/apply');
+  const c = await call('POST', AM + 'ip-admin-swap/', { SwapReason: 種子單['ip-admin-swap'].說明[st], ApplyBy: from, ApproveBy: '', SwapDetail: [{ SwapTarget: ip, SwapFrom: from, SwapTo: to, SwapRole: 'first' }] }, '/assetsManager/userIpChange/apply');
   if (c.s !== 201) { log(false, `負責人變更 ${st} ${ip}`, c); continue; }
   const r = fn ? await fn(c.j.SwapCode) : c;
   log(r.s < 300, `負責人變更 ${st} ${c.j.SwapCode}（${ip} ${from}→${to}，新建）`, r);
-  if (r.s < 300) done('ip-admin-swap', st, (await byCode('ip-admin-swap', c.j.SwapCode)) ?? c.j);
+  if (r.s < 300) built++;
 }
 
-rec.說明 = '資產管理種子單的單號（scripts/seed/seed_asset.mjs 寫；check_seed_state.mjs、09_篩選精確 讀）。探索的副本說明文字一樣，以這裡的單號為準';
-rec.更新時間 = new Date().toISOString();
-mkdirSync(dirname(REC_FILE), { recursive: true });
-writeFileSync(REC_FILE, JSON.stringify(rec, null, 2) + '\n');
-console.log(`申請單：新建 ${built} 張${drifted ? `；${drifted} 張被改過沒補（加 --restore）` : ''}；單號記在 ${REC_FILE}`);
+console.log(`申請單：新建 ${built} 張${drifted ? `；${drifted} 張被改過沒補（加 --restore）` : ''}`);
 
 // ── 4. 盤點：要有一個啟用中、今天在期間內的盤點 ──
 // --skip-confirm：不碰盤點（2026-10-20：別的 session 正在測資產盤點確認，等它測完再補）

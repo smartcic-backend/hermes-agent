@@ -115,8 +115,8 @@ export class Api {
 
   // ── 建資料（前置用）──
   /** hostname 不給就是 QA-HOST-<末碼>；畫面版要用 Hostname 篩出這幾顆時，給唯一字串（後面接末碼） */
-  async allocate(ips: string[], admin = ADMIN, reason = mark('指派'), hostname = 'QA-HOST-'): Promise<Res> {
-    const detail = ips.map((ip) => ({ IP: true, IPAddress: ip, Hostname: hostname + ip.split('.')[3], AdminName: admin, SecondAdminName: '', ApplyNotes: '管理者配發' }));
+  async allocate(ips: string[], admin = ADMIN, reason = mark('指派'), hostname = 'QA-HOST-', second = ''): Promise<Res> {
+    const detail = ips.map((ip) => ({ IP: true, IPAddress: ip, Hostname: hostname + ip.split('.')[3], AdminName: admin, SecondAdminName: second, ApplyNotes: '管理者配發' }));
     return this.post(`${AM}allocate/easy-allocate/`, { detail, custom_reason: reason }, PATH.指派回收);
   }
   async easyRevoke(ips: string[], reason = mark('清理')): Promise<Res> {
