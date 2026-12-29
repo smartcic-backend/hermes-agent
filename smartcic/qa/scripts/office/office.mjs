@@ -175,11 +175,12 @@ export function flowLog(id) {
 export function recentRows(jobs) {
   return jobs.map((j) => {
     const res = j.結果 || '';
+    // 結果的換行會被看板壓成空白：「新失敗 1. P16…」的 1 是編號，不是失敗數（12-29：3 條寫成 4）
     const sum = (re) => [...res.matchAll(re)].reduce((a, m) => a + Number(m[1]), 0);
     const mods = j.模組 || [];
     return {
       id: j.id, flow: /固定流程/.test(j.進度 || ''), title: j.工單, url: j.url, status: j.狀態, kind: j.要做什麼,
-      module: Array.isArray(mods) ? mods.join('、') : String(mods), pass: sum(/通過 (\d+)/g), fail: sum(/失敗 (\d+)/g),
+      module: Array.isArray(mods) ? mods.join('、') : String(mods), pass: sum(/通過 (\d+)/g), fail: sum(/失敗 (\d+)(?![\d.])/g),
       result: res ? res.split('\n')[0].slice(0, 160) : '', created: j.建立 || '', started: j.開始 || '', updated: j.更新 || '',
       detail: res && (res.split('\n').length > 1 || res.length > 160) ? res : '',
     };

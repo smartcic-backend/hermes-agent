@@ -48,7 +48,7 @@ const traceMode = /\btest\.fail\(/.test(src) ? 'on' : 'retain-on-failure';
 const pw = ['npx', 'playwright', 'test', test, '--project=agents-trial', `--workers=${writes ? 1 : 3}`, `--trace=${traceMode}`, '--reporter=json', `--output=${out}`, ...(grep ? ['-g', `"${grep}"`] : [])];
 const env = { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: json, API_MONITOR_ENABLED: 'false' };
 const r = writes && scope
-  ? spawnSync(process.execPath, ['scripts/jobs/run_locked.mjs', `--scope=${scope}`, `--purpose=缺陷員重測 ${card}`, `--env=PLAYWRIGHT_JSON_OUTPUT_NAME=${json}`, '--env=API_MONITOR_ENABLED=false', '--', ...pw], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 20 * 60 * 1000 })
+  ? spawnSync(process.execPath, ['scripts/jobs/run_locked.mjs', `--scope=${scope}`, `--purpose=缺陷重測 ${card}`, `--env=PLAYWRIGHT_JSON_OUTPUT_NAME=${json}`, '--env=API_MONITOR_ENABLED=false', '--', ...pw], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 20 * 60 * 1000 })
   : spawnSync(pw.join(' '), { windowsHide: true, cwd: ROOT, encoding: 'utf8', env, shell: true, timeout: 20 * 60 * 1000 });
 
 let tests = [];
@@ -61,12 +61,12 @@ try {
   tests = (rep.suites || []).flatMap(walk).filter((t) => !/登入並保存登入狀態/.test(t.title));
 } catch { summaryOut(`沒跑：測試沒跑起來（結束碼 ${r.status ?? '逾時'}），看 ${out}`, 2); }
 
-// 一支檔驗很多頁：只看標題含這筆頁面名稱的；有寫頁面名稱卻對不到 → 這輪沒測到、交缺陷員（判斷邏輯在 known_failures.mjs judgeRetest，有單元測試）
+// 一支檔驗很多頁：只看標題含這筆頁面名稱的；有寫頁面名稱卻對不到 → 這輪沒測到、交給流程判斷（判斷邏輯在 known_failures.mjs judgeRetest，有單元測試）
 const { mine, unmatched, failed, reproduced, ran, result, all } = judgeRetest(tests, pageName);
 
-// 失敗先不寫「還在」：可能是環境問題（500、逾時、登入失效），交缺陷員分類後由它回寫（11-12 Critic）
-let wrote = '失敗先不回寫 Notion，等缺陷員分類後回寫';
-// 失敗全是「這筆缺陷」已知的失敗（測試名＋失敗特徵都對上 known_failures，且對到的就是這筆）→ 直接回寫還在、不叫缺陷員（11-12 自測S18：64 秒／7 次只為判同一件事）
+// 失敗先不寫「還在」：可能是環境問題（500、逾時、登入失效），分類後再回寫（11-12 Critic）
+let wrote = '失敗先不回寫 Notion，等分類後回寫';
+// 失敗全是「這筆缺陷」已知的失敗（測試名＋失敗特徵都對上 known_failures，且對到的就是這筆）→ 直接回寫還在、不再判斷（11-12 自測S18：64 秒／7 次只為判同一件事）
 const known = loadKnown();
 const sameKnown = failed.length && failed.every((t) => { const k = known[failureKey(t.line)]; return k && k.id === bugId && k.sig && k.sig === t.sig; });
 // --no-notion（11-24 Issue 重測流程用）：只跑、不寫 Notion、不留交接檔；結果印一行 RESULT_JSON:{…} 給流程讀
@@ -75,7 +75,7 @@ if (process.argv.includes('--no-notion')) {
   console.log(`RESULT_JSON:${JSON.stringify({ test, verdict, unmatched, sameKnown: Boolean(sameKnown), failed: failed.map((t) => ({ line: t.line, sig: t.sig, title: t.title })), ran: ran.length, report: json, trace: out })}`);
   summaryOut(`重測 ${test}：${mine.length ? `只看「${pageName}」${mine.length} 項，` : ''}通過 ${ran.length - failed.length}、失敗 ${failed.length} → ${verdict}（沒寫 Notion）。報告：${json}`, 0);
 }
-if (unmatched) wrote = '對不到頁名，腳本不回寫 Notion，交缺陷員判斷後由它回寫'; // 11-12 自測S4：先寫「這輪沒測到」再被 AI 改「已修好」，歷程矛盾
+if (unmatched) wrote = '對不到頁名，腳本不回寫 Notion，等判斷後回寫'; // 11-12 自測S4：先寫「這輪沒測到」再被 AI 改「已修好」，歷程矛盾
 else if (!failed.length || sameKnown) {
   // 已知失敗：結果＝還在，加 --if-open（這筆已修又一樣失敗＝回歸，bug_verify 會重開成待核對、結束碼 4）
   // test.fail 已知缺陷照原樣重現（斷言不符）＝還在；同樣加 --if-open：這筆已修又重現＝回歸
@@ -83,7 +83,7 @@ else if (!failed.length || sameKnown) {
   // 有 trace.zip 才帶 --trace：一般測試全綠（已修好）時沒有 trace，帶了 Notion 只會記一個本機路徑
   const hasTrace = (() => { try { return fs.readdirSync(path.join(ROOT, out), { recursive: true }).some((p) => String(p).endsWith('trace.zip')); } catch { return false; } })();
   const w = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${bugId}`, `--result=${again ? '還在' : result}`, ...(hasTrace ? [`--trace=${out}`] : []), ...(again ? ['--if-open', `--failed=${again.line}`] : [])], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
-  wrote = w.status === 4 ? '已修又一樣失敗＝回歸，已在 Notion 重開（待核對）' : w.status ? `⚠ 回寫 Notion 失敗：${(w.stderr || w.stdout).trim().slice(0, 150)}` : sameKnown ? '失敗跟已知的一樣（測試名＋特徵），已回寫 Notion 還在、沒叫缺陷員' : again ? '已知缺陷測試照原樣重現（斷言不符），已回寫 Notion 還在' : '已回寫 Notion 最後驗證';
+  wrote = w.status === 4 ? '已修又一樣失敗＝回歸，已在 Notion 重開（待核對）' : w.status ? `⚠ 回寫 Notion 失敗：${(w.stderr || w.stdout).trim().slice(0, 150)}` : sameKnown ? '失敗跟已知的一樣（測試名＋特徵），已回寫 Notion 還在' : again ? '已知缺陷測試照原樣重現（斷言不符），已回寫 Notion 還在' : '已回寫 Notion 最後驗證';
   // 已修好時 bug_verify 會關 GitHub issue（或印「會關」）：那行帶進摘要，工單上看得到 issue 有沒有關（11-13）
   const issueLine = (w.stdout || '').split('\n').find((l) => /issue/.test(l) && /關/.test(l));
   if (issueLine) wrote += `；${issueLine.trim()}`;
@@ -91,7 +91,7 @@ else if (!failed.length || sameKnown) {
 
 let handoff = '';
 if (unmatched) {
-  const dir = process.env.QA_HANDOFF_DIR || paths.state('defect_handoff'); // 固定流程給自己的資料夾
+  const dir = process.env.QA_HANDOFF_DIR || paths.state('retest_handoff'); // 固定流程給自己的資料夾
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${card}.json`), JSON.stringify({
     card, trace: out, title: `重測對不到頁面：${path.basename(test)}`,
@@ -99,9 +99,9 @@ if (unmatched) {
       `要做什麼：重測方式的測試檔裡找不到標題含「${pageName}」的項目，腳本沒辦法判斷這筆缺陷；請看測試檔找出對應項目（或手動重測），用 bug_verify 回寫最後驗證`,
       `缺陷頁：https://app.notion.com/p/${bugId}`, `回寫：node.exe scripts/notion/bug_verify.mjs --id=${bugId} --result=<已修好／還在／這輪沒測到> --trace=${out}`, `報告：${json}；trace 在 ${out}/`].join('\n'),
   }, null, 1), 'utf8');
-  handoff = `；測試檔裡沒有「${pageName}」的項目，已交缺陷員（job_closer 開卡）`;
+  handoff = `；測試檔裡沒有「${pageName}」的項目，要人判斷`;
 } else if (failed.length && !sameKnown) {
-  const dir = process.env.QA_HANDOFF_DIR || paths.state('defect_handoff'); // 固定流程給自己的資料夾
+  const dir = process.env.QA_HANDOFF_DIR || paths.state('retest_handoff'); // 固定流程給自己的資料夾
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${card}.json`), JSON.stringify({
     card, trace: out, title: `分類重測失敗：${path.basename(test)}`,
@@ -112,6 +112,6 @@ if (unmatched) {
       ...failed.map((t) => `失敗特徵：${t.line}｜${t.sig}`),
       `失敗：${failed.map((t) => t.title).join('；')}`, `報告：${json}；trace 在 ${out}/`].join('\n'),
   }, null, 1), 'utf8');
-  handoff = '；失敗已交缺陷員分類（job_closer 開卡）';
+  handoff = '；失敗要人判斷';
 }
-summaryOut(`重測 ${test}：整支通過 ${all.ran - all.failed}、失敗 ${all.failed}${mine.length ? `（只看「${pageName}」${mine.length} 項：通過 ${ran.length - failed.length}、失敗 ${failed.length}）` : ''}${unmatched ? `（檔裡沒有「${pageName}」的項目）` : ''} → 最後驗證＝${sameKnown ? '還在（已知）' : unmatched || failed.length ? '待缺陷員判斷' : result}，${wrote}${handoff}。報告：${json}`, 0);
+summaryOut(`重測 ${test}：整支通過 ${all.ran - all.failed}、失敗 ${all.failed}${mine.length ? `（只看「${pageName}」${mine.length} 項：通過 ${ran.length - failed.length}、失敗 ${failed.length}）` : ''}${unmatched ? `（檔裡沒有「${pageName}」的項目）` : ''} → 最後驗證＝${sameKnown ? '還在（已知）' : unmatched || failed.length ? '待判斷' : result}，${wrote}${handoff}。報告：${json}`, 0);

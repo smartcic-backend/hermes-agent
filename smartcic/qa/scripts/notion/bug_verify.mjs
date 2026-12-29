@@ -1,13 +1,13 @@
-// 缺陷員重測完一筆缺陷，回寫 Notion Bug Tracker 的「最後驗證日期／最後驗證結果」（＋trace 資料夾）。只改這幾欄，不碰「狀態」。
-// 11-11 自測 B1：缺陷員重測完只寫在卡片 summary、沒回寫 Notion（沒有現成工具，要自己摸 API）。
+// 重測完一筆缺陷，回寫 Notion Bug Tracker 的「最後驗證日期／最後驗證結果」（＋trace 資料夾）。只改這幾欄，不碰「狀態」。
+// 11-11 自測 B1：重測完只寫在卡片 summary、沒回寫 Notion（沒有現成工具，要自己摸 API）。
 //
 //   node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"]
-//   --sig：失敗特徵（缺陷員卡代做、固定流程帶；沒帶就從交接檔找）。--test：這個失敗對到這筆缺陷，記進這筆缺陷的「對應測試」「失敗特徵」；之後同一個失敗 job_closer 直接回寫「還在」、不開缺陷員卡（11-11 自測S3）。
+//   --sig：失敗特徵（固定流程帶；沒帶就從 state/flows/*_run.json 找）。--test：這個失敗對到這筆缺陷，記進這筆缺陷的「對應測試」「失敗特徵」；之後同一個失敗直接回寫「還在」、不再問人（11-11 自測S3）。
 //   --retest=tests/...：手動重測其實是用這支測試驗的 → 寫進 Notion「重測方式」，下次這筆改「已修」就走 retest 腳本卡、不叫 AI（11-11 自測S5）。
 //   --if-open：Notion 那筆「狀態」已是已修／關閉／結案＝回歸。--result=還在 時直接重開（11-12 使用者決定）：狀態拿掉已修／結案、加「待核對」（其他標籤保留），
 //              最後驗證＝還在，下一步前面加「回歸：<日期> <測試>又失敗」，結束碼 4；不開 AI 卡、不開問題卡。其他 --result 遇到回歸不寫、結束碼 4。
 //   --failed="<卡片上那行失敗>"：只用在回歸的「下一步」文字（不記已知對照表；要記用 --test）。
-//   印出 Notion 真正的標題，summary 照抄（11-11：缺陷員憑印象改寫頁名）。
+//   印出 Notion 真正的標題，summary 照抄（11-11：AI 憑印象改寫頁名）。
 //
 // 需要 .env 的 NOTION_TOKEN。結束碼：0 成功；2 參數不對；1 Notion 寫入失敗；4 回歸（還在＝已重開；其他結果＝沒寫）。
 import { spawnSync } from 'node:child_process';
@@ -27,7 +27,7 @@ const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.s
 // fetch 之後不能直接 process.exit：Windows 上 undici keep-alive handle 還在關，會崩成結束碼 127（11-12 自測S10：回歸該回 4 卻變 127）
 // → 丟 Bail、最外層設 process.exitCode，讓事件迴圈自己收完
 class Bail extends Error { constructor(code) { super(`exit ${code}`); this.code = code; } }
-// 參數錯（結束碼 2）一併印完整用法：11-12 自測S9 缺陷員只看到第一個錯，又試 --help、ls、讀檔才下對
+// 參數錯（結束碼 2）一併印完整用法：11-12 自測S9 AI 只看到第一個錯，又試 --help、ls、讀檔才下對
 const USAGE = `用法：node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"] [--retest=tests/...] [--if-open] [--failed="<失敗那行>"]
 卡片上有寫好的 bug_verify 指令就整行照抄。`;
 const fail = (msg, code = 2) => { console.error(`[bug_verify] ${msg}${code === 2 ? `\n${USAGE}` : ''}`); throw new Bail(code); };
@@ -91,7 +91,7 @@ async function main() {
     // 對照只存在這筆缺陷的「對應測試」「失敗特徵」（12-11）：讀回寫後的這筆 → 改 → 有變才再寫一次
     const text = (k) => (json.properties?.[k]?.rich_text || []).map((t) => t.plain_text).join('');
     const known = pageKnown({ tests: text('對應測試'), sigs: text('失敗特徵'), id, title, url: json.url || '' });
-    // 錯誤特徵：--sig 優先；沒給就從最近的交接檔（看板卡 defect_handoff、固定流程 state/flows/*_run.json）找同一行失敗
+    // 錯誤特徵：--sig 優先；沒給就從最近的固定流程結果（state/flows/*_run.json）找同一行失敗
     const sig = arg('sig') || findSig(paths.state(), line);
     const r = recordKnown(known, { line, sig, id, title, url: json.url || '', backfillOnly: !arg('test') });
     if (r.changed) {

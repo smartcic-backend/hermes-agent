@@ -63,7 +63,7 @@ const settings = (s) => [
   ['skills.creation_nudge_interval', '0'],
   ['skills.external_dirs', JSON.stringify([`${ROOT_FWD}/skills`])],
   // 「工具」：看板員工能用的工具集（Hermes 看板員工吃 platform_toolsets.cli）。沒寫＝不動。
-  // 11-12 D37：缺陷員只判斷、回一行 JSON，拿掉 terminal／file（M1b 讀原始碼、試錯建單 22 次）
+  // 11-12 D37：判斷失敗的 AI 只回一行 JSON，拿掉 terminal／file（M1b 讀原始碼、試錯建單 22 次）
   ...(s.工具 ? [['platform_toolsets.cli', JSON.stringify(s.工具)]] : []),
   // 12-03：寫測試直接用 Playwright MCP 探路（跟測試同一套定位／等待），不用 Hermes 的 browser 工具。
   // Hermes 只啟動 -t 點名的 MCP（看板派的 AI 照 profile 的「工具」），所以只有 write_test.mjs 帶 playwright-test 時才開，判斷類節點不會多等

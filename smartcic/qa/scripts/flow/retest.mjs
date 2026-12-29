@@ -72,7 +72,7 @@ export const defaultDeps = {
   },
 };
 
-// 辦公室畫面用：每步的中文名、誰在做（AI 判斷那步是缺陷員，其他是業務流程員的腳本）
+// 辦公室畫面用：每步的中文名、誰在做（都是腳本）
 // 失敗訊息有「瀏覽器／頁面被關閉」＝有人關了看畫面的視窗（Playwright：Target page, context or browser has been closed）
 export const CLOSED_RE = /Target page, context or browser has been closed|Browser has been closed|browser has disconnected/i;
 export function browserClosed(traceDir) {

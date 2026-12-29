@@ -9,7 +9,7 @@
 // 結束碼：0 成功；1 頁面出錯（console error／點不到）
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { ROOT, paths } from '../lib/paths.mjs';
 
@@ -48,6 +48,12 @@ const rest = (p) => {
   if (u.pathname === '/flow-items' && process.env.PREVIEW_ITEMS) return JSON.parse(fs.readFileSync(process.env.PREVIEW_ITEMS, 'utf8'));
   if (u.pathname === '/flow-items' && process.env.PREVIEW_ANALYZABLE) { const r = rest(`/flow-items-real${u.search}`); return { ...r, analyzable: true }; }
   if (u.pathname === '/flow-items' || u.pathname === '/flow-items-real') { try { return JSON.parse(node('scripts/flow/fail_items.mjs', [`--job=${u.searchParams.get('id')}`], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').at(-1)); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
+  // 「是缺陷／不是缺陷」（12-29）：開單選項讀真的；PREVIEW_DECIDE=1 才真的寫（容器設的那張 Notion 缺陷表、那張工單），trace 不上傳 GitHub
+  if (u.pathname === '/flow-decide-options' || (u.pathname === '/flow-decide' && process.env.PREVIEW_DECIDE)) {
+    const a = ['scripts/flow/decide_fail.mjs', ...[...u.searchParams].map(([k, v]) => `--${k === 'id' ? 'job' : k}=${v}`), ...(u.pathname === '/flow-decide' ? [] : ['--options'])];
+    const r = CT ? spawnSync('docker', ['exec', '-e', 'TRACE_STORE=off', '-w', '/opt/data/qa', CT, 'node', ...a], { encoding: 'utf8' }) : spawnSync(process.execPath, a, { cwd: DATA, encoding: 'utf8', env: { ...process.env, TRACE_STORE: 'off' } });
+    return JSON.parse(String(r.stdout).trim().split('\n').at(-1) || '{"error":"沒有輸出"}');
+  }
   // 工單清單：PREVIEW_JOBS 指到一份 /recent-jobs 格式的 JSON（真工單＋要看的結果文字）；沒給就照舊「預覽沒有」
   if (u.pathname === '/recent-jobs' && process.env.PREVIEW_JOBS) return JSON.parse(fs.readFileSync(process.env.PREVIEW_JOBS, 'utf8'));
   // PREVIEW_PROGRESS／PREVIEW_OFFICE：指到 /jobs-progress、/office 格式的 JSON（假的執行中工單、員工在做第幾步）；沒給就照舊「預覽沒有」

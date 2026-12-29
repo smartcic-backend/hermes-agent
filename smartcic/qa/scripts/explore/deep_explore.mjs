@@ -1075,7 +1075,7 @@ async function main() {
   let stepWrites = []; // 寫入請求的完整資訊，給「新增後找得到／刪除後找不到／編輯後值有變」查核用
   let stepBad = []; // 寫入被後端擋（400／422）的回應：欄位錯誤拿來改值重送
   // 被限流（429）的次數：篩選、重開比對那一步有 429，畫面是舊的／空的，比不了，記「要看」不判失敗
-  //   （11-05 缺陷員：IPAM TWNIC Pool 備註重開變空、行網 IP v4 UE IP 篩選，都是那一步 API 回 429 的誤判）
+  //   （11-05：IPAM TWNIC Pool 備註重開變空、行網 IP v4 UE IP 篩選，都是那一步 API 回 429 的誤判）
   let throttled = 0;
   // 規則查核（探索即測試，設計_探索即測試.md 第 4 節 ②③）：{ rule, path, ok, detail, level? }
   //   ok:false ＝失敗；level:'warn' ＝要看、不算失敗。開頁後的種子檢查就會用到，要在最前面宣告

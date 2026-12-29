@@ -73,7 +73,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 
 ## 5. 跑、檢查、記錄（Done gate）
 
-1. 跑：`node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>"`（自己拿鎖；不要自己組 run_locked／playwright 指令，也不要用 `-g`／路徑片段篩選：中文路徑和括號會被當正規表示式、對不到）。試驗用的檔不要留在 `tests/`、`pom/`、`scripts/`，用完刪掉——固定流程會用 git status 擋「新增了沒列在檔案的檔」，並對這張單的測試＋新增的 spec 跑 `--list`，語法錯就不推。固定流程裡跑要加 `--handoff-out=<流程給的路徑>`：最後一版兩支一起跑綠（不用 `--grep`），流程就沿用這份結果、不重跑。紅了先看 trace（`npx playwright trace`），再判斷是測試寫錯還是系統問題；系統問題交缺陷員，不改斷言去配合。
+1. 跑：`node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>"`（自己拿鎖；不要自己組 run_locked／playwright 指令，也不要用 `-g`／路徑片段篩選：中文路徑和括號會被當正規表示式、對不到）。試驗用的檔不要留在 `tests/`、`pom/`、`scripts/`，用完刪掉——固定流程會用 git status 擋「新增了沒列在檔案的檔」，並對這張單的測試＋新增的 spec 跑 `--list`，語法錯就不推。固定流程裡跑要加 `--handoff-out=<流程給的路徑>`：最後一版兩支一起跑綠（不用 `--grep`），流程就沿用這份結果、不重跑。紅了先看 trace（`npx playwright trace`），再判斷是測試寫錯還是系統問題；系統問題讓它紅著（人在辦公室那條失敗按「是缺陷」開單），不改斷言去配合。
 2. 機械檢查：`node scripts/pom-gen/check_generated_tests.mjs <API 版> <畫面版>`（帶這次的檔名；不帶會掃整個 tests/specs，89 秒 vs 1 秒），沒有 [錯]。
 3. 確認沒刪斷言：`git diff` 看既有測試檔，原有的 `expect` 都還在。
 4. 記錄：檔頭有寫就好，辦公室「業務流程」分頁從檔頭算，不用另外改文件。

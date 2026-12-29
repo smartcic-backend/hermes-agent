@@ -52,7 +52,7 @@ export const RULES = Object.freeze([
     "比對": "^跑重現測試[\\s\\S]*重測方式[：:]\\s*tests/",
     "類型": "原樣",
     "派工": [
-      "缺陷員|<標題>"
+      "固定流程|<標題>"
     ],
     "引擎": "固定流程"
   },
@@ -65,7 +65,7 @@ export const RULES = Object.freeze([
     "用AI": true,
     "說明": "辦公室「Issue 追蹤」的「更版重新比對」／「再測一次」開的單（11-24 使用者）：scripts/flow/issue_retest.mjs 讀看板（只讀自己開的 issue）→ 看板 Done 還沒重測的逐筆跑重現測試 → 結果只存 state/issue_retest.json 給辦公室看，不寫 Notion、不動 GitHub",
     "派工": [
-      "缺陷員|<標題>"
+      "固定流程|<標題>"
     ]
   },
   {
@@ -87,9 +87,9 @@ export const RULES = Object.freeze([
     "類型": "原樣",
     "引擎": "固定流程",
     "用AI": true,
-    "說明": "辦公室「已發 issue」列的「補重現測試」（11-25 使用者）：scripts/flow/write_test.mjs 叫 AI 照缺陷員第 8 步寫 tests/specs/_缺陷重現/（test.fail()）→ 機械檢查＋跑 → 綠了 commit（由人推）、Notion 重測方式寫這支（bug_verify --retest）；重現不出來開問題",
+    "說明": "辦公室「已發 issue」列的「補重現測試」（11-25 使用者）：scripts/flow/write_test.mjs 叫 AI 寫 tests/specs/_缺陷重現/（test.fail()）→ 機械檢查＋跑 → 綠了 commit（由人推）、Notion 重測方式寫這支（bug_verify --retest）；重現不出來開問題",
     "派工": [
-      "缺陷員|<標題>"
+      "固定流程|<標題>"
     ]
   },
   {

@@ -20,7 +20,7 @@ import { git as gitRun } from '../github/git_sync.mjs';
 import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
 
 export const WRITE_RULES = ['寫測試', '補重現測試'];
-// 補重現測試（11-25 使用者：已發 issue 沒有重現測試的，按鈕補一支，之後能「再測一次」）：同一條流程，提示換成缺陷員第 8 步，綠了把路徑寫進 Notion「重測方式」
+// 補重現測試（11-25 使用者：已發 issue 沒有重現測試的，按鈕補一支，之後能「再測一次」）：同一條流程，提示換成補重現測試的，綠了把路徑寫進 Notion「重測方式」
 export const isRepro = (s) => s.rule === '補重現測試';
 // 改既有測試＋帶圖（11-25 使用者：AI 寫錯的測試要能在辦公室改、能貼圖）：open_job 寫在背景裡
 // 11-25 使用者：選一條流程就好，API 版／畫面版要改哪支 AI 自己判斷 → 背景可能列兩支（、分隔），回陣列
@@ -242,7 +242,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
     if (!WRITE_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是寫測試` : m.why };
     const module = (j.工單.match(/^(?:寫測試|補重現測試)[：:]\s*([^\s›]+)/) || [])[1] || '';
-    d.updateJob(s.jobId, { status: '處理中', owner: m.rule === '補重現測試' ? '缺陷員' : '業務流程員', progress: `派工方式：固定流程（${m.rule}）；AI 寫測試中` });
+    d.updateJob(s.jobId, { status: '處理中', owner: m.rule === '補重現測試' ? '固定流程' : '業務流程員', progress: `派工方式：固定流程（${m.rule}）；AI 寫測試中` });
     let baseline = [];
     try { baseline = d.gitChanged(); } catch { /* 拿不到基準：check 時一樣會報 git status 失敗 */ }
     return { job: j, rule: m.rule, module, baseline };

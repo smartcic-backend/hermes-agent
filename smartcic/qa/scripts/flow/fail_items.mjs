@@ -1,6 +1,6 @@
 // 工單失敗清單（11-26 使用者：主線不叫 AI；每條失敗一行、看得懂；AI 分析按了才做、一次一條）。
 // 主線收尾（retest.mjs、batch2.mjs 的 close）、AI 分析（analyze_fail.mjs）、辦公室每條失敗的按鈕（plugin_api /flow-items）都用這一份：
-//   classify(run, known)       → 每條失敗分成 new／known／seed／login／notrun（純函式，不回寫 Notion）
+//   classify(run, known)       → 每條失敗分成 new／known／notbug（人決定過不是缺陷）／seed／login／notrun（純函式，不回寫 Notion）
 //   shortName(line)、reasonOf(sig) → 「F06 IP回收」「等 API 回應逾時」
 //   render(s, ai)              → { status, result }：工單結果文字（第一行就是結論）＋狀態
 //   loadFlowState(jobId)       → 流程自己的紀錄（LangGraph checkpoint：run、job、extra…），AI 分析吃這份，不另存檔
@@ -54,7 +54,7 @@ export function classify(run, known = {}) {
     if (NO_SEED.test(`${line} ${sig}`)) return { n, line, sig, kind: 'seed' };
     if (NOT_RUN.test(line)) return { n, line, sig, kind: /auth\.setup/.test(line) ? 'login' : 'notrun' };
     const k = findKnown(known, line)?.entry;
-    if (sameKnown(k, sig)) return { n, line, sig, kind: 'known', bug: { id: k.id, title: k.title } };
+    if (sameKnown(k, sig)) return { n, line, sig, kind: k.notBug ? 'notbug' : 'known', bug: { id: k.id, title: k.title } };
     if (run.failedLimit?.[i]) return { n, line, sig, kind: 'limit', why: run.failedLimit[i] };
     if (ENV_FAIL.test(sig)) return { n, line, sig, kind: 'env' };
     const pm = sig.match(POM_MISMATCH);
@@ -110,6 +110,9 @@ export const pomWhat = (sig) => String(sig).replace(/^.*?【頁面物件不符�
 // applyAnswer 的一句話開頭帶「失敗 1：」：每條各自列時拿掉（也避免辦公室把「失敗 1」算進失敗數）
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
 
+// 這條是誰處理的：人按按鈕決定的，還是 AI 分析的
+const whoOf = (a) => (a.by === 'user' ? '你決定' : 'AI');
+
 const KIND_NOTE = { limit: '環境限制（確認過）：受測環境做不到', seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來',
   env: '環境：.89 連不到外部系統或缺資料', pom: '頁面物件跟畫面對不上：測試中斷，問你改版還是缺陷', stale:'知識過時：頁面物件跟畫面對不上（開材料更新）', script: '腳本：測試程式本身出錯（修測試）' };
 
@@ -123,20 +126,21 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   const news = items.filter((x) => x.kind === 'new');
   const known = items.filter((x) => x.kind === 'known' && !x.expected);
   const stills = items.filter((x) => x.expected || x.kind === 'still'); // test.fail 如預期失敗＝已知缺陷還在（不算在失敗數裡）
+  const notBug = items.filter((x) => x.kind === 'notbug'); // 人決定過不是缺陷：列出來、不再問
   const env = items.filter((x) => KIND_NOTE[x.kind]);
   const open = news.filter((x) => !ai[aiKey(x.line, x.sig)]);
   const total = r.failed.length;
   const cnt = counts ?? (r.passed || total || stills.length ? `通過 ${r.passed || 0}、失敗 ${total}${stills.length ? `、已知缺陷還在 ${stills.length}` : ''}${r.skipped ? `、略過 ${r.skipped}` : ''}` : '');
   const allSkipped = !r.passed && !total && !stills.length && r.skipped > 0;
-  const extra = [known.length ? `已知缺陷 ${known.length}` : '', env.length ? `環境／知識過時／腳本 ${env.length}` : ''].filter(Boolean).join('、');
+  const extra = [known.length ? `已知缺陷 ${known.length}` : '', notBug.length ? `不是缺陷 ${notBug.length}` : '', env.length ? `環境／知識過時／腳本 ${env.length}` : ''].filter(Boolean).join('、');
   const paren = cnt ? `（${cnt}${extra ? `，其中${extra}` : ''}）` : '';
   let first;
   if (allSkipped) first = `⚠ 全部略過，這次沒有真的測到東西${paren}`;
   else if (env.length && env.every((x) => x.kind === 'pom') && !news.length && !known.length) first = `⚠ 畫面跟頁面物件對不上，等你決定改版還是缺陷${paren}`;
   else if (env.length && !news.length && !known.length) first = `✗ 沒跑完：${env.map((x) => KIND_NOTE[x.kind].replace(/^.*：/, '')).filter((v, i, a) => a.indexOf(v) === i).join('、')}${paren}`;
   else if (open.length) first = `⚠ ${open.length} 條新失敗要看${paren}`;
-  else if (news.length) first = `✓ 新失敗都分析過了${paren}`;
-  else if (known.length || stills.length) first = `✓ 沒有新失敗${paren}`;
+  else if (news.length) first = `✓ 新失敗都處理過了${paren}`;
+  else if (known.length || stills.length || (notBug.length && !env.length)) first = `✓ 沒有新失敗${paren}`;
   else if (env.length) first = `✗ 沒跑完${paren}`;
   // 有略過就不是「全部通過」（12-18 #29：篩選 6 項略過 5 項，卡片寫 ✓ 全部通過）；原因在下面「略過原因」
   else if (r.skipped > 0) first = `⚠ 只測到一部分：${r.skipped} 項略過沒測${paren}`;
@@ -148,13 +152,17 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
     news.forEach((x, i) => {
       lines.push(`${i + 1}. ${withVersion(x.line)}：${x.text || reasonOf(x.sig)}`);
       const a = ai[aiKey(x.line, x.sig)];
-      if (a) lines.push(`   → AI：${stripLabel(a.note)}`);
+      if (a) lines.push(`   → ${whoOf(a)}：${stripLabel(a.note)}`);
       if (x.near) lines.push(`   （同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同）`);
     });
   }
   if (known.length) {
     lines.push('', '已知缺陷（這次也失敗）');
     for (const x of known) lines.push(`・${withVersion(x.line)}：${s.verified?.[x.bug.id] || `「${x.bug.title}」`}`);
+  }
+  if (notBug.length) {
+    lines.push('', '決定過不是缺陷（不再問）');
+    for (const x of notBug) lines.push(`・${withVersion(x.line)}：「${x.bug.title}」`);
   }
   if (stills.length) {
     lines.push('', '已知缺陷還在（test.fail 標記，如預期失敗）');
@@ -227,7 +235,7 @@ export function itemsFor(s, ai, known) {
   return classify(s.run, known).map((x) => {
     const tr = s.run.trace ? traceOf(s.run, x.n) : '';
     const pl = parseLine(x.line);
-    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
+    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ...(ai[aiKey(x.line, x.sig)]?.note ? { ai: stripLabel(ai[aiKey(x.line, x.sig)].note), who: whoOf(ai[aiKey(x.line, x.sig)]) } : { ai: '', who: '' }), trace: tr && fs.existsSync(tr) ? tr : '' };
   });
 }
 

@@ -6,7 +6,7 @@
 //   --handoff-out=<檔>：另把通過數、失敗清單、失敗特徵寫成 JSON（給 scripts/flow 固定流程用）
 //
 // 卡片內文：寫出測試路徑（tests/... 開頭，一支檔或一個資料夾，可多個）；「模組代碼：xxx」可省略，會照測試資料夾推斷。
-// 結束碼：0＝測試有跑完（不管紅綠，紅的交缺陷員）；2＝卡片格式不對或測試沒跑起來（訊息說缺什麼）。
+// 結束碼：0＝測試有跑完（不管紅綠）；2＝卡片格式不對或測試沒跑起來（訊息說缺什麼）。
 import { spawnSync } from 'node:child_process';
 import { errorSig, findKnown, loadKnown, summarizeReport } from '../lib/known_failures.mjs';
 import fs from 'node:fs';
@@ -127,35 +127,12 @@ const summary = [
   `報告：${json}${failed.length || knownStill.length ? `；trace 在 ${out}/` : ''}`, // 只留失敗的 trace：全綠時資料夾裡沒有 trace，不寫
 ].join('\n');
 
-// 有失敗：寫一份交接檔，由 scripts/jobs/job_closer.mjs 開卡給缺陷員（11-11 自測11、12：靠業務流程員記得，一次開了一次沒開；
-// 自測13：Hermes 不准員工環境裡的程式用 CLI 開卡，所以交給跑在 Hermes 外面的 job_closer）。
-let defectNote = '';
-if (failed.length && card) {
-  const jobId = text.match(/工單[：:]\s*([0-9a-f-]{32,36})/)?.[1];
-  const handoff = {
-    card,
-    failed, failedSig, // 比對已知失敗（Notion 缺陷的對應測試＋失敗特徵），全是已知就不開缺陷員卡
-    trace: out,
-    title: `分類失敗：${tests.map((t) => path.basename(t)).join('、')}`.slice(0, 80),
-    body: [
-      ...(jobId ? [`工單：${jobId}`] : []),
-      `來源：業務流程員卡 ${card} 的失敗`,
-      '要做什麼：失敗分類與查重（Notion Bug Tracker 已有的不要重開），回寫最後驗證',
-      `模組代碼：${scope}`,
-      summary,
-    ].join('\n'),
-  };
-  const dir = paths.state('defect_handoff');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, `${card}.json`), JSON.stringify(handoff, null, 1), 'utf8');
-  defectNote = '\n失敗交 job_closer 判斷：已知缺陷直接回寫 Notion 最後驗證，新的才開缺陷員卡；不用自己開。';
-}
-// 固定流程（scripts/flow，D38）沒有看板卡：結果直接寫成 JSON 給流程下一步，不經 job_closer
+// 固定流程（scripts/flow，D38）：結果寫成 JSON 給流程下一步
 if (arg('handoff-out')) {
   const f = path.resolve(ROOT, arg('handoff-out'));
   fs.mkdirSync(path.dirname(f), { recursive: true });
   // grep：只跑部分測試時寫出來（寫測試流程要確認 AI 跑的是整支，才沿用結果不重跑，11-26）
   fs.writeFileSync(f, JSON.stringify({ tests, scope, grep: arg('grep') || '', passed, skipped: st.skipped ?? 0, skipReasons, failed, failedSig, failedBasis, failedLimit, knownStill, observations, trace: out, report: json, summary }, null, 1), 'utf8');
 }
-console.log('\n===== 卡片 summary（照抄）=====\n' + summary + defectNote);
+console.log('\n===== 卡片 summary（照抄）=====\n' + summary);
 process.exit(0);

@@ -18,7 +18,7 @@ async function 清殘留(api: Ipam) {
 }
 
 test('P16 停用的 PGW＋APN：用它建行網配發要被擋', async ({ page }) => {
-  // 業務規則 #17 還沒確認（畫面上仍選得到）；這裡照「停用＝不能再用」的預期，失敗交缺陷員、不改斷言
+  // 業務規則 #17（使用者 2026-11-05）：停用的 PGW／APN 後端也要拒絕；失敗＝系統缺陷，不改斷言
   const api = await Ipam.as(page);
   const cfg = rows((await api.get(`${IP}common-configs/?pgw_name=UPFA01`)).json).find((x) => x.apn_name === 'test.iot');
   expect(cfg?.is_active, '種子 UPFA01＋test.iot 應是停用').toBe(false);

@@ -4,7 +4,7 @@
 //   node scripts/notion/notion_watch.mjs --once [--wake]          查一次就結束（給工作排程器用）
 //   node scripts/notion/notion_watch.mjs [--interval=300] [--wake] 常駐，每 interval 秒查一次
 //
-// 觸發：Bug Tracker 狀態變「已修」→ 缺陷員；變「已核對」→ 缺陷員（寫重現測試）；問題卡變「已回答」→ 提出角色（接單在 scripts/flow/intake.mjs：問題已回答不開工單、已核對開補重現測試工單）；
+// 觸發：Bug Tracker 狀態變「已修」→ 跑重現測試；變「已核對」→ 寫重現測試；問題卡變「已回答」→ 提出角色（接單在 scripts/flow/intake.mjs：問題已回答不開工單、已核對開補重現測試工單）；
 //       工單「待接單」→ 總管（人、CI、外部 AI 都從工單派工）。第一次看到某張表只記現況、不觸發（工單除外）。
 //       工單叫過總管之後還是「待接單」，超過 NOTION_REDISPATCH_MIN 分鐘（預設 30）再叫一次：總管被叫醒卻沒接單（中斷、當掉）時，工單不會永遠卡著（11-10 自測）。
 // 輸出：state/ai_inbox.jsonl（一行一件工作）；狀態存 state/notion_watch.json。
@@ -88,8 +88,8 @@ const SOURCES = [
     job(page, prev, cur) {
       if (prev === cur) return null;
       const base = { title: plain(page.properties['名稱']), module: select(page, '模組'), page: plain(page.properties['頁面']), test: plain(page.properties['重測方式']) };
-      if (added(prev, cur, '已修')) return { role: '缺陷員', kind: '跑重現測試', ...base };
-      if (added(prev, cur, '已核對')) return { role: '缺陷員', kind: '寫重現測試', ...base };
+      if (added(prev, cur, '已修')) return { role: '固定流程', kind: '跑重現測試', ...base };
+      if (added(prev, cur, '已核對')) return { role: '固定流程', kind: '寫重現測試', ...base };
       return null;
     },
   },

@@ -24,13 +24,16 @@ export function loadKnown() {
   return {};
 }
 
+// Notion 缺陷「狀態」：人看過、決定不是缺陷。同一個失敗之後不再問、也不回寫「還在」
+export const NOT_BUG = '不是缺陷';
+
 const linesOf = (v) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 /** 一筆缺陷的「對應測試」「失敗特徵」→ { key: { id, title, url, sig } } */
-export function pageKnown({ tests, sigs, id, title = '', url = '' }) {
+export function pageKnown({ tests, sigs, id, title = '', url = '', status = '' }) {
   const t = linesOf(tests), g = linesOf(sigs);
   const out = {};
   const sig = (i) => { const v = g.length === 1 ? g[0] : g[i] || ''; return v === '-' ? '' : v; };
-  t.forEach((line, i) => { out[failureKey(line)] = { id, title, url, sig: sig(i) }; });
+  t.forEach((line, i) => { out[failureKey(line)] = { id, title, url, sig: sig(i), ...(status.includes(NOT_BUG) ? { notBug: true } : {}) }; });
   return out;
 }
 /** pageKnown 的反向：對照（只含這一筆的）→ Notion 兩個欄位的文字。沒有特徵寫「-」佔位，行數才對得齊 */
@@ -69,7 +72,7 @@ export const REGRESSION_STATUS = /已修|關閉|結案/;
 // 標了 test.fail() 的「已知缺陷」測試（expectedStatus＝failed）要反過來判（11-13：以前只看 status，整個判反）：
 //   最後一次實際 passed（Playwright 報 Expected to fail, but passed）→ 已修好
 //   實際 failed 且錯誤是斷言（expect）不符 → 缺陷照原樣重現＝還在（reproduced，可直接回寫）
-//   其他（逾時、定位器找不到、例外）→ 測試沒走到斷言，可能壞成別的樣子，算 failed 交缺陷員
+//   其他（逾時、定位器找不到、例外）→ 測試沒走到斷言，可能壞成別的樣子，算 failed 要再判斷
 //     （11-11 帳號匯入：檢查視窗整個空白、等按鈕逾時，被當成「填部門就失敗還在」，漏掉新缺陷）
 // tests 每筆可帶 expectedStatus、last（最後一次 result.status）、err（錯誤訊息全文）；沒帶就照舊只看 status
 export function knownDefectOutcome(t) {
@@ -138,14 +141,12 @@ export function sameKnown(entry, sig) {
   return entry.sig ? entry.sig === sig : isAssertSig(sig);
 }
 
-/** 錯誤特徵：state/defect_handoff（看板卡）和 state/flows/*_run.json（固定流程）裡最新那份同一行失敗的特徵；沒有回 '' */
+/** 錯誤特徵：state/flows/*_run.json（固定流程）裡最新那份同一行失敗的特徵；沒有回 '' */
 export function findSig(stateDir, line) {
   const key = failureKey(line);
   const files = [];
-  for (const [sub, re] of [['defect_handoff', /\.json(\.done)?$/], ['flows', /_run\.json$/]]) {
-    const dir = path.join(stateDir, sub);
-    try { for (const x of fs.readdirSync(dir)) if (re.test(x)) files.push(path.join(dir, x)); } catch { /* 沒有這個資料夾 */ }
-  }
+  const dir = path.join(stateDir, 'flows');
+  try { for (const x of fs.readdirSync(dir)) if (/_run\.json$/.test(x)) files.push(path.join(dir, x)); } catch { /* 沒有這個資料夾 */ }
   const mt = (p) => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
   files.sort((p, q) => mt(q) - mt(p));
   for (const p of files) {

@@ -11,7 +11,7 @@
 // list：questions＝問使用者、等回覆的問題卡；bugs＝Bug Tracker 狀態含「待核對」；jobs＝工單「等人決定」。
 // answer：包 question_card.mjs answer（人回答＝狀態改已回答，notion_watch 會交給提出角色）。
 // check-bug：只能從「待核對」改成 CHECK_TO 其中一個（拿掉待核對、加上新的，其他標籤保留——跟 bug_verify 重開時的處理一樣）。
-//   改「已核對」會觸發 notion_watch → 缺陷員寫重現測試；改「待發 issue」會觸發 bug_issue 發 GitHub issue（有開 GITHUB_ISSUE_ENABLED 時）。
+//   改「已核對」會觸發 notion_watch → 沒有重現測試的開「補重現測試」工單；改「待發 issue」會觸發 bug_issue 發 GitHub issue（有開 GITHUB_ISSUE_ENABLED 時）。
 // job：retry＝固定流程的從頭重跑（scripts/flow/start.mjs --fresh），其他改回「待接單」讓 notion_watch 重派；
 //   chief＝（舊，總管停用）同非固定流程的 retry；drop＝改「退回」、結果補「人決定不做」。
 // 問題卡、工單的讀寫沿用 question_card.mjs、job.mjs（子程序，NOTION_API_BASE／QUESTION_CARD_DB／JOB_DB 一起帶過去）。

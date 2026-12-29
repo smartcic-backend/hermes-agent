@@ -128,7 +128,7 @@ const moduleNames = () => {
   const last = n.findLastIndex((x) => /^IPAM/.test(x));
   return last < 0 ? n : [...n.slice(0, last + 1), 'IPAM共通', ...n.slice(last + 1)];
 };
-const roleOfStep = (step) => /^3b|業務流程/.test(step) ? '業務流程員' : /缺陷/.test(step) ? '缺陷員' : '探索員';
+const roleOfStep = (step) => /^3b|業務流程/.test(step) ? '業務流程員' : '探索員';
 const CAT = { 疑似新缺陷: 'human', 改版: 'human', 待人判斷: 'human', 已知缺陷還在: 'auto', 定位壞了: 'auto', 偶發: 'auto', 環境中斷: 'skip', 環境不符: 'skip', 連外限制: 'skip' };
 const TRIAGE_CAT = { 確認是缺陷: '已知缺陷還在', 待問開發: '已知缺陷還在', 測試寫錯: '定位壞了', 環境問題: '環境不符' };
 const EXTERNAL = /NIST|nvd\.nist|Rapid7|Splunk|ENOTFOUND|getaddrinfo|外部連線|連不到外部/i;

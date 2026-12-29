@@ -5,7 +5,7 @@
 // 吃流程自己的紀錄（fail_items.loadFlowState：跑測試的結果、trace 位置），不重跑測試。
 // 當下再比一次已知缺陷：主線跑完到按下去之間已經有人建單／標已知的，就不叫 AI。
 // 做法跟以前主線的「整理失敗資料 → AI 判斷 → 建單／回寫」一樣（defect_card.prepare／parseAnswer／applyAnswer），格式錯再問一次；
-// 做完記到 state/flows/<工單>_ai.json，重寫工單結果；新失敗都分析過 → 工單完成。
+// 做完記到 state/flows/<工單>_ai.json，重寫工單結果；新失敗都處理過 → 工單完成。
 // 結束碼：0 做完；1 失敗（AI 兩次格式不對、叫不到 AI、讀不到紀錄）；2 參數不對。最後一行印 JSON（辦公室讀）。
 import { flowDir } from './flow_dir.mjs';
 import fs from 'node:fs';
@@ -49,7 +49,7 @@ export async function analyze(jobId, n, d = defaultDeps) {
   let ai = d.loadAI(jobId);
   let note;
   if (ai[key]) note = ai[key].note;
-  else if (x.kind !== 'new') note = x.kind === 'known' ? `已經是已知缺陷「${x.bug.title}」，不用 AI` : '不是受測系統缺陷（環境、知識過時或腳本，程式已分好），不用 AI';
+  else if (x.kind !== 'new') note = x.kind === 'notbug' ? `已決定不是缺陷「${x.bug.title}」，不用 AI` : x.kind === 'known' ? `已經是已知缺陷「${x.bug.title}」，不用 AI` : '不是受測系統缺陷（環境、知識過時或腳本，程式已分好），不用 AI';
   else {
     const nth = s.run.failed.slice(0, n - 1).filter((l) => l === x.line).length;
     const p = d.prepare({ failed: [x.line], failedSig: [x.sig], nths: [nth], trace: s.run.trace, card: `flow:${jobId}`, body: `模組代碼：${s.run.scope || ''}` });
@@ -82,11 +82,15 @@ export async function analyze(jobId, n, d = defaultDeps) {
     ai = d.saveAI(jobId, key, { note, n });
     try { d.log?.(jobId, { ms: Date.now() - t0, aiCalls: calls, ai: `第 ${n} 條 ${x.line.slice(0, 40)}：${note.slice(0, 120)}` }); } catch { /* 記不了不影響結果 */ }
   }
-  // 重寫工單結果：用同一支 render（主線或 variant），狀態照「新失敗是不是都分析過」重算
+  return { ok: true, note, status: rewrite(jobId, s, items, ai, `AI 分析第 ${n} 條`, d) };
+}
+
+/** 重寫工單結果（AI 分析、人按按鈕決定 decide_fail.mjs 共用）：用同一支 render（主線或 variant），狀態照「新失敗是不是都處理過」重算；回新狀態 */
+export function rewrite(jobId, s, items, ai, what, d = defaultDeps) {
   const rend = VARIANTS[s.rule]?.render ? (st, a) => VARIANTS[s.rule].render(st, a) : renderMain;
   const out = rend({ ...s, items, status: '' }, ai);
-  d.updateJob(jobId, { status: out.status, result: out.result, progress: `固定流程（${s.rule}）做完：${out.status}（AI 分析第 ${n} 條）` });
-  return { ok: true, note, status: out.status };
+  d.updateJob(jobId, { status: out.status, result: out.result, progress: `固定流程（${s.rule}）做完：${out.status}（${what}）` });
+  return out.status;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { kanban, queueMode } from '../runner/kanban.mjs';
 import { usesAI } from '../jobs/dispatch_table.mjs';
 import { ROOT } from '../lib/paths.mjs';
+import { loadEnv } from '../lib/env.mjs';
 
 const dir = () => flowDir();
 const idOf = (j) => String(j).replace(/-/g, '');
@@ -166,6 +167,7 @@ export function reviveIfStuck(jobId, { now = Date.now(), giveUp = () => {}, star
 //   node scripts/flow/start.mjs --job=<id> --stop     停掉（工單改「退回」：使用者自己停的）
 //   node scripts/flow/start.mjs --job=<id> --report   印出報告路徑（JSON）
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  loadEnv(); // QA_HOST_ID 在 server.env：沒讀的話 pid 檔會被當成別台寫的，--stop 只封存卡、流程沒停（12-29 容器）
   const argv = process.argv.slice(2);
   const id = (argv.find((a) => a.startsWith('--job=')) || '').slice(6).replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
   if (!id) { console.error('用法：node.exe scripts/flow/start.mjs --job=<工單 id> [--fresh|--stop|--report]'); process.exit(2); }

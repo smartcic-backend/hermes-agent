@@ -101,7 +101,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
     if (!ISSUE_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是 Issue 重測` : m.why };
     const only = String(j.背景 || '').match(/只測缺陷[：:]\s*([0-9a-f]{32})/)?.[1] || '';
-    d.updateJob(s.jobId, { status: '處理中', owner: '缺陷員', progress: `派工方式：固定流程（Issue 重測）；${only ? '再測一次這一筆' : '讀看板、挑 Done 還沒重測的'}` });
+    d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（Issue 重測）；${only ? '再測一次這一筆' : '讀看板、挑 Done 還沒重測的'}` });
     return { job: j, rule: m.rule, only };
   }
 

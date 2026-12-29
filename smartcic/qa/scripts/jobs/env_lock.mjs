@@ -141,7 +141,7 @@ async function acquire() {
       console.error(`[環境鎖] ${describe(cur)} 正在使用，排隊等待（每 ${POLL_MS / 1000} 秒看一次）…`);
       told = true;
       // 員工跑的（purpose 開頭是角色名）→ 辦公室／平台顯示「等環境鎖：誰拿著」（11-12 自測S13：等 100 秒看不出在等什麼）
-      const role = String(info.purpose).match(/^(總管|探索員|業務流程員|缺陷員|文件員)/)?.[1];
+      const role = String(info.purpose).match(/^(總管|探索員|業務流程員|文件員)/)?.[1];
       if (role) spawnSync(process.execPath, [paths.scripts('office', 'ai_status.mjs'), 'wait', `--role=${role}`, `--for=等環境鎖：${cur.purpose || '別人'}${cur.scope ? `（${cur.scope}）` : ''}拿著`], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
     }
     await new Promise((r) => setTimeout(r, POLL_MS));

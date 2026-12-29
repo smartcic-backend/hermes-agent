@@ -294,10 +294,10 @@ export function kanbanCards() {
   return JSON.parse(r.stdout || '[]').map((c) => ({ ...Object.fromEntries(keep.map((k) => [k, c[k] ?? null])), job: jobIdIn(c.body) }));
 }
 
-// 卡片標題「【工單】要做什麼」→ AI 還是腳本、做什麼；舊卡標題開頭的角色名（「缺陷員：…」）拿掉、算 AI
+// 卡片標題「【工單】要做什麼」→ AI 還是腳本、做什麼；舊卡標題開頭的角色名（「業務流程員：…」）拿掉、算 AI
 export function cardWords(c) {
   const t = String(c.title || '').replace(/^【[^】]*】/, '').trim();
-  const m = t.match(/^(總管|探索員|業務流程員|缺陷員|文件員)[：:]\s*([\s\S]*)$/);
+  const m = t.match(/^(總管|探索員|業務流程員|文件員)[：:]\s*([\s\S]*)$/);
   const who = AI_PROFILES.has(c.assignee || '') || m ? 'AI' : '腳本';
   const what = m ? m[2] : t;
   return { who, what: what || '（沒寫）' };

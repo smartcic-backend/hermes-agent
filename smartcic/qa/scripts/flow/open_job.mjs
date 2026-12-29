@@ -241,7 +241,7 @@ const check = (b, deps) => {
 export function buildWrite(o, { cat = catalog() } = {}) {
   // 補重現測試（11-25，辦公室已發 issue 列的按鈕）：need＝「補重現測試:<缺陷 32 碼>|<頁面>|<問題>」，module 可以空（不動 plugin_api.py 參數白名單）
   const rp = String(o.need || '').match(/^補重現測試[:：]([0-9a-f]{32})\|([^|]*)\|([\s\S]*)$/);
-  if (rp) return { title: `補重現測試：${o.module || '—'} › ${rp[2] || '—'} ${rp[3]}`.slice(0, 90), background: `缺陷：${rp[1]}\n固定流程（補重現測試）：AI 照缺陷員第 8 步寫 tests/specs/_缺陷重現/，綠了 commit（由人推）、Notion 重測方式寫這支`, module: o.module || '', page: rp[2], expect: '補重現測試' };
+  if (rp) return { title: `補重現測試：${o.module || '—'} › ${rp[2] || '—'} ${rp[3]}`.slice(0, 90), background: `缺陷：${rp[1]}\n固定流程（補重現測試）：AI 寫 tests/specs/_缺陷重現/，綠了 commit（由人推）、Notion 重測方式寫這支`, module: o.module || '', page: rp[2], expect: '補重現測試' };
   const mod = cat.find((m) => m.module === o.module);
   if (!mod) throw new Error(`模組「${o.module}」不在清單`);
   const need = (o.need || '').trim();

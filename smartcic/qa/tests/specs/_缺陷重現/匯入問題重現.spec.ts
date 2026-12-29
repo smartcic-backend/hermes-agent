@@ -122,7 +122,7 @@ async function shot(page: Page, dir: string, name: string) {
 }
 
 /** 已知缺陷測試（test.fail）的前置檢查：還沒走到缺陷那一步就壞了＝另一個問題，不能被 test.fail 吃掉當成「缺陷還在」。
- *  改 expectedStatus＝passed 再丟錯 → 報告是真的失敗（unexpected），重測腳本會交缺陷員判斷（11-13：帳號匯入檢查視窗整個空白，11-11 被誤判成舊缺陷還在） */
+ *  改 expectedStatus＝passed 再丟錯 → 報告是真的失敗（unexpected），重測腳本會列成要判斷（11-13：帳號匯入檢查視窗整個空白，11-11 被誤判成舊缺陷還在） */
 function precondition(ok: boolean, what: string) {
   if (ok) return;
   test.info().expectedStatus = 'passed';

@@ -2,7 +2,7 @@
 // 人在 Notion 填「答案」、把狀態改「已回答」；AI 用 list 讀回來。同一件事還在等回覆時不重複開卡。
 //
 //   node scripts/jobs/question_card.mjs open --type=判斷 --question="..." --why="..." --blocks="..." \
-//        --options="確認是缺陷|測試寫錯|待問開發" --fallback="..." --who=使用者 --module=資產管理 --page=IP配發申請 [--key=...] [--role=缺陷員]
+//        --options="確認是缺陷|測試寫錯|待問開發" --fallback="..." --who=使用者 --module=資產管理 --page=IP配發申請 [--key=...] [--role=業務流程員]
 //   node scripts/jobs/question_card.mjs list [--status=等回覆|已回答|不用了|all] [--who=開發] [--json]
 //   node scripts/jobs/question_card.mjs answer --id=QC-3 --choice="確認是缺陷" [--note="..."]
 //   node scripts/jobs/question_card.mjs close --id=QC-3

@@ -56,7 +56,7 @@ export const done = (d, s, r, more = {}) => {
 export const bugRetest = {
   label: '缺陷已修重測',
   async readJob(s, d) {
-    const { j, bad, start } = begin(d, s, '缺陷已修重測', '缺陷員');
+    const { j, bad, start } = begin(d, s, '缺陷已修重測', '固定流程');
     if (bad) return bad;
     const body = [`工單：${s.jobId}`, jobText(j)].join('\n');
     const bugId = body.match(/bug_verify\.mjs --id=([0-9a-f]{32})/)?.[1] || body.replace(/-/g, '').match(/notion\.(?:so|com)\/(?:p\/)?(?:[^\s/]*?-)?([0-9a-f]{32})/)?.[1] || '';
