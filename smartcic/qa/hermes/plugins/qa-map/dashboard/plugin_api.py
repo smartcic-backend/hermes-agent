@@ -287,6 +287,7 @@ TODO_DONE = ("todo", "dashboard", *JOBS_VIEWS)
 O = "scripts/office/office.mjs"
 F = "scripts/flow/"
 L = "scripts/release/looks.mjs"
+MODEL = lambda v: v if re.fullmatch(r"(claude|hermes):\w[\w.:@/+\[\]-]{0,150}", v) else None  # ai_models.mjs 的代號
 
 # 名稱 → 設定。args 裡 "{x}" 換成參數 x；(樣板, x)＝有給 x 才加。params：名稱 → (檢查, 必填[, 這個參數錯時的訊息])。
 # mode：json（預設）｜text（印文字的腳本，回 ok／message）｜poll（start=1 背景跑，回 running／result）｜job（背景跑，回 id）
@@ -308,11 +309,12 @@ ROUTES = {
     "env-cred": dict(args=[O, "env-cred", ("--user={user}", "user"), ("--password={password}", "password")],
                      params={"user": (TXT, False), "password": (TXT, False)}, err="帳密不能有換行", forget=("catalog", "nav-status"), timeout=150),
     "ai-models": dict(args=[F + "ai_models.mjs"], ttl=600, timeout=100),
+    "ai-uses": dict(args=[F + "ai_models.mjs", "--uses", ("--use={use}", "use"), ("--model={model}", "model")], params={"use": (ONE("look", "fix", "watch", "write", "chat", "doc", "retest"), False), "model": (MODEL, False)}, err="AI 工作或模型不對", timeout=30),
     "flow-again": dict(args=[F + "start.mjs", "--job={id}", "--show-again"], params={"id": (JOB, True)}, err="工單 id 不對", timeout=20),
     "flow-rerun": dict(args=[F + "start.mjs", "--job={id}", "--fresh"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
     # 探索重跑、選模型＋帶一段話給 AI（12-29）：hint 空的＝拿掉上次的
     "flow-rerun-again": dict(args=[F + "start.mjs", "--job={id}", "--fresh", "--hint={hint}", ("--model={model}", "model")],
-                             params={"id": (JOB, True), "hint": (_txt(1000), False), "model": (lambda v: v if re.fullmatch(r"(claude|hermes):\w[\w.:@/+\[\]-]{0,150}", v) else None, False)}, err="補充的話最多 1000 字", mode="text", forget=JOBS_VIEWS),
+                             params={"id": (JOB, True), "hint": (_txt(1000), False), "model": (MODEL, False)}, err="補充的話最多 1000 字", mode="text", forget=JOBS_VIEWS),
     "flow-stop": dict(args=[F + "start.mjs", "--job={id}", "--stop"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
     "flow-items": dict(args=[F + "fail_items.mjs", "--job={id}"], params={"id": (JOB, True)}, err="工單 id 不對", ttl=15),
     "flow-analyze": dict(args=[F + "analyze_fail.mjs", "--job={id}", "--n={n}"], params={"id": (JOB, True), "n": (NUM, True)}, err="參數不對",

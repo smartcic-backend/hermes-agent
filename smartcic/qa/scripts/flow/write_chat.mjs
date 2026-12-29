@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { askAI, askAIImages, QA_PROFILE } from './ask_ai.mjs';
+import { askFor } from './ai_models.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { flowsOf } from './flows.mjs';
 
@@ -105,7 +105,7 @@ export async function pendingAsk(jobId, load) {
   return { 問題: s.answer.問題, 選項: s.answer.選項 || [], 建議: s.answer.建議 || '', 工單: s.job?.工單 || '', 背景: s.job?.背景 || '', module: s.module || '', card: s.card || '' };
 }
 
-export async function chat({ module, pages, history, edit = '', images = [], job = '' }, { ask = (p, imgs) => (imgs.length ? askAIImages(QA_PROFILE, p, imgs, { timeoutMs: 240000, skill: 'write-chat' }) : askAI(QA_PROFILE, p, { maxTurns: 2, timeoutMs: 150000, skill: 'write-chat' })), root = ROOT, imgDir = paths.state('write_images'), load } = {}) {
+export async function chat({ module, pages, history, edit = '', images = [], job = '' }, { ask = (p, imgs) => askFor('chat', p, { images: imgs, timeoutMs: imgs.length ? 240000 : 150000, skill: 'write-chat' }), root = ROOT, imgDir = paths.state('write_images'), load } = {}) {
   if (!history.length || history[history.length - 1].who === 'AI') throw new Error('最後一句要是使用者說的');
   if (job) {
     const q = await pendingAsk(job, load);

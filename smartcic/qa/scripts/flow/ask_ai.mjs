@@ -57,7 +57,7 @@ export function withSkill(prompt, skill, dir) {
 // toolsets／cwd：寫測試那種要動手的 AI（11-24）才給；判斷點照舊不給工具
 // QA_AI_VIA=kanban（契約_統一用Hermes看板.md 階段 2）：改開一張看板子卡指派給 profile，Hermes 叫醒它、做完 kanban_complete 交回一行答案；
 // 看板上看得到 AI 在做什麼。沒設時跟著 QA_QUEUE（kanban 就走看板），其他照舊 oneshot。
-// 帶 toolsets 的（看圖 vision）先照舊 oneshot：看板派出去的 AI 只有 profile 本身的工具。
+// 帶 toolsets 的（看圖 vision）、指定模型的照舊 oneshot：看板派出去的 AI 只有 profile 本身的工具和模型。
 export const aiVia = () => (process.env.QA_AI_VIA || (queueMode() === 'kanban' ? 'kanban' : 'oneshot')).toLowerCase();
 export async function askAI(profile, prompt, o = {}) {
   // 看板子卡標題用原本問題的第一行（套了 skill 之後第一行是 skill 標題，每張都一樣）
@@ -66,7 +66,7 @@ export async function askAI(profile, prompt, o = {}) {
   const t0 = Date.now();
   try {
     await waitHermesReady(o.ready);
-    const r = aiVia() === 'kanban' && !o.toolsets ? await askViaKanban(profile, prompt, o) : await askOnce(profile, prompt, o);
+    const r = aiVia() === 'kanban' && !o.toolsets && !o.model ? await askViaKanban(profile, prompt, o) : await askOnce(profile, prompt, o);
     recordAiCall({ ms: r.ms });
     return r;
   } catch (e) {

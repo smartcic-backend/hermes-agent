@@ -21,7 +21,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { matchJob } from '../jobs/dispatch_table.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
-import { askAI, askAIImages, QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
+import { QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
+import { askFor } from './ai_models.mjs';
 import { fetchPageDoc } from '../doc/fetch_doc_center.mjs';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
 import { draftHash } from './doc_publish.mjs';
@@ -99,7 +100,7 @@ export const defaultDeps = {
   },
   // 確認畫面是新的（契約_更版與文件一條流程 13 節）：動態載入，避免跟 update_doc.mjs 互相 import
   async ensureFresh(module, o) { return (await import('./update_doc.mjs')).ensureFresh(module, o); },
-  ask: (profile, prompt) => askAI(profile, prompt, { skill: 'compare-doc' }),
+  ask: (_profile, prompt) => askFor('doc', prompt, { skill: 'compare-doc' }),
   writeReport(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, 'utf8'); },
   saveImage(src, dest) { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(src, dest); },
   openDraftJob({ title, module, background }) {
@@ -137,8 +138,8 @@ export const defaultDeps = {
     try { return JSON.parse(fs.readFileSync(path.join(dir, 'result.json'), 'utf8')); }
     catch { return { 結果: '查不到', 答: `查證腳本沒跑完：${tail(log)}`, 圖: [], aiCalls: 0 }; }
   },
-  askImages: (profile, prompt, images) => askAIImages(profile, prompt, images, { skill: 'compare-doc' }),
-  askText: (profile, prompt) => askAI(profile, prompt, { timeoutMs: 10 * 60e3, skill: 'compare-doc' }),
+  askImages: (_profile, prompt, images) => askFor('doc', prompt, { images, skill: 'compare-doc' }),
+  askText: (_profile, prompt) => askFor('doc', prompt, { timeoutMs: 10 * 60e3, skill: 'compare-doc' }),
   readDoc: (f) => fs.readFileSync(f, 'utf8'),
   saveText(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, 'utf8'); },
   // 文件中心的圖（唯讀 GET，跟 fetch_manual_images 一樣，使用者 10-08 同意）→ 存本機給預覽用

@@ -40,7 +40,7 @@ export async function suggestOne(s, jobId, x, d = suggestDeps, { timeoutMs = ONE
   for (let calls = 1; calls <= 2; calls++) {
     const retry = why ? `\n\n⚠ 上一次回的格式不對：${why}。這次只回 JSON，不要加別的字。` : '';
     let text = '';
-    try { ({ text } = await d.ask(PROMPT_HEAD + text0 + retry, { run: { trace: s.run.trace, failed: [x.line], failedSig: [x.sig] }, timeoutMs: Math.max(timeoutMs - (Date.now() - t0), 30e3) })); } catch (e) { return { ok: false, error: e.message, aiDown: !!e.aiDown, calls }; }
+    try { ({ text } = await d.ask(PROMPT_HEAD + text0 + retry, { run: { trace: s.run.trace, scope: s.run.scope, failed: [x.line], failedSig: [x.sig] }, timeoutMs: Math.max(timeoutMs - (Date.now() - t0), 30e3) })); } catch (e) { return { ok: false, error: e.message, aiDown: !!e.aiDown, calls }; }
     const r = parseAnswer(text, p.meta, p.meta.types?.length ? { 類型: p.meta.types } : null);
     const a = r.ok && r.answers[0];
     // 併到哪一筆只能從我們給的裡面挑：編出來的 id 會寫到不相干的缺陷

@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { askClaude } from '../flow/ask_claude.mjs';
+import { askerOf, modelOf } from '../flow/ai_models.mjs';
 import { paths } from '../lib/paths.mjs';
 import { deployedAt } from '../release/scope.mjs';
 import { openTicketBrowser } from './ticket_browser.mjs';
@@ -23,10 +23,10 @@ export function parseAnswer(text, has, answers) {
 }
 
 // 瀏覽器怎麼操作只寫在 explore-page 一份
-const howTo = () => fs.readFileSync(paths.root('skills', 'explore-page', 'SKILL.md'), 'utf8').match(/## 瀏覽器\n([\s\S]*?)\n## /)[1].trim();
+export const howTo = () => fs.readFileSync(paths.root('skills', 'explore-page', 'SKILL.md'), 'utf8').match(/## 瀏覽器\n([\s\S]*?)\n## /)[1].trim();
 
 /** brief(畫面檔資料夾) → 題目文字；extra＝另外記進結果的欄位 */
-export async function look({ id, 標題, page, out, base, skill, answers, brief, extra = {} }, { ask = askClaude, openBrowser = openTicketBrowser, log = console.log, version = deployedAt } = {}) {
+export async function look({ id, 標題, page, out, base, skill, answers, brief, extra = {} }, { ask = askerOf(modelOf('watch')), openBrowser = openTicketBrowser, log = console.log, version = deployedAt } = {}) {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   const 版本 = await version(base, page.split('/')[1]); // 看的是 .89 哪一版：更新後舊結果不能算（辦公室比對）
   const browser = await openBrowser(base + page);

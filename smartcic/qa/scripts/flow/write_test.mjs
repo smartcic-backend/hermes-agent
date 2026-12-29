@@ -12,13 +12,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
 import { defaultDeps as base, ROOT } from './retest.mjs';
-import { askAI, QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
+import { QA_PROFILE, isAiDown, aiDownText } from './ask_ai.mjs';
+import { askFor, isClaude, modelOf, nameOf } from './ai_models.mjs';
 import { logExtra } from './flow_log.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { withLockSync } from '../lib/file_lock.mjs';
 import { git as gitRun } from '../github/git_sync.mjs';
 import { isAutoFix } from './fix_test.mjs';
 import { askFix, makeRoom } from './fix_ai.mjs';
+import { writeInRoom } from './write_ai.mjs';
 import { changedStandard, diffLines } from './test_guard.mjs';
 import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
 
@@ -32,6 +34,7 @@ export const imagesOf = (j) => ((String(j?.背景 || '').match(/^圖[：:]\s*(.+
 export const bugOf = (j) => (String(j?.背景 || '').match(/缺陷[：:]\s*([0-9a-f]{32})/) || [])[1] || '';
 export const AI_BUDGET_MS = 30 * 60 * 1000;
 const MAX_FIX = 1;
+const MAX_ROOM = 3; // 在複本裡寫的（Claude）自己不能跑測試，第一次跑多半會紅，多給幾次
 const MAX_AUTO = 2; // 自動修測試：第一次沒過，再給兩次機會
 
 const keep = (d) => Annotation({ reducer: (_, b) => b, default: () => d });
@@ -41,7 +44,7 @@ const State = Annotation.Root({
   aiCalls: keep(0), aiMs: keep(0), fixes: keep(0),
   answer: keep(null), // AI 最後回的 JSON：{ 檔案: [...], 測試: [...], 說明 } 或 { 問題, 選項, 建議 }
   why: keep(''), lastRun: keep(null), run: keep(null), checkNote: keep(''), card: keep(''), hash: keep(''),
-  room: keep(null), // 自動修測試：AI 用的那份複本 { dir, session }
+  room: keep(null), // AI 用的那份複本 { dir, session }（自動修測試；寫測試選 Claude）
   before: keep({}), // 自動修測試：開工前那幾支的內容 { 路徑: 內容 }，沒過就還原
   baseline: keep({}), // 開工前每個檔的樣子（fileState）
 });
@@ -95,15 +98,17 @@ export function distrustAiRun(prev, tests, files, mtimeOf) {
 // 只 commit 這些地方的檔（AI 可能順手動到別的，不推）
 export const COMMIT_OK = /^(tests\/specs\/|pom\/lib\/)/;
 
-export function promptFor(s, { fix } = {}) {
+// room：在複本裡寫的（write_ai.mjs）不能跑指令，叫它跑指令的句子不給，複本在哪、能做什麼由 write_ai.mjs 接著講
+export function promptFor(s, { fix, room } = {}) {
   const j = s.job || {};
+  const where = room ? [] : [`工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`];
   const head = isRepro(s) ? [
     '你在固定流程裡自動執行（沒有人在旁邊，不能當面問人）。',
-    `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
+    ...where,
     '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
-    `- 先讀缺陷內容：node scripts/jobs/todo_actions.mjs bug --id=${bugOf(j)}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
+    `- 先讀缺陷內容${room ? '（在下面）' : `：node scripts/jobs/todo_actions.mjs bug --id=${bugOf(j)}`}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
     '- 檔案：tests/specs/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
-    '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
+    room ? '- 缺陷還在＝流程跑起來是綠的（如預期失敗）。' : '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
     '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
     '- 不要 commit、不要 push、不要改 Notion、不要開問題：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
@@ -111,13 +116,13 @@ export function promptFor(s, { fix } = {}) {
     `背景：\n${j.背景 || ''}`,
   ] : [
     '你在固定流程裡自動執行（沒有人在旁邊，不能當面問人）。',
-    `工作目錄：${ROOT}（所有指令都在這裡執行；npx playwright 一定在這個根目錄跑）。`,
-    '照上面的 skill（write-flow-test）寫這張單的 API 版＋畫面版測試，並在 .89 實測、拿環境鎖、--workers=1 跑綠、跑機械檢查。',
+    ...where,
+    `照上面的 skill（write-flow-test）寫這張單的 API 版＋畫面版測試${room ? '，在 .89 看過畫面再寫。' : '，並在 .89 實測、拿環境鎖、--workers=1 跑綠、跑機械檢查。'}`,
     '跟 skill 不同的地方（以這裡為準）：',
     '- skill 說「在對話裡給使用者看／當面問」的地方：這裡沒人。預期結果的來源只有：.89 文件中心操作說明、已回答的問題（question_card.mjs）、既有測試；查得到就照著寫，查不到來源（例：需求只寫了頁面名稱）就不要寫測試，直接回問題 JSON（見最後）。',
-    `- 這張單如果有已回答的問題（node scripts/jobs/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的），照答案寫；答案寫進測試的 expect()，不另寫 md。`,
+    `- 這張單如果有已回答的問題（${room ? '在下面' : `node scripts/jobs/question_card.mjs list --status=已回答 --json，找 key 是「寫測試:${s.jobId}」的`}），照答案寫；答案寫進測試的 expect()，不另寫 md。`,
     '- 每支測試第一行（IPAM 合檔寫在那個 test(...) 上一行）寫流程檔頭：// 流程：<名稱>｜代號：<F01/P01，沒有寫 —>｜頁面：<頁名>、<頁名>（API 版、畫面版寫同樣的名稱與代號；IPAM 的檔、或不在 _api/<模組>/、_flow/<模組>/ 底下的檔，一定要再加 ｜模組：<模組全名>（例：｜模組：IPAM固網管理、IPAM行動網路管理），不然辦公室清單看不到；辦公室「業務流程」分頁靠這行，格式見 scripts/flow/flows.mjs）。',
-    `- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`,
+    ...(room ? [] : [`- 跑測試時加 --handoff-out=${aiRunPath(s.jobId)}（node scripts/cards/run_flow_card.mjs --tests="<API 版> <畫面版>" --handoff-out=${aiRunPath(s.jobId)}）；最後一次要兩支一起跑、不要 --grep。流程會檢查這份：最後一版跑綠就直接推、不重跑。`]),
     '- 不要 commit、不要 push、不要改工單（scripts/jobs/job.mjs）、不要開問題：流程會做。',
     '- 不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
@@ -142,7 +147,7 @@ export function promptFor(s, { fix } = {}) {
   const onlyMech = s.run?.skipped;
   return [...head, '', onlyMech
     ? '你上一次寫好的測試，機械檢查沒過（測試還沒跑）。照下面的訊息修（多留的試驗檔刪掉、要留的寫進「檔案」）；只改了這些就不用自己再跑測試，流程會跑：'
-    : '你上一次寫好的測試，流程重跑後沒過，請修好（只修這幾支，修完再自己跑一次）：',
+    : `你上一次寫好的測試，流程重跑後沒過，請修好（只修這幾支${room ? '' : '，修完再自己跑一次'}）：`,
     `測試：${(s.answer?.測試 || []).join('、')}`, `結果：${s.checkNote}`, ...(s.run?.failed || []).slice(0, 10).map((f) => `- ${f}`), ...tail].join('\n');
 }
 
@@ -159,7 +164,7 @@ export const defaultDeps = {
     if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0].slice(0, 200));
     return JSON.parse(r.stdout).card.id;
   },
-  ask: (profile, prompt, o) => askAI(profile, prompt, { maxTurns: 400, toolsets: 'terminal,file,playwright-test,skills,todo', cwd: ROOT, skill: 'write-flow-test', ...o }),
+  ask: (_profile, prompt, o) => askFor('write', prompt, { maxTurns: 400, toolsets: 'terminal,file,playwright-test,skills,todo', cwd: ROOT, skill: 'write-flow-test', ...o }),
   check(tests) {
     const r = spawnSync(process.execPath, ['scripts/pom-gen/check_generated_tests.mjs', ...tests], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
     // 過了就不帶訊息（11-26：「靜態檢查：0 個錯誤」被串進沒過的理由裡，看起來像它也沒過）
@@ -167,8 +172,9 @@ export const defaultDeps = {
   },
   // 自動修測試的備份：存成檔，流程中途被停掉下次也還原得回來
   readTest: (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return ''; } },
-  writeTest: (f, code) => fs.writeFileSync(path.join(ROOT, f), code, 'utf8'),
-  askFix, makeRoom,
+  writeTest: (f, code) => { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), code, 'utf8'); },
+  askFix, makeRoom, writeInRoom,
+  roomModel: () => (isClaude(modelOf('write')) ? modelOf('write') : ''), // 寫測試選了 Claude → 在複本裡寫（write_ai.mjs）
   dropRoom: (room) => fs.rmSync(room.dir, { recursive: true, force: true }),
   snapshot(jobId, files) {
     const b = Object.fromEntries(files.map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
@@ -297,6 +303,30 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
       return { aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0), why: `AI 沒做完：${e.message.slice(0, 200)}` };
     }
   }
+  // 寫測試選 Claude（write_ai.mjs）：在複本裡寫，改到的檔拿回專案，跑測試照舊由 check 做
+  async function writeRoom(s, fix, model) {
+    const left = AI_BUDGET_MS - s.aiMs;
+    if (left < 60_000) return { why: `AI 時間用完（上限 ${AI_BUDGET_MS / 60000} 分）` };
+    const t0 = Date.now(), room = s.room || { ...d.makeRoom(), model }; // 模型開工時就定下來：中途改設定只影響下一張
+    if (!fix) console.log(`[write] 用 ${nameOf(room.model)}`);
+    const used = () => ({ room, aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0) });
+    try {
+      const { text, files } = await d.writeInRoom({ jobId: s.jobId, job: s.job, module: s.module, bug: isRepro(s) ? bugOf(s.job) : '', images: imagesOf(s.job), room, run: s.run, prompt: promptFor(s, { fix, room: true }), timeoutMs: left });
+      const a = parseAnswer(text);
+      if (a?.問題) return { ...used(), answer: a, why: '' };
+      const names = Object.keys(files), only = editOf(s.job);
+      // 沒列在「檔案」的也算它改的：改既有時動到別支，check 會擋
+      const tests = [...new Set([...(a?.測試 || s.answer?.測試 || []), ...only])];
+      if (!names.length || !tests.length) return { ...used(), why: `AI 沒有寫出測試：${String(text).slice(-200)}` };
+      const bad = only.length ? names.filter((f) => /\.spec\.ts$/.test(f) && !only.includes(f)) : names.filter((f) => /\.spec\.ts$/.test(f) && !tests.includes(f) && d.readTest(f));
+      if (bad.length) return { ...used(), why: `AI 改到不該改的測試，沒拿回來：${bad.join('、')}` };
+      for (const f of names) d.writeTest(f, files[f]);
+      return { ...used(), why: '', answer: { 測試: tests, 檔案: [...new Set([...(s.answer?.檔案 || []), ...names])], 說明: a?.說明 || s.answer?.說明 || '' } };
+    } catch (e) {
+      if (isAiDown(e)) return { ...used(), status: '失敗', result: aiDownText(e) };
+      return { ...used(), why: `AI 沒做完：${e.message.slice(0, 200)}` };
+    }
+  }
   // 自動修測試（12-29）：先重跑一次，過了就不用叫 AI；沒過才把失敗資料交給 Haiku 改複本，再把那一支拿回來
   async function autoFix(s) {
     const [file] = editOf(s.job);
@@ -309,7 +339,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     const room = s.room || d.makeRoom();
     const why = s.run?.skipped ? `你上次改的沒過檢查：${s.checkNote}` : String(s.job.背景).split('\n').filter((l) => /這支測試自己壞了/.test(l)).join('');
     try {
-      const r = await d.askFix({ room, file, why, run: run || s.lastRun, again: !!s.room });
+      const r = await d.askFix({ room, file, module: s.module, why, run: run || s.lastRun, again: !!s.room });
       const base = { room, lastRun: run || s.lastRun, aiCalls: s.aiCalls + 1, aiMs: s.aiMs + (Date.now() - t0) };
       if (r.code === d.readTest(file)) return { ...base, why: `AI 沒有改：${r.text.slice(0, 300)}` };
       d.writeTest(file, r.code);
@@ -320,8 +350,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     }
   }
   // 開寫前清掉上一次（同一張單問完問題重跑）留下的 AI 報告；修的時候不清（只刪試驗檔時，原本那份還算數）
-  const write = (s) => { if (isAutoFix(s.job)) return autoFix(s); try { d.clearAiRun(s.jobId); } catch { /* 沒有就算了 */ } return callAI(s, false); };
-  const fix = async (s) => ({ ...(await (isAutoFix(s.job) ? autoFix(s) : callAI(s, true))), fixes: s.fixes + 1 });
+  const write = (s) => { if (isAutoFix(s.job)) return autoFix(s); try { d.clearAiRun(s.jobId); } catch { /* 沒有就算了 */ } const model = d.roomModel(); return model ? writeRoom(s, false, model) : callAI(s, false); };
+  const fix = async (s) => ({ ...(await (isAutoFix(s.job) ? autoFix(s) : s.room ? writeRoom(s, true) : callAI(s, true))), fixes: s.fixes + 1 });
 
   // 問題卡的頁面：工單「頁面」欄，沒有就從標題「經過的頁面：A、B」取（11-24：QC-31 頁面顯示「—」）
   const pageOf = (j) => String(j?.頁面 || (String(j?.工單 || '').match(/經過的頁面[：:]\s*([^｜|]+)/) || [])[1] || '').trim();
@@ -417,8 +447,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
       status = '等人決定';
       result = s.why ? `沒寫成：${s.why}` : `修了 ${s.fixes} 次還是沒過，沒推：${s.checkNote}｜${(s.answer?.測試 || []).join('、')}`;
     }
+    if (s.room) d.dropRoom(s.room);
     if (status !== '不收' && isAutoFix(s.job)) {
-      if (s.room) d.dropRoom(s.room);
       const diff = editOf(s.job).flatMap((f) => diffLines(s.before[f] || '', d.readTest(f)));
       const files = editOf(s.job).join('、');
       if (status === '完成') { d.dropSnapshot(s.jobId); result = diff.length ? `✓ 測試修好了，驗收標準沒動｜${result}\n改了什麼：\n${diff.join('\n')}` : `✓ ${result}`; }
@@ -440,7 +470,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'write'))
     .addConditionalEdges('write', (s) => (s.answer?.問題 ? 'askHuman' : s.answer?.測試 ? 'check' : 'close'))
     .addEdge('askHuman', 'close')
-    .addConditionalEdges('check', (s) => (green(s) ? 'commit' : s.fixes < (isAutoFix(s.job) ? MAX_AUTO : MAX_FIX) && s.aiMs < AI_BUDGET_MS - 60_000 ? 'fix' : 'close'))
+    .addConditionalEdges('check', (s) => (green(s) ? 'commit' : s.fixes < (isAutoFix(s.job) ? MAX_AUTO : s.room ? MAX_ROOM : MAX_FIX) && s.aiMs < AI_BUDGET_MS - 60_000 ? 'fix' : 'close'))
     .addConditionalEdges('fix', (s) => (s.answer?.測試 && !s.why ? 'check' : 'close'))
     .addEdge('commit', 'close')
     .addEdge('close', END)

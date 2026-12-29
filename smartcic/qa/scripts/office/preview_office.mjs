@@ -50,6 +50,7 @@ const rest = (p) => {
   if (u.pathname === '/flow-items' && process.env.PREVIEW_ANALYZABLE) { const r = rest(`/flow-items-real${u.search}`); return { ...r, analyzable: true }; }
   if (u.pathname === '/flow-items' || u.pathname === '/flow-items-real') { try { return JSON.parse(node('scripts/flow/fail_items.mjs', [`--job=${u.searchParams.get('id')}`], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').at(-1)); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   if (u.pathname === '/ai-models') { try { return JSON.parse(node('scripts/flow/ai_models.mjs', [], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
+  if (u.pathname === '/ai-uses') { try { return JSON.parse(node('scripts/flow/ai_models.mjs', ['--uses', ...[...u.searchParams].map(([k, v]) => `--${k}=${v}`)], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   if (u.pathname === '/flow-again') { try { return JSON.parse(node('scripts/flow/start.mjs', [`--job=${u.searchParams.get('id')}`, '--show-again'], { cwd: DATA, encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { error: String(e.message).split('\n')[0] }; } }
   // 「是缺陷／不是缺陷」（12-29）：開單選項讀真的；PREVIEW_DECIDE=1 才真的寫（容器設的那張 Notion 缺陷表、那張工單），trace 不上傳 GitHub
   if (u.pathname === '/flow-decide-options' || (u.pathname === '/flow-decide' && process.env.PREVIEW_DECIDE)) {

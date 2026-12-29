@@ -11,7 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DLG, DANGER, settle, closeAll } from '../lib/safe_open.mjs';
 import { screenshotWithPrivacy } from '../lib/privacy_shot.mjs';
-import { askAIImages, QA_PROFILE, isAiDown, aiDownText } from '../flow/ask_ai.mjs';
+import { isAiDown, aiDownText } from '../flow/ask_ai.mjs';
+import { askFor } from '../flow/ai_models.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 
@@ -109,7 +110,7 @@ async function main() {
       let v = null;
       for (let k = 0; k < 2 && !v; k++) {
         res.aiCalls++;
-        try { v = parseStep((await askAIImages(QA_PROFILE, stepPrompt(Q, items, res.步驟, step, MAX), [shot], { skill: 'compare-doc' })).text); } catch (e) {
+        try { v = parseStep((await askFor('doc', stepPrompt(Q, items, res.步驟, step, MAX), { images: [shot], skill: 'compare-doc' })).text); } catch (e) {
           if (isAiDown(e)) { res.aiDown = aiDownText(e); break; } // AI 沒開起來：再試也一樣（ask_ai.mjs 的共用判斷）
           res.步驟.push(`AI 失敗：${e.message.slice(0, 100)}`);
         }

@@ -1402,17 +1402,31 @@ a.qa-a:hover{color:#9AD3DC}
   const STOPPED_RE = /人工停止|已停掉|按了「停掉」|關掉了看畫面的瀏覽器/
   const hhmm =(t) => { const d = new Date(t); if (isNaN(d)) return ''; const hm = d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}` }
   // AI 用哪個模型（12-29 使用者：要能直接在這裡比不同模型）：清單是現問 Claude Code 和 Hermes 的（ai_models.mjs），第一次約 20 秒
-  function ModelPick({ ctx, value, onChange }) {
+  // label／def：設定裡每件 AI 工作用（AiUses）；def 空的＝照 Hermes 自己的設定
+  function ModelPick({ ctx, value, onChange, label = 'AI 模型', def, disabled }) {
     const q = useQuery({ ...Q, queryKey: ['qa-map', 'ai-models'], queryFn: () => ctx.rest('/ai-models', REST), refetchInterval: (x) => (x.state.data?.pending ? 5_000 : false) })
-    const d = q.data, list = d?.models || [], v = value || d?.default || ''
+    const d = q.data, base = def ?? d?.default ?? '', list = d?.models || [], v = value || base
     return jsxs('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }, children: [
-      jsx('span', { key: 'l', style: muted, children: 'AI 模型' }),
-      jsxs('select', { key: 's', value: v, disabled: !list.length, 'aria-label': 'AI 模型', onChange: (e) => onChange(e.target.value), style: { ...field, minWidth: 220 }, children: [
+      jsx('span', { key: 'l', style: { ...muted, ...(def == null ? {} : { minWidth: 170 }) }, children: label }),
+      jsxs('select', { key: 's', value: v, disabled: disabled || !list.length, 'aria-label': label, onChange: (e) => onChange(e.target.value), style: { ...field, minWidth: 220 }, children: [
         !list.length ? jsx('option', { key: 'w', value: v, children: !d?.pending && (q.error || d?.error) ? '讀不到清單，用預設' : '讀取中…' }) : null,
+        list.length && def === '' ? jsx('option', { key: 'h', value: '', style: { color: '#222' }, children: '照 Hermes 的設定（預設）' }) : null,
         ...(list.length && v && !list.some((m) => m.id === v) ? [jsx('option', { key: v, value: v, style: { color: '#222' }, children: `${v}（現在連不到）` })] : []),
-        ...[...new Set(list.map((m) => m.group))].map((g) => jsx('optgroup', { key: g, label: g, style: { color: '#222' }, children: list.filter((m) => m.group === g).map((m) => jsx('option', { key: m.id, value: m.id, style: { color: '#222' }, children: `${m.name}${m.id === d.default ? '（預設）' : ''}` })) }))
+        ...[...new Set(list.map((m) => m.group))].map((g) => jsx('optgroup', { key: g, label: g, style: { color: '#222' }, children: list.filter((m) => m.group === g).map((m) => jsx('option', { key: m.id, value: m.id, style: { color: '#222' }, children: `${m.name}${m.id === base ? '（預設）' : ''}` })) }))
       ] }),
-      ...(d?.notes || []).map((n) => jsx('span', { key: n, style: { fontSize: 12, color: TONE.warn }, children: n }))
+      ...(def == null ? d?.notes || [] : []).map((n) => jsx('span', { key: n, style: { fontSize: 12, color: TONE.warn }, children: n }))
+    ] })
+  }
+  // 設定：每件 AI 工作用哪個模型（清單、預設都由 ai_models.mjs USES 給）；選了就存，下一次叫 AI 生效
+  function AiUses({ ctx }) {
+    const a = useAction(ctx)
+    const q = useQuery({ ...Q, queryKey: ['qa-map', 'ai-uses'], queryFn: () => ctx.rest('/ai-uses', REST) })
+    const save = (key, model) => a.run(key, `/ai-uses?${qs({ use: key, model })}`, () => q.refetch())
+    return jsxs('div', { style: { display: 'grid', gap: 6 }, children: [
+      jsx('div', { key: 't', style: muted, children: 'AI 模型（選了就存，下一次叫 AI 生效；探索測試在開單時選。選 Claude 的，資料和截圖會送到 Anthropic）' }),
+      ...(q.data?.uses || []).map((u) => jsx(ModelPick, { key: u.key, ctx, label: u.name, def: u.default, value: u.model, disabled: !!a.busy, onChange: (m) => save(u.key, m) })),
+      !q.data?.uses ? jsx('div', { key: 'w', style: muted, children: q.error || q.data?.error ? '讀不到 AI 設定' : '讀取中…' }) : null,
+      jsx(Msg, { key: 'm', msg: a.msg })
     ] })
   }
   // 探索重跑前選模型、補充給 AI（12-29 使用者：有些小邏輯要跟它說）：帶出上次的，改完送出就重跑
@@ -2281,7 +2295,7 @@ a.qa-a:hover{color:#9AD3DC}
     const detailAll = open === 'check' && h ? [
       ...(h ? (h.items || []).map((x, i) => healthRow(x, `h${i}`)).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
     ] : null
-    const panel = open === 'set' ? [targetRow, credRow] : detailAll
+    const panel = open === 'set' ? [targetRow, credRow, jsx(AiUses, { key: 'ai', ctx })] : detailAll
     return jsxs('div', { style: { padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,.22)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)', display: 'grid', gap: 8, minWidth: 0 }, children: [
       jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', minWidth: 0 }, children: [
         jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }, children: [
@@ -2293,7 +2307,7 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('span', { key: 'sp', style: { flex: 1 } }),
         actions([
           jsx(Act, { key: 'k', sm: true, busy: running, onClick: checkAll, title: 'Hermes 後台／外掛／排程（只讀）。種子、帳密在按「開始測試」時才檢查', children: [jsx(Icon, { key: 'i', name: 'check', size: 13 }), '檢查'] }),
-          jsx(Act, { key: 's', sm: true, kind: 'ghost', onClick: () => setOpen(open === 'set' ? '' : 'set'), title: '受測系統網址、帳密', children: jsx(Icon, { name: 'sliders', size: 14 }) }),
+          jsx(Act, { key: 's', sm: true, kind: 'ghost', onClick: () => setOpen(open === 'set' ? '' : 'set'), title: '受測系統網址、帳密、AI 模型', children: jsx(Icon, { name: 'sliders', size: 14 }) }),
           panel ? jsx(Act, { key: 'x', sm: true, kind: 'ghost', onClick: () => setOpen(''), children: '收起' }) : null
         ])
       ] }),
