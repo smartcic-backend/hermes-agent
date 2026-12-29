@@ -4,6 +4,7 @@
 //   const b = await openTicketBrowser(url);   // 開好、登入好、停在 url
 //   b.command                                  // 操作這個瀏覽器的指令開頭，後面接 snapshot、click e5…
 //   b.dir                                      // 這個瀏覽器的畫面檔放這裡，關掉就刪
+//   b.blocked                                  // 被我們擋下的請求（只能看的頁送出）：畫面會像系統壞掉，那不是缺陷
 //   b.writes                                   // 到目前為止真的改到資料的請求（['POST /…']），不靠 AI 自己說
 //   await b.close();
 //
@@ -79,14 +80,15 @@ export async function openTicketBrowser(url) {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {}); // 有些頁一直在輪詢，等不到就算了
     await mustArrive(page);
-    const writes = [];
+    const writes = [], blocked = [];
+    const block = (r) => { blocked.push(`${r.request().method()} ${new URL(r.request().url()).pathname}`); return r.abort(); };
     context.on('response', (r) => { if (r.ok() && isWrite(r.request())) writes.push(`${r.request().method()} ${new URL(r.url()).pathname}`); });
-    await context.route((u) => !STATIC.test(u.pathname), (r) => (notAllowed(r.request()) ? r.abort() : r.continue()));
+    await context.route((u) => !STATIC.test(u.pathname), (r) => (notAllowed(r.request()) ? block(r) : r.continue()));
     await browser.bind(name);
     await promisify(execFile)(process.execPath, [CLI, 'cli', 'attach', name], { windowsHide: true, timeout: 30000, env: { ...process.env, XDG_CACHE_HOME: CACHE, PLAYWRIGHT_MCP_OUTPUT_DIR: dir } });
     // 指令包成一個小檔：AI 每次少打一長串，也才能只准它跑這一支（ask_claude.mjs 的 allow）
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(`${dir}/b`, `cd '${paths.root().replace(/\\/g, '/')}' && XDG_CACHE_HOME='${CACHE}' PLAYWRIGHT_MCP_OUTPUT_DIR='${dir}' exec '${process.execPath.replace(/\\/g, '/')}' '${CLI.replace(/\\/g, '/')}' cli -s=${name} "$@"\n`);
-    return { command: `sh ${dir}/b`, dir, writes, close };
+    return { command: `sh ${dir}/b`, dir, writes, blocked, close };
   } catch (e) { await close(); throw e; }
 }

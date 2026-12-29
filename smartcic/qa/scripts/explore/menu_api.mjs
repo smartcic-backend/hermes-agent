@@ -23,9 +23,15 @@ export function 解析選單(j) {
     return out;
   };
   const 有授權 = 模組.filter((m) => m.授權);
+  // 前端元件資料夾：component 是 JSON 字串（{"name":…,"path":"pages/xxx"}），資料夾類的是空字串
+  const 資料夾 = (m) => { try { return JSON.parse(m.component).path || ''; } catch { return ''; } };
   return {
     切換: 有授權.map((m) => ({ code: m.code, name: String(m.title || '').trim() })),
     rec: Object.fromEntries(有授權.map((m) => [m.code, walk(m.app_code, 0)]).filter(([, links]) => links.length)),
+    // 更版範圍用（scripts/release/scope.mjs）：模組的前端 repo 名；每頁的元件資料夾
+    repo: Object.fromEntries(有授權.map((m) => [m.code, m.app_code])),
+    元件: Object.fromEntries(有授權.map((m) => [m.code, 項目.filter((x) => x.app === m.app_code && x.path && 資料夾(x))
+      .map((x) => ({ url: `/${m.code}/#/${x.path.replace(/^\//, '')}`, name: String(x.title || '').trim(), 資料夾: 資料夾(x) }))])),
     // 選單上有、帳號沒授權（12-17 .81 中龍戰情：開了是 403）：不建、不測
     沒授權: 模組.filter((m) => !m.授權).map((m) => ({ code: m.code, name: String(m.title || '').trim() })),
   };

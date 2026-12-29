@@ -3,6 +3,7 @@
 const NOT_WRITE = [
   /\/auth\/(login|token[\w-]*)\/?$/,      // 登入、換 token
   /\/(agg|software)-query\/?$/,           // 用 POST 查列表
+  /\/export\/?$/,                         // 匯出：只產生檔案（12-29：只能看的頁按匯出被擋，AI 回報成「下載失敗」的假缺陷）
 ];
 export function isWrite(request) {
   const method = request.method(), u = new URL(request.url());

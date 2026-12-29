@@ -273,6 +273,9 @@ def _txt(n):
 
 JOB = _job_id
 NUM = lambda v: v if v.isdigit() else None
+LOOK = r"(\d+|/\w+/#/[\w/-]+)"  # 更版頁的一張卡：issue 號碼或頁面網址
+LOOK1 = lambda v: v if len(v) <= 200 and re.fullmatch(LOOK, v) else None
+LOOKS = lambda v: v if len(v) <= 4000 and re.fullmatch(LOOK + "(," + LOOK + "){0,59}", v) else None
 TXT = _txt(200)
 _IMG = re.compile(r"^[\w-]+\.(png|jpe?g)$")
 IMGS = lambda v: v if len(v) <= 200 and all(_IMG.match(x) for x in v.split("|") if x) else None
@@ -283,6 +286,7 @@ JOBS_VIEWS = ("jobs-progress", "recent-jobs")
 TODO_DONE = ("todo", "dashboard", *JOBS_VIEWS)
 O = "scripts/office/office.mjs"
 F = "scripts/flow/"
+L = "scripts/release/looks.mjs"
 
 # 名稱 → 設定。args 裡 "{x}" 換成參數 x；(樣板, x)＝有給 x 才加。params：名稱 → (檢查, 必填[, 這個參數錯時的訊息])。
 # mode：json（預設）｜text（印文字的腳本，回 ok／message）｜poll（start=1 背景跑，回 running／result）｜job（背景跑，回 id）
@@ -325,6 +329,13 @@ ROUTES = {
     "round-attach": dict(args=[F + "report_target.mjs", "attach", "--p={p}"], params={"p": (TXT, True)}, err="路徑不對", deliver="attach", timeout=30),
     "todo-bug-detail": dict(args=[O, "bug-detail", "--id={id}"], params={"id": (JOB, True)}, err="缺陷 id 不對", ttl=60),
     "bug-trace": dict(args=[O, "bug-traces", "--id={id}"], params={"id": (JOB, True)}, err="缺陷 id 不對", deliver="traces", timeout=320),
+    # 更版頁（12-29）：版本表、issue 的 AI 結果
+    "release-scope": dict(args=["scripts/release/scope.mjs", "--json"], ttl=60, timeout=60),
+    "release-tested": dict(args=["scripts/release/scope.mjs", "--tested"], forget=("release-scope",), timeout=60),
+    "issue-looks": dict(args=[L, "list"], ttl=3, timeout=20),
+    "issue-look-shots": dict(args=[L, "shots", "--t={t}"], params={"t": (LOOK1, True)}, err="issue 或頁面不對", timeout=20),
+    "issue-look": dict(args=[L, "start", "--t={t}"], params={"t": (LOOKS, True)}, err="issue 或頁面不對", forget=("issue-looks",), timeout=20),
+    "issue-look-confirm": dict(args=[L, "confirm", "--t={t}", "--ok={ok}"], params={"t": (LOOK1, True), "ok": (ONE("yes", "no"), True)}, err="參數不對", forget=("issue-looks",), timeout=20),
     "issue-adopt": dict(args=[O, "issue-adopt", "--n={n}"], params={"n": (NUM, True)}, err="issue 號碼不對", forget=("todo",), timeout=240),
     "todo-answer": dict(args=["scripts/jobs/todo_actions.mjs", "answer", "--id={id}", "--choice={choice}", ("--note={note}", "note")],
                         params={"id": (lambda v: v if re.fullmatch(r"QC-\d+", v) else None, True), "choice": (TXT, True), "note": (_txt(1500), False)},

@@ -853,6 +853,82 @@ a.qa-a:hover{color:#9AD3DC}
     })
   }
 
+  // ---- 更版（12-29）：.89 現在哪版、更新後要測什麼；issue 由 AI 看一次，人看兩張截圖確認 ----
+  const LOOK_TONE = { 還在: TONE.warn, 有問題: TONE.warn, 修好了: TONE.ok, 正常: TONE.ok, 看不出來: TONE.none, 沒看成: TONE.none }
+  const md = (t) => (t ? new Date(t).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' }) : '—')
+  function LookCard({ ctx, x, onDone, busyAll }) {
+    const a = useAction(ctx)
+    const [open, setOpen] = useState(false)
+    const s = useQuery({ ...Q, queryKey: ['qa-map', 'look-shots', x.t, x.at], enabled: !!x.at && !!x.有圖, queryFn: () => ctx.rest(`/issue-look-shots?${qs({ t: x.t })}`, REST) })
+    const [big, setBig] = useState('')
+    const pic = (label, src) => jsxs('div', { key: label, style: { display: 'grid', gap: 4, minWidth: 0 }, children: [
+      jsx('span', { key: 'l', style: muted, children: label }),
+      src ? jsx('img', { key: 'i', src, alt: `${x.標題} ${label}`, title: '點一下放大／縮小', onClick: () => setBig(big === label ? '' : label), style: { width: '100%', borderRadius: 8, cursor: big === label ? 'zoom-out' : 'zoom-in' } })
+        : jsx('div', { key: 'n', style: { ...muted, padding: '24px 0', textAlign: 'center', background: 'rgba(127,127,127,.10)', borderRadius: 8 }, children: '沒有截圖' })
+    ] })
+    const say = (ok) => a.run('c', `/issue-look-confirm?${qs({ t: x.t, ok })}`, () => onDone())
+    return jsxs('div', { style: { ...box, display: 'grid', gap: 10 }, children: [
+      jsxs('div', { key: 'h', style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }, children: [
+        jsx('b', { key: 'a', style: { color: x.在跑 ? TONE.info : LOOK_TONE[x.答案] || TONE.none }, children: x.在跑 ? 'AI 正在看…' : x.答案 || '還沒看' }),
+        jsx('a', { key: 't', href: '#', onClick: (e) => { e.preventDefault(); ctx.os.openExternal(x.url) }, style: { flex: 1, minWidth: 200, color: 'var(--ui-text-primary)' }, children: x.n ? `#${x.n} ${x.標題}` : x.標題 }), x.附註 ? jsx('span', { key: 'z', style: muted, children: x.附註 }) : null,
+        x.確認 ? jsx('span', { key: 'c', style: { color: x.確認 === '對' ? TONE.ok : TONE.warn, fontSize: 12 }, children: x.確認 === '對' ? '✓ 你確認過' : '你說 AI 看錯' }) : null,
+        jsx(Act, { key: 'r', sm: true, kind: 'ghost', busy: a.busy === 'r', disabled: busyAll, title: busyAll ? '上一批還在看' : '', onClick: () => a.run('r', `/issue-look?${qs({ t: x.t })}`, () => onDone()), children: x.答案 ? '再看一次' : '叫 AI 看' })
+      ] }),
+      x.看到 && !x.在跑 ? jsx('div', { key: 's', style: { fontSize: 13, lineHeight: 1.6, wordBreak: 'break-word' }, children: x.看到 }) : null,
+      x.有圖 && !x.在跑 ? jsx('div', { key: 'p', style: { display: 'grid', gridTemplateColumns: big ? 'minmax(0,1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 12 }, children: !s.data ? jsx(Loading, {}) : (x.n ? [['原本（issue 附的）', s.data.原本], ['現在（AI 截的）', s.data.現在]] : [['AI 截的', s.data.現在]]).filter(([l]) => !big || big === l).map(([l, u]) => pic(l, u)) }) : null,
+      x.答案 && !x.在跑 ? jsxs('div', { key: 'b', style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }, children: [
+        x.有圖 && !x.確認 && x.答案 !== '看不出來' ? jsx(Act, { key: 'y', sm: true, busy: a.busy === 'c', onClick: () => say('yes'), children: `對，${x.答案}` }) : null,
+        x.有圖 && !x.確認 && x.答案 !== '看不出來' ? jsx(Act, { key: 'n', sm: true, kind: 'ghost', busy: a.busy === 'c', onClick: () => say('no'), children: '不對' }) : null,
+        jsx(Act, { key: 'd', sm: true, kind: 'ghost', onClick: () => setOpen(!open), children: open ? '收起步驟' : 'AI 做了什麼' }),
+        jsx(Msg, { key: 'm', msg: a.msg })
+      ] }) : jsx(Msg, { key: 'm', msg: a.msg }),
+      open ? jsx('ul', { key: 'o', style: { ...muted, margin: 0, paddingLeft: 18, lineHeight: 1.7 }, children: [...x.步驟, ...x.其他.map((o) => `另外看到：${o}`), ...x.changed.map((c) => `送出過：${c}`)].map((l, i) => jsx('li', { children: l }, i)) }) : null
+    ] })
+  }
+  function ReleaseView({ ctx, q }) {
+    const v = useQuery({ ...Q, queryKey: ['qa-map', 'release-scope'], queryFn: () => ctx.rest('/release-scope', REST) })
+    const l = useQuery({ ...Q, queryKey: ['qa-map', 'issue-looks'], queryFn: () => ctx.rest('/issue-looks', REST), refetchInterval: (x) => (x.state.data?.busy ? 5_000 : 30_000) })
+    const note = v.data?.通知 || {}
+    const a = useAction(ctx)
+    const th = { textAlign: 'left', padding: '6px 10px', fontWeight: 600, fontSize: 12, color: 'var(--ui-text-secondary)', whiteSpace: 'nowrap' }
+    const td = { padding: '7px 10px', fontSize: 13, verticalAlign: 'top', borderTop: '1px solid var(--ui-stroke-tertiary)' }
+    const what = (m) => (m.error ? `讀不到：${m.error}` : [m.頁面.map((p) => p.name).join('、'), m.新頁.length && `新頁：${m.新頁.map((p) => p.name).join('、')}`, m.抽測.length && `只改到共用，抽測 ${m.抽測.map((p) => p.name).join('、')}`, m.選單沒有.length && `改了但選單沒有：${m.選單沒有.join('、')}`].filter(Boolean).join('；') || (m.commits.length ? '只改到共用' : '沒有改動'))
+    const rows = v.data?.模組 || [], base = v.data?.網址 || ''
+    // 結果是 .89 哪一版看的：更新過了，舊答案不算，要重看
+    const fresh = (r) => { const m = r?.版本 && rows.find((y) => y.代碼.toLowerCase() === r.模組.toLowerCase()); return m && m.現在 && m.現在 !== r.版本 ? { 在跑: r.在跑, 附註: `更新前看的是「${r.答案}」，要重看` } : r }
+    const items = (l.data?.items || []).map((x) => { const { t, n, 標題, url } = x; return { t, n, 標題, url, ...fresh(x) } }).filter((x) => hit(q, x.標題, `#${x.n}`, x.答案))
+    const done = rows.filter((m) => m.已更新)
+    const pages = rows.flatMap((m) => [...m.頁面, ...m.新頁, ...m.抽測].map((p) => { const r = l.data?.pages?.[p.url]; const f = fresh(r); return { ...f, t: p.url, 標題: `${m.名稱} › ${p.name}`, url: base + p.url, 附註: [m.抽測.includes(p) && '只改到共用，抽測', m.新頁.includes(p) && '新頁', f?.附註].filter(Boolean).join('；') } })).filter((x) => hit(q, x.標題, x.答案))
+    const vErr = v.data?.error || (v.error && String(v.error.message || v.error)), lErr = l.data?.error || (l.error && String(l.error.message || l.error))
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }, children: [
+      v.data?.模組 ? jsx('div', { key: 'nt', style: { fontSize: 13, color: note.亮 || done.length ? TONE.info : 'var(--ui-text-secondary)' }, children: [
+        done.length ? '' : note.亮 ? `前端已部屬「${note.版本}」：先確認沒有測試在跑，再到 .89 執行更新腳本` : note.error ? '' : '前端沒有新的部屬',
+        done.length ? `.89 已更新 ${done.length} 個模組，還沒測完` : '', note.error || ''].filter(Boolean).join('；') }) : null,
+      vErr ? jsx('div', { key: 've', style: { color: TONE.warn, fontSize: 13 }, children: `版本讀不到：${vErr}` }) : !v.data?.模組 ? jsx(Loading, { key: 'vl' }) : jsx('div', { key: 'v', style: { ...box, overflowX: 'auto' }, children: jsxs('table', { style: { width: '100%', borderCollapse: 'collapse' }, children: [
+        jsx('thead', { key: 'h', children: jsx('tr', { children: ['模組', '.89 現在', `${v.data.來源 || ''} 最新`, 'commit', done.length ? '要測' : '更新後要測'].map((h) => jsx('th', { style: th, children: h }, h)) }) }),
+        jsx('tbody', { key: 'b', children: v.data.模組.map((m) => jsxs('tr', { children: [jsx('td', { key: 1, style: { ...td, whiteSpace: 'nowrap' }, children: m.名稱 }), jsx('td', { key: 2, style: { ...td, fontWeight: 600 }, children: m.已更新 ? `${md(m.現在)} 已更新` : md(m.現在) }), jsx('td', { key: 3, style: td, children: md(m.最新) }), jsx('td', { key: 4, style: td, title: m.commits.map((c) => c.說明).join('\n'), children: m.error ? '—' : m.commits.length }), jsx('td', { key: 5, style: { ...td, color: m.error ? TONE.warn : undefined }, children: what(m) })] }, m.代碼)) })
+      ] }) }),
+      jsxs('div', { key: 'ih', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [
+        jsx('span', { key: 't', style: { ...title, fontSize: 14 }, children: `前端說改好的 issue${l.data?.items ? `（${l.data.items.length}）` : ''}` }),
+        jsx('span', { key: 's', style: { ...muted, flex: 1 }, children: '.89 更新後再看，更新前看到「還在」是正常的' }),
+        items.length ? jsx(Act, { key: 'g', sm: true, busy: a.busy === 'all', disabled: l.data?.busy, onClick: () => a.run('all', `/issue-look?${qs({ t: items.map((x) => x.t).join(',') })}`, () => l.refetch()), children: l.data?.busy ? 'AI 正在看…' : 'AI 全部看一次' }) : null
+      ] }),
+      jsx(Msg, { key: 'm', msg: a.msg }),
+      lErr ? jsx('div', { key: 'le', style: { color: TONE.warn, fontSize: 13 }, children: `issue 讀不到：${lErr}` }) : !l.data ? jsx(Loading, { key: 'll' }) : !items.length ? jsx('div', { key: 'n', style: muted, children: q ? `沒有符合「${q}」的` : '看板上沒有等重測的 issue' }) : null,
+      ...items.map((x) => jsx(LookCard, { key: x.t, ctx, x, busyAll: l.data.busy, onDone: () => l.refetch() })),
+      pages.length ? jsxs('div', { key: 'ph', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }, children: [
+        jsx('span', { key: 't', style: { ...title, fontSize: 14 }, children: `改到的頁面（${pages.length}）` }),
+        jsx('span', { key: 's', style: { ...muted, flex: 1 }, children: 'AI 照這次的程式改動去操作' }),
+        jsx(Act, { key: 'g', sm: true, busy: a.busy === 'pages', disabled: l.data?.busy, onClick: () => a.run('pages', `/issue-look?${qs({ t: pages.map((x) => x.t).join(',') })}`, () => l.refetch()), children: l.data?.busy ? 'AI 正在看…' : 'AI 全部看一次' })
+      ] }) : null,
+      ...pages.map((x) => jsx(LookCard, { key: x.t, ctx, x, busyAll: l.data?.busy, onDone: () => l.refetch() })),
+      done.length ? jsxs('div', { key: 'dn', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [
+        jsx('span', { key: 's', style: { ...muted, flex: 1 }, children: '都看完了就記下來，下次從這版開始算' }),
+        jsx(Confirm, { key: 'c', label: '這版測過了', busy: a.busy === 'tested', onDo: () => a.run('tested', '/release-tested', (r) => { a.setMsg({ tone: 'ok', text: `記下了：${r.記了.join('、')}` }); v.refetch() }) })
+      ] }) : null
+    ] })
+  }
+
   // tab／setTab 由外面給（右邊側卡當切換）時，不再畫上面三格，避免重複（11-24 使用者）
   function TodoBlock({ ctx, bare, tab: tabP, setTab: setTabP, q }) {
     const [tabS, setTabS] = useState(null)
@@ -2216,6 +2292,7 @@ a.qa-a:hover{color:#9AD3DC}
     const jq = useQuery({ ...Q, queryKey: ['qa-map', 'jobs-progress'], queryFn: () => ctx.rest('/jobs-progress', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 5_000 : 5_000) })
     jq.ctx = ctx
     const dash = useQuery({ ...Q, queryKey: ['qa-map', 'dashboard'], queryFn: () => ctx.rest('/dashboard', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 10_000 : 30_000) })
+    const relQ = useQuery({ ...Q, queryKey: ['qa-map', 'release-scope'], queryFn: () => ctx.rest('/release-scope', REST), refetchInterval: 300_000 }) // 更版亮燈
     const jobsQ = useQuery({ ...Q, queryKey: ['qa-map', 'recent-jobs'], queryFn: () => ctx.rest('/recent-jobs', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 10_000 : 30_000) })
     usePulse(ctx, [jq, jobsQ])
     const todoN = useTodoCount(ctx)
@@ -2320,6 +2397,7 @@ a.qa-a:hover{color:#9AD3DC}
     // 11-24 改版（Figma 五張重新設計草稿）：左側導覽＋每頁「左內容、右摘要卡」
     const todoQ = useQuery({ ...Q, queryKey: ['qa-map', 'todo'], queryFn: () => ctx.rest('/todo', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 10_000 : 30_000) })
     const td = todoQ.data && todoQ.data.ok ? todoQ.data : null
+    const newVer = !!relQ.data?.通知?.亮
     const [todoTab, setTodoTab] = useState(null)
     const [todoQ2, setTodoQ2] = useState('')
     const todoAct = todoTab || (td?.bugs.length ? 'b' : td?.questions.length ? 'q' : td?.jobs.length ? 'j' : 'b')
@@ -2327,7 +2405,7 @@ a.qa-a:hover{color:#9AD3DC}
       ['assign', '開始測試', 'play'],
       // 11-24：執行中＝藍、等你決定＝黃、有新結果沒看＝橘點
       ['jobs', '工單', 'list', jobs.length ? `${jobs.length} 執行中` : decideN || '', decideN && !jobs.length ? true : jobs.length ? ACC : false, newN.all],
-      ['todo', '待處理', 'inbox', todoN || '', !!todoN],
+      ['todo', '待處理', 'inbox', newVer ? `${todoN ? `${todoN}・` : ''}有新版` : todoN || '', newVer ? ACC : !!todoN],
       ['map', '各模組缺陷', 'grid'],
       ['staff', 'AI 判斷', 'sparkle']
     ]
@@ -2371,7 +2449,9 @@ a.qa-a:hover{color:#9AD3DC}
         const tabsDef = [
           ['b', 'search', '待核對缺陷', td?.bugs.length, TONE.warn], ['q', 'help', '問題', td?.questions.length, TONE.warn], ['j', 'flag', '工單待決策', td?.jobs.length, TONE.warn],
           null,
-          ['iw', 'clock', '待發 issue', td ? (td.tracked || []).length - issued : null, TONE.warn], ['id', 'ext', '已發 issue', td ? issued : null, TONE.ok], ['k', 'alert', '已知缺陷', known, TONE.fail]
+          ['iw', 'clock', '待發 issue', td ? (td.tracked || []).length - issued : null, TONE.warn], ['id', 'ext', '已發 issue', td ? issued : null, TONE.ok], ['k', 'alert', '已知缺陷', known, TONE.fail],
+          null,
+          ['up', 'refresh', '更版', newVer ? '有新版' : '', TONE.info]
         ]
         const bar = jsx('div', { key: 'tabs', style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }, children: tabsDef.map((x, i) => !x
           ? jsx('span', { key: 'sep' + i, style: { width: 1, height: 22, background: 'rgba(127,127,127,.35)', margin: '0 6px' } })
@@ -2381,8 +2461,9 @@ a.qa-a:hover{color:#9AD3DC}
         const label = { b: '待核對缺陷', q: '問題', j: '工單待決策', k: '已知缺陷', iw: '待發 issue', id: '已發 issue', up: '更版' }[todoAct]
         return jsxs('div', { key: 's1', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14 }, children: [
           jsxs('div', { key: 'bq', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [bar, jsx(SearchBox, { key: 'q', value: todoQ2, onChange: setTodoQ2, placeholder: `查${label}`, style: { marginLeft: 'auto' } })] }),
-          jsx(Section, { key: 't', at: 'todo', icon: todoAct === 'k' ? 'alert' : todoAct === 'iw' ? 'clock' : todoAct === 'id' ? 'ext' : 'inbox', iconColor: todoAct === 'k' ? TONE.fail : undefined, label, children: todoAct === 'k'
+          jsx(Section, { key: 't', at: 'todo', icon: todoAct === 'k' ? 'alert' : todoAct === 'iw' ? 'clock' : todoAct === 'id' ? 'ext' : todoAct === 'up' ? 'refresh' : 'inbox', iconColor: todoAct === 'k' ? TONE.fail : undefined, label, children: todoAct === 'k'
             ? (health ? jsx(KnownList, { ctx, known: health.known || [], q: todoQ2 }) : jsx(Loading, {}))
+            : todoAct === 'up' ? jsx(ReleaseView, { ctx, q: todoQ2 })
             : jsx(TodoBlock, { ctx, bare: true, tab: todoAct, setTab: setTodoTab, q: todoQ2 }) })
         ] })
       },
