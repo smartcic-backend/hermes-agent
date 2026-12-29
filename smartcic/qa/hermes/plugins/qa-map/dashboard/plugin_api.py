@@ -345,6 +345,8 @@ ROUTES = {
     "todo-answer": dict(args=["scripts/jobs/todo_actions.mjs", "answer", "--id={id}", "--choice={choice}", ("--note={note}", "note")],
                         params={"id": (lambda v: v if re.fullmatch(r"QC-\d+", v) else None, True), "choice": (TXT, True), "note": (_txt(1500), False)},
                         err="問題編號或答案不對", forget=TODO_DONE, timeout=150),
+    "todo-close": dict(args=["scripts/jobs/question_card.mjs", "close", "--id={id}"], params={"id": (lambda v: v if re.fullmatch(r"QC-\d+(,QC-\d+){0,99}", v) else None, True)},
+                       err="問題編號不對", mode="text", forget=TODO_DONE, timeout=150),
     "todo-bug": dict(args=["scripts/jobs/todo_actions.mjs", "check-bug", "--id={id}", "--to={to}"], params={"id": (JOB, True), "to": (TXT, True)},
                      err="缺陷 id 不對", forget=TODO_DONE, timeout=150),
     "todo-job": dict(args=["scripts/jobs/todo_actions.mjs", "job", "--id={id}", "--do={do}"], params={"id": (JOB, True), "do": (ONE("retry", "chief", "drop"), True)},

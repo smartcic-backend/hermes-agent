@@ -5,7 +5,7 @@
 //        --options="確認是缺陷|測試寫錯|待問開發" --fallback="..." --who=使用者 --module=資產管理 --page=IP配發申請 [--key=...] [--role=業務流程員]
 //   node scripts/jobs/question_card.mjs list [--status=等回覆|已回答|不用了|all] [--who=開發] [--json]
 //   node scripts/jobs/question_card.mjs answer --id=QC-3 --choice="確認是缺陷" [--note="..."]
-//   node scripts/jobs/question_card.mjs close --id=QC-3
+//   node scripts/jobs/question_card.mjs close --id=QC-3[,QC-4]        不用回答了（不重跑工單；一次可以關好幾張）
 //   node scripts/jobs/question_card.mjs close --key-prefix=選單沒有: --note="功能拆掉了"   關掉某個功能開的全部等回覆卡（看板版）
 //     拆掉一個會開卡的功能時用：它開出去的卡要一起收，不能留給使用者一張張回答（12-18 #13：拆了「選單沒有」留下 18 張）
 //
@@ -204,6 +204,9 @@ node.exe scripts/jobs/question_card.mjs list [--status=等回覆|已回答|all]`
       const cards = must(kanban('q-list', { status: '等回覆' })).filter((c) => String(c.key || '').startsWith(prefix));
       const done = cards.map((c) => must(kanban('q-close', { id: c.id, note: arg('note') })));
       console.log(json ? JSON.stringify(done) : `關掉 ${done.length} 張（查重鍵開頭「${prefix}」）${done.length ? `：${done.map(show).join('、')}` : ''}`);
+    } else if (cmd === 'close' && String(arg('id')).includes(',')) {
+      const done = arg('id').split(',').filter(Boolean).map((id) => must(kanban('q-close', { id, note: arg('note') })));
+      console.log(json ? JSON.stringify(done) : `關掉 ${done.length} 張：${done.map(show).join('、')}`);
     } else {
       if (cmd === 'answer' && !arg('choice')) throw new UserError('[問題卡] 要帶 --choice');
       const card = must(kanban(cmd === 'answer' ? 'q-answer' : 'q-close', { id: arg('id'), choice: arg('choice'), note: arg('note') }));

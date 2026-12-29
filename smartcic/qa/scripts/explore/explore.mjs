@@ -1354,8 +1354,8 @@ console.log(`  還沒完成的頁：${path.relative(ROOT, path.join(OUT, '還沒
 console.log(`  探索即測試：通過 ${vBy('通過').length}、失敗 ${vBy('失敗').length}、沒跑完 ${vBy('沒跑完').length} → ${path.relative(ROOT, path.join(OUT, '結果.md'))}`);
 console.log(`  做了哪一層：${LAYER_NOTE}`);
 if (dataChangedWarning(wrotePages.length)) console.log(`\n${dataChangedWarning(wrotePages.length)}`);
-// 新頁通知（11-20 使用者）：導覽列有、但還沒有頁面物件的頁 → 開問題卡問要不要產頁面物件（寫業務流程畫面版要用）。
-// 查重鍵＝模組＋頁清單，同一批沒回答前不重開；開卡失敗（沒 NOTION_TOKEN）只印一行
+// 新頁通知（11-20 使用者）：導覽列有、但還沒有頁面物件的頁 → 只在記錄裡列出來。
+// 12-29 使用者：問題清單都是廢資訊 → 不再開卡問要不要產頁面物件：不回答也照常測，寫到那幾頁的流程時自然會產
 {
   const pomPages = new Set(fs.readdirSync(path.join('pom', 'models')).filter((f) => f.endsWith('.json')).map((f) => { try { return JSON.parse(fs.readFileSync(path.join('pom', 'models', f), 'utf8')).page; } catch { return null; } }));
   for (const m of modules) {
@@ -1363,11 +1363,7 @@ if (dataChangedWarning(wrotePages.length)) console.log(`\n${dataChangedWarning(w
     // 只看這次 --only 的頁、模組首頁不算（11-27：探索 1 頁卻對 /gcb/#/ 開卡）
     const fresh = newPageCandidates(s?.newPages, { pomPages, onlyHit });
     if (!fresh.length) continue;
-    const r = spawnSync(process.execPath, ['scripts/jobs/question_card.mjs', 'open', '--type=判斷', '--who=使用者', `--module=${m}`,
-      `--question=${m} 有 ${fresh.length} 頁還沒有頁面物件：${fresh.join('、')}。要產頁面物件嗎？（寫業務流程畫面版會用到；探索即測試照常會測）`,
-      '--why=探索發現導覽列有這些頁，但 pom/models 沒有；新頁可能是更版加的', '--blocks=這幾頁的業務流程畫面版測試',
-      '--fallback=先不產；之後有人寫到這幾頁的流程時再產', '--options=產頁面物件|先不用（不是要測的頁）', `--key=新頁 ${m} ${fresh.join(',')}`], { windowsHide: true, encoding: 'utf8' });
-    console.log(r.status ? `  ⚠ 新頁問題卡沒開成：${(r.stderr || r.stdout || '').trim().split('\n').pop()}` : `  新頁 ${fresh.length} 頁沒有頁面物件 → 已開問題卡`);
+    console.log(`  新頁 ${fresh.length} 頁還沒有頁面物件：${fresh.join('、')}（寫到這幾頁的流程時再產）`);
   }
 }
 // Node 24 在 Windows 上 stdout 沒寫完就結束會變結束碼 127（10-28 實測），留一點時間

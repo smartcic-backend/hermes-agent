@@ -774,18 +774,19 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('span', { style: { fontSize: 12, color: 'var(--ui-yellow)', whiteSpace: 'nowrap' }, children: '作答 ›' })
       ] })
   }
-  function DecideFull({ tag, where, side, question, why, options, hints, mark, note: wantNote, ownAnswer, after, onOpen, onSend, done, extra, onFold }) {
+  function DecideFull({ tag, where, side, question, why, options, hints, mark, note: wantNote, ownAnswer, after, onOpen, onSend, onDrop, done, extra, onFold }) {
     const [pick, setPick] = useState('')
     const [own, setOwn] = useState('')
     const [note, setNote] = useState('')
     const [busy, setBusy] = useState(false)
     const [err, setErr] = useState('')
     const choice = own.trim() || pick
-    const send = async () => {
+    const doing = async (f) => {
       setBusy(true); setErr('')
-      try { await onSend(choice, note.trim()) } catch (e) { setErr(String(e.message || e)) }
+      try { await f() } catch (e) { setErr(String(e.message || e)) }
       setBusy(false)
     }
+    const send = () => doing(() => onSend(choice, note.trim()))
     const radio = (on) => jsx('span', { style: { width: 14, height: 14, borderRadius: 99, flex: '0 0 auto', boxShadow: `inset 0 0 0 ${on ? 4 : 1.5}px ${LC.ink}` } })
     const inputStyle = { width: '100%', boxSizing: 'border-box', border: 0, outline: 'none', borderRadius: 8, background: LC.faint, color: LC.ink, padding: '8px 10px', fontSize: 12, fontFamily: 'inherit' }
     return jsxs('div', { style: { background: LC.bg, color: LC.ink, borderRadius: 14, padding: '16px', display: 'flex', flexDirection: 'column', gap: 8, boxShadow: '0 12px 32px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.6)' }, children: [
@@ -815,6 +816,7 @@ a.qa-a:hover{color:#9AD3DC}
       err ? jsx('div', { style: { fontSize: 12, color: 'var(--ui-yellow)' }, children: err }) : null,
       done ? null : jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, borderTop: `1px solid ${LC.faint}`, paddingTop: 16, marginTop: 8 }, children: [
         jsx('span', { style: { flex: 1, fontSize: 11, color: LC.sub }, children: !choice ? '還不能送出：先選一個選項或打答案' : typeof after === 'function' ? after(choice) : after }),
+        onDrop ? jsx('button', { type: 'button', className: 'qa-lc-link', disabled: busy, onClick: () => doing(onDrop), title: '這題過期了、不重要：關掉，不重跑工單', children: '不用回答' }) : null,
         jsx('button', { type: 'button', className: 'qa-lc-btn', disabled: !choice || busy, onClick: send, children: busy ? '送出中…' : '送出' })
       ] })
     ] })
@@ -843,10 +845,12 @@ a.qa-a:hover{color:#9AD3DC}
   const JOB_DO = { 重跑: 'retry', 不做了: 'drop' }
   const JOB_HINT = { 重跑: '', 不做了: '工單改成退回' }
 
+  // 模組、頁名左邊已經有了，網址不用給人看
+  const shortQ = (c) => String(c.問題 || '').split(`${c.模組} › ${c.頁面}`).join('這頁').replace(/（\/[^（）]*）/g, '')
   function QuestionCard({ ctx, c, onDone }) {
     const [done, setDone] = useState('')
     return jsx(DecideCard, {
-      tag: '問你', where: `${c.模組} › ${c.頁面}`, question: c.問題, why: c.why ? `為什麼問：${c.why}` : '', options: c.選項, ownAnswer: true, note: true,
+      tag: '問你', where: `${c.模組} › ${c.頁面}`, question: shortQ(c), onDrop: async () => { const r = await callOrThrow(ctx, `/todo-close?${qs({ id: c.id })}`); if (r && r.ok === false) throw new Error(r.message || '沒關成'); setDone('不用回答了'); onDone() }, why: c.why ? `為什麼問：${c.why}` : '', options: c.選項, ownAnswer: true, note: true,
       after: c.fallback ? `沒回的話：${c.fallback}` : '送出後：答案留言在工單卡上，寫測試／文件草稿的卡自動接著做', extra: jsx(NotionFold, { ctx, url: c.url, children: jsx('div', { style: { color: LC.sub }, children: `問題 ${c.id}` }) }), done,
       // 頁面物件對不上的卡（12-15）：回答後背景修頁面物件、重跑工單，r.pom 說現在在做什麼
       onSend: async (choice, note) => { const r = await callOrThrow(ctx, `/todo-answer?${qs({ id: c.id, choice, note })}`); setDone(`已回答：${choice}${r?.pom ? `；${r.pom}` : ''}`); onDone() }
@@ -974,6 +978,7 @@ a.qa-a:hover{color:#9AD3DC}
     const setTab = ext ? setTabP : setTabS
     const t = useQuery({ ...Q, queryKey: ['qa-map', 'todo'], queryFn: () => ctx.rest('/todo', REST), refetchInterval: (x) => (x.state.data?.pending || x.state.error ? 10_000 : 30_000) })
     const d = t.data && t.data.ok ? t.data : null
+    const drop = useAction(ctx)
     const later = () => setTimeout(() => t.refetch(), 1500) // 做完的列先留著顯示結果，稍後整份重讀
     const tabs = [
       { key: 'b', label: '待核對缺陷', n: d?.bugs.length ?? '—', sub: 'Bug Tracker「待核對」', big: true },
@@ -1014,6 +1019,10 @@ a.qa-a:hover{color:#9AD3DC}
         rows
       ] }),
       rest,
+      active === 'q' && list.length > 1 ? jsxs('div', { key: 'dropall', style: { display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }, children: [
+        jsx(Msg, { key: 'm', msg: drop.msg }),
+        jsx(Confirm, { key: 'b', sm: true, kind: 'ghost', label: `這 ${list.length} 題都不用回答`, busy: !!drop.busy, title: '全部關掉，不重跑工單', onDo: () => drop.run('all', `/todo-close?${qs({ id: list.map((x) => x.id).join(',') })}`, (r) => { if (r && r.ok === false) drop.setMsg({ tone: 'warn', text: r.message || '沒關成' }); t.refetch() }) })
+      ] }) : null,
       // 11-25：Issue 追蹤移到「待發 issue」「已發 issue」兩個頁籤，這裡不再重複放
     ] })
   }
