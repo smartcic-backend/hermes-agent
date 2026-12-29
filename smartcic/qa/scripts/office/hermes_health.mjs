@@ -91,6 +91,10 @@ await check('定時工作上次有做成', () => {
 });
 
 // ④ 各模組缺陷、③ 輪次的資料（11-27 起 scripts/office/dashboard_data.mjs 直接讀 results/rounds＋Notion，不再靠 5180 平台服務）
+await check('Notion 缺陷表的欄位都在', () => {
+  const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'check-schema'], { cwd: ROOT, encoding: 'utf8', timeout: 60000, windowsHide: true });
+  return { ok: r.status === 0, note: (r.stdout + r.stderr).trim().split('\n').pop(), fix: 'node scripts/notion/bug_tracker.mjs ensure-schema（只加欄位，不動資料）' };
+});
 await check('儀表板資料讀得到（④ 各模組缺陷、③ 輪次）', async () => {
   const r = spawnSync(process.execPath, ['scripts/office/dashboard_data.mjs', 'dashboard'], { cwd: ROOT, encoding: 'utf8', timeout: 90000, windowsHide: true });
   let d = null;

@@ -336,6 +336,7 @@ ROUTES = {
     "issue-look-shots": dict(args=[L, "shots", "--t={t}"], params={"t": (LOOK1, True)}, err="issue 或頁面不對", timeout=20),
     "issue-look": dict(args=[L, "start", "--t={t}"], params={"t": (LOOKS, True)}, err="issue 或頁面不對", forget=("issue-looks",), timeout=20),
     "issue-look-confirm": dict(args=[L, "confirm", "--t={t}", "--ok={ok}"], params={"t": (LOOK1, True), "ok": (ONE("yes", "no"), True)}, err="參數不對", forget=("issue-looks",), timeout=20),
+    "issue-link": dict(args=[O, "issue-link", "--n={n}", "--bug={bug}"], params={"n": (NUM, True), "bug": (JOB, True)}, err="issue 或缺陷不對", forget=("todo",), timeout=240),
     "issue-adopt": dict(args=[O, "issue-adopt", "--n={n}"], params={"n": (NUM, True)}, err="issue 號碼不對", forget=("todo",), timeout=240),
     "todo-answer": dict(args=["scripts/jobs/todo_actions.mjs", "answer", "--id={id}", "--choice={choice}", ("--note={note}", "note")],
                         params={"id": (lambda v: v if re.fullmatch(r"QC-\d+", v) else None, True), "choice": (TXT, True), "note": (_txt(1500), False)},

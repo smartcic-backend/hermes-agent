@@ -4,6 +4,7 @@
 //   node scripts/office/office.mjs catalog
 //   node scripts/office/office.mjs write-image            （stdin：{"name","b64"}）
 //   node scripts/office/office.mjs issue-adopt --n=123
+//   node scripts/office/office.mjs issue-link --n=123 --bug=<缺陷 id>
 //   node scripts/office/office.mjs bug-detail --id=<缺陷 id>
 //   node scripts/office/office.mjs bug-traces --id=<缺陷 id>   → { traces: [...] }，plugin_api 再交付（開視窗／下載）
 //   node scripts/office/office.mjs flow-log --id=<工單 id>
@@ -127,6 +128,13 @@ export function issueAdopt(n) {
   const r = runJson('scripts/notion/bug_tracker.mjs', ['from-issue', `--issue=${n}`, '--json'], 90_000);
   if (r.ok || r.exists) run('scripts/github/issue_watch.mjs', [], 120_000);
   if (r.exists) r.error = `已經有缺陷連到 #${n}：${r.title}`;
+  return r;
+}
+
+// 人選了「這張 issue 就是這筆缺陷」→ 記號碼、馬上重讀看板
+export function issueLink(n, id) {
+  const r = runJson('scripts/notion/bug_tracker.mjs', ['link-issue', `--issue=${n}`, `--id=${id}`, '--json'], 60_000);
+  if (r.ok) run('scripts/github/issue_watch.mjs', [], 120_000);
   return r;
 }
 
@@ -314,6 +322,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     'nav-refresh': () => ({ started: 背景讀選單({ force: true }) }),
     'write-image': () => { let b = {}; try { b = JSON.parse(readStdin() || '{}'); } catch { /* 空 */ } return writeImage(b); },
     'issue-adopt': () => issueAdopt(a('n')),
+    'issue-link': () => issueLink(a('n'), a('bug')),
     'bug-detail': () => bugDetail(a('id')),
     'bug-traces': () => bugTraces(a('id')),
     'flow-log': () => flowLog(a('id')),

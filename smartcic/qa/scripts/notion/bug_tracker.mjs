@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { storeTrace } from '../github/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { FIELD, issueNo, issueProp } from '../github/issue_link.mjs';
 import { knownFields, NOT_BUG, pageKnown } from '../lib/known_failures.mjs';
 
 loadEnv();
@@ -83,7 +84,7 @@ export function parseIssueTitle(t, modules = []) {
   return { module, page, problem: problem.replace(/_/g, ' ') };
 }
 
-// from-issue：人直接在 GitHub 開的 issue（Notion 沒有缺陷連到它）補一筆缺陷——狀態「已發 issue」、下一步寫 issue 連結、來源「人工發現」。
+// from-issue：人直接在 GitHub 開的 issue（Notion 沒有缺陷連到它）補一筆缺陷——狀態「已發 issue」、記 issue 號碼、來源「人工發現」。
 // 辦公室「已發 issue」那列的「補建 Notion 缺陷」按鈕叫這支（11-27 使用者：開發期間自己看到的問題，先發了 GitHub）
 async function fromIssue() {
   const n = Number(arg('issue'));
@@ -93,8 +94,8 @@ async function fromIssue() {
   const g = spawnSync(process.env.GH_BIN || 'gh', ['issue', 'view', String(n), '--repo', repo, '--json', 'title,body,url,createdAt'], { encoding: 'utf8', windowsHide: true, timeout: 60000 });
   if (g.status !== 0) fail(`gh 讀不到 #${n}：${(g.stderr || '').trim().split('\n')[0]}`, 1);
   const is = JSON.parse(g.stdout);
-  // 已經有缺陷連到這張就不建（下一步裡有這個連結）
-  const dup = (await allPages()).find((p) => !p.archived && new RegExp(`/issues/${n}(?!\\d)`).test(plain(p.properties.下一步)));
+  // 已經有缺陷連到這張就不建
+  const dup = (await allPages()).find((p) => !p.archived && issueNo(p.properties, repo) === n);
   if (dup) { const r = row(dup); out({ ok: false, exists: true, id: r.id, url: r.url, title: r.title }, `沒建：已有「${r.title}」連到 #${n}（${r.url}）`); throw new Bail(3); }
   const db = await api('GET', `/v1/databases/${DB}`);
   const opts = (k) => (db.properties[k]?.[db.properties[k].type]?.options || []).map((o) => o.name);
@@ -109,7 +110,7 @@ async function fromIssue() {
       頁面: rich(t.page),
       ...(/^\s*refactor/i.test(is.title) ? { 類型: { multi_select: [{ name: '優化' }] } } : {}),
       核對結果: rich(String(is.body || '').slice(0, 1900) || '（issue 沒有內文）'),
-      下一步: rich(`issue：${is.url}`),
+      ...issueProp(n),
       來源: rich(`人工發現（直接在 GitHub 開 #${n}，辦公室補建）`),
       發現日期: { date: { start: String(is.createdAt || '').slice(0, 10) || new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }) } },
       優先: { select: { name: '中' } },
@@ -119,8 +120,13 @@ async function fromIssue() {
 }
 const out = (obj, text) => console.log(rest.includes('--json') ? JSON.stringify(obj) : text);
 
+// 程式要用、舊表可能沒有的欄位
+const FIELDS = { 失敗特徵: { rich_text: {} }, [FIELD]: { number: {} } };
+const missingFields = (props) => Object.keys(FIELDS).filter((k) => !props[k]);
+const REPO_GH = () => process.env.GITHUB_ISSUE_REPO || '';
+
 async function main() {
-  if (!['search', 'create', 'options', 'shots', 'from-issue', 'known', 'ensure-schema', 'import-known'].includes(cmd)) fail('第一個參數要是 search、create、shots、options、from-issue、known、ensure-schema 或 import-known');
+  if (!['search', 'create', 'options', 'shots', 'from-issue', 'known', 'ensure-schema', 'check-schema', 'link-issue', 'fill-issue', 'import-known'].includes(cmd)) fail('第一個參數要是 search、create、shots、options、from-issue、known、ensure-schema 或 import-known');
   if (!process.env.NOTION_TOKEN) fail('.env 沒有 NOTION_TOKEN', 1);
   if (cmd === 'known') {
     const map = {};
@@ -151,9 +157,41 @@ async function main() {
   }
   if (cmd === 'ensure-schema') {
     const db = await api('GET', `/v1/databases/${DB}`);
-    if (db.properties['失敗特徵']) { console.log('缺陷表已經有「失敗特徵」欄'); return; }
-    await api('PATCH', `/v1/databases/${DB}`, { properties: { 失敗特徵: { rich_text: {} } } });
-    console.log('缺陷表加上「失敗特徵」欄（文字）');
+    const add = missingFields(db.properties);
+    if (!add.length) { console.log('缺陷表的欄位都在'); return; }
+    await api('PATCH', `/v1/databases/${DB}`, { properties: Object.fromEntries(add.map((k) => [k, FIELDS[k]])) });
+    console.log(`缺陷表加上：${add.join('、')}`);
+    return;
+  }
+  // check-schema：健康檢查用。缺欄位時開單、回寫會被 Notion 擋，要先講（12-29：少「失敗特徵」一直沒人發現）
+  if (cmd === 'check-schema') {
+    const add = missingFields((await api('GET', `/v1/databases/${DB}`)).properties);
+    if (add.length) fail(`缺陷表少了欄位：${add.join('、')}`, 1);
+    console.log('缺陷表的欄位都在');
+    return;
+  }
+  // link-issue：人選了「這張 issue 就是這筆缺陷」
+  if (cmd === 'link-issue') {
+    const n = Number(arg('issue')), id = String(arg('id') || '').replace(/-/g, '');
+    if (!n || !/^[0-9a-f]{32}$/.test(id)) fail('用法：node scripts/notion/bug_tracker.mjs link-issue --id=<缺陷 id> --issue=<號碼>');
+    const p = await api('GET', `/v1/pages/${id}`);
+    const had = issueNo(p.properties, REPO_GH());
+    if (had && had !== n) fail(`「${row(p).title}」已經連到 #${had}，要換先到 Notion 清掉「${FIELD}」`, 3);
+    await api('PATCH', `/v1/pages/${id}`, { properties: issueProp(n) });
+    out({ ok: true, id, title: row(p).title }, `「${row(p).title}」連到 #${n}`);
+    return;
+  }
+  // fill-issue：把以前寫在「下一步」的連結搬進欄位（可重複跑；不動「下一步」）
+  if (cmd === 'fill-issue') {
+    let n = 0;
+    for (const p of await allPages()) {
+      if (p.archived || p.properties[FIELD]?.number) continue;
+      const no = issueNo(p.properties, REPO_GH());
+      if (!no) continue;
+      if (!rest.includes('--dry-run')) await api('PATCH', `/v1/pages/${p.id}`, { properties: issueProp(no) });
+      n++; console.log(`#${no}　${row(p).title}`);
+    }
+    console.log(`${rest.includes('--dry-run') ? '會填' : '填了'} ${n} 筆`);
     return;
   }
   if (cmd === 'from-issue') return fromIssue();

@@ -592,7 +592,28 @@ a.qa-a:hover{color:#9AD3DC}
   // 11-27 使用者：確認過的會在看板上 Archive → 另一個顏色，不算待重測
   const BOARD_COLOR = { Done: '#C5E2CB', 'Done(未部屬)': '#A9CBE0', Archived: '#B9A9D9' }
   const VERDICT_TONE = { 已修好: TONE.ok, 還在: TONE.warn }
-  function IssueTrack({ ctx, tracked: all, enabled, need, watchAt, me, onDone, solo, only, q }) {
+  // 走到哪一步（12-29）：程式算的（scripts/github/issue_link.mjs stageOf），照「你要做什麼」排；最後一組收起來
+  const STAGES = [
+    ['要重開', '開發說修好了，測試還是壞的 → 到 GitHub 重開', TONE.warn],
+    ['要重測', '開發說修好了，之後還沒驗過 → 按「再測一次」', TONE.warn],
+    ['沒連到', 'Notion 不知道這張是哪一筆 → 選一筆連起來，都不是才補建', TONE.warn],
+    ['可以關', '驗過修好了，issue 還開著 → 到 GitHub 關掉', TONE.info],
+    ['等開發修', '不用做什麼', 'var(--ui-text-secondary)'],
+    ['結案', 'issue 關了，也驗過修好', TONE.ok]
+  ]
+  // 沒連到的：從最像的幾筆選；選了才寫進 Notion
+  function PickBug({ ctx, t, onDone }) {
+    const a = useAction(ctx)
+    const [id, setId] = useState('') // 不預選：猜的可能是錯的，順手一按就連錯
+    const opt = (v, text) => jsx('option', { key: v || 'none', value: v, style: { color: '#222' }, children: text })
+    return jsxs('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '6px 0 8px 18px' }, children: [
+      jsxs('select', { key: 's', value: id, 'aria-label': `#${t.number} 是哪一筆缺陷`, onChange: (e) => setId(e.target.value), style: { ...field, flex: '1 1 260px', minWidth: 0 }, children: [opt('', '這是哪一筆？（最像的排前面）'), ...(t.like || []).map((b) => opt(b.id, b.標題)), opt('new', '都不是，Notion 還沒有這筆')] }),
+      !id ? null : id !== 'new' ? jsx(Act, { key: 'l', sm: true, busy: a.busy === 'l', disabled: !!a.busy, onClick: () => a.run('l', `/issue-link?${qs({ n: t.number, bug: id })}`, (r) => { a.setMsg({ tone: 'ok', text: `已連到「${r.title}」` }); onDone?.() }), title: `在 Notion 那筆缺陷記下 issue 號碼 ${t.number}`, children: '就是這筆' })
+        : jsx(Confirm, { key: 'n', sm: true, kind: 'ghost', label: '補建 Notion 缺陷', ask: `確定 Notion 沒有同一筆，用 #${t.number} 的內容新建一筆？`, busy: a.busy === 'n', disabled: !!a.busy, onDo: () => a.run('n', `/issue-adopt?${qs({ n: t.number })}`, (r) => { a.setMsg({ tone: 'ok', text: `已在 Notion 建「${r.title}」${r.module ? '' : '（模組認不出來，請到 Notion 補）'}` }); onDone?.() }) }),
+      jsx(Msg, { key: 'm', msg: a.msg })
+    ] })
+  }
+  function IssueTrack({ ctx, tracked: all, unsent = [], enabled, need, watchAt, me, onDone, solo, only, q }) {
     const a = useAction(ctx)
     // 11-25 使用者：待發、已發分兩頁；待發的每筆是一張草稿卡（去 GitHub 發）
     const tracked = (all || []).filter((t) => (!only || (only === 'wait') === (t.狀態 !== '已發 issue')) && hit(q, t.標題, t.模組, t.頁面, t.number && `#${t.number}`, t.board, t.retest?.verdict))
@@ -604,7 +625,10 @@ a.qa-a:hover{color:#9AD3DC}
       ...tracked.map((t) => jsx(IssueDraft, { key: t.id, ctx, t }))
     ] }) : jsx('div', { style: muted, children: '沒有待發的 issue' })
     if (!tracked.length) return jsx('div', { style: muted, children: '還沒有已發的 issue' })
-    const closed = tracked.filter((t) => t.issueState === 'CLOSED'), openRows = tracked.filter((t) => t.issueState !== 'CLOSED')
+    const openRows = tracked.filter((t) => t.issueState !== 'CLOSED')
+    const groups = STAGES.map(([name, todo, tone]) => ({ name, todo, tone, rows: tracked.filter((t) => t.stage === name) })).filter((g) => g.rows.length)
+    const others = tracked.filter((t) => !STAGES.some(([name]) => name === t.stage)) // 待發的；或還沒重讀過看板（舊資料沒有 stage）
+    const lost = unsent.filter((t) => hit(q, t.標題, t.模組, t.頁面))
     const waiting = tracked.some((t) => t.狀態 !== '已發 issue')
     const go = () => a.run('all', `/job-open?${qs({ type: 'issue' })}`, (r) => { a.setMsg({ tone: 'ok', text: `已開「${r.title}」：${r.started}` }); onDone?.() })
     const again = (t) => a.run(t.id, `/job-open?${qs({ type: 'issue', bug: t.id, issue: t.number })}`, (r) => { a.setMsg({ tone: 'ok', text: `已開「${r.title}」：${r.started}` }); onDone?.() })
@@ -632,16 +656,30 @@ a.qa-a:hover{color:#9AD3DC}
           jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: 'rgba(127,127,127,.45)', marginLeft: 6 } }), '其他',
           waiting ? jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: '#F2C879', marginLeft: 6 } }) : null, waiting ? '待發' : null
         ] }),
-        jsx('span', { style: { ...muted, fontSize: 11, flex: 1, minWidth: 120 }, children: `看板 ${watchAt ? hhmm(watchAt) : '還沒讀過'} 更新${me ? `・只列 ${me} 開的 issue` : ''}・結果只顯示在這裡，Notion 狀態請自己改` }),
+        jsx('span', { style: { ...muted, fontSize: 11, flex: 1, minWidth: 120 }, children: `看板 ${watchAt ? hhmm(watchAt) : '還沒讀過'} 更新${me ? `・只列 ${me} 開的 issue` : ''}・分組是照 GitHub 和最後一次測試算的` }),
         noTest.length ? jsx(Act, { sm: true, busy: !!bulk, onClick: reproAll, title: '開著的 issue 裡還沒有重現測試的，每筆開一張「補重現測試」工單（AI 寫、綠了 commit 進 repo（由人推）、Notion 重測方式寫進去）', children: bulk || `補重現測試（${noTest.length} 筆）` }) : null,
         jsx(Act, { sm: true, kind: need ? '' : 'ghost', busy: a.busy === 'all', disabled: !need, onClick: go, title: '看板 Done、還沒重測過的逐筆跑重現測試（沒有重現測試的列成要手動看）', children: need ? `重新比對（${need} 筆 Done 待重測）` : 'Done 的都重測過了' })
       ] }),
       waiting && !enabled && !only ? jsx('div', { style: { ...muted, fontSize: 11 }, children: '自動發 issue 目前沒開（.env GITHUB_ISSUE_ENABLED），選了「待發 issue」會停在等腳本發' }) : null,
       jsx(Msg, { msg: a.msg }),
-      ...openRows.map(rowOf),
-      closed.length ? jsxs('div', { key: 'closed', style: { marginTop: 14 }, children: [
-        jsx('button', { className: 'qa-light', onClick: () => setShowClosed(!showClosed), style: { ...muted, fontSize: 12, background: 'none', border: 0, cursor: 'pointer', padding: '4px 2px' }, children: `${showClosed ? '▾' : '▸'} 已關閉的 issue（${closed.length}）` }),
-        ...(showClosed ? closed.map(rowOf) : [])
+      ...others.map(rowOf),
+      ...groups.map((g) => jsxs('div', { style: { marginTop: 10 }, children: [
+        jsxs('button', { key: 'h', className: 'qa-light', disabled: g.name !== '結案', onClick: () => setShowClosed(!showClosed), style: { display: 'flex', gap: 8, alignItems: 'baseline', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '4px 2px', cursor: g.name === '結案' ? 'pointer' : 'default' }, children: [
+          jsx('span', { key: 'n', style: { fontSize: 13, fontWeight: 600, color: g.tone }, children: `${g.name === '結案' ? (showClosed ? '▾ ' : '▸ ') : ''}${g.name}（${g.rows.length}）` }),
+          jsx('span', { key: 't', style: { ...muted, fontSize: 11 }, children: g.todo })
+        ] }),
+        ...(g.name !== '結案' || showClosed ? g.rows.map(rowOf) : [])
+      ] }, g.name)),
+      lost.length ? jsxs('div', { key: 'lost', style: { marginTop: 10 }, children: [
+        jsxs('div', { key: 'h', style: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '4px 2px' }, children: [
+          jsx('span', { key: 'n', style: { fontSize: 13, fontWeight: 600, color: TONE.warn }, children: `寫已發，但沒有號碼（${lost.length}）` }),
+          jsx('span', { key: 't', style: { ...muted, fontSize: 11 }, children: '發過 → 到 Notion 填「issue 號碼」；沒發過 → 狀態改回「待發 issue」' })
+        ] }),
+        ...lost.map((t) => jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 2px', borderBottom: '1px solid var(--ui-stroke-tertiary)' }, children: [
+          jsx('div', { key: 't', style: { flex: 1, minWidth: 0, fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: t.標題, children: t.標題.replace(/_/g, ' › ') }),
+          t.驗證 ? jsx('span', { key: 'v', style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, children: t.驗證 }) : null,
+          jsx(Act, { key: 'o', sm: true, onClick: () => ctx.os.openExternal(t.url), children: 'Notion ↗' })
+        ] }, t.id))
       ] }) : null
     ] })
     function rowOf(t) {
@@ -653,7 +691,7 @@ a.qa-a:hover{color:#9AD3DC}
           // 11-27：Notion 沒有缺陷連到的 issue（noBug）→ 直接顯示 issue 標題，不給 Trace／重測
           t.noBug ? jsxs('div', { style: { flex: 1, minWidth: 0 }, children: [
             jsx('div', { style: { fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: t.標題, children: t.標題.replace(/^\s*(fix|refactor):\s*(bug 修正|UI版面重構)\s*-\s*/i, '') }),
-            jsx('div', { style: { ...muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: 'Notion 沒有缺陷連到這張（只看看板，不能重測）' })
+            jsx('div', { style: { ...muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: '選它是哪一筆缺陷，連起來才能重測' })
           ] })
           : jsxs('div', { style: { flex: 1, minWidth: 0 }, children: [
             jsx('div', { style: { fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: `${t.模組 || '—'} › ${t.頁面 || '—'}` }),
@@ -665,8 +703,6 @@ a.qa-a:hover{color:#9AD3DC}
             r ? chip(r.verdict, VERDICT_TONE[r.verdict], `${hhmm(r.at)} 重測：${r.detail || r.verdict}${r.test ? `\n${r.test}` : ''}`) : null,
             t.needRetest ? jsx('span', { title: '看板 Done、還沒重測', style: { width: 8, height: 8, borderRadius: 99, background: 'rgb(232,135,72)' } }) : null,
             t.狀態 === '已發 issue' && !t.noBug ? jsx(TraceBtn, { ctx, id: t.id }) : null,
-            // 11-27 使用者：開發期間直接在 GitHub 開的 → 一鍵補進 Notion（已發 issue＋連結、來源人工發現），之後就跟一般列一樣
-            t.noBug ? jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === t.id, onClick: () => a.run(t.id, `/issue-adopt?${qs({ n: t.number })}`, (r) => { a.setMsg({ tone: 'ok', text: `已在 Notion 建「${r.title}」${r.module ? '' : '（模組認不出來，請到 Notion 補）'}` }); onDone?.() }), title: '用這張 issue 的標題、內文在 Notion Bug Tracker 建一筆缺陷（狀態已發 issue、來源人工發現），之後就能補重現測試、重測', children: '補建 Notion 缺陷' }) : null,
             t.狀態 !== '已發 issue' || t.noBug ? null
             : t.canRetest ? jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === t.id, onClick: () => again(t), title: '不管看板、測過沒，只重測這一筆', children: '再測一次' })
             // 11-25 使用者：沒有重現測試的也要能單筆重測 → 先開「補重現測試」工單（固定流程 write_test.mjs），寫好後這裡變「再測一次」
@@ -676,6 +712,7 @@ a.qa-a:hover{color:#9AD3DC}
             t.issue ? jsx(Act, { sm: true, onClick: () => ctx.os.openExternal(t.issue), children: `#${t.issue.split('/').pop()} ↗` })
             : jsx('span', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, children: '排程中' }) })
         ] }, `${t.id}-${t.number || ''}`),
+        t.noBug ? jsx(PickBug, { key: `p-${t.id}`, ctx, t, onDone }) : null,
         // 待發的可以展開看要發的內容（11-25 使用者：要看草稿）
         t.狀態 !== '已發 issue' ? jsx('div', { style: { padding: '0 2px 6px 18px' }, children: jsx(BugDetail, { ctx, id: t.id }) }, `d-${t.id}`) : null]
     }
@@ -955,7 +992,7 @@ a.qa-a:hover{color:#9AD3DC}
     const list = (!d ? [] : active === 'q' ? d.questions : active === 'b' ? d.bugs.filter((b) => !bmod || (b.模組 || '未分模組') === bmod) : d.jobs).filter(find)
     const cap = 8 + more
     // 11-25 使用者：側欄「已發／待發 issue」點了要直接看到 Issue 追蹤（以前放在待核對缺陷頁最底下，點了像沒反應）
-    if (active === 'iw' || active === 'id') return !d ? jsx(Loading, {}) : jsx(IssueTrack, { ctx, solo: true, q, only: active === 'iw' ? 'wait' : 'done', tracked: d.tracked, enabled: d.issueEnabled, need: d.needRetest, watchAt: d.watchAt, me: d.watchMe, onDone: later })
+    if (active === 'iw' || active === 'id') return !d ? jsx(Loading, {}) : jsx(IssueTrack, { ctx, solo: true, q, unsent: d.unsent, only: active === 'iw' ? 'wait' : 'done', tracked: d.tracked, enabled: d.issueEnabled, need: d.needRetest, watchAt: d.watchAt, me: d.watchMe, onDone: later })
     const card = (x) => (active === 'q' ? jsx(QuestionCard, { ctx, c: x, onDone: later }, x.id)
       : active === 'b' ? jsx(BugCard, { ctx, b: x, checkTo: d.checkTo, onDone: later }, x.id)
         : jsx(WaitingJobCard, { ctx, j: x, onDone: later }, x.id))

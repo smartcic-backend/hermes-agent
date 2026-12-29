@@ -11,9 +11,9 @@
 //   不送出留言，拿網址用 gh issue edit 放進內文「截圖」段。沒有截圖寫「截圖：無」，不連 Notion。
 //   Notion 原圖下載到 state/bug_issue_tmp/（不馬賽克），傳完刪。瀏覽器登入狀態存在 state/github-profile/（.gitignore 擋 /state/，不上傳）。
 //   登入過期（被導到 /login）→ 不硬做：issue 照開、內文寫「截圖：自動上傳失敗」，開一張環境問題卡請人跑 --login（同一件事不重複開）。
-// 不重發：「下一步」已有 …/issues/<號> 就跳過（開關沒開也補成已發）；開之前比對 GitHub 同標題（去標點後相同）。
+// 不重發：已經有 issue 號碼（或「下一步」貼了網址）就跳過（開關沒開也補成已發）；開之前比對 GitHub 同標題（去標點後相同）。
 // 先擋（11-27）：GitHub 上還開著、標題含同一頁名的 issue＝疑似重複；沒截圖。兩種都不發，原因寫在「下一步」，人寫「照發」才發。
-// Notion 沒有 issue 連結欄位 → 寫在「下一步」最前面「issue：<url>」（不新增欄位）。
+// 發好的號碼寫進 Notion「issue 號碼」（12-29；以前寫在「下一步」，讀得懂，見 issue_link.mjs）。
 // 測試用環境變數：NOTION_API_BASE（假 Notion）、GH_BIN（假 gh）、BUG_TRACKER_DB、GITHUB_WEB_BASE（假 GitHub 網頁）、GITHUB_PROFILE_DIR、QUESTION_CARD_BIN（假問題卡）。
 // 結束碼：0 成功（含沒設 repo、沒東西要發）；1 有頁發失敗或 Notion 讀寫失敗。
 import { spawnSync } from 'node:child_process';
@@ -23,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT as REPO_DIR, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { issueNo, issueProp, issueUrl } from './issue_link.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
@@ -325,12 +326,11 @@ async function main() {
       const status = statusOf(p);
       const swap = (url) => {
         const st = [...status.filter((x) => x !== TODO), ...(status.includes(DONE) ? [] : [DONE])];
-        const nx = next.match(ISSUE_RE) ? next : `issue：${url}${next ? `｜${next}` : ''}`;
-        return { properties: { 狀態: { multi_select: st.map((name) => ({ name })) }, 下一步: { rich_text: [{ text: { content: nx.slice(0, 2000) } }] } } };
+        return { properties: { 狀態: { multi_select: st.map((name) => ({ name })) }, ...issueProp(url.match(/(\d+)$/)[1]) } };
       };
       try {
-        // 已發過（下一步有 issue 連結）：只補狀態，不重發
-        const had = next.match(ISSUE_RE)?.[0];
+        // 已發過：只補狀態、號碼，不重發
+        const had = issueUrl(issueNo(p.properties, GH_REPO), GH_REPO);
         if (had) {
           // 人把 issue 網址貼到「下一步」（例：自己先發了、或認了疑似重複）→ 開關沒開也補成已發（只寫 Notion）；--dry-run 不寫
           const write = !process.argv.includes('--dry-run');

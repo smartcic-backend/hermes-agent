@@ -4,7 +4,7 @@
 //   node scripts/github/issue_watch.mjs          查一次、寫 state/issue_watch.json（job_closer 常駐時每 5 分鐘叫一次）
 //   node scripts/github/issue_watch.mjs --print  只印結果，不寫檔
 //
-// 對應方式：Notion Bug Tracker「下一步」裡的 issue 連結（bug_issue.mjs 發的、或 11-24 手動補的「issue：<url>」）。
+// 對應方式、走到哪一步：issue_link.mjs（只認 Notion「issue 號碼」）。沒連到的 issue 附最像的幾筆缺陷給人選；Notion 寫「已發 issue」卻沒號碼的列在 unsent。
 // 只留 GITHUB_ISSUE_REPO 裡、作者＝GITHUB_ISSUE_AUTHOR 的 issue（沒設＝gh 登入帳號）；別人開的、別的 repo 的連結不追。
 // 12-29：token 可能是別人的帳號，追誰的 issue 要寫明，不能看 token 是誰。
 // 看板：GITHUB_ISSUE_PROJECT（預設「前端專案進度管理」）的 Status 欄。gh 要有 read:project 權限，沒有的話 projectItems 會是空的 → 全部顯示「不在看板」（gh auth refresh -h github.com -s read:project）。
@@ -16,6 +16,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { issueNo, similar, stageOf } from './issue_link.mjs';
 import { retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
@@ -30,15 +31,10 @@ export const retestFile = () => paths.state('issue_retest.json');
 export const readJson = (f, dflt) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } };
 
 const plain = (p) => (p?.title || p?.rich_text || []).map((t) => t.plain_text ?? t.text?.content ?? '').join('');
-// 「下一步」裡的 issue 連結（可能不只一個；只取這個 repo 的）
-export function issueNumbers(text, repo) {
-  const re = new RegExp(`https://github\\.com/${repo.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}/issues/(\\d+)`, 'gi');
-  return [...new Set([...String(text || '').matchAll(re)].map((m) => Number(m[1])))];
-}
 
 /**
  * 合併成要存的樣子。
- * issues：gh issue list 的結果（只會有自己開的）；bugs：[{ id, url, 標題, 模組, 頁面, 重測方式, issues: [號碼] }]
+ * issues：gh issue list 的結果（只會有自己開的）；bugs：[{ id, url, 標題, 模組, 頁面, 重測方式, 狀態: [], 驗證, 驗證日期, issue: 號碼或 0 }]（整張表）
  * prev：上一次的 issue_watch.json（拿 boardSince）
  */
 export function merge({ issues, bugs, prev = {}, me, repo, project = PROJECT, archived = new Set(), now = new Date().toISOString() }) {
@@ -50,23 +46,27 @@ export function merge({ issues, bugs, prev = {}, me, repo, project = PROJECT, ar
     // 11-27 使用者：確認過的會在看板上 Archive → 顯示 Archived、不算待重測（gh 的 projectItems 會照樣列出封存的、還帶原欄位）
     const board = !pi ? '不在看板' : archived.has(i.number) ? ARCHIVED : pi.status?.name || '沒有欄位';
     const o = old[i.number];
-    return { number: i.number, url: i.url, issueTitle: i.title, state: i.state, board,
+    const x = { number: i.number, url: i.url, issueTitle: i.title, state: i.state, closedAt: i.closedAt || '', board,
       boardSince: o && o.board === board ? o.boardSince : now, bug };
+    return { ...x, stage: stageOf(x, bug), ...(bug ? {} : { like: similar(i.title, free).map(({ id, 標題, score }) => ({ id, 標題, score })) }) };
   };
   const linked = new Set();
+  const slim = ({ id, url, 標題, 模組, 頁面, 重測方式, 驗證, 驗證日期 }) => ({ id, url, 標題, 模組, 頁面, 重測方式, 驗證, 驗證日期 });
+  const real = bugs.filter((b) => !/^【系統自測/.test(b.標題));
+  const free = real.filter((b) => !b.issue);
   for (const b of bugs) {
-    for (const n of b.issues) {
-      const i = byNum[n];
-      if (!i) continue; // 不是自己開的（或不在這個 repo）→ 不追
-      linked.add(n);
-      // 同一張 issue 可能對到兩筆缺陷（#664、#675）：一筆缺陷一列
-      items.push(row(i, { id: b.id, url: b.url, 標題: b.標題, 模組: b.模組, 頁面: b.頁面, 重測方式: b.重測方式 }));
-    }
+    const i = byNum[b.issue];
+    if (!i) continue; // 沒有號碼、不是自己開的（或不在這個 repo）→ 不追
+    linked.add(b.issue);
+    // 同一張 issue 可能對到兩筆缺陷（#664、#675）：一筆缺陷一列
+    items.push(row(i, slim(b)));
   }
+  // 寫「已發 issue」卻沒有號碼：沒真的發、或忘了記
+  const unsent = free.filter((b) => b.狀態?.includes('已發 issue')).map(slim);
   // 11-27 使用者：自己開、但 Notion 沒有缺陷連到它的（直接在 GitHub 開、或發的時候改了標題對不上）也要列 → bug＝null，只看看板、不能重測
   for (const i of issues) if (!linked.has(i.number)) items.push(row(i, null));
   items.sort((a, b) => b.number - a.number);
-  return { updated: now, me, repo, project, items };
+  return { updated: now, me, repo, project, items, unsent };
 }
 
 // 這筆要跑哪支測試：「重測方式」裡第一個存在的 tests/… 檔（寫「手動」「探索即測試…」＝沒有重現測試）
@@ -113,14 +113,14 @@ async function notionBugs(repo) {
   do {
     const r = await fetch(`${base}/v1/databases/${db}/query`, { method: 'POST',
       headers: { Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filter: { property: '下一步', rich_text: { contains: '/issues/' } }, page_size: 100, start_cursor: cursor }) });
+      body: JSON.stringify({ page_size: 100, start_cursor: cursor }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`Notion 回 ${r.status}：${j.message || ''}`);
     for (const p of j.results || []) {
       if (p.archived) continue;
       const P = p.properties || {};
-      const issues = issueNumbers(plain(P['下一步']), repo);
-      if (issues.length) out.push({ id: p.id.replace(/-/g, ''), url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']), 重測方式: plain(P['重測方式']), issues });
+      out.push({ id: p.id.replace(/-/g, ''), url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']), 重測方式: plain(P['重測方式']),
+        狀態: (P['狀態']?.multi_select || []).map((x) => x.name), 驗證: P['最後驗證結果']?.select?.name || '', 驗證日期: P['最後驗證日期']?.date?.start || '', issue: issueNo(P, repo) });
     }
     cursor = j.has_more ? j.next_cursor : undefined;
   } while (cursor);
@@ -135,7 +135,7 @@ export async function watch({ write = true } = {}) {
   const repo = process.env.GITHUB_ISSUE_REPO || '';
   if (!repo) return { skipped: '.env 沒有 GITHUB_ISSUE_REPO，不追' };
   const me = authorOf(process.env, () => gh(['api', 'user', '--jq', '.login']).trim());
-  const issues = JSON.parse(gh(['issue', 'list', '--repo', repo, '--author', me, '--state', 'all', '--limit', '300', '--json', 'number,title,state,url,projectItems']) || '[]');
+  const issues = JSON.parse(gh(['issue', 'list', '--repo', repo, '--author', me, '--state', 'all', '--limit', '300', '--json', 'number,title,state,url,closedAt,projectItems']) || '[]');
   const bugs = await notionBugs(repo);
   const archived = archivedNumbers(repo, issues.map((i) => i.number));
   const f = watchFile();

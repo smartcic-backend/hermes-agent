@@ -21,6 +21,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pending, readJson, retestFile, testOf, watchFile } from '../github/issue_watch.mjs';
+import { issueNo, issueUrl } from '../github/issue_link.mjs';
 import { draftIssue } from '../github/bug_issue.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { pendingDecisions } from './pending_decisions.mjs';
@@ -92,24 +93,23 @@ async function list() {
   });
   const waiting = (t.results || []).filter((p) => !p.archived).map((p) => {
     const P = p.properties || {};
-    return { id: p.id.replace(/-/g, ''), url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']), 狀態: ISSUE_STATES[0], issue: issueOf(plain(P['下一步'])), 更新: p.last_edited_time };
+    return { id: p.id.replace(/-/g, ''), url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']), 狀態: ISSUE_STATES[0], issue: issueOf(P), 更新: p.last_edited_time };
   });
   const w = readJson(watchFile(), { items: [] });
   const retest = readJson(retestFile(), {});
   const todoIds = new Set(pending(w, retest).map((x) => x.bug.id));
   const watched = (w.items || []).map((x) => {
-    const base = { 狀態: ISSUE_STATES[1], issue: x.url, number: x.number, board: x.board, issueState: x.state, boardSince: x.boardSince };
+    const base = { 狀態: ISSUE_STATES[1], issue: x.url, number: x.number, board: x.board, issueState: x.state, boardSince: x.boardSince, stage: x.stage || '', like: x.like || [] };
     // 11-27：Notion 沒有缺陷連到的 issue（bug＝null）→ 用 issue 標題、noBug 標記（畫面不給 Trace／重測）
     if (!x.bug) return { ...base, id: `gh-${x.number}`, 標題: x.issueTitle || `#${x.number}`, 模組: '', 頁面: '', noBug: true, retest: null, needRetest: false, canRetest: false };
     return { ...base, id: x.bug.id, url: x.bug.url, 標題: x.bug.標題, 模組: x.bug.模組, 頁面: x.bug.頁面,
       retest: retest[x.bug.id] || null, needRetest: todoIds.has(x.bug.id), canRetest: Boolean(testOf(x.bug)) };
   });
   const tracked = [...waiting.filter((x) => !watched.some((y) => y.id === x.id)), ...watched];
-  return { questions, bugs, jobs, checkTo: CHECK_TO, tracked, watchAt: w.updated || '', watchMe: w.me || '', needRetest: todoIds.size, issueEnabled: /^(1|true|yes|on)$/i.test(process.env.GITHUB_ISSUE_ENABLED || '') };
+  return { questions, bugs, jobs, checkTo: CHECK_TO, tracked, unsent: w.unsent || [], watchAt: w.updated || '', watchMe: w.me || '', needRetest: todoIds.size, issueEnabled: /^(1|true|yes|on)$/i.test(process.env.GITHUB_ISSUE_ENABLED || '') };
 }
 const ISSUE_STATES = ['待發 issue', '已發 issue'];
-// bug_issue.mjs 發完把 issue 連結寫在「下一步」
-const issueOf = (s) => String(s || '').match(/https:\/\/github\.com\/[^\s)）」]+\/issues\/\d+/)?.[0] || '';
+const issueOf = (P) => { const repo = process.env.GITHUB_ISSUE_REPO || ''; return issueUrl(issueNo(P, repo), repo); };
 
 // bug：單筆缺陷的全文（辦公室卡片展開看，不用開 Notion）。欄位全帶、內文最多 100 塊、圖最多 6 張（Notion 圖片網址是暫時的，約 1 小時）
 async function bug() {
@@ -135,7 +135,7 @@ async function bug() {
     id, url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']), 類型: tags(P['類型']), 狀態: tags(P['狀態']),
     優先: P['優先']?.select?.name || '', 發現日期: date(P['發現日期']), 提出角色: P['提出角色']?.select?.name || '', 來源: plain(P['來源']),
     核對結果: plain(P['核對結果']), 對應測試: plain(P['對應測試']), 重測方式: plain(P['重測方式']), trace: plain(P['trace 資料夾']),
-    最後驗證: P['最後驗證結果']?.select?.name || '', 最後驗證日期: date(P['最後驗證日期']), 下一步: plain(P['下一步']), issue: issueOf(plain(P['下一步'])),
+    最後驗證: P['最後驗證結果']?.select?.name || '', 最後驗證日期: date(P['最後驗證日期']), 下一步: plain(P['下一步']), issue: issueOf(P),
     內文: lines.join('\n').slice(0, 6000), 圖片: images, 草稿,
   };
 }

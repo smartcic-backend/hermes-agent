@@ -17,6 +17,7 @@ import { failureKey, findSig, knownFields, pageKnown, recordKnown, REGRESSION_ST
 import { storeTrace, systemBin } from '../github/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { issueNo, issueUrl } from '../github/issue_link.mjs';
 
 // 路徑一律以 repo 根目錄為準（11-12 Critic：pathname 沒轉碼，中文路徑下 --retest 檢查永遠失敗；state/ 用相對路徑，從別的目錄跑會寫錯位置）
 loadEnv();
@@ -109,12 +110,12 @@ async function main() {
   }
 }
 
-// 重測通過（已修好）→ 關掉這筆發過的 GitHub issue（bug_issue.mjs 發的，連結寫在「下一步」開頭「issue：<url>」）。
+// 重測通過（已修好）→ 關掉這筆發過的 GitHub issue（號碼怎麼找：github/issue_link.mjs）。
 // 跟發 issue 同一個開關：.env GITHUB_ISSUE_ENABLED=true 才真的關，沒開只印「會關」（11-13 使用者：改好要測、對就 close）。
 // 關不掉（已經關了、沒權限、gh 沒登入）只印出來，不影響 Notion 回寫的結果。GH_BIN 可換假 gh（測試用）。
 function closeIssue(page, today, id) {
-  const next = (page.properties?.['下一步']?.rich_text || []).map((t) => t.plain_text).join('');
-  const url = next.match(/https?:\/\/\S+?\/[^\s/]+\/[^\s/]+\/issues\/\d+/)?.[0];
+  const repo = process.env.GITHUB_ISSUE_REPO || '';
+  const url = issueUrl(issueNo(page.properties, repo), repo);
   if (!url) return;
   const comment = `重測通過，關閉（${today}${arg('trace') ? `，trace：${arg('trace')}` : ''}）。`;
   if (!/^(1|true|yes)$/i.test(process.env.GITHUB_ISSUE_ENABLED || '')) { console.log(`會關 issue（GITHUB_ISSUE_ENABLED 沒開，沒關）：${url}`); return; }

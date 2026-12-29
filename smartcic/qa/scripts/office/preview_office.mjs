@@ -28,6 +28,7 @@ const node = (script, args, o) => CT
 const run = (a) => { try { return JSON.parse(node('scripts/jobs/todo_actions.mjs', [...a], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 })); } catch (e) { return { ok: false, error: String(e.message).split('\n')[0] }; } };
 const rest = (p) => {
   const u = new URL(p, 'http://x');
+  if (u.pathname === '/todo' && process.env.PREVIEW_TODO) return JSON.parse(fs.readFileSync(process.env.PREVIEW_TODO, 'utf8')); // PREVIEW_TODO=<檔>：待處理、issue 回這份
   if (u.pathname === '/todo') return run(['list']);
   if (u.pathname === '/todo-bug-detail') return run(['bug', `--id=${u.searchParams.get('id')}`]);
   // 儀表板、這輪的問題（11-27 拿掉 5180）：同一支 dashboard_data.mjs；/dashboard 只給畫面用到的 health（其他欄位 plugin_api 才組）
