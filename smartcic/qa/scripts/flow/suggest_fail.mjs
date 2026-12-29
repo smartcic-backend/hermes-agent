@@ -15,7 +15,7 @@ export const MAX_FIX_JOBS = 3; // 一張單最多自動開幾張改測試單：�
 const ONE_MS = 5 * 60e3; // 同時看，所以這也是整步最多等多久（格式不對重問一次時算剩下的時間）
 
 // 12-29 起用 Haiku、關在複本裡（fix_ai.mjs）：讀得到測試檔和失敗資料，改不了任何東西、也上不了 .89
-const PROMPT_HEAD = '下面的資料腳本已經先查好；不夠判斷時可以讀工作資料夾裡的測試檔和失敗資料。最後只回問題要的那一行 JSON。\n';
+const PROMPT_HEAD = '下面的資料腳本已經先查好；判斷前先查業務規則怎麼寫，也可以讀工作資料夾裡的任何檔。最後只回問題要的那一行 JSON。\n';
 
 export const suggestDeps = {
   prepare: (h) => prepare(h),
