@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { hermesHome } from '../lib/hermes_paths.mjs';
-import { ROOT, paths } from '../lib/paths.mjs';
+import { paths } from '../lib/paths.mjs';
 import { hermesPython } from '../runner/kanban.mjs';
 import { askOnce, QA_PROFILE, waitHermesReady, withSkill } from './ask_ai.mjs';
 import { askClaude, claudeModels } from './ask_claude.mjs';
@@ -53,11 +53,11 @@ export async function listModels({ claude = claudeModels, hermes = hermesModels 
 
 // Hermes 的探索設定（12-24 實測 Qwen）：low 跑得完、medium 想到繞圈；要給終端機才能操作瀏覽器
 const HERMES = { reasoning: 'low', toolsets: 'terminal,file,vision' };
-async function askHermes({ provider, model }, prompt, { skill, session, timeoutMs, maxTurns, onEvent }) {
+async function askHermes({ provider, model }, prompt, { skill, session, cwd, timeoutMs, maxTurns, onEvent }) {
   try {
     await waitHermesReady();
     for (let left = 2; ; left--) {
-      try { return await askOnce(QA_PROFILE, withSkill(prompt, skill), { ...HERMES, provider, model, timeoutMs, maxTurns, onEvent, session: `explore-${session}`, cwd: ROOT }); } catch (e) {
+      try { return await askOnce(QA_PROFILE, withSkill(prompt, skill), { ...HERMES, provider, model, timeoutMs, maxTurns, onEvent, session: `explore-${session}`, cwd }); } catch (e) {
         if (!left || !/Gateway connection failed/.test(e.message)) throw e; // 這句＝話還沒送到 AI，再送不會重做
         await new Promise((ok) => setTimeout(ok, 45e3));
       }

@@ -85,10 +85,11 @@ export async function openTicketBrowser(url) {
     context.on('response', (r) => { if (r.ok() && isWrite(r.request())) writes.push(`${r.request().method()} ${new URL(r.url()).pathname}`); });
     await context.route((u) => !STATIC.test(u.pathname), (r) => (notAllowed(r.request()) ? block(r) : r.continue()));
     await browser.bind(name);
-    await promisify(execFile)(process.execPath, [CLI, 'cli', 'attach', name], { windowsHide: true, timeout: 30000, env: { ...process.env, XDG_CACHE_HOME: CACHE, PLAYWRIGHT_MCP_OUTPUT_DIR: dir } });
-    // 指令包成一個小檔：AI 每次少打一長串，也才能只准它跑這一支（ask_claude.mjs 的 allow）
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(`${dir}/b`, `cd '${paths.root().replace(/\\/g, '/')}' && XDG_CACHE_HOME='${CACHE}' PLAYWRIGHT_MCP_OUTPUT_DIR='${dir}' exec '${process.execPath.replace(/\\/g, '/')}' '${CLI.replace(/\\/g, '/')}' cli -s=${name} "$@"\n`);
+    await promisify(execFile)(process.execPath, [CLI, 'cli', 'attach', name], { cwd: dir, windowsHide: true, timeout: 30000, env: { ...process.env, XDG_CACHE_HOME: CACHE, PLAYWRIGHT_MCP_OUTPUT_DIR: dir } });
+    // 指令包成一個小檔：AI 每次少打一長串，也才能只准它跑這一支（ask_claude.mjs 的 allow）。
+    // 先切到自己的資料夾：AI 存檔只寫檔名時落在這裡、關掉一起刪（12-29：Qwen 的截圖掉進專案資料夾）
+    fs.writeFileSync(`${dir}/b`, `cd '${dir}' && XDG_CACHE_HOME='${CACHE}' PLAYWRIGHT_MCP_OUTPUT_DIR='${dir}' exec '${process.execPath.replace(/\\/g, '/')}' '${CLI.replace(/\\/g, '/')}' cli -s=${name} "$@"\n`);
     return { command: `sh ${dir}/b`, dir, writes, blocked, close };
   } catch (e) { await close(); throw e; }
 }
