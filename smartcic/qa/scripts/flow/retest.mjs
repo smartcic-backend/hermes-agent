@@ -20,7 +20,7 @@ import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
 import { askMismatch } from '../pom-gen/pom_mismatch.mjs';
 import { onlyGrep } from './catalog.mjs';
 import { ensureSeeds } from './seed_step.mjs';
-import { suggestAll, suggestDeps } from './suggest_fail.mjs';
+import { autoFix, suggestAll, suggestDeps } from './suggest_fail.mjs';
 import { 模組代碼表, 代碼of測試資料夾 } from '../lib/modules.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT } from '../lib/paths.mjs';
@@ -118,6 +118,7 @@ const State = Annotation.Root({
   items: keep(null), // fail_items.classify 的結果（checkKnown 做的）；有這個才走新格式結果、辦公室才有每條的按鈕
   suggest: keep({}), // AI 的建議 { 失敗的 key: 建議 }（12-29）
   suggestNote: keep(''),
+  handled: keep({}), // 主線自己處理掉的失敗（測試壞了、已開單讓 AI 改）
   verified: keep({}), // 已知缺陷回寫的結果：{ 缺陷id: '「標題」還在' }
   aiCalls: keep(0),
   aiMs: keep(0),
@@ -230,8 +231,12 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     return { items, verified, knownNotes, pomCards, newFails: items.filter((i) => i.kind === 'new').map(({ line, sig }) => ({ line, sig })) };
   }
 
-  // AI 先看新失敗（只給建議）。AI 探索的發現本來就是 AI 看出來的，不用再看一次
-  const aiLook = (s) => suggestAll(s, s.jobId, d, { onStart: (n) => d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；測試跑完，AI 先看 ${n} 項新失敗（最多 5 分鐘）` }) });
+  // AI 先看新失敗：是不是缺陷只給建議、人決定；測試自己壞了的直接開單讓 AI 改。AI 探索的發現本來就是 AI 看出來的，不用再看一次
+  async function aiLook(s) {
+    const a = await suggestAll(s, s.jobId, d, { onStart: (n) => d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；測試跑完，AI 先看 ${n} 項新失敗（最多 5 分鐘）` }) });
+    const f = autoFix({ ...s, ...a }, s.jobId, d);
+    return { ...a, handled: f.handled, suggestNote: [a.suggestNote, f.fixNote].filter(Boolean).join('；') };
+  }
 
   async function close(s) {
     if (s.status === '不收') return {};
@@ -253,7 +258,7 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'seed'))
     .addEdge('seed', 'runTests')
     .addConditionalEdges('runTests', (s) => (s.status ? 'close' : 'checkKnown'))
-    .addConditionalEdges('checkKnown', (s) => (s.newFails.length && !s.run.byAI ? 'aiLook' : 'close'))
+    .addConditionalEdges('checkKnown', (s) => (!s.run.byAI && s.items.some((x) => ['new', 'script'].includes(x.kind)) ? 'aiLook' : 'close'))
     .addEdge('aiLook', 'close')
     .addEdge('close', END);
   return g.compile({ checkpointer, ...(interruptAfter ? { interruptAfter } : {}) });

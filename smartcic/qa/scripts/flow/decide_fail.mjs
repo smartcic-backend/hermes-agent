@@ -13,12 +13,10 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadKnown, NOT_BUG } from '../lib/known_failures.mjs';
-import { findTest } from '../lib/test_path.mjs';
-import { parseLine } from '../lib/trace_digest.mjs';
-import { 模組名稱of } from '../lib/modules.mjs';
 import { aiKey, classify, loadAI, loadFlowState, loadSuggest, reasonOf, ROOT, saveAI, shortName } from './fail_items.mjs';
 import { rewrite } from './analyze_fail.mjs';
-import { headers } from './flows.mjs';
+import { fixTest } from './fix_test.mjs';
+import { whereOf } from './where_fail.mjs';
 import { defaultDeps as retestDeps } from './retest.mjs';
 
 const TITLE = /^([^_]+)_([^_]+)_.+/;
@@ -28,6 +26,7 @@ export const defaultDeps = {
   loadKnown,
   loadAI: (id) => loadAI(id),
   loadSuggest: (id) => loadSuggest(id),
+  fixTest: (o) => fixTest(o),
   saveAI: (id, k, rec) => saveAI(id, k, rec),
   tracker: (args) => {
     const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 180_000 });
@@ -37,16 +36,6 @@ export const defaultDeps = {
   updateJob: (id, f) => retestDeps.updateJob(id, f),
 };
 
-/** 這條失敗的測試檔、模組、頁面：讀測試檔頭「// 流程：…｜代號｜頁面｜模組」（flows.mjs），沒寫的用工單的模組代碼 */
-export function whereOf(line, scope = '', heads = headers()) {
-  const ex = String(line).match(/^探索即測試\s*(.+?)\s*›\s*(.+)$/); // AI 探索的發現：沒有測試檔，名字就是「模組 › 頁面」
-  if (ex) return { file: '', module: ex[1], page: ex[2] };
-  const p = parseLine(line);
-  const file = p ? findTest(`tests/${p.file.replace(/^tests\//, '')}`) || '' : '';
-  const mine = heads.filter((h) => file && h.ref.replace(/:\d+$/, '') === file);
-  const h = mine.find((x) => x.ref === `${file}:${p.line}`) || mine.find((x) => x.code && p.title.startsWith(x.code)) || (mine.length === 1 ? mine[0] : null);
-  return { file, module: h?.mods[0] || 模組名稱of(scope) || '', page: h?.pages[0] || '' };
-}
 
 async function pick(jobId, n, d) {
   const s = await d.loadState(jobId);
@@ -71,7 +60,7 @@ export async function options(jobId, n, d = defaultDeps) {
 
 // AI 的建議 → 人按按鈕那種寫法
 const fromAI = (g) => (g.動作 === '建單' ? { do: 'bug', title: g.標題, type: g.類型, detail: `${g.說明 || ''}\n前後端：${g.前後端 || '不確定'}` }
-  : g.動作 === '還在' ? { do: 'same', bug: g.缺陷id } : { do: 'skip', note: `${g.動作}，不建單（${g.說明 || ''}）` });
+  : g.動作 === '還在' ? { do: 'same', bug: g.缺陷id } : g.動作 === '修測試' ? { do: 'fix', why: g.說明 } : { do: 'skip', note: `${g.動作}，不建單（${g.說明 || ''}）` });
 
 /** 照決定做一條（寫 Notion）。回 { note, bugId? } 或 { error } */
 function carryOut({ s, x, where }, ans, jobId, d) {
@@ -81,6 +70,9 @@ function carryOut({ s, x, where }, ans, jobId, d) {
     if (s.rule !== '缺陷已修重測' || !s.extra?.bugId) return { note: ans.note };
     const r = d.bugVerify([`--id=${s.extra.bugId}`, '--result=這輪沒測到', `--trace=${s.run.trace}`]);
     return r.status ? { error: `Notion 沒寫成：${r.line}` } : { note: `${ans.note}；已回寫最後驗證「這輪沒測到」` };
+  }
+  if (ans.do === 'fix') {
+    try { const r = d.fixTest({ file: where.file, module: where.module, why: `${x.line}：${ans.why}（${x.sig}）`, trace: s.run.trace }); return { note: `測試壞了，${r.old ? '已經有一張單在改' : '已開單讓 AI 改'}（工單 ${String(r.id).slice(0, 8)}）` }; } catch (e) { return { error: e.message }; }
   }
   if (ans.do === 'same') {
     const r = d.bugVerify([`--id=${ans.bug}`, '--result=還在', '--if-open', ...(s.run.trace ? [`--trace=${s.run.trace}`] : []), ...save]);

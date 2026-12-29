@@ -111,7 +111,7 @@ export const pomWhat = (sig) => String(sig).replace(/^.*?【頁面物件不符�
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
 
 // AI 的建議（suggest_fail.mjs）→ 一句白話。「失敗 3」這種字會被辦公室算進失敗數，拿掉中間的空白
-const SAY = { 建單: (g) => `是缺陷「${g.標題}」`, 還在: () => '跟已有的缺陷同一個原因，併到那筆', 測試預期不合理: () => '不是缺陷，是測試寫錯', 環境問題: () => '不是缺陷，是環境問題' };
+const SAY = { 建單: (g) => `是缺陷「${g.標題}」`, 還在: () => '跟已有的缺陷同一個原因，併到那筆', 修測試: () => '不是缺陷，是測試的操作壞了，讓 AI 改測試', 測試預期不合理: () => '不是缺陷，是測試寫錯', 環境問題: () => '不是缺陷，是環境問題' };
 export const sayOf = (g) => `${SAY[g.動作](g)}${g.說明 ? `（${g.說明}）` : ''}`.replace(/失敗 (?=\d)/g, '失敗');
 
 // 這條是誰處理的：人按按鈕決定的，還是 AI 分析的（12-29 以前 AI 會直接開單，舊紀錄還有）
@@ -124,14 +124,16 @@ const KIND_NOTE = { limit: '環境限制（確認過）：受測環境做不到'
  * 工單結果文字＋狀態（純函式）。s：流程 state（run、tests、rule、knownNotes 以外另看 verified、freshNote、seedNote、status、extra）。
  * opts.head：variant 自己的「跑了什麼」幾行；opts.tail：variant 的其他行；opts.counts：沒有 passed 時用 summary 的字
  */
-export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
+export function render(s, done = {}, { head = [], tail = [], counts } = {}) {
+  const ai = { ...s.handled, ...done }; // handled：主線自己處理掉的（交給 AI 改測試的）
   const r = s.run || { failed: [] };
   const items = s.items || classify(r, {});
   const news = items.filter((x) => x.kind === 'new');
   const known = items.filter((x) => x.kind === 'known' && !x.expected);
   const stills = items.filter((x) => x.expected || x.kind === 'still'); // test.fail 如預期失敗＝已知缺陷還在（不算在失敗數裡）
   const notBug = items.filter((x) => x.kind === 'notbug'); // 人決定過不是缺陷：列出來、不再問
-  const env = items.filter((x) => KIND_NOTE[x.kind]);
+  const fixing = items.filter((x) => x.kind === 'script' && ai[aiKey(x.line, x.sig)]); // 測試程式出錯、已經交給 AI 改
+  const env = items.filter((x) => KIND_NOTE[x.kind] && !fixing.includes(x));
   const open = news.filter((x) => !ai[aiKey(x.line, x.sig)]);
   const total = r.failed.length;
   const cnt = counts ?? (r.passed || total || stills.length ? `通過 ${r.passed || 0}、失敗 ${total}${stills.length ? `、已知缺陷還在 ${stills.length}` : ''}${r.skipped ? `、略過 ${r.skipped}` : ''}` : '');
@@ -178,6 +180,10 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
     lines.push('', '待人判斷（測試記下、沒寫成斷言）');
     for (const o of r.observations.slice(0, 10)) lines.push(`・${shortName(o.line)}：${String(o.note).slice(0, 160)}`);
     if (r.observations.length > 10) lines.push(`・還有 ${r.observations.length - 10} 條，看報告`);
+  }
+  if (fixing.length) {
+    lines.push('', '測試自己壞了（已交給 AI 改）');
+    for (const x of fixing) lines.push(`・${withVersion(x.line)}：${reasonOf(x.sig)}\n   → ${whoOf(ai[aiKey(x.line, x.sig)])}：${ai[aiKey(x.line, x.sig)].note}`);
   }
   if (env.length) {
     lines.push('', '不是受測系統缺陷（環境、知識過時、腳本，要人看）');

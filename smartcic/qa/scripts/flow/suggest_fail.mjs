@@ -4,21 +4,26 @@
 // 人按「照建議做」走 decide_fail.mjs --do=ai，跟自己按「是缺陷／不是缺陷」同一條路。
 // 建議存 state/flows/<工單>_suggest.json：{ 失敗的 key: { 動作, 標題, 類型, 前後端, 說明, 缺陷id, 組, at } }；同「組」＝一樣原因，一次決定。
 import { parseAnswer, prepare } from '../jobs/defect_card.mjs';
-import { aiKey, loadSuggest, saveSuggest } from './fail_items.mjs';
-import { askAI, QA_PROFILE } from './ask_ai.mjs';
+import { aiKey, loadSuggest, saveAI, saveSuggest } from './fail_items.mjs';
+import { askLook } from './fix_ai.mjs';
 import { parseLine } from '../lib/trace_digest.mjs';
+import { fixTest } from './fix_test.mjs';
+import { whereOf } from './where_fail.mjs';
 
 export const MAX = 5;
+export const MAX_FIX_JOBS = 3; // 一張單最多自動開幾張改測試單：一次壞很多支多半是共同原因，不要一窩蜂改
 const ONE_MS = 5 * 60e3; // 同時看，所以這也是整步最多等多久（格式不對重問一次時算剩下的時間）
 
-// 12-11 使用者：判斷失敗可以自己查（讀測試檔、trace、上 .89 打 API 查證），但只能查、不能改
-const PROMPT_HEAD = '下面的資料腳本已經先查好；不夠判斷時可以自己查（讀測試檔、trace、上 .89 唯讀查證），但不要改任何檔、不要建單、不要改 Notion 或看板。最後只回問題要的那一行 JSON。\n';
+// 12-29 起用 Haiku、關在複本裡（fix_ai.mjs）：讀得到測試檔和失敗資料，改不了任何東西、也上不了 .89
+const PROMPT_HEAD = '下面的資料腳本已經先查好；不夠判斷時可以讀工作資料夾裡的測試檔和失敗資料。最後只回問題要的那一行 JSON。\n';
 
 export const suggestDeps = {
   prepare: (h) => prepare(h),
-  ask: (prompt, o) => askAI(QA_PROFILE, prompt, { skill: 'analyze-failure', ...o }),
+  ask: (prompt, o) => askLook(prompt, o),
   loadSuggest: (id) => loadSuggest(id),
   saveSuggest: (id, add) => saveSuggest(id, add),
+  saveAI: (id, k, rec) => saveAI(id, k, rec),
+  fixTest: (o) => fixTest(o),
 };
 
 /** 看一條。s＝流程 state，x＝classify 的一條（kind new）。回 { ok, answer, calls } 或 { ok:false, error, aiDown, calls } */
@@ -35,7 +40,7 @@ export async function suggestOne(s, jobId, x, d = suggestDeps, { timeoutMs = ONE
   for (let calls = 1; calls <= 2; calls++) {
     const retry = why ? `\n\n⚠ 上一次回的格式不對：${why}。這次只回 JSON，不要加別的字。` : '';
     let text = '';
-    try { ({ text } = await d.ask(PROMPT_HEAD + text0 + retry, { timeoutMs: Math.max(timeoutMs - (Date.now() - t0), 30e3) })); } catch (e) { return { ok: false, error: e.message, aiDown: !!e.aiDown, calls }; }
+    try { ({ text } = await d.ask(PROMPT_HEAD + text0 + retry, { run: { trace: s.run.trace, failed: [x.line], failedSig: [x.sig] }, timeoutMs: Math.max(timeoutMs - (Date.now() - t0), 30e3) })); } catch (e) { return { ok: false, error: e.message, aiDown: !!e.aiDown, calls }; }
     const r = parseAnswer(text, p.meta, p.meta.types?.length ? { 類型: p.meta.types } : null);
     const a = r.ok && r.answers[0];
     // 併到哪一筆只能從我們給的裡面挑：編出來的 id 會寫到不相干的缺陷
@@ -79,4 +84,29 @@ export async function suggestAll(s, jobId, d = suggestDeps, { max = MAX, onStart
   const why = bad.length ? `${bad.some((r) => r.aiDown) ? 'AI 沒開起來：' : ''}${bad[0].error}` : `一次最多看 ${max} 項`;
   return { suggest: d.loadSuggest(jobId), aiCalls: rs.reduce((n, r) => n + r.calls, 0), aiMs: Date.now() - t0,
     suggestNote: rest ? `AI 先看了 ${rs.length - bad.length} 項，還有 ${rest} 項沒有建議（${why}），可以自己決定或按「AI 分析」` : '' };
+}
+
+/** 測試自己壞了的，直接開單讓 AI 改（12-29 使用者）：AI 判「修測試」的，和程式就看得出是測試程式出錯的（kind script）。一支檔一張。回 { handled, fixNote } */
+export function autoFix(s, jobId, d = suggestDeps, { max = MAX_FIX_JOBS } = {}) {
+  const by = new Map();
+  for (const x of s.items) {
+    const key = aiKey(x.line, x.sig), g = s.suggest?.[key];
+    if (x.kind !== 'script' && !(x.kind === 'new' && g?.動作 === '修測試')) continue;
+    const w = whereOf(x.line, s.run.scope);
+    const id = w.file || parseLine(x.line)?.file || x.line;
+    if (!by.has(id)) by.set(id, { ...w, list: [] });
+    by.get(id).list.push({ x, key, why: g?.說明 ? `${g.說明}（${x.sig}）` : x.sig });
+  }
+  const handled = {}, bad = [];
+  for (const [i, f] of [...by.values()].entries()) {
+    if (i >= max) { bad.push(`一次最多自動改 ${max} 支，還有 ${by.size - max} 支沒開`); break; }
+    try {
+      const r = d.fixTest({ file: f.file, module: f.module, why: f.list.map((y) => `${y.x.line}：${y.why}`).join('\n'), trace: s.run.trace });
+      for (const y of f.list) {
+        const rec = { note: `測試壞了，${r.old ? '已經有一張單在改' : '已開單讓 AI 改'}（工單 ${String(r.id).slice(0, 8)}）`, n: y.x.n, by: 'ai', 決定: 'fix' };
+        d.saveAI(jobId, y.key, rec); handled[y.key] = rec;
+      }
+    } catch (e) { bad.push(`${f.file || f.list[0].x.line}：${String(e.message).split('\n')[0]}`); }
+  }
+  return { handled, fixNote: bad.length ? `沒開成改測試單：${bad.join('；')}` : '' };
 }

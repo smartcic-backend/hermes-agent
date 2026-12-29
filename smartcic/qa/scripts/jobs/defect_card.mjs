@@ -9,7 +9,7 @@ import { digest } from '../lib/trace_digest.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { 模組名稱of } from '../lib/modules.mjs';
 
-export const ACTIONS = ['建單', '還在', '測試預期不合理', '環境問題'];
+export const ACTIONS = ['建單', '還在', '修測試', '測試預期不合理', '環境問題'];
 
 const run = (script, args) => spawnSync(process.execPath, [path.join('scripts', script), ...args], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
 const cleanLine = (l) => l.replace(/（[^（）]*\.spec\.ts:\d+）$/, '').trim();
@@ -61,8 +61,8 @@ export function prepare(h, opts = {}) {
     '===== 你只要回一行 JSON（kanban_complete 的 summary 整段就是這一行，不要加別的字）=====',
     // 11-26 體檢：以前範例寫死 "類別":"第6類"、"動作":"建單"、"前後端":"後端"，AI 照抄（25 個失敗全是第6類）→ 改成 <> 待填；類別欄沒人用，拿掉
     '{"失敗":<第幾個>,"動作":"<見下一行>","標題":"<模組_頁面_問題，建單才填>","類型":"<從合法類型挑，建單才填>","前後端":"<前端｜後端｜不確定>","說明":"<一句話：預期什麼、實際什麼，依據是 trace 重點哪一行>","缺陷id":"<還在才填>"}',
-    '- 每個 <> 都要換成你的判斷，不要照抄範例；四種動作機會一樣，看證據選。',
-    `- 動作只能是：${ACTIONS.join('｜')}。「還在」＝查重找到的那筆就是同一個原因，缺陷id 填那筆的 id；「測試預期不合理」「環境問題」不建單。`,
+    '- 每個 <> 都要換成你的判斷，不要照抄範例；五種動作機會一樣，看證據選。',
+    `- 動作只能是：${ACTIONS.join('｜')}。「還在」＝查重找到的那筆就是同一個原因，缺陷id 填那筆的 id；「修測試」＝驗收標準沒錯、是測試的操作壞了（找不到元素、等不夠、前置資料挑錯），會交給 AI 改測試檔；「測試預期不合理」「環境問題」不建單。`,
     '- 標題照「模組_頁面_問題」，模組用上面「頁面」那行的中文；類型從合法類型挑；前後端填 前端｜後端｜不確定。',
     '- 有多個失敗就一個失敗一行 JSON（換行分開），"失敗" 填第幾個。建單、回寫 Notion 由腳本代做。',
   ].join('\n');
