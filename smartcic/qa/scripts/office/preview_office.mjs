@@ -80,6 +80,7 @@ const rest = (p) => {
     const jobs = (mods.length ? mods : ['']).map((m, i) => ({ id: `preview-${i}`, title: title(m), started: '已開始' }));
     return new Promise((r) => setTimeout(() => r(jobs.length > 1 ? { jobs } : { ...jobs[0], query: q }), 3000));
   }
+  if (u.pathname === '/flow-shot') { try { return JSON.parse(node('scripts/flow/fail_shot.mjs', [`--job=${u.searchParams.get('id')}`, `--n=${u.searchParams.get('n')}`], { cwd: DATA, encoding: 'utf8', maxBuffer: 1 << 26 }).trim().split('\n').pop()); } catch (e) { return { ok: false, error: String(e.message).split('\n')[0] }; } }
   // 更版頁：版本表、issue 結果讀真的；「叫 AI 看」不開
   const n = `--t=${u.searchParams.get('t')}`;
   const rel = { '/release-scope': ['scope.mjs', ['--json']], '/issue-looks': ['looks.mjs', ['list']], '/issue-look-shots': ['looks.mjs', ['shots', n]] }[u.pathname];

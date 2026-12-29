@@ -1267,7 +1267,7 @@ a.qa-a:hover{color:#9AD3DC}
   const takeAskPop = (k) => { if (askPopped.has(k)) return false; askPopped.add(k); try { localStorage.setItem(ASK_POPPED, JSON.stringify([...askPopped].slice(-200))) } catch { /* 存不了就只在這次畫面記 */ } return true }
 
   // 工單的每條失敗（11-26 使用者：以那一項為單位）：看 trace 只開它的、看報告跳到它、AI 只給建議（12-29：跑完就先看好），照建議做或自己選都是人按
-  const KIND_LABEL = { new: ['新失敗', 'warn'], known: ['已知缺陷', 'none'], notbug: ['不是缺陷', 'none'], seed: ['環境', 'none'], login: ['環境', 'none'], notrun: ['沒跑起來', 'none'], still: ['已知缺陷還在', 'none'], pom: ['畫面改了？', 'warn'], env: ['環境', 'none'], stale: ['知識過時', 'none'], script: ['腳本', 'none'] } // still：test.fail 如預期失敗、沒對到 Notion 缺陷 id（fail_items，11-27 乙）
+  const KIND_LABEL = { new: ['新失敗', 'warn'], known: ['已知缺陷', 'none'], notbug: ['不是缺陷', 'none'], later: ['待優化', 'none'], seed: ['環境', 'none'], login: ['環境', 'none'], notrun: ['沒跑起來', 'none'], still: ['已知缺陷還在', 'none'], pom: ['畫面改了？', 'warn'], env: ['環境', 'none'], stale: ['知識過時', 'none'], script: ['腳本', 'none'] } // still：test.fail 如預期失敗、沒對到 Notion 缺陷 id（fail_items，11-27 乙）
   // 人直接決定這條（12-29 使用者：待決策要有按鈕）：寫進 Notion 缺陷表，跟自己在 Notion 上改一樣；下次同一個失敗不再問
   function DecideBox({ ctx, j, x, kind, onClose, onDone }) {
     const a = useAction(ctx)
@@ -1279,9 +1279,10 @@ a.qa-a:hover{color:#9AD3DC}
     const [type, setType] = useState('功能邏輯')
     const [note, setNote] = useState('')
     const t = title ?? o?.title ?? ''
-    const args = !isBug ? { do: 'no', note: note.trim() } : same ? { do: 'same', bug: same } : { do: 'bug', title: t.trim(), type }
-    const ready = isBug ? o && !o.error && (same || /^[^_]+_[^_]+_.+/.test(t.trim())) : note.trim()
-    const send = () => a.run('send', `/flow-decide?${qs({ id: j.id, n: x.n, ...args })}`, onDone)
+    const isLater = kind === 'later'
+    const args = !isBug ? { do: isLater ? 'later' : 'no', note: note.trim() } : same ? { do: 'same', bug: same } : { do: 'bug', title: t.trim(), type }
+    const ready = isBug ? o && !o.error && (same || /^[^_]+_[^_]+_.+/.test(t.trim())) : isLater || note.trim()
+    const send = () => a.run('send', `/flow-decide?${qs({ id: j.id, n: x.n, also: (x.also || []).join(','), ...args })}`, onDone)
     const row = { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }
     const opt = (v, text) => jsx('option', { key: v, value: v, style: { color: '#222' }, children: text })
     return jsxs('div', { style: { display: 'grid', gap: 6, flex: '1 1 100%', padding: '8px 10px', borderRadius: 8, background: 'rgba(127,127,127,.08)' }, children: [
@@ -1292,7 +1293,7 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('input', { key: 't', value: t, maxLength: 200, 'aria-label': '缺陷標題', placeholder: '模組_頁面_問題', onChange: (e) => setTitle(e.target.value), style: { ...field, flex: '1 1 260px' } }),
         jsx('select', { key: 'y', value: type, 'aria-label': '類型', onChange: (e) => setType(e.target.value), style: field, children: o.types.map((v) => opt(v, v)) })
       ] }) : null,
-      !isBug ? jsx('input', { key: 'w', value: note, maxLength: 200, autoFocus: true, 'aria-label': '為什麼不是缺陷', placeholder: '為什麼不是缺陷？（例：規格就是這樣）', onChange: (e) => setNote(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter' && ready && !a.busy) send() }, style: { ...field, width: '100%', boxSizing: 'border-box' } }) : null,
+      !isBug ? jsx('input', { key: 'w', value: note, maxLength: 200, autoFocus: true, 'aria-label': isLater ? '想怎麼改' : '為什麼不是缺陷', placeholder: isLater ? '想怎麼改？可以不填' : '為什麼不是缺陷？（例：規格就是這樣）', onChange: (e) => setNote(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter' && ready && !a.busy) send() }, style: { ...field, width: '100%', boxSizing: 'border-box' } }) : null,
       jsxs('div', { key: 'b', style: row, children: [
         jsx(Act, { key: 'ok', sm: true, kind: 'primary', busy: a.busy === 'send', disabled: !ready || !!a.busy, onClick: send, children: !isBug ? '記到 Notion' : same ? '併到這筆' : '開單到 Notion' }),
         jsx(Act, { key: 'no', sm: true, kind: 'ghost', disabled: !!a.busy, onClick: onClose, children: '取消' })
@@ -1337,39 +1338,84 @@ a.qa-a:hover{color:#9AD3DC}
           jsx(Confirm, { key: 'r', sm: true, label: '改版：修好頁面物件、重跑', ask: '照現在的畫面修頁面物件，修完重跑這張單？', busy: a.busy === '改版', disabled: !!a.busy, onDo: () => answerPom('改版') }),
           jsx(Confirm, { key: 'b', sm: true, kind: 'ghost', label: '缺陷：開缺陷單', ask: '畫面不該變，開缺陷單？（頁面物件不動）', busy: a.busy === '缺陷', disabled: !!a.busy, onDo: () => answerPom('缺陷') })
         ] }) : null
-    return jsxs('div', { style: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '7px 0', borderTop: '1px solid var(--ui-stroke-tertiary)', flexWrap: 'wrap' }, children: [
-      jsxs('div', { key: 't', style: { flex: '1 1 240px', minWidth: 0, fontSize: 12, lineHeight: 1.6 }, children: [
-        jsxs('div', { key: 'h', style: { display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }, children: [
-          jsx('span', { key: 'k', style: { fontSize: 11, padding: '0 6px', borderRadius: 6, color: TONE[tone], background: tone === 'warn' ? 'color-mix(in srgb,var(--ui-yellow) 14%,transparent)' : 'rgba(127,127,127,.14)' }, children: label }),
-          x.version ? jsx('span', { key: 'v', style: { fontSize: 11, padding: '0 6px', borderRadius: 6, color: TONE.info, background: 'rgba(127,127,127,.14)' }, children: x.version }) : null,
-          jsx('span', { key: 'n', style: { fontWeight: 600, color: 'var(--ui-text-primary)' }, children: x.name })
+    const links = [
+      x.trace ? jsx(Act, { key: 'tr', sm: true, kind: 'ghost', busy: a.busy === 'trace', disabled: !!a.busy, onClick: () => a.run('trace', `/flow-trace?${qs({ id: j.id, n: x.n })}`), title: '只開這一條的 Trace Viewer：每一步的畫面、網路、錯誤', children: '看過程' }) : null,
+      ranTests && !pom ? jsx(Act, { key: 'rp', sm: true, kind: 'ghost', busy: a.busy === 'report', disabled: !!a.busy, onClick: () => a.run('report', `/flow-report?${qs({ id: j.id, n: x.n })}`, (r) => { if (!r.opened) ctx.os.openExternal(r.url) }), title: '開報告並跳到這一條', children: '報告' }) : null
+    ]
+    const said = x.kind === 'known' && x.bug ? `已知缺陷「${x.bug.title}」` : x.kind === 'notbug' ? `決定過不是缺陷「${x.bug.title}」` : x.kind === 'later' ? `待優化「${x.bug.title}」` : x.reason
+    // 不用你決定的（已知缺陷、環境…）：一行帶過
+    if (!canAI && !pom && !x.ai) return jsxs('div', { style: { display: 'flex', gap: 8, alignItems: 'center', padding: '6px 0', fontSize: 12 }, children: [
+      jsx('span', { key: 't', style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--ui-text-secondary)' }, title: `${x.name}：${said}`, children: `${x.name}　${said}` }),
+      ...links, jsx(Msg, { key: 'm', msg: a.msg })
+    ] })
+    // 已經處理的：一行打勾
+    if (x.ai) return jsxs('div', { style: { display: 'flex', gap: 8, alignItems: 'center', padding: '8px 14px', fontSize: 13, borderRadius: 10, background: 'rgba(127,127,127,.08)' }, children: [
+      jsx(Icon, { key: 'i', name: 'check', size: 14, color: TONE.ok }),
+      jsx('span', { key: 't', style: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' }, children: `${x.name}　→ ${x.ai}` }), ...links, jsx(Msg, { key: 'm', msg: a.msg })
+    ] })
+    const go = (k, d) => a.run(k, `/flow-decide?${qs({ id: j.id, n: x.n, also: (x.also || []).join(','), do: d })}`, onChanged)
+    const pick = (k, text, tip) => jsx(Act, { key: k, kind: box === k ? 'primary' : '', disabled: aiRun || !!a.busy, onClick: () => setBox(box === k ? '' : k), title: tip, children: text })
+    return jsxs('div', { style: { display: 'flex', gap: 16, flexWrap: 'wrap', padding: 14, borderRadius: 12, background: 'rgba(127,127,127,.10)' }, children: [
+      jsx(FailShot, { key: 'shot', ctx, id: j.id, n: x.trace && x.version !== 'API' ? x.n : 0, name: x.name }),
+      jsxs('div', { key: 'main', style: { flex: '1 1 320px', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignContent: 'start', gap: 8 }, children: [
+        jsxs('div', { key: 'h', children: [
+          jsx('div', { key: 'r', style: { fontSize: 15, fontWeight: 600, lineHeight: 1.5, color: 'var(--ui-text-primary)', overflowWrap: 'anywhere' }, children: plainReason(x.reason).split(/[｜|]\s*證據[：:]/)[0] }),
+          jsx('div', { key: 'n', style: { ...muted, marginTop: 2 }, children: [x.name, x.versions || x.version && `${x.version}版`, pom && label].filter(Boolean).join('・') })
         ] }),
-        jsx('div', { key: 'r', style: { color: 'var(--ui-text-secondary)', wordBreak: 'break-word' }, children: x.kind === 'known' && x.bug ? `已知缺陷「${x.bug.title}」` : x.kind === 'notbug' ? `決定過不是缺陷「${x.bug.title}」` : x.reason }),
-        x.near && !x.ai ? jsx('div', { key: 'nr', style: { ...muted, fontSize: 11, wordBreak: 'break-word' }, children: `同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同` }) : null,
-        x.suggest ? jsx('div', { key: 'sg', style: { color: TONE.info, wordBreak: 'break-word' }, children: `→ AI 建議：${x.suggest}${x.same ? `｜另外 ${x.same} 條一樣原因` : ''}` }) : null,
-        x.ai ? jsx('div', { key: 'a', style: { color: TONE.info, wordBreak: 'break-word' }, children: `→ ${x.who || 'AI'}：${x.ai}` }) : null,
+        x.suggest ? jsx(Clamp, { key: 'sg', text: `AI 建議：${x.suggest}`, color: TONE.info }) : null,
+        /[｜|]\s*證據[：:]/.test(x.reason) ? jsx(Clamp, { key: 'ev', text: `證據：${x.reason.split(/[｜|]\s*證據[：:]/)[1].trim()}`, color: 'var(--ui-text-secondary)' }) : null,
+        x.near ? jsx('div', { key: 'nr', style: muted, children: `同一支測試有已知缺陷「${x.near.title}」，但這次原因不同` }) : null,
         pomRow,
-        aiRun ? jsx('div', { key: 'w', className: 'qa-live', style: { color: TONE.info }, children: 'AI 分析中…（讀 trace 重點＋問一次 AI，約 1～5 分鐘）' }) : null,
-        jsx(Msg, { key: 'm', msg: aiMsg && !x.ai && !(x.suggest && aiMsg.tone === 'ok') ? aiMsg : a.msg })
-      ] }),
-      jsxs('div', { key: 'b', style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: [
-        x.trace ? jsx(Act, { key: 'tr', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: () => a.run('trace', `/flow-trace?${qs({ id: j.id, n: x.n })}`), title: '只開這一條的 Trace Viewer：每一步的畫面、網路、錯誤', children: 'Trace' }) : null,
-        ranTests && !pom ? jsx(Act, { key: 'rp', sm: true, kind: 'ghost', busy: a.busy === 'report', disabled: !!a.busy, onClick: () => a.run('report', `/flow-report?${qs({ id: j.id, n: x.n })}`, (r) => { if (!r.opened) ctx.os.openExternal(r.url) }), title: '開報告並跳到這一條', children: '看報告' }) : null,
-        canAI && x.suggest ? jsx(Act, { key: 'ok', sm: true, kind: box ? '' : 'primary', busy: a.busy === 'ok', disabled: aiRun || !!a.busy, onClick: () => a.run('ok', `/flow-decide?${qs({ id: j.id, n: x.n, do: 'ai' })}`, onChanged), title: '照 AI 的建議處理：是缺陷就開單到 Notion', children: x.same ? `照建議做（${x.same + 1} 條）` : '照建議做' }) : null,
-        canAI ? jsx(Act, { key: 'bug', sm: true, kind: box === 'bug' ? 'primary' : '', disabled: aiRun, onClick: () => setBox(box === 'bug' ? '' : 'bug'), title: '在 Notion 開一筆缺陷，或併到已有的那筆', children: '是缺陷' }) : null,
-        canAI ? jsx(Act, { key: 'nb', sm: true, kind: box === 'no' ? 'primary' : '', disabled: aiRun, onClick: () => setBox(box === 'no' ? '' : 'no'), title: '寫原因記到 Notion，下次同一個失敗不再問', children: '不是缺陷' }) : null,
-        canAI && !x.suggest ? jsx(Act, { key: 'ai', sm: true, kind: 'ghost', busy: aiRun, disabled: aiRun || noTrace, onClick: () => poll(true), title: noTrace ? '這條的 trace 不見了，要重跑工單才能分析' : 'AI 看這一條的 trace＋查 Bug Tracker 有沒有重複，給你建議（不會自己開單）', children: 'AI 分析' }) : null,
-        canAI && noTrace ? jsx('span', { key: 'h', style: { ...muted, fontSize: 11, alignSelf: 'center' }, children: 'trace 不見了，要重跑工單' }) : null
-      ] }),
-      canAI && box ? jsx(DecideBox, { key: box, ctx, j, x, kind: box, onClose: () => setBox(''), onDone: () => { setBox(''); onChanged() } }) : null
+        aiRun ? jsx('div', { key: 'w', className: 'qa-live', style: { color: TONE.info, fontSize: 12 }, children: 'AI 分析中…約 1～5 分鐘' }) : null,
+        jsx(Msg, { key: 'm', msg: aiMsg && !(x.suggest && aiMsg.tone === 'ok') ? aiMsg : a.msg }),
+        jsxs('div', { key: 'b', style: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }, children: [
+          canAI && x.suggest ? jsx(Act, { key: 'ok', kind: box ? '' : 'primary', busy: a.busy === 'ok', disabled: aiRun || !!a.busy, onClick: () => go('ok', 'ai'), title: '照 AI 的建議處理：是缺陷就開單到 Notion', children: x.same ? `照建議做（${x.same + 1} 條）` : '照建議做' }) : null,
+          canAI ? pick('bug', '是缺陷', '在 Notion 開一筆缺陷，或併到已有的那筆') : null,
+          canAI ? pick('later', '待優化', '可以更好、但不算缺陷：記到 Notion，下次同一個失敗不再問') : null,
+          canAI ? pick('no', '不是缺陷', '寫原因記到 Notion，下次同一個失敗不再問') : null,
+          canAI && !x.suggest ? jsx(Act, { key: 'ai', kind: 'ghost', busy: aiRun, disabled: aiRun || noTrace, onClick: () => poll(true), title: noTrace ? '這條的 trace 不見了，要重跑工單才能分析' : 'AI 看這一條、查有沒有重複，給你建議（不會自己開單）', children: '問 AI' }) : null,
+          jsx('span', { key: 'sp', style: { flex: 1 } }), ...links
+        ] }),
+        canAI && box ? jsx(DecideBox, { key: box, ctx, j, x, kind: box, onClose: () => setBox(''), onDone: () => { setBox(''); onChanged() } }) : null
+      ] })
     ] })
   }
+  // 失敗那一刻的畫面；沒有截圖（舊工單）、API 版（空白頁）就不佔位置
+  function FailShot({ ctx, id, n, name }) {
+    const q = useQuery({ ...Q, queryKey: ['qa-map', 'flow-shot', id, n], enabled: !!n, staleTime: Infinity, queryFn: () => ctx.rest(`/flow-shot?${qs({ id, n })}`, REST) })
+    const [big, setBig] = useState(false)
+    if (!q.data?.圖) return null
+    return jsx('img', { src: q.data.圖, alt: `${name} 失敗時的畫面`, title: big ? '點一下縮小' : '點一下放大', onClick: () => setBig(!big), style: { width: big ? '100%' : 260, maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 8, cursor: big ? 'zoom-out' : 'zoom-in' } })
+  }
+  // 長的話先給兩行，點了看全部
+  function Clamp({ text, color }) {
+    const [open, setOpen] = useState(false)
+    return jsx('div', { onClick: () => setOpen(!open), title: open ? '點一下收起' : '點一下看全部', style: { fontSize: 13, lineHeight: 1.6, color, cursor: 'pointer', overflowWrap: 'anywhere', ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }, children: text })
+  }
+  // 失敗訊息 → 人話：拿掉 Playwright 的比對原文，只留測試寫的那句
+  const plainReason = (t) => String(t || '').replace(/^如預期失敗，但不是斷言不符（沒走到檢查那步）：/, '').replace(/^Error:\s*/, '').replace(/\s*(expect\(|Expected[: ]|Received[: ]).*$/s, '').replace(/[：:]\s*$/, '') || String(t || '')
+  // 同一條流程的 API 版、畫面版合成一張，一起決定；其他（探索的好幾個發現名字一樣）照舊一條一張
+  const mergeVersions = (items) => items.reduce((out, x) => {
+    const y = x.kind === 'new' && !x.ai && x.version ? out.find((o) => o.kind === 'new' && !o.ai && o.version && o.name === x.name && ![o.version, ...(o.others || [])].includes(x.version)) : null
+    if (!y) return [...out, x]
+    // 截圖、過程用畫面版那條：看得到畫面
+    const lead = x.version === '畫面' ? { ...x, suggest: x.suggest || y.suggest } : y, rest = lead === y ? x : y
+    const m = { ...lead, also: [...(y.also || []), rest.n], others: [...(y.others || []), rest.version] }
+    m.versions = [...m.others, m.version].map((v) => `${v}版`).join('、')
+    return out.map((o) => (o === y ? m : o))
+  }, [])
   function FailItems({ ctx, j, ranTests, onDone }) {
     const q = useQuery({ ...Q, queryKey: ['qa-map', 'flow-items', j.id, j.updated], queryFn: () => ctx.rest(`/flow-items?id=${j.id}`, REST), refetchInterval: (x) => (x.state.data?.pending ? 3_000 : false) })
-    const items = q.data?.items || []
     if (q.data?.pending || (!q.data && !q.error)) return jsx('div', { style: { ...muted, marginTop: 6 }, children: '讀失敗清單中…' })
+    const items = mergeVersions(q.data?.items || [])
     if (!items.length) return null
-    return jsx('div', { style: { ...slot, marginTop: 6, padding: '2px 10px' }, children: items.map((x) => jsx(FailItem, { key: x.n, ctx, j, x, ranTests, analyzable: q.data.analyzable, onChanged: () => { q.refetch(); onDone() } })) })
+    const card = (x) => jsx(FailItem, { key: x.n, ctx, j, x, ranTests, analyzable: q.data.analyzable, onChanged: () => { q.refetch(); onDone() } })
+    const mine = items.filter((x) => x.kind === 'new' || x.kind === 'pom' || x.ai), rest = items.filter((x) => !mine.includes(x))
+    const names = [...new Set(rest.map((x) => (KIND_LABEL[x.kind] || ['其他'])[0].replace('還在', '')))].join('、')
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, marginTop: 4 }, children: [
+      ...mine.map(card),
+      rest.length ? jsx(Details, { key: 'rest', label: `${names} ${rest.length}（不用處理）`, children: jsx('div', { children: rest.map(card) }) }) : null
+    ] })
   }
 
   // 待決策的下一步：照結果文字判斷（各流程結果第一行的寫法：scripts/flow/*.mjs 的 render）
@@ -1455,6 +1501,7 @@ a.qa-a:hover{color:#9AD3DC}
     const [more, setMore] = useState(false)
     const [hintOpen, setHintOpen] = useState(false)
     const running = j.status === '處理中'
+    const willShow = j.flow && !running && j.status === '等人決定' && /條新失敗要看/.test(j.detail || j.result || '') // 下面會列每條失敗：上面就不重複講
     const trace = () => markSeen() || a.run('trace', `/flow-trace?id=${j.id}`, (r) => setNote(`已開 ${r.opened} 個 trace（每支失敗一個視窗）`))
     // 看過＝按了看報告／看 trace（沒有報告的單＝按詳細）（11-18 使用者：要細到有沒有點進去看報告）
     const report = () => markSeen() || a.run('report', `/flow-report?id=${j.id}`, (r) => { setNote(r.folder ? '已開報告' : `報告：通過 ${r.passed}・失敗 ${r.failed}`); if (!r.opened) ctx.os.openExternal(r.url) })
@@ -1493,29 +1540,29 @@ a.qa-a:hover{color:#9AD3DC}
     // 待決策（和不認得的狀態）寫出下一步（11-27 實測：「待決策」只是文字、展開也看不到該做什麼）
     // 頁面物件對不上（12-15）：改版／缺陷在失敗那條直接回答，不顯示通用的「下一步」、回答框、重跑失敗
     const pomOnly = /畫面跟頁面物件對不上|問你改版還是缺陷/.test(j.result || '') // 後者：12-15 前的寫法
-    const next = !running && !isNew && !pomOnly && (j.status === '等人決定' || !known) ? nextStep(j, { qc, askQ, ranTests }) : ''
+    const next = !running && !isNew && !pomOnly && !willShow && (j.status === '等人決定' || !known) ? nextStep(j, { qc, askQ, ranTests }) : ''
     // 摘要只留一句（12-15 使用者：太亂太多字）：拿掉狀態前綴、通過／失敗數（右上角有）、「跑了 N 支…」之後的細節（在「完整結果」）
     const head = headline(j.result)
     // ⚠ 開頭的行（改過受測系統資料…）獨立一行、可以換行：以前接在「測了什麼」那長行後面被截掉（12-18 #10 重測）
     // 工單內容有時換行被換成空白：⚠ 那段切到下一個「種子：／報告：／測了什麼：」為止
-    const warns = [...String(j.detail || j.result || '').matchAll(/⚠[^\n⚠]*/g)].map((m) => m[0].split(/\s+(?:種子|報告|測了什麼|跑了什麼)：/)[0].trim())
+    const warns = [...String(j.detail || j.result || '').matchAll(/⚠[^\n⚠]*/g)].map((m) => m[0].split(/\s+(?:種子|報告|測了什麼|跑了什麼)：|\s+新失敗(?=\s|$)|\s+跑了 \d+ 支/)[0].trim()).filter((w) => !/條新失敗要看/.test(w) && !(/AI 改了受測系統的資料/.test(w) && !/實際送出/.test(w))) // 沒真的送出＝沒改，不用提醒
     // 探索沒有「失敗 N」這種數字，看結果有沒有寫新失敗
     const isExplore = /探索即測試/.test(`${j.detail || ''}${j.result || ''}`) || /^測試[：:]/.test(j.title || '')
     const showItems = j.flow && (j.fail || /條新失敗要看|新失敗都處理過/.test(j.detail || j.result || '')) && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
-    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint && j.status !== '等人決定' ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
       // 上：標題、時間、一句話摘要｜右上：狀態、通過／失敗
       jsxs('div', { key: 'top', style: { display: 'flex', gap: 12, alignItems: 'flex-start' }, children: [
         jsxs('div', { key: 'l', style: { flex: 1, minWidth: 0 }, children: [
-          tag && tint ? jsx('span', { style: { display: 'inline-block', fontSize: 11, padding: '0 6px', marginBottom: 2, borderRadius: 6, color: `rgba(${tint},${dim ? .55 : 1})`, border: `1px solid rgba(${tint},${dim ? .25 : .5})` }, children: tag }) : null,
-          jsx('div', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.title, children: j.title }),
+          tag && tint && j.status !== '等人決定' ? jsx('span', { style: { display: 'inline-block', fontSize: 11, padding: '0 6px', marginBottom: 2, borderRadius: 6, color: `rgba(${tint},${dim ? .55 : 1})`, border: `1px solid rgba(${tint},${dim ? .25 : .5})` }, children: tag }) : null,
+          jsx('div', { style: { fontSize: 15, fontWeight: 600, color: 'var(--ui-text-primary)', overflowWrap: 'anywhere' }, children: j.title }),
           j.created ? jsx('div', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, title: `開單 ${new Date(j.created).toLocaleString('zh-TW', { hour12: false })}${j.updated ? `，最後更新 ${new Date(j.updated).toLocaleString('zh-TW', { hour12: false })}` : ''}`,
             children: span(j.started || j.created, !running && j.updated) }) : null,
-          head ? jsx('div', { style: { fontSize: 12, marginTop: 2, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.result, children: head }) : null,
+          head && !willShow ? jsx('div', { style: { fontSize: 12, marginTop: 2, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.result, children: head }) : null,
           ...warns.map((w, i) => jsx('div', { key: 'w' + i, style: { fontSize: 12, marginTop: 2, color: TONE.warn, overflowWrap: 'anywhere' }, children: w }))
         ] }),
         jsxs('div', { key: 'r', style: { display: 'grid', justifyItems: 'end', gap: 2, fontSize: 12, whiteSpace: 'nowrap' }, children: [
-          jsxs('span', { key: 's', className: running ? 'qa-live' : '', style: { display: 'inline-flex', alignItems: 'center', gap: 5, color: TONE[JOB_TONE[j.status]] || muted.color }, children: [jsx(Icon, { key: 'i', name: ({ 完成: 'check', 失敗: 'alert', 等人決定: 'help', 處理中: 'play-circle' })[j.status] || 'clock', size: 14 }), j.status === '等人決定' ? '待決策' : j.status] }),
+          j.status === '等人決定' ? null : jsxs('span', { key: 's', className: running ? 'qa-live' : '', style: { display: 'inline-flex', alignItems: 'center', gap: 5, color: TONE[JOB_TONE[j.status]] || muted.color }, children: [jsx(Icon, { key: 'i', name: ({ 完成: 'check', 失敗: 'alert', 等人決定: 'help', 處理中: 'play-circle' })[j.status] || 'clock', size: 14 }), j.status === '等人決定' ? '待決策' : j.status] }),
           j.pass || j.fail ? jsxs('span', { key: 'c', children: [
             jsx('span', { key: 'p', style: { color: TONE.ok }, children: `通過 ${j.pass}` }), jsx('span', { key: 'd', style: muted, children: '・' }),
             jsx('span', { key: 'f', style: { color: j.fail ? TONE.warn : 'var(--ui-text-tertiary)' }, children: `失敗 ${j.fail}` })
@@ -1534,14 +1581,14 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('input', { key: 'i', value: ans, placeholder: `回答 ${qc}（送出後自動重跑）`, onChange: (e) => setAns(e.target.value), style: { flex: 1, minWidth: 0, fontSize: 12, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--ui-stroke-secondary)', background: 'transparent', color: 'var(--ui-text-primary)' } }),
         jsx(Act, { key: 's', sm: true, busy: a.busy === 'answer', disabled: !ans.trim() || !!a.busy, onClick: answer, children: '送出' })
       ] }) : null,
-      next && !note ? jsx('div', { key: 'next', style: { fontSize: 12, color: TONE.warn, lineHeight: 1.5, wordBreak: 'break-word' }, children: `下一步：${next}` }) : null,
+      next && !note && !showItems ? jsx('div', { key: 'next', style: { fontSize: 12, color: TONE.warn, lineHeight: 1.5, wordBreak: 'break-word' }, children: `下一步：${next}` }) : null,
       note ? jsx('div', { key: 'note', style: { fontSize: 11, color: TONE.info }, children: note }) : null,
       more && j.detail ? jsx('pre', { key: 'detail', style: { ...slot, margin: 0, padding: '6px 9px', fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--ui-text-secondary)', fontFamily: 'inherit' }, children: unflat(j.detail) }) : null,
       jsx(Msg, { key: 'msg', msg: a.msg }),
       hintOpen && !running ? jsx(HintBox, { key: 'hint', ctx, j, onClose: () => setHintOpen(false), onDone: () => { setHintOpen(false); setNote('已照你補充的從頭重跑，辦公室「進行中」看進度'); onDone() } }) : null,
       // 下：報告、重跑；完整結果、看板是小連結（12-15 使用者：按鈕太多）
       jsxs('div', { key: 'act', style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
-        j.flow ? jsx(Act, { key: 'r', sm: true, kind: unread ? 'glow' : '', busy: a.busy === 'report', disabled: !!a.busy, onClick: report, title: '開這次測試的報告', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), '報告'] }) : null,
+        j.flow ? jsx(Act, { key: 'r', sm: true, kind: j.status === '等人決定' ? 'ghost' : unread ? 'glow' : '', busy: a.busy === 'report', disabled: !!a.busy, onClick: report, title: '開這次測試的報告', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), '報告'] }) : null,
         // 每條失敗自己有 Trace；沒列出失敗時才在這裡放整張單的 Trace
         j.flow && j.fail && !running && ranTests && !showItems ? jsx(Act, { key: 't', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: trace, title: '失敗的測試直接開 Trace Viewer：每一步的畫面、網路、錯誤', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), 'Trace'] }) : null,
         j.flow && j.fail && !running && ranTests && !pomOnly ? jsx(Confirm, { key: 'f', sm: true, label: '重跑失敗', ask: '開單重跑失敗？', busy: a.busy === 'failed', disabled: !!a.busy, onDo: failed }) : null,
@@ -1557,7 +1604,21 @@ a.qa-a:hover{color:#9AD3DC}
   // 看板存的結果換行被壓成空白（12-15）：在段落開頭補回換行，完整結果才好讀
   const unflat = (t) => /\n/.test(t || '') ? t : String(t || '').replace(/\s+(?=・|跑了 \d+ 支|不是受測系統|新失敗 |已知缺陷|略過原因|報告：)/g, '\n')
   // 工單結果的一句話摘要（12-15）：「等人決定：✗ 沒跑完：…（通過 0、失敗 1…） 跑了 1 支…」→「✗ 沒跑完：…」
-  const headline = (r) => String(r || '').replace(/^(等人決定|完成|失敗|退回|處理中)[：:]\s*/, '').split(/（通過|（失敗|（已知|\s跑了 \d+ 支|\s報告：|\s*⚠/)[0].trim() // ⚠ 那段卡片另外一行顯示
+  const headline = (r) => String(r || '').replace(/^(等人決定|完成|失敗|退回|處理中)[：:]\s*/, '').replace(/^⚠\s*/, '').split(/（通過|（失敗|（已知|\s跑了 \d+ 支|\s測了什麼：|\s報告：|\sAI 試過的改法|；停掉前進度：|\s*⚠/)[0].replace(/\S*\/([^/\s，]+?)(?:\.(?:flow|api|ui))?\.spec\.ts/g, '「$1」').split('｜')[0].trim() // ⚠ 那段卡片另外一行顯示；檔案路徑、內部步驟在「完整結果」
+  // 做完的：一行一張，點了才展開整張卡
+  function DoneRow({ j, children }) {
+    const [open, setOpen] = useState(false)
+    const t = TONE[JOB_TONE[j.status]] || muted.color
+    return jsxs('div', { style: { borderBottom: '1px solid var(--ui-stroke-tertiary)' }, children: [
+      jsxs('button', { key: 'b', type: 'button', className: 'qa-opt', 'aria-expanded': open, onClick: () => setOpen(!open), style: { width: '100%', display: 'flex', gap: 10, alignItems: 'center', padding: '9px 4px', background: 'none', border: 0, textAlign: 'left', font: 'inherit', cursor: 'pointer' }, children: [
+        jsx(Icon, { key: 'i', name: ({ 完成: 'check', 失敗: 'alert' })[j.status] || 'clock', size: 15, color: t }),
+        jsx('span', { key: 't', style: { flex: '1 1 auto', minWidth: 0, fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: headline(j.result), children: j.title }),
+        jsx('span', { key: 's', style: { fontSize: 12, color: t, whiteSpace: 'nowrap' }, children: j.status === '完成' && (j.pass || j.fail) ? `通過 ${j.pass}${j.fail ? `・失敗 ${j.fail}` : ''}` : j.status }),
+        jsx('span', { key: 'd', style: { ...muted, whiteSpace: 'nowrap', minWidth: 74, textAlign: 'right' }, children: hhmm(j.updated || j.created) })
+      ] }),
+      open ? children : null
+    ] })
+  }
 
   const JOB_CATS = [['all', '全部'], ['run', '執行中'], ['decide', '待決策'], ['fail', '失敗'], ['done', '完成']]
   const JOB_TONE = { 完成: 'ok', 等人決定: 'warn', 失敗: 'fail', 退回: 'none', 處理中: 'info', 待接單: 'none' }
@@ -2431,11 +2492,6 @@ a.qa-a:hover{color:#9AD3DC}
     const subMods = [...new Set(byKind.flatMap(({ j }) => modsOf(j)))]
     const subKinds = [...new Set(byMod.map(({ j }) => kindOf(j)))]
     const shown = shown0.filter(({ j }) => (!fMod || modsOf(j).includes(fMod)) && (!fKind || kindOf(j) === fKind))
-    // 子分類也標沒看過的數字（11-18 使用者：不然不知道上面的數字從哪來）
-    const chipRow = (key, label, list, val, set, cnt, fresh) => list.length > 1 ? jsxs('div', { key, style: { display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }, children: [
-      jsx('span', { key: 'l', style: { ...muted, fontSize: 11, marginRight: 4 }, children: label }),
-      ...['', ...list].map((v) => jsx('button', { key: v || '*', type: 'button', className: `qa-pill${val === v ? ' on' : ''}`, style: { padding: '2px 10px', fontSize: 12, position: 'relative' }, onClick: () => set(val === v ? '' : v), children: [v ? `${v} ${cnt(v)}` : '全部', v && fresh ? Dot(fresh(v), true) : null] }))
-    ] }) : null
     const row = ({ j, n, older = [] }) => {
       const open = n > 1 && openGrp === j.url
       const reload = () => setTimeout(() => jobsQ.refetch(), 1500)
@@ -2465,7 +2521,11 @@ a.qa-a:hover{color:#9AD3DC}
       jsx('div', { key: 'm', style: { minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }, children: main }),
       jsx('div', { key: 's', className: 'qa-side', children: side })
     ] }) })
-    const catPills = jsx('div', { key: 'cats', style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: JOB_CATS.map(([k, label]) => jsx('button', { key: k, type: 'button', className: `qa-pill${jobCat === k ? ' on' : ''}`, onClick: () => openCat(k), style: { position: 'relative' }, children: [`${label}${catN[k] != null ? ` ${catN[k]}` : ''}`, newN[k] ? jsx('span', { key: 'dot', title: `${newN[k]} 張新結果還沒看報告`, style: { position: 'absolute', top: -6, right: -6, minWidth: 16, height: 16, padding: '0 4px', boxSizing: 'border-box', borderRadius: 8, background: 'rgb(232,135,72)', color: '#fff', fontSize: 10, fontWeight: 700, lineHeight: '16px', textAlign: 'center', boxShadow: '0 0 0 2px #1E2428' }, children: newN[k] > 99 ? '99+' : newN[k] }) : null] })) })
+    const pickOne = (key, label, list, val, set, cnt) => list.length > 1 ? jsx('select', { key, value: val, 'aria-label': label, onChange: (e) => set(e.target.value), style: { ...field, maxWidth: 190 }, children: ['', ...list].map((v) => jsx('option', { key: v || '*', value: v, style: { color: '#222' }, children: v ? `${v} ${cnt(v)}` : `全部${label}` })) }) : null
+    const mustPick = shown.filter((x) => isPending(x) || !(x.j.status in JOB_TONE)), rested = shown.filter((x) => !mustPick.includes(x))
+    const doneRow = (g) => jsx(DoneRow, { key: g.j.url, j: g.j, children: row(g) })
+    const busyNow = jobs.length || queued.length || waitingNew.some((p) => !p.j)
+    const catPills = jsx('div', { key: 'cats', style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: JOB_CATS.map(([k, label]) => jsx('button', { key: k, type: 'button', className: `qa-pill${jobCat === k ? ' on' : ''}`, onClick: () => openCat(k), style: { position: 'relative' }, children: [`${label}${catN[k] != null ? ` ${catN[k]}` : ''}`] })) })
     const issued = (td?.tracked || []).filter((t) => t.狀態 === '已發 issue').length
 
     const pageOf = {
@@ -2473,25 +2533,28 @@ a.qa-a:hover{color:#9AD3DC}
         onOpened: (list) => { setJustOpened((p) => [...(list || []).map((j) => ({ id: j.id, title: j.title, at: Date.now() })), ...p]); setBump((n) => n + 1); [3000, 10000, 25000].forEach((ms) => setTimeout(() => { jq.refetch(); jobsQ.refetch() }, ms)) } }) }),
       // 11-25 使用者：右邊「工單 N 張」跟上面篩選鈕重複（數字、未讀點都一樣）→ 拿掉，內容整個寬度
       jobs: () => jsx('div', { key: 'sj', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }, children: [
-        jsxs('div', { key: 'cq', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [catPills, jsx(SearchBox, { key: 'q', value: jobQ, onChange: setJobQ, placeholder: '查工單（標題、模組、結果）', n: jobQ ? shown0.length : null, style: { marginLeft: 'auto' } })] }),
-        jobCat === 'all' || jobCat === 'run' ? jsx(Section, { key: 'run', at: 'running', icon: 'play-circle', label: '執行中', children: [
+        jsxs('div', { key: 'cq', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [catPills, jsx('span', { key: 'sp', style: { flex: 1 } }),
+          pickOne('fm', '模組', subMods, fMod, setFMod, (v) => byKind.filter(({ j }) => modsOf(j).includes(v)).length), pickOne('fk', '類型', subKinds, fKind, setFKind, (v) => byMod.filter(({ j }) => kindOf(j) === v).length),
+          jsx(SearchBox, { key: 'q', value: jobQ, onChange: setJobQ, placeholder: '查工單', n: jobQ ? shown0.length : null })] }),
+        jobsQ.isLoading ? jsx(Loading, { key: 'l' }) : null,
+        jobsQ.data?.error ? jsx('div', { key: 'e', style: muted, children: jobsQ.data.error }) : null,
+        // 清單讀最新的失敗、給的是舊的：講清楚，免得以為剛跑完的工單不見了（12-18）
+        jsx(StaleNote, { key: 'st', stale: jobsQ.data?.stale, what: '工單清單' }),
+        // 12-29 使用者：太醜、看不到重點 → 要你決定的放最上面、在跑的其次、做完的一行一張
+        mustPick.length ? jsx(Section, { key: 'must', at: 'results', icon: 'help', iconColor: TONE.warn, label: `要你決定（${mustPick.length}）`, children: [
+          ...mustPick.slice(0, 5).map(row),
+          mustPick.length > 5 ? jsx(Details, { key: 'more', label: `再看 ${mustPick.length - 5} 張`, children: mustPick.slice(5).map(row) }) : null
+        ] }) : null,
+        (jobCat === 'all' && busyNow) || jobCat === 'run' ? jsx(Section, { key: 'run', at: 'running', icon: 'play-circle', label: '執行中', children: [
           ...waitingNew.filter((p) => !p.j).map((p) => jsx(NewJobRow, { key: 'new-' + (p.id || p.title) + p.at, ctx, p, queue: jq.data?.queue, onDone: () => setTimeout(() => { jq.refetch(); jobsQ.refetch() }, 1500) })),
           jsx(RunningCard, { key: 'run', bump, q: jq, bare: true, quiet: waitingNew.some((p) => !p.j) }),
           ...queued.map(row)
         ] }) : null,
-        jobCat !== 'run' ? jsx(Section, { key: 'done', at: 'results', icon: 'check', iconColor: TONE.ok, label: '已完成', children: [
-          jobsQ.isLoading ? jsx(Loading, { key: 'l' }) : null,
-          jobsQ.data?.error ? jsx('div', { key: 'e', style: muted, children: jobsQ.data.error }) : null,
-          // 清單讀最新的失敗、給的是舊的：講清楚，免得以為剛跑完的工單不見了（12-18）
-          jsx(StaleNote, { key: 'st', stale: jobsQ.data?.stale, what: '工單清單' }),
-          chipRow('fm', '模組', subMods, fMod, setFMod, (v) => byKind.filter(({ j }) => modsOf(j).includes(v)).length, (v) => shown0.filter(({ j }) => modsOf(j).includes(v) && unreadJ(j)).length),
-          chipRow('fk', '類型', subKinds, fKind, setFKind, (v) => byMod.filter(({ j }) => kindOf(j) === v).length, (v) => shown0.filter(({ j }) => kindOf(j) === v && (!fMod || modsOf(j).includes(fMod)) && unreadJ(j)).length),
-          (fMod || fKind) && !shown.length && shown0.length ? jsx('div', { key: 'nf', style: muted, children: '此分類沒有符合的工單' }) : null,
-          jobQ && !shown.length ? jsx('div', { key: 'nq', style: muted, children: `沒有符合「${jobQ}」的工單` }) : null,
-          ...shown.slice(0, jobQ ? 50 : 6).map(row),
-          shown.length > 6 && !jobQ ? jsx(Details, { key: 'more', label: `再看 ${shown.length - 6} 張`, children: shown.slice(6).map(row) }) : null,
-          !shown.length && jobsQ.data && !jobsQ.data.error && !jobQ ? jsx('div', { key: 'none', style: muted, children: '無' }) : null
-        ] }) : null
+        rested.length ? jsx(Section, { key: 'done', at: mustPick.length ? undefined : 'results', icon: 'check', iconColor: TONE.ok, label: '做完的', children: [
+          jsx('div', { key: 'list', children: rested.slice(0, jobQ ? 50 : 8).map(doneRow) }),
+          rested.length > 8 && !jobQ ? jsx(Details, { key: 'more', label: `再看 ${rested.length - 8} 張`, children: jsx('div', { children: rested.slice(8).map(doneRow) }) }) : null
+        ] }) : null,
+        !shown.length && jobCat !== 'run' && jobsQ.data && !jobsQ.data.error ? jsx('div', { key: 'none', style: muted, children: jobQ ? `沒有符合「${jobQ}」的工單` : '沒有工單' }) : null
       ] }),
       // 11-24 使用者：問題統一放待處理一頁（含已知缺陷清單），各模組缺陷只放圖表
       // 11-25 使用者：右邊選單把下面空間浪費掉 → 選單改上方一排頁籤、內容整個寬度；待發／已發 issue 分開兩頁
@@ -2522,14 +2585,8 @@ a.qa-a:hover{color:#9AD3DC}
       // 固定流程圖（在跑的步驟亮燈）＋最近 AI 判斷。12-02：沒有員工，AI 只在流程節點被叫（規則在各節點的 skill）
       staff: () => jsx('div', { key: 'st', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }, children: jsx(FlowBoard, { ctx }) }),
     }
-    const cur = NAV.find((n) => n[0] === sec) || NAV[1]
     return jsx(Page, { children: [
-      // 11-24 使用者：一頁太亂 → 分頁；左邊導覽（點了切頁）、上方麵包屑；環境狀態每頁都在最上面
-      jsxs('div', { key: 'crumb', style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }, children: [
-        jsx('button', { type: 'button', className: 'qa-tab', style: { padding: '2px 4px', fontSize: 13 }, onClick: () => setSec('jobs'), children: '自動化測試' }),
-        jsx('span', { style: muted, children: '›' }),
-        jsx('span', { style: { ...title, fontSize: 13 }, children: cur[1] })
-      ] }),
+      // 11-24 使用者：一頁太亂 → 分頁；環境狀態每頁都在最上面（12-29：麵包屑跟頁籤講同一件事，拿掉）
       // 11-24：窄的時候導覽會掉到內容上面，sticky 會蓋住內容 → 窄時改成橫排、不黏
       jsx('div', { key: 'cols', className: 'qa-cols-w', children: jsxs('div', { className: 'qa-cols', children: [
         jsx('nav', { key: 'nav', className: 'qa-navcol', children: NAV.map(([k, label, icon, n, warn, fresh]) =>
