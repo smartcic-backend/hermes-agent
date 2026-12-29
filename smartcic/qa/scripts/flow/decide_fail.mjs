@@ -5,6 +5,8 @@
 //   node scripts/flow/decide_fail.mjs --job=… --n=… --do=same --bug=<缺陷 id>                        跟那筆同一個原因 → 記到那筆、最後驗證「還在」
 //   node scripts/flow/decide_fail.mjs --job=… --n=… --do=ai                                         照 AI 的建議做（suggest_fail.mjs）；一樣原因的一起決定
 //   node scripts/flow/decide_fail.mjs --job=… --n=… --do=no --note="<為什麼>"                        不是缺陷 → Notion 建一筆「不是缺陷」
+//   node scripts/flow/decide_fail.mjs --job=… --n=… --do=later [--note="<想怎麼改>"]              待優化：可以更好、不算缺陷 → Notion 建一筆「待優化」
+//   --also=2,3：同一件事的其他條（API 版、畫面版）一起決定，只建一筆
 //
 // 照建議做時，建議是「測試寫錯／環境問題」的只記在工單、不寫 Notion：那要修測試或環境，下次再發生要再看到。
 // 其他都把「對應測試＋失敗特徵」寫進 Notion 那筆，下次同一個失敗程式自己認得（fail_items.classify），不再問人；原因變了才再問。
@@ -12,7 +14,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadKnown, NOT_BUG } from '../lib/known_failures.mjs';
+import { IMPROVE, loadKnown, NOT_BUG } from '../lib/known_failures.mjs';
 import { aiKey, classify, loadAI, loadFlowState, loadSuggest, reasonOf, ROOT, saveAI, shortName } from './fail_items.mjs';
 import { rewrite } from './analyze_fail.mjs';
 import { fixTest } from './fix_test.mjs';
@@ -63,8 +65,9 @@ const fromAI = (g) => (g.動作 === '建單' ? { do: 'bug', title: g.標題, typ
   : g.動作 === '還在' ? { do: 'same', bug: g.缺陷id } : g.動作 === '修測試' ? { do: 'fix', why: g.說明 } : { do: 'skip', note: `${g.動作}，不建單（${g.說明 || ''}）` });
 
 /** 照決定做一條（寫 Notion）。回 { note, bugId? } 或 { error } */
-function carryOut({ s, x, where }, ans, jobId, d) {
-  const save = [`--test=${x.line}`, ...(x.sig ? [`--sig=${x.sig}`] : [])];
+function carryOut({ s, x, where }, ans, jobId, d, xs = [x]) {
+  // 一行一個失敗、兩欄行數對齊（known_failures.pageKnown）
+  const save = [`--test=${xs.map((y) => y.line).join('\n')}`, ...(xs.some((y) => y.sig) ? [`--sig=${xs.map((y) => y.sig || '-').join('\n')}`] : [])];
   if (ans.do === 'skip') {
     // 缺陷已修重測：不是那筆缺陷的問題 → 那筆的最後驗證寫「這輪沒測到」
     if (s.rule !== '缺陷已修重測' || !s.extra?.bugId) return { note: ans.note };
@@ -79,19 +82,20 @@ function carryOut({ s, x, where }, ans, jobId, d) {
     if (r.status && r.status !== 4) return { error: `Notion 沒寫成：${r.line}` }; // 4＝那筆已修又壞，已重開
     return { note: `跟已有的缺陷同一個原因，${r.status === 4 ? '那筆已修過、已重開' : '已記到那筆'}（${String(r.line).match(/「[^」]+」/)?.[0] || ans.bug}）` };
   }
-  const no = ans.do === 'no';
-  const title = no ? `${where.module}_${where.page || '—'}_${shortName(x.line)}：${ans.note}`.replace(/\s+/g, ' ') : ans.title;
+  const later = ans.do === 'later', no = ans.do === 'no' || later; // no＝不算缺陷的兩種
+  const say = later ? '待優化' : '不是缺陷';
+  const title = no ? `${where.module}_${where.page || '—'}_${shortName(x.line)}：${ans.note || reasonOf(x.sig).replace(/[：:]+$/, '')}`.replace(/\s+/g, ' ').slice(0, 200) : ans.title;
   const m = String(title).match(TITLE);
   if (!m) return { error: '標題要是「模組_頁面_問題」' };
-  const r = d.tracker(['create', `--status=${no ? NOT_BUG : '已核對'}`, `--title=${title}`, `--module=${m[1]}`, `--page=${m[2]}`,
-    ...(no ? [] : [`--type=${ans.type}`]), `--detail=${no ? `人決定不是缺陷：${ans.note}` : ans.detail || reasonOf(x.sig)}\n失敗訊息：${x.sig}`,
+  const r = d.tracker(['create', `--status=${later ? IMPROVE : no ? NOT_BUG : '已核對'}`, `--title=${title}`, `--module=${m[1]}`, `--page=${m[2]}`,
+    ...(no ? [] : [`--type=${ans.type}`]), `--detail=${no ? `人決定${say}${ans.note ? `：${ans.note}` : ''}` : ans.detail || reasonOf(x.sig)}\n失敗訊息：${x.sig}`,
     ...(where.file ? [`--retest=${where.file}`] : []), ...(!no && s.run.trace ? [`--trace=${s.run.trace}`] : []), ...save, `--source=工單 ${jobId}（人在辦公室決定）`]);
   if (r.status === 3) return { error: `Notion 已有同標題的缺陷「${title}」：同一件事請按「是缺陷」選併到那筆，不是就改標題` };
   if (r.status) return { error: `Notion 沒寫成：${r.err.split('\n')[0]}` };
-  return { note: no ? `不是缺陷（${ans.note}）` : `是缺陷，已開單「${title}」`, bugId: String(r.out).match(/（id ([0-9a-f]{32})）/)?.[1] };
+  return { note: no ? `${say}${ans.note ? `（${ans.note}）` : ''}` : `是缺陷，已開單「${title}」`, bugId: String(r.out).match(/（id ([0-9a-f]{32})）/)?.[1] };
 }
 
-/** ans：{ do: 'bug'|'same'|'no'|'ai', title, type, bug, note } → { ok, note, status } 或 { ok:false, error } */
+/** ans：{ do: 'bug'|'same'|'no'|'later'|'ai', title, type, bug, note, also: [第幾條] } → { ok, note, status } 或 { ok:false, error } */
 export async function decide(jobId, n, ans, d = defaultDeps) {
   const p = await pick(jobId, n, d);
   if (p.error) return { ok: false, error: p.error };
@@ -99,7 +103,7 @@ export async function decide(jobId, n, ans, d = defaultDeps) {
   let ai = d.loadAI(jobId);
   const done = (note) => ({ ok: true, note, status: rewrite(jobId, s, items, ai, `第 ${n} 條人決定了`, d) });
   if (ai[key]) return done(ai[key].note); // 按兩次、兩個人同時按：不重複建單
-  if (x.kind === 'known' || x.kind === 'notbug') return done(`Notion 已經有「${x.bug.title}」`);
+  if (['known', 'notbug', 'later'].includes(x.kind)) return done(`Notion 已經有「${x.bug.title}」`);
   if (x.kind !== 'new') return { ok: false, error: '這條不是新失敗（環境、腳本問題），不用決定' };
   const suggest = d.loadSuggest(jobId);
   const g = suggest[key];
@@ -107,14 +111,18 @@ export async function decide(jobId, n, ans, d = defaultDeps) {
   // 記下 AI 建議什麼、人怎麼決定：之後看 AI 準不準（哪一類可以放心照做）
   const keep = (y, rec) => { const k = aiKey(y.line, y.sig); ai = d.saveAI(jobId, k, { ...rec, n: y.n, by: 'user', 決定: ans.do, ...(suggest[k] ? { AI建議: suggest[k].動作 } : {}) }); };
   const act = ans.do === 'ai' ? fromAI(g) : ans;
-  const first = carryOut(p, act, jobId, d);
+  const also = items.filter((y) => y !== x && (ans.also || []).includes(y.n) && y.kind === 'new' && !ai[aiKey(y.line, y.sig)]);
+  const once = ['bug', 'no', 'later'].includes(ans.do) ? also : []; // 建一筆就把每條都寫進去
+  const first = carryOut(p, act, jobId, d, [x, ...once]);
   if (first.error) return { ok: false, error: first.error };
-  keep(x, { note: first.note });
+  for (const y of [x, ...once]) keep(y, { note: first.note });
   // 照建議做：一樣原因的一起。開了新單的，其他條併到那一筆
-  const others = ans.do !== 'ai' ? [] : items.filter((y) => y.kind === 'new' && !ai[aiKey(y.line, y.sig)] && suggest[aiKey(y.line, y.sig)]?.組 === g.組);
+  const others = ans.do === 'same' ? also : ans.do !== 'ai' ? [] : items.filter((y) => y.kind === 'new' && !ai[aiKey(y.line, y.sig)] && (suggest[aiKey(y.line, y.sig)]?.組 === g.組 || also.includes(y)));
+  // 一起決定、但 AI 給它另一個建議的：照它自己的
+  const actOf = (y) => { const own = suggest[aiKey(y.line, y.sig)]; return ans.do === 'ai' && own && own.組 !== g.組 ? fromAI(own) : act; };
   const left = [];
   for (const y of others) {
-    const r = act.do === 'bug' && !first.bugId ? { error: '讀不到新單的 id' } : carryOut({ ...p, x: y }, act.do === 'bug' ? { do: 'same', bug: first.bugId } : act, jobId, d);
+    const r = act.do === 'bug' && !first.bugId ? { error: '讀不到新單的 id' } : carryOut({ ...p, x: y }, act.do === 'bug' ? { do: 'same', bug: first.bugId } : actOf(y), jobId, d);
     if (r.error) left.push(`第 ${y.n} 條：${r.error}`); else keep(y, { note: r.note });
   }
   return done(`${first.note}${others.length > left.length ? `；一樣原因的另外 ${others.length - left.length} 條一起處理了` : ''}${left.length ? `；沒處理到：${left.join('、')}` : ''}`);
@@ -124,11 +132,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3).trim() || '';
   const jobId = arg('job').replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
   const n = Number(arg('n'));
-  const need = { bug: ['title', 'type'], same: ['bug'], no: ['note'], ai: [] }[arg('do')];
+  const need = { bug: ['title', 'type'], same: ['bug'], no: ['note'], later: [], ai: [] }[arg('do')];
   const opts = process.argv.includes('--options');
   let r;
   if (!jobId || !(n >= 1) || (!opts && (!need || need.some((k) => !arg(k))))) r = { ok: false, error: '沒填完：是缺陷要標題和類型（或選要併的那筆），不是缺陷要寫原因' };
-  else try { r = opts ? await options(jobId, n) : await decide(jobId, n, { do: arg('do'), title: arg('title'), type: arg('type'), bug: arg('bug'), note: arg('note') }); } catch (e) { r = { ok: false, error: String(e.message).split('\n')[0] }; }
+  else try { r = opts ? await options(jobId, n) : await decide(jobId, n, { do: arg('do'), title: arg('title'), type: arg('type'), bug: arg('bug'), note: arg('note'), also: arg('also').split(',').filter(Boolean).map(Number) }); } catch (e) { r = { ok: false, error: String(e.message).split('\n')[0] }; }
   console.log(JSON.stringify(r));
   process.exitCode = r.error ? 1 : 0;
 }

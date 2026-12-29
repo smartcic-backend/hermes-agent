@@ -1,6 +1,6 @@
 // 工單失敗清單（每條失敗一行、看得懂；12-29 起新失敗 AI 會先看、給建議，人決定）。
 // 主線收尾（retest.mjs、batch2.mjs 的 close）、AI 分析（analyze_fail.mjs）、辦公室每條失敗的按鈕（plugin_api /flow-items）都用這一份：
-//   classify(run, known)       → 每條失敗分成 new／known／notbug（人決定過不是缺陷）／seed／login／notrun（純函式，不回寫 Notion）
+//   classify(run, known)       → 每條失敗分成 new／known／notbug（人決定過不是缺陷）／later（待優化）／seed／login／notrun（純函式，不回寫 Notion）
 //   shortName(line)、reasonOf(sig) → 「F06 IP回收」「等 API 回應逾時」
 //   render(s, ai)              → { status, result }：工單結果文字（第一行就是結論）＋狀態
 //   loadFlowState(jobId)       → 流程自己的紀錄（LangGraph checkpoint：run、job、extra…），AI 分析、決定都吃這份，不另存檔
@@ -54,7 +54,7 @@ export function classify(run, known = {}) {
     if (NO_SEED.test(`${line} ${sig}`)) return { n, line, sig, kind: 'seed' };
     if (NOT_RUN.test(line)) return { n, line, sig, kind: /auth\.setup/.test(line) ? 'login' : 'notrun' };
     const k = findKnown(known, line)?.entry;
-    if (sameKnown(k, sig)) return { n, line, sig, kind: k.notBug ? 'notbug' : 'known', bug: { id: k.id, title: k.title } };
+    if (sameKnown(k, sig)) return { n, line, sig, kind: k.notBug ? 'notbug' : k.later ? 'later' : 'known', bug: { id: k.id, title: k.title } };
     if (run.failedLimit?.[i]) return { n, line, sig, kind: 'limit', why: run.failedLimit[i] };
     if (ENV_FAIL.test(sig)) return { n, line, sig, kind: 'env' };
     const pm = sig.match(POM_MISMATCH);
@@ -132,13 +132,14 @@ export function render(s, done = {}, { head = [], tail = [], counts } = {}) {
   const known = items.filter((x) => x.kind === 'known' && !x.expected);
   const stills = items.filter((x) => x.expected || x.kind === 'still'); // test.fail 如預期失敗＝已知缺陷還在（不算在失敗數裡）
   const notBug = items.filter((x) => x.kind === 'notbug'); // 人決定過不是缺陷：列出來、不再問
+  const later = items.filter((x) => x.kind === 'later'); // 人決定待優化：列出來、不再問
   const fixing = items.filter((x) => x.kind === 'script' && ai[aiKey(x.line, x.sig)]); // 測試程式出錯、已經交給 AI 改
   const env = items.filter((x) => KIND_NOTE[x.kind] && !fixing.includes(x));
   const open = news.filter((x) => !ai[aiKey(x.line, x.sig)]);
   const total = r.failed.length;
   const cnt = counts ?? (r.passed || total || stills.length ? `通過 ${r.passed || 0}、失敗 ${total}${stills.length ? `、已知缺陷還在 ${stills.length}` : ''}${r.skipped ? `、略過 ${r.skipped}` : ''}` : '');
   const allSkipped = !r.passed && !total && !stills.length && r.skipped > 0;
-  const extra = [known.length ? `已知缺陷 ${known.length}` : '', notBug.length ? `不是缺陷 ${notBug.length}` : '', env.length ? `環境／知識過時／腳本 ${env.length}` : ''].filter(Boolean).join('、');
+  const extra = [known.length ? `已知缺陷 ${known.length}` : '', notBug.length ? `不是缺陷 ${notBug.length}` : '', later.length ? `待優化 ${later.length}` : '', env.length ? `環境／知識過時／腳本 ${env.length}` : ''].filter(Boolean).join('、');
   const paren = cnt ? `（${cnt}${extra ? `，其中${extra}` : ''}）` : '';
   let first;
   if (allSkipped) first = `⚠ 全部略過，這次沒有真的測到東西${paren}`;
@@ -146,7 +147,7 @@ export function render(s, done = {}, { head = [], tail = [], counts } = {}) {
   else if (env.length && !news.length && !known.length) first = `✗ 沒跑完：${env.map((x) => KIND_NOTE[x.kind].replace(/^.*：/, '')).filter((v, i, a) => a.indexOf(v) === i).join('、')}${paren}`;
   else if (open.length) first = `⚠ ${open.length} 條新失敗要看${paren}`;
   else if (news.length) first = `✓ 新失敗都處理過了${paren}`;
-  else if (known.length || stills.length || (notBug.length && !env.length)) first = `✓ 沒有新失敗${paren}`;
+  else if (known.length || stills.length || ((notBug.length || later.length) && !env.length)) first = `✓ 沒有新失敗${paren}`;
   else if (env.length) first = `✗ 沒跑完${paren}`;
   // 有略過就不是「全部通過」（12-18 #29：篩選 6 項略過 5 項，卡片寫 ✓ 全部通過）；原因在下面「略過原因」
   else if (r.skipped > 0) first = `⚠ 只測到一部分：${r.skipped} 項略過沒測${paren}`;
@@ -171,6 +172,10 @@ export function render(s, done = {}, { head = [], tail = [], counts } = {}) {
   if (notBug.length) {
     lines.push('', '決定過不是缺陷（不再問）');
     for (const x of notBug) lines.push(`・${withVersion(x.line)}：「${x.bug.title}」`);
+  }
+  if (later.length) {
+    lines.push('', '待優化（記下了，不再問）');
+    for (const x of later) lines.push(`・${withVersion(x.line)}：「${x.bug.title}」`);
   }
   if (stills.length) {
     lines.push('', '已知缺陷還在（test.fail 標記，如預期失敗）');

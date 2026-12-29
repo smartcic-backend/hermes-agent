@@ -68,7 +68,7 @@ const plain = (p) => (p?.title || p?.rich_text || []).map((t) => t.plain_text ||
 const STATUS_FALLBACK = [
   { label: '待核對', options: ['待核對', 'AI 回報錯誤', '待倒資料重測'] },
   { label: '修復中', options: ['已核對', '待問開發', '待問前端', '已問開發', '待發 issue', '已發 issue'] },
-  { label: '結案', options: ['結案'] },
+  { label: '結案', options: ['結案', '不是缺陷', '待優化'] }, // 後兩個：人看過、不算缺陷，不列進「還沒修好的」
 ];
 const GROUP_LABEL = { 'to-do': '待核對', 'in progress': '修復中', complete: '結案' };
 async function bugStatuses() {

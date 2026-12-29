@@ -39,7 +39,7 @@ export async function analyze(jobId, n, d = defaultDeps) {
   const ai = d.loadAI(jobId);
   let note;
   if (ai[key]) note = ai[key].note;
-  else if (x.kind !== 'new') note = x.kind === 'notbug' ? `已決定不是缺陷「${x.bug.title}」，不用 AI` : x.kind === 'known' ? `已經是已知缺陷「${x.bug.title}」，不用 AI` : '不是受測系統缺陷（環境、知識過時或腳本，程式已分好），不用 AI';
+  else if (x.kind !== 'new') note = x.kind === 'notbug' || x.kind === 'later' ? `已決定${x.kind === 'later' ? '待優化' : '不是缺陷'}「${x.bug.title}」，不用 AI` : x.kind === 'known' ? `已經是已知缺陷「${x.bug.title}」，不用 AI` : '不是受測系統缺陷（環境、知識過時或腳本，程式已分好），不用 AI';
   else {
     let g = d.loadSuggest(jobId)[key];
     if (!g) {

@@ -26,6 +26,8 @@ export function loadKnown() {
 
 // Notion 缺陷「狀態」：人看過、決定不是缺陷。同一個失敗之後不再問、也不回寫「還在」
 export const NOT_BUG = '不是缺陷';
+// 人看過、可以更好但不算缺陷（12-29 使用者加的按鈕）：跟「不是缺陷」一樣不再問、不回寫，只是分開列
+export const IMPROVE = '待優化';
 
 const linesOf = (v) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 /** 一筆缺陷的「對應測試」「失敗特徵」→ { key: { id, title, url, sig } } */
@@ -33,7 +35,7 @@ export function pageKnown({ tests, sigs, id, title = '', url = '', status = '' }
   const t = linesOf(tests), g = linesOf(sigs);
   const out = {};
   const sig = (i) => { const v = g.length === 1 ? g[0] : g[i] || ''; return v === '-' ? '' : v; };
-  t.forEach((line, i) => { out[failureKey(line)] = { id, title, url, sig: sig(i), ...(status.includes(NOT_BUG) ? { notBug: true } : {}) }; });
+  t.forEach((line, i) => { out[failureKey(line)] = { id, title, url, sig: sig(i), ...(status.includes(NOT_BUG) ? { notBug: true } : status.includes(IMPROVE) ? { later: true } : {}) }; });
   return out;
 }
 /** pageKnown 的反向：對照（只含這一筆的）→ Notion 兩個欄位的文字。沒有特徵寫「-」佔位，行數才對得齊 */

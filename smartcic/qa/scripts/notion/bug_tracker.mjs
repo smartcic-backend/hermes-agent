@@ -7,7 +7,7 @@
 //       --detail="重現步驟、預期 vs 實際、前端或後端（附 API 文件對照）" [--test="<卡片上那行失敗>"] [--trace=test-results/...]
 //       [--source="工單 <id>／卡 <t_…>"] [--priority=中] [--env=".89 v26.10.00"] [--shots="a.png,b.png"]
 //       --shots：截圖檔（逗號分開）用 Notion 檔案上傳放進頁面內文；bug_issue.mjs 發 issue 時會把這些圖帶過去（11-17 加）。
-//       [--status=待核對|已核對|不是缺陷] [--retest="<測試檔>"] [--sig="<失敗特徵>"]
+//       [--status=待核對|已核對|不是缺陷|待優化] [--retest="<測試檔>"] [--sig="<失敗特徵>"]
 //       狀態預設「待核對」（AI 開的）；人在辦公室按「是缺陷」＝已核對、「不是缺陷」＝不是缺陷（不用 --type，下次同一個失敗不再問）。發現日期＝今天；同標題已有（沒封存）就不建，印出那筆。
 //
 //   node.exe scripts/notion/bug_tracker.mjs known --json
@@ -28,7 +28,7 @@ import { storeTrace } from '../github/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { FIELD, issueNo, issueProp } from '../github/issue_link.mjs';
-import { knownFields, NOT_BUG, pageKnown } from '../lib/known_failures.mjs';
+import { IMPROVE, knownFields, NOT_BUG, pageKnown } from '../lib/known_failures.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
@@ -201,7 +201,7 @@ async function main() {
     const db = await api('GET', `/v1/databases/${DB}`);
     const o = (k) => (db.properties[k]?.[db.properties[k].type]?.options || []).map((x) => x.name);
     // --bugs：連還沒結案的缺陷一起給（辦公室「是缺陷」要選併到哪一筆）
-    const bugs = rest.includes('--bugs') ? (await allPages()).map(row).filter((r) => !/結案/.test(r.status) && !r.status.includes(NOT_BUG)).map(({ id, title, status, module }) => ({ id, title, status, module })) : undefined;
+    const bugs = rest.includes('--bugs') ? (await allPages()).map(row).filter((r) => !/結案/.test(r.status) && !r.status.includes(NOT_BUG) && !r.status.includes(IMPROVE)).map(({ id, title, status, module }) => ({ id, title, status, module })) : undefined;
     console.log(JSON.stringify({ 模組: o('模組'), 類型: o('類型'), 缺陷: bugs }));
     return;
   }
@@ -228,8 +228,8 @@ async function main() {
   }
   const title = arg('title');
   const status = arg('status') || '待核對';
-  if (!['待核對', '已核對', NOT_BUG].includes(status)) fail(`--status 只能是：待核對、已核對、${NOT_BUG}`);
-  const need = { title, module: arg('module'), page: arg('page'), ...(status === NOT_BUG ? {} : { type: arg('type') }), detail: arg('detail') };
+  if (!['待核對', '已核對', NOT_BUG, IMPROVE].includes(status)) fail(`--status 只能是：待核對、已核對、${NOT_BUG}、${IMPROVE}`);
+  const need = { title, module: arg('module'), page: arg('page'), ...([NOT_BUG, IMPROVE].includes(status) ? {} : { type: arg('type') }), detail: arg('detail') };
   const miss = Object.entries(need).filter(([, v]) => !v).map(([k]) => `--${k}`);
   if (miss.length) fail(`缺 ${miss.join('、')}`);
   if (!/^[^_]+_[^_]+_.+/.test(title)) fail('標題要是「模組_頁面_問題」（不用代號）');

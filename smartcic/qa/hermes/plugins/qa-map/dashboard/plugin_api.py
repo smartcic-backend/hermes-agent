@@ -273,6 +273,7 @@ def _txt(n):
 
 JOB = _job_id
 NUM = lambda v: v if v.isdigit() else None
+NUMS = lambda v: v if re.fullmatch(r"\d+(,\d+){0,19}", v) else None
 LOOK = r"(\d+|/\w+/#/[\w/-]+)"  # 更版頁的一張卡：issue 號碼或頁面網址
 LOOK1 = lambda v: v if len(v) <= 200 and re.fullmatch(LOOK, v) else None
 LOOKS = lambda v: v if len(v) <= 4000 and re.fullmatch(LOOK + "(," + LOOK + "){0,59}", v) else None
@@ -320,9 +321,10 @@ ROUTES = {
     "flow-analyze": dict(args=[F + "analyze_fail.mjs", "--job={id}", "--n={n}"], params={"id": (JOB, True), "n": (NUM, True)}, err="參數不對",
                          mode="poll", timeout=1200, forget=("flow-items", *JOBS_VIEWS)),
     "flow-decide-options": dict(args=[F + "decide_fail.mjs", "--job={id}", "--n={n}", "--options"], params={"id": (JOB, True), "n": (NUM, True)}, err="參數不對", timeout=90),
-    "flow-decide": dict(args=[F + "decide_fail.mjs", "--job={id}", "--n={n}", "--do={do}", ("--title={title}", "title"), ("--type={type}", "type"), ("--bug={bug}", "bug"), ("--note={note}", "note")],
-                        params={"id": (JOB, True), "n": (NUM, True), "do": (ONE("bug", "same", "no", "ai"), True), "title": (TXT, False), "type": (TXT, False), "bug": (JOB, False), "note": (TXT, False)},
+    "flow-decide": dict(args=[F + "decide_fail.mjs", "--job={id}", "--n={n}", "--do={do}", ("--also={also}", "also"), ("--title={title}", "title"), ("--type={type}", "type"), ("--bug={bug}", "bug"), ("--note={note}", "note")],
+                        params={"id": (JOB, True), "n": (NUM, True), "do": (ONE("bug", "same", "no", "later", "ai"), True), "also": (NUMS, False), "title": (TXT, False), "type": (TXT, False), "bug": (JOB, False), "note": (TXT, False)},
                         err="內容不對（標題、原因最多 200 字，不能換行）", forget=("flow-items", *TODO_DONE), timeout=300),
+    "flow-shot": dict(args=[F + "fail_shot.mjs", "--job={id}", "--n={n}"], params={"id": (JOB, True), "n": (NUM, True)}, err="參數不對", ttl=300, timeout=30),
     "flow-report": dict(args=[F + "report_target.mjs", "report", "--job={id}", ("--n={n}", "n")], params={"id": (JOB, True), "n": (NUM, False)},
                         err="工單 id 不對", web_args=["--bundle"], deliver="report", timeout=600),
     "flow-trace": dict(args=[F + "report_target.mjs", "traces", "--job={id}", ("--n={n}", "n")], params={"id": (JOB, True), "n": (NUM, False)},
