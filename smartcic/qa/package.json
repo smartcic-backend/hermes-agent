@@ -16,6 +16,9 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "allowScripts": {
+    "better-sqlite3": true
+  },
   "dependencies": {
     "@google/genai": "^2.12.0",
     "@langchain/core": "^1.4.0",

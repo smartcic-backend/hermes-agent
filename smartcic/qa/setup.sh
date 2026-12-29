@@ -26,6 +26,9 @@ export PLAYWRIGHT_BROWSERS_PATH="${QA_PW_BROWSERS:-${pw_from_env:-$HERMES_HOME/p
 
 echo "── 1. npm ci"
 npm ci --no-audit --no-fund
+# npm 12 預設擋套件的安裝步驟，SQLite 會少執行檔、每張工單一開就失敗（12-29 .112：用 root 跑，讀不到 hermes 帳號的 .npmrc）
+# → 准它安裝寫在 package.json 的 allowScripts；這裡實際載入一次，壞的話當場講
+node -e 'new (require("better-sqlite3"))(":memory:").close()' || { echo "  ✗ SQLite 沒裝好，工單會全部跑不起來：cd $here/node_modules/better-sqlite3 && node ../prebuild-install/bin.js"; exit 1; }
 
 echo "── 2. Playwright Chromium → $PLAYWRIGHT_BROWSERS_PATH"
 npx playwright install chromium
