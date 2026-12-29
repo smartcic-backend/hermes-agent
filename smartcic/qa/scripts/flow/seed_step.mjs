@@ -2,7 +2,7 @@
 //   共用（basicsetting 模組鎖，11-27 跟 run_round 11-26 同改）：seed_basicsetting（QA 帳號，所有種子都要用）；有 IPAM 時再 seed_syscode --apply（代碼表）
 //     兩支都只補缺的、不改不刪（QA 帳號只動 qa_ 開頭；代碼表只新增），不會干擾別的模組。以前拿整台鎖：要等所有模組的寫入都放鎖、
 //     排隊時新的模組鎖也被擋（跑篩選＝整台停下來等它）
-//   各模組（模組鎖）：assetsmanager → seed_asset ＋ seed_asset --restore；ipamFixed／ipamMobile → seed_ipam（共用一把 ipamFixed 鎖）；
+//   各模組（模組鎖）：assetsmanager → seed_asset；ipamFixed／ipamMobile → seed_ipam（共用一把 ipamFixed 鎖）；
 //                    其他模組（模組讀頁面 metadata）→ scripts/seed/seed_<代碼>.mjs；
 //                    沒有種子程式的模組（換到別台多出來的）不跑，工單寫「沒有種子，只用系統原有的資料」
 // 種子腳本都是「已存在跳過、缺的補」，可以重複跑。每支用 run_locked.mjs 拿鎖（等別人寫完才跑）。
@@ -26,7 +26,7 @@ export function seedPlan(codes, { root = ROOT } = {}) {
   // QA 帳號每張單都要補，用自己的鎖：只動 qa_ 帳號，跟系統設定頁上的測試、探索互不影響（12-24：用 basicsetting 的話，有人在探索系統設定，其他工單全部要等）
   const plan = [s('系統設定（QA 帳號）', 'seed_basicsetting.mjs', [], QA_ACCOUNTS)];
   if (IPAM.some((c) => want.has(c))) plan.push(s('代碼表', 'seed_syscode.mjs', ['--apply'], 'basicsetting'));
-  if (want.has('assetsmanager')) plan.push(s('資產管理', 'seed_asset.mjs', [], 'assetsmanager'), s('資產管理補種子', 'seed_asset.mjs', ['--restore'], 'assetsmanager'));
+  if (want.has('assetsmanager')) plan.push(s('資產管理', 'seed_asset.mjs', [], 'assetsmanager'));
   for (const { 代碼: c, 名稱: n } of 模組們({ root }).filter((m) => want.has(m.代碼) && !另外處理.has(m.代碼))) {
     plan.push(fs.existsSync(path.join(root, 'scripts', 'seed', `seed_${c}.mjs`)) ? s(n, `seed_${c}.mjs`, [], c) : { name: n, none: true });
   }

@@ -5,7 +5,7 @@
 // Windows 修補通知設定：系統本來就有一筆預設設定（每個 domain 一筆），不建。
 // 用法：node scripts/seed/seed_gcb.mjs [--dry-run]
 //   --dry-run：只列出「會建什麼」，不寫入；結尾印這次送出的寫入請求數（要是 0）
-import { DRY, call, list, ensure, report, finish } from './seed_lib.mjs';
+import { DRY, call, list, ensure, fix, finish } from './seed_lib.mjs';
 import { INDEX, ITEMS, TEMPLATES, ORGS, SCHEDULES, ENTRIES, NOTIFY } from './seed_gcb_data.mjs'; // 種子資料定義（探索的種子答案也照這份算）
 
 const API = '/assetsmanagerapi/';
@@ -22,10 +22,7 @@ for (const t of TEMPLATES) await ensure(`範本 ${t.name}`, tpls.some((x) => x.n
 for (const t of TEMPLATES) {
   const cur = tpls.find((x) => x.name === t.name);
   if (!cur || JSON.stringify(cur.gcb_ids) === JSON.stringify(t.gcb_ids)) continue;
-  if (DRY) { console.log(`  ＊ 會校正：範本 ${t.name} 的 GCB 項目`); continue; }
-  const r = await call('PATCH', `${API}gcb/twgcb_query_template/${cur.id}/`, { gcb_ids: t.gcb_ids, gcb_names: t.gcb_names }, P('/templateManage'));
-  if (r.s >= 300) report.失敗++;
-  console.log(`  ${r.s < 300 ? '＊ 校正' : '✗ 校正失敗'}：範本 ${t.name} 的 GCB 項目（${r.s}${r.s < 300 ? '' : ` ${r.t}`}）`);
+  await fix(`範本 ${t.name} 的 GCB 項目`, () => call('PATCH', `${API}gcb/twgcb_query_template/${cur.id}/`, { gcb_ids: t.gcb_ids, gcb_names: t.gcb_names }, P('/templateManage')));
 }
 
 console.log('【2】機關總覽管理');

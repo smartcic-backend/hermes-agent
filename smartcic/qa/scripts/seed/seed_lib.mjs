@@ -21,14 +21,14 @@ const login = await fetch(`${B}/esmanageapi/auth/login/`, { method: 'POST', head
 const tok = (await login.json().catch(() => ({}))).access_token;
 if (!tok) await 停(`登入失敗（${login.status}）`);
 
-export const report = { 建立: 0, 已存在: 0, 失敗: 0, 寫入請求: 0 };
+export const report = { 建立: 0, 已存在: 0, 校正: 0, 失敗: 0, 寫入請求: 0 };
 
 /**
  * app／path：後端看 App、Path 標頭判斷是哪個模組哪一頁（權限），照畫面送的填。pace：每次呼叫前等多久（毫秒），容易被限流的模組調大
  * 回 { s 狀態碼, j 內容, t 錯誤訊息用的前 300 字, 缺表 }
  */
-export async function call(method, url, body, { app, path = '/', pace = 500 } = {}) {
-  if (method !== 'GET') report.寫入請求++;
+export async function call(method, url, body, { app, path = '/', pace = 500, 只查 = false } = {}) {
+  if (method !== 'GET' && !只查) report.寫入請求++;
   for (let attempt = 0; attempt < 4; attempt++) {
     await sleep(pace);
     const r = await fetch(B + url, { method, headers: { Authorization: 'Basic ' + tok, 'content-type': 'application/json', ...(app ? { App: app, Path: path } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -54,7 +54,7 @@ export const read = async (url, opt) => 要讀到(url, await call('GET', url, un
 /** 讀列表 */
 export const list = async (url, opt) => rowsOf(await read(url, opt));
 /** 用 POST 查詢的列表（agg-query 這種） */
-export const query = async (url, body, opt) => rowsOf(await 要讀到(url, await call('POST', url, body, opt)));
+export const query = async (url, body, opt) => rowsOf(await 要讀到(url, await call('POST', url, body, { ...opt, 只查: true })));
 
 /** 同 list；受測系統缺資料表時回 null（這一段建不了，別段照建），其他錯照樣整支停 */
 export async function listOrNoTable(url, opt) {
@@ -71,6 +71,16 @@ export async function ensure(label, exists, create) {
   if (r.s >= 200 && r.s < 300) { report.建立++; console.log(`  ＋ 建立：${label}`); }
   else if (r.已有) { report.已存在++; console.log(`  ✓ 已存在（列表查不到，後端說已經有）：${label}`); }
   else { report.失敗++; console.log(`  ✗ 失敗：${label} → ${r.s} ${r.t}`); }
+}
+
+/** 已經有、但被改過：改回種子的樣子。回有沒有改成（--dry-run 當作改成） */
+export async function fix(label, run) {
+  if (DRY) { console.log(`  ＊ 會校正：${label}`); return true; }
+  const r = await run();
+  const ok = r.s >= 200 && r.s < 300;
+  report[ok ? '校正' : '失敗']++;
+  console.log(ok ? `  ＊ 校正：${label}` : `  ✗ 校正失敗：${label} → ${r.s} ${r.t}`);
+  return ok;
 }
 
 // 種子帳號（seed_basicsetting 建的）的使用者 id；找不到回 null

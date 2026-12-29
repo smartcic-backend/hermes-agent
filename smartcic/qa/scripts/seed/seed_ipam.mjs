@@ -11,7 +11,7 @@
  * 帳號（固網管理者、行網管理者…）不在這裡建：見設計文件第 4 節，用畫面建。
  * 後端限流門檻很低（2026-10-14 實測），每個請求之間停 1.5 秒；碰到限流（E4001）就等它說的秒數再重試。
  */
-import { DRY, call, list, read, ensure, finish, 停 } from './seed_lib.mjs';
+import { DRY, call, list, read, ensure, fix, finish, 停 } from './seed_lib.mjs';
 const TODAY = new Date().toLocaleDateString('sv-SE');
 
 // ───────── 種子資料定義 ─────────
@@ -91,9 +91,7 @@ const poolId = (subnet) => pools.find((x) => x.subnet === subnet)?.id;
 for (const pl of POOLS) {
   const cur = pools.find((x) => x.subnet === pl.subnet && x.cidr === pl.cidr);
   if (!cur || cur.enabled === pl.enabled) continue;
-  if (DRY) { console.log(`  ＊ 會校正啟用狀態：${pl.subnet}/${pl.cidr} → ${pl.enabled ? '啟用' : '停用'}`); continue; }
-  const r = await call('PATCH', `/ipamapi/ipam/public-ip-pools/${cur.id}/`, { enabled: pl.enabled }, P);
-  console.log(`  ＊ 校正啟用狀態：${pl.subnet}/${pl.cidr} → ${pl.enabled ? '啟用' : '停用'}（${r.s}）`);
+  await fix(`${pl.subnet}/${pl.cidr} 改回${pl.enabled ? '啟用' : '停用'}`, () => call('PATCH', `/ipamapi/ipam/public-ip-pools/${cur.id}/`, { enabled: pl.enabled }, P));
 }
 
 // ───────── 2. 固網配發 ─────────

@@ -1,36 +1,33 @@
-// 業務流程開跑前：資產管理種子資料還是不是種子腳本建的樣子（只讀，不寫任何資料）。設計_自動化測試架構.md §5.2、§5.3
-// 2026-11-10：探索即測試核可了種子的待審單（10.99.1.5 回收、10.99.1.8 負責人變更），接著跑的業務流程 09_篩選精確 5 支假失敗。
+// 業務流程開跑前：資產管理種子資料還是不是種子該有的樣子（只讀，不寫任何資料）。設計_自動化測試架構.md §5.2、§5.3
+// 2026-11-10：探索即測試核可了種子的待審單，接著跑的業務流程 5 支假失敗。
 // 用法：node scripts/seed/check_seed_state.mjs
 // 結束碼：0＝跟種子一致；1＝被改過（印出哪裡不一樣）；2＝查不了（登入失敗、沒有種子網段）
-// 申請單：種子有哪幾張、怎麼認，跟補種子同一份（scripts/lib/asset_seeds.cjs）。
+// 該有的樣子跟補種子讀同一份（scripts/lib/asset_seeds.cjs）。
 import { list, query, 停 } from './seed_lib.mjs';
 import seeds from '../lib/asset_seeds.cjs';
-const ADMIN = process.env.TEST_USERNAME, EMP = 'qa_no_ipam';
-const AM = '/assetsmanagerapi/assetsmanager/';
-const NET = '10.99.1.';
-
+const { 種子IP, IP查詢, IP現況, 種子單, 找種子單 } = seeds;
 const P = (path) => ({ app: 'assetsmanager', path });
-const ips = async (filter) => (await query(AM + 'assets-inspect-data/agg-query/', { search_source: 'network-ip-status', filter_syntax: `ip = '%${NET}' and ${filter}`, sort: '', sort_by: 'asc', group_by: '', aggregation_syntax: '', aggregation_operate_columns: '' }, P('/twmadmin/illegal')))
-  .map((r) => r.ip).filter((ip) => ip.startsWith(NET)).map((ip) => Number(ip.split('.')[3])).sort((a, b) => a - b);
+const 查IP = (條件) => { const q = IP查詢(條件); return query(q.網址, q.內容, P(q.頁)); };
 
-const segs = await list(AM + 'network-segment/?page=1&size=200', P('/twmadmin/network'));
-if (!segs.some((s) => s.Network === NET + '0')) await 停(`查不了：沒有種子網段 ${NET}0/28（種子沒建起來）`);
+const rows = await 查IP("ip = '%10.99.1.'");
+if (!rows.length) await 停('查不了：沒有種子網段 10.99.1.0/28（種子沒建起來）');
+rows.push(...await 查IP("ip = '192.0.2.251'"));
 
 const diffs = [];
-const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) diffs.push(`${what}：應該是 ${want.map((n) => NET + n).join(' ') || '（沒有）'}，現在是 ${got.map((n) => NET + n).join(' ') || '（沒有）'}`); };
-same('已配發', await ips(`allotted = 'True'`), [5, 7, 8, 9, 10, 11, 12]);
-same(`一級維運 ${ADMIN}`, await ips(`allotted = 'True' and firstipuserlink__username__username = '%${ADMIN}'`), [5, 7, 8, 10]);
-same(`一級維運 ${EMP}`, await ips(`allotted = 'True' and firstipuserlink__username__username = '%${EMP}'`), [9, 11, 12]);
-same(`二級維運 ${EMP}`, await ips(`allotted = 'True' and secondipuserlink__username__username = '%${EMP}'`), [8, 9, 10]);
-
-const getRows = (url, page) => list(url, P(page));
-for (const [kind, K] of Object.entries(seeds.種子單)) for (const st of Object.keys(K.說明)) {
-  if (!(await seeds.找種子單(getRows, kind, st))) diffs.push(`${K.名稱}單「${st}」頁籤：沒有種子單「${K.說明[st]}」（被核可／退回／抽單了？跑 node scripts/seed/seed_asset.mjs --restore）`);
+const 表 = 種子IP(process.env.TEST_USERNAME);
+const 寫 = (v) => (v ? `已配發、一級 ${v[0] || '（無）'}、二級 ${v[1] || '（無）'}` : '未配發');
+for (const ip of Object.keys(表)) if (!rows.some((r) => r.ip === ip)) diffs.push(`${ip} 不存在`);
+for (const r of rows) {
+  const want = 表[r.ip]?.最後 ?? null, now = IP現況(r);
+  if (JSON.stringify(now) !== JSON.stringify(want)) diffs.push(`${r.ip}：應該是 ${寫(want)}，現在是 ${寫(now)}`);
+}
+for (const [kind, K] of Object.entries(種子單)) for (const st of Object.keys(K.說明)) {
+  if (!(await 找種子單((url, page) => list(url, P(page)), kind, st))) diffs.push(`${K.名稱}單「${st}」頁籤：沒有種子單「${K.說明[st]}」（被核可／退回／抽單了？）`);
 }
 
 if (!diffs.length) console.log('✓ 資產管理種子資料跟種子腳本建的一致');
 else {
-  console.log(`✗ 資產管理種子資料被改過（${diffs.length} 處）：`);
+  console.log(`✗ 資產管理種子資料被改過（${diffs.length} 處），跑 node scripts/seed/seed_asset.mjs 補：`);
   for (const d of diffs) console.log(`  - ${d}`);
   process.exitCode = 1;
 }

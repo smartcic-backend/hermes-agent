@@ -1,238 +1,124 @@
-// 資產管理 › 種子資料（空環境用）：可重複執行，已存在的跳過。名稱一律 QA-SEED 開頭。
+// 資產管理 › 種子資料：缺的建、被改過的改回來，可重複執行。名稱一律 QA-SEED 開頭。
 // 依據：系統知識/測試環境初始化/種子資料_資產管理.md（API 請求格式一節，2026-10-16 實測）
-// 用法：node scripts/seed/seed_asset.mjs [--skip-confirm]（不建盤點） [--restore]（補種子：見第 3 節）
-// 申請單的種子有哪幾張、怎麼認：scripts/lib/asset_seeds.cjs（每次問受測系統，不記單號）。
+// 用法：node scripts/seed/seed_asset.mjs [--dry-run]（只列不寫）
+// IP 該長怎樣、申請單有哪幾張、怎麼認：scripts/lib/asset_seeds.cjs。這支只管怎麼做出來。
 import seeds from '../lib/asset_seeds.cjs';
-import { TAG, call as send, list as readList, query, sleep } from './seed_lib.mjs';
-const RESTORE = process.argv.includes('--restore');
-const ADMIN = process.env.TEST_USERNAME, EMP = 'qa_no_ipam';
+import { TAG, DRY, call as send, list as readList, query, ensure, fix, finish, report, sleep } from './seed_lib.mjs';
+const { 員工, 種子IP, 單的IP, IP查詢, IP現況, 種子單, 找種子單 } = seeds;
+const ADMIN = process.env.TEST_USERNAME;
 const AM = '/assetsmanagerapi/assetsmanager/';
-
 const P = (path) => ({ app: 'assetsmanager', path });
-const call = (m, u, body, path = '/') => send(m, u, body, P(path));
+const post = (u, body, path) => send('POST', AM + u, body, P(path));
 const list = (u, path) => readList(u, P(path));
-const log = (ok, what, r) => {
-  if (!ok) process.exitCode = 1; // 有 ✗ 就回 1，run_round.mjs 才會紅字（11-11）
-  console.log(`${ok ? '✓' : '✗'} ${what}${r ? ` → ${r.s} ${ok ? '' : r.t}` : ''}`);
-};
-const ipRow = async (ip) => (await query(AM + 'assets-inspect-data/agg-query/', { search_source: 'network-ip-status', filter_syntax: `ip = '${ip}'`, sort: '', sort_by: 'asc', group_by: '', aggregation_syntax: '', aggregation_operate_columns: '' }, P('/twmadmin/illegal')))[0];
+const 查IP = (條件) => { const q = IP查詢(條件); return query(q.網址, q.內容, P(q.頁)); };
+const 一顆 = async (ip) => (await 查IP(`ip = '${ip}'`))[0];
 
-// ── 0. 基礎：機房、作業系統、無法確認原因 ──
-const dcs = await list(AM + 'data-center/?page=1&size=200', '/assetsManager/DataCenter');
+// ── 1. 機房、作業系統、無法確認原因 ──
+console.log(`【1】機房、作業系統、無法確認原因${DRY ? '（--dry-run）' : ''}`);
+const dcs = await list(`${AM}data-center/?page=1&size=200`, '/assetsManager/DataCenter');
 for (const code of ['QA-SEED-機房A', 'QA-SEED-機房B']) {
-  if (dcs.some((d) => d.code === code)) { log(true, `機房 ${code}（已存在）`); continue; }
-  const r = await call('POST', AM + 'data-center/', { code, name: code, location: code, descript: TAG, DataCenter_model: '' }, '/assetsManager/DataCenter');
-  log(r.s === 201, `機房 ${code}`, r);
+  await ensure(`機房 ${code}`, dcs.some((d) => d.code === code), () => post('data-center/', { code, name: code, location: code, descript: TAG, DataCenter_model: '' }, '/assetsManager/DataCenter'));
 }
-const oss = await list(AM + 'device-os/?page=1&size=500', '/assetsManager/DeviceOs');
+const oss = await list(`${AM}device-os/?page=1&size=500`, '/assetsManager/DeviceOs');
 for (const o of [
   { name: 'QA-SEED-Windows', vendor: 'Microsoft', category: 'Windows', eolstatus: false, eoldate: null, eoldesc: '' },
   { name: 'QA-SEED-Linux', vendor: 'Linux', category: 'Linux', eolstatus: false, eoldate: null, eoldesc: '' },
   { name: 'QA-SEED-舊系統EOL', vendor: 'QA', category: 'Windows', eolstatus: true, eoldate: '2020-01-14', eoldesc: 'QA-SEED 已結束支援' },
-]) {
-  if (oss.some((d) => d.name === o.name)) { log(true, `作業系統 ${o.name}（已存在）`); continue; }
-  const r = await call('POST', AM + 'device-os/', { ...o, descript: TAG }, '/assetsManager/DeviceOs');
-  log(r.s === 201, `作業系統 ${o.name}`, r);
-}
-const SKIP_CONFIRM = process.argv.includes('--skip-confirm'); // 無法確認原因也會出現在資產盤點確認頁，一起延後
-const reasons = SKIP_CONFIRM ? [] : await list(AM + 'cant-check-reason-enum/', '/confirmRequest');
-for (const reason_name of SKIP_CONFIRM ? [] : ['QA-資產已移轉', 'QA-SEED-設備已報廢']) {
-  if (reasons.some((x) => x.reason_name === reason_name)) { log(true, `無法確認原因 ${reason_name}（已存在）`); continue; }
-  const r = await call('POST', AM + 'cant-check-reason-enum/', { reason_name }, '/confirmRequest');
-  log(r.s === 201, `無法確認原因 ${reason_name}`, r);
+]) await ensure(`作業系統 ${o.name}`, oss.some((d) => d.name === o.name), () => post('device-os/', { ...o, descript: TAG }, '/assetsManager/DeviceOs'));
+const reasons = await list(`${AM}cant-check-reason-enum/`, '/confirmRequest');
+for (const reason_name of ['QA-資產已移轉', 'QA-SEED-設備已報廢']) {
+  await ensure(`無法確認原因 ${reason_name}`, reasons.some((x) => x.reason_name === reason_name), () => post('cant-check-reason-enum/', { reason_name }, '/confirmRequest'));
 }
 
-// ── 1. 網段 10.99.1.0/28（16 顆）──
-const NET = '10.99.1';
-const segs = await list(AM + 'network-segment/?page=1&size=200', '/twmadmin/network');
-if (segs.some((s) => s.Network === `${NET}.0`)) log(true, `網段 ${NET}.0/28（已存在）`);
-else {
-  const r = await call('POST', AM + 'network-segment-build/run/', { Network: `${NET}.0`, Description: `${TAG} 網段A`, Mask: '255.255.255.240', Gateway: `${NET}.1`, DNS1: '', DNS2: '', allotment_user: 1, custody_user: null, Location: 'QA-SEED-機房A', keep_ips: [] }, '/twmadmin/network');
-  log(r.s === 200, `網段 ${NET}.0/28`, r);
-  for (let i = 0; i < 30 && !(await ipRow(`${NET}.10`)); i++) await sleep(2000);
-}
-// 192.0.2.0/24：tests/specs/_api/資產管理 的共用網段（_lib.ts 的 SEED_NET，取 .100～.249 用）。
-// 2026-10-20 前沒有腳本建它，環境重置後 API 測試 26 支卡在「可用 IP 不夠」，補進種子。
-if (segs.some((s) => s.Network === '192.0.2.0')) log(true, '網段 192.0.2.0/24（已存在）');
-else {
-  const r = await call('POST', AM + 'network-segment-build/run/', { Network: '192.0.2.0', Description: `${TAG} API測試網段`, Mask: '255.255.255.0', Gateway: '192.0.2.1', DNS1: '', DNS2: '', allotment_user: 1, custody_user: null, Location: 'QA-SEED-機房A', keep_ips: [] }, '/twmadmin/network');
-  log(r.s === 200, '網段 192.0.2.0/24', r);
-  // IP 是背景產生的：等到測試會用的最後一顆 .249 出現。2026-10-27 重置後只等 60 秒看 .200，
-  // 測試一開跑 IP 還沒產生完，配發 2 支卡「可用 IP 不夠」，後面的測試又正常
+// ── 2. 網段 ──
+// IP 是背景產生的：等最後一顆出現。2026-10-27 重置後只等到 .200，測試一開跑就卡「可用 IP 不夠」
+console.log('【2】網段');
+const segs = await list(`${AM}network-segment/?page=1&size=200`, '/twmadmin/network');
+for (const g of [
+  { net: '10.99.1.0', cidr: 28, Mask: '255.255.255.240', Gateway: '10.99.1.1', Description: `${TAG} 網段A`, 最後一顆: '10.99.1.14' },
+  // tests/specs/_api/資產管理 的共用網段（_lib.ts 的 SEED_NET，取 .100～.249 用）
+  { net: '192.0.2.0', cidr: 24, Mask: '255.255.255.0', Gateway: '192.0.2.1', Description: `${TAG} API測試網段`, 最後一顆: '192.0.2.251' },
+]) {
+  const 有 = segs.some((s) => s.Network === g.net);
+  await ensure(`網段 ${g.net}/${g.cidr}`, 有, () => post('network-segment-build/run/', { Network: g.net, Description: g.Description, Mask: g.Mask, Gateway: g.Gateway, DNS1: '', DNS2: '', allotment_user: 1, custody_user: null, Location: 'QA-SEED-機房A', keep_ips: [] }, '/twmadmin/network'));
+  if (有 || DRY) continue;
   let ready = false;
-  for (let i = 0; i < 150 && !(ready = !!(await ipRow('192.0.2.249'))); i++) await sleep(2000);
-  log(ready, `網段 192.0.2.0/24 IP 產生完成${ready ? '' : '（等 5 分鐘還沒好，API 測試會缺可用 IP）'}`);
-  if (!ready) process.exitCode = 1;
+  for (let i = 0; i < 150 && !(ready = !!(await 一顆(g.最後一顆))); i++) await sleep(2000);
+  if (!ready) { report.失敗++; console.log(`  ✗ 網段 ${g.net} 等 5 分鐘 IP 還沒產生完`); }
 }
 
-// ── 2. IP 配發分布：.2-.4 未配發；.5-.7 admin；.8-.10 admin＋二級 qa_no_ipam；.11-.12 qa_no_ipam ──
-const want = [
-  [[5, 6, 7], ADMIN, ''], [[8, 9, 10], ADMIN, EMP], [[11, 12], EMP, ''],
-];
-for (const [nums, first, second] of want) {
-  const ips = nums.map((n) => `${NET}.${n}`);
-  const free = [];
-  // .6 的設計是「回收已核可 → 變回未配發」：已有核可的種子回收單就不要再指派（2026-10-20 重跑時把它又配出去了）
-  const revokedOk = async (ip) => ip === `${NET}.6` && (await list(`${AM}ip-revoke/?RevokeStatus=approve&page=1&size=200`, '/')).some((d) => JSON.stringify(d).includes(TAG));
-  for (const ip of ips) { const row = await ipRow(ip); if (row && !row.allotted && !(await revokedOk(ip))) free.push(ip); }
-  if (!free.length) { log(true, `指派 ${ips.join(',')}（已配發）`); continue; }
-  const r = await call('POST', AM + 'allocate/easy-allocate/', {
-    detail: free.map((ip) => ({ IP: true, IPAddress: ip, Hostname: 'QA-SEED-HOST-' + ip.split('.')[3], AdminName: first, SecondAdminName: second, ApplyNotes: '管理者配發' })),
-    custom_reason: `${TAG} 指派`,
-  }, '/twmadmin/illegal');
-  log(r.s === 201, `指派 ${free.join(',')} 一級=${first}${second ? ' 二級=' + second : ''}`, r);
+// ── 3. IP：每顆都改成該有的樣子 ──
+console.log('【3】IP 配發');
+const 單們 = {}; // 種類 → 狀態 → 找到的種子單
+for (const [kind, K] of Object.entries(種子單)) for (const st of Object.keys(K.說明)) (單們[kind] ??= {})[st] = await 找種子單(list, kind, st);
+
+const 樣子 = (v) => (v ? `一級 ${v[0]}${v[1] ? `、二級 ${v[1]}` : ''}` : '未配發');
+const 換人 = (ip, from, to, role) => post('admin-swap/easy-admin-swap/', { custom_reason: `${TAG} 補種子`, SwapDetail: [{ SwapTarget: ip, SwapFrom: from, SwapTo: to, SwapRole: role }] }, '/twmadmin/illegal');
+async function 對齊(row, want, Hostname = `QA-SEED-HOST-${row.ip.split('.')[3]}`) {
+  const { ip } = row, now = IP現況(row);
+  if (JSON.stringify(now) === JSON.stringify(want)) return want && ensure(`${ip} ${樣子(want)}`, true);
+  const label = `${ip} ${樣子(now)} → ${樣子(want)}`;
+  if (!want) return fix(label, () => post('revoke/easy-revoke/', { ips: [ip], custom_reason: `${TAG} 補種子` }, '/twmadmin/illegal'));
+  // 指派會自動產生一張已配發的申請單，說明就是「配發單 › 已配發」那張種子的說明；不另外核可配發單，核可會多配出一顆 IP
+  if (!now) return ensure(label, false, () => post('allocate/easy-allocate/', { detail: [{ IP: true, IPAddress: ip, Hostname, AdminName: want[0], SecondAdminName: want[1], ApplyNotes: '管理者配發' }], custom_reason: 種子單['ip-apply'].說明.approve }, '/twmadmin/illegal'));
+  for (const [i, role] of ['first', 'second'].entries()) if (now[i] !== want[i]) await fix(`${label}（${role === 'first' ? '一級' : '二級'}）`, () => 換人(ip, now[i], want[i], role));
+}
+const 表 = 種子IP(ADMIN);
+const 現在 = new Map([...await 查IP("ip = '%10.99.1.'"), ...await 查IP("ip = '192.0.2.251'")].map((r) => [r.ip, r]));
+for (const ip of Object.keys(表)) if (!現在.has(ip) && !DRY) { report.失敗++; console.log(`  ✗ ${ip} 不存在（網段的 IP 沒產生？）`); }
+for (const [ip, row] of 現在) {
+  const x = 表[ip];
+  const 單沒建 = x?.單 && !單們[x.單[0]][x.單[1]];
+  await 對齊(row, 單沒建 ? x.建單前 : x?.最後 ?? null, x?.Hostname);
 }
 
-// 192.0.2.251：給畫面測試用（API 測試只拿 .100～.249）。
-//   - 匯入測試「資產變更」要一顆兩個維運人員都有的已配發 IP（以前寫死 61.31.81.2，重置後沒了）
-//   - 查詢與報表 › Hostname篩選 找 Hostname 含 DCN 的資料，空環境沒有
-//   .250 留給匯入測試「資產指派」當未配發的 IP，不要配出去
-{
-  const ip = '192.0.2.251';
-  const row = await ipRow(ip);
-  if (!row) log(false, `指派 ${ip}（IP 不存在，網段還沒產生完？）`);
-  else if (row.allotted) log(true, `指派 ${ip}（已配發）`);
-  else {
-    const r = await call('POST', AM + 'allocate/easy-allocate/', {
-      detail: [{ IP: true, IPAddress: ip, Hostname: 'QA-SEED-DCN-251', AdminName: ADMIN, SecondAdminName: EMP, ApplyNotes: '管理者配發' }],
-      custom_reason: `${TAG} 指派（畫面測試用）`,
-    }, '/twmadmin/illegal');
-    log(r.s === 201, `指派 ${ip} 一級=${ADMIN} 二級=${EMP} Hostname=QA-SEED-DCN-251`, r);
-  }
+// ── 4. 申請單：每種單每個頁籤一張 ──
+// 單子狀態只能往前走、申請中的單也刪不掉，所以被動過的「補」＝重建一張，舊的留著
+console.log('【4】申請單');
+const 抽單 = (code, path) => post('apply-update/draw-apply/', { code }, path);
+const 退回 = (code, path) => post('apply-update/cancel-apply/', { code, reason: `${TAG} 退回` }, path);
+const 流程 = {
+  'ip-apply': {
+    // 明細帶 SwitchPort（實體設備）：配發許可 各頁籤的第一列才有「配發回覆」「內容」按鈕給探索點（11-17）
+    送出: (說明) => post('ip-apply/', { details: [{ IP: true, Hostname: 'QA-SEED-APPLY', ApplyNotes: 說明, OsType: 'QA-SEED-Windows', DeviceType: false, SwitchPort: true, SwitchPortDesc: `${TAG}-SP說明` }], ApplyName: ADMIN, ApplyReason: 說明, ApplyStatus: 'allotment', Attachment: [], Pictures: [], CancelReason: '' }, '/assetsManager/userIpAllotment/apply'),
+    許可頁: '/assetsManager/userIpAllotment/approve',
+  },
+  'ip-revoke': {
+    送出: (說明, ip, 一級) => post('ip-revoke/', { RevokeReason: 說明, ApplyBy: 一級, ApproveBy: '', RevokeIPs: [ip], pre_revoke_mode: false }, '/assetsManager/userIpRevoke/apply'),
+    許可頁: '/assetsManager/userIpRevoke/approve',
+    核可: async (code, path) => post('network-ip-status-update/revoke-ips/', { ...(await send('GET', `${AM}ip-revoke/${code}/`, undefined, P(path))).j, approve_reason: TAG }, path),
+  },
+  'ip-admin-swap': {
+    送出: (說明, ip, 一級) => post('ip-admin-swap/', { SwapReason: 說明, ApplyBy: 一級, ApproveBy: '', SwapDetail: [{ SwapTarget: ip, SwapFrom: 一級, SwapTo: 一級 === ADMIN ? 員工 : ADMIN, SwapRole: 'first' }] }, '/assetsManager/userIpChange/apply'),
+    許可頁: '/assetsManager/userIpChange/approve',
+    核可: (code, path) => post('network-ip-status-update/admin-swap-ips/', { SwapCode: code, approve_reason: TAG }, path),
+  },
+};
+for (const [kind, K] of Object.entries(種子單)) for (const [st, 說明] of Object.entries(K.說明)) {
+  const F = 流程[kind], ip = 單的IP[kind]?.[st];
+  await ensure(`${K.名稱}單 ${st}${ip ? `（${ip}）` : ''}`, !!單們[kind][st], async () => {
+    if (kind === 'ip-apply' && st === 'approve') { // 第 3 節指派時自動產生的；找得到就好
+      return (await 找種子單(list, kind, st)) ? { s: 200 } : { s: 0, t: `沒有說明是「${說明}」的已配發單，而 IP 都已經配好了：把 10.99.1.5 回收再跑一次` };
+    }
+    const c = await F.送出(說明, ip, ip && (表[ip].建單前 ?? 表[ip].最後)[0]);
+    if (c.s !== 201) return c;
+    const code = c.j[K.單號欄];
+    return st === 'draw' ? 抽單(code, K.頁) : st === 'cancel' ? 退回(code, F.許可頁) : st === 'approve' ? F.核可(code, F.許可頁) : c;
+  });
 }
 
-// ── 3. 申請單：每種單每個頁籤一張（清單和認法在 lib/asset_seeds.cjs）──
-// 單子狀態只能往前走、申請中的單也刪不掉，所以「補」＝重建一張新的，舊的留著。
-const { 種子單, 找種子單 } = seeds;
-let built = 0, drifted = 0;
-const getRows = list;
-const byCode = async (kind, code) => { const r = await call('GET', `${AM}${kind}/${code}/`, undefined, 種子單[kind].頁); return r.s === 200 ? r.j : null; };
-// 回傳 true＝這張不用建（已經有了，或沒加 --restore 只提醒）
-async function settle(kind, st) {
-  const K = 種子單[kind];
-  const what = `${K.名稱}申請 ${st}`;
-  const d = await 找種子單(getRows, kind, st);
-  if (d) { log(true, `${what} ${d[K.單號欄]}（已存在）`); return true; }
-  if (RESTORE) return false;
-  // 同樣說明的單在別的狀態＝建過、被核可／退回／抽單了：IP 也可能被動過，要 --restore 先還原 IP 再建
-  const moved = (await getRows(`${AM}${kind}/?${new URLSearchParams({ [`${K.說明欄}__icontains`]: K.說明[st], page: 1, size: 500 })}`, K.頁)).find((x) => x[K.說明欄] === K.說明[st]);
-  if (!moved) return false;
-  drifted++;
-  console.log(`✗ ${what} ${moved[K.單號欄]} 被改成 ${moved[K.狀態欄]}：跑 node scripts/seed/seed_asset.mjs --restore 補`);
-  return true;
-}
-// 明細帶 SwitchPort（實體設備）：配發許可 各頁籤的第一列才有「配發回覆」「內容」按鈕給探索點（11-17）
-const newApply = (reason) => call('POST', AM + 'ip-apply/', { details: [{ IP: true, Hostname: 'QA-SEED-APPLY', ApplyNotes: reason, OsType: 'QA-SEED-Windows', DeviceType: false, SwitchPort: true, SwitchPortDesc: `${TAG}-SP說明` }], ApplyName: ADMIN, ApplyReason: reason, ApplyStatus: 'allotment', Attachment: [], Pictures: [], CancelReason: '' }, '/assetsManager/userIpAllotment/apply');
-
-// 補 IP（只在 --restore）：建回收／變更單前，IP 要是已配發、一級／二級維運是指定的人
-const easySwap = (ip, from, to, role = 'first') => call('POST', AM + 'admin-swap/easy-admin-swap/', { custom_reason: `${TAG} 補種子`, SwapDetail: [{ SwapTarget: ip, SwapFrom: from, SwapTo: to, SwapRole: role }] }, '/twmadmin/illegal');
-async function ensureIp(ip, first, second) {
-  const row = await ipRow(ip);
-  if (!row) { log(false, `補 IP ${ip}（IP 不存在）`); return false; }
-  if (!row.allotted) {
-    const r = await call('POST', AM + 'allocate/easy-allocate/', { detail: [{ IP: true, IPAddress: ip, Hostname: 'QA-SEED-HOST-' + ip.split('.')[3], AdminName: first, SecondAdminName: second, ApplyNotes: '管理者配發' }], custom_reason: `${TAG} 補種子` }, '/twmadmin/illegal');
-    log(r.s === 201, `補 IP ${ip} 重新指派 一級=${first}${second ? ' 二級=' + second : ''}`, r);
-    return r.s === 201;
-  }
-  const cur = row.firstipuserlink__username__username;
-  if (cur !== first) {
-    const r = await easySwap(ip, cur, first);
-    log(r.s < 300, `補 IP ${ip} 一級維運 ${cur}→${first}`, r);
-    if (r.s >= 300) return false;
-  }
-  const cur2 = row.secondipuserlink__username__username || '';
-  if (cur2 !== second) {
-    const r = await easySwap(ip, cur2, second, 'second');
-    log(r.s < 300, `補 IP ${ip} 二級維運 ${cur2 || '（無）'}→${second || '（無）'}`, r);
-    if (r.s >= 300) return false;
-  }
-  return true;
-}
-// 種子 IP 最後該有的樣子（跟 check_seed_state.mjs、09_篩選精確 開頭說明一致）：[一級, 二級]；null＝未配發
-const FINAL = { 5: [ADMIN, ''], 6: null, 7: [ADMIN, ''], 8: [ADMIN, EMP], 9: [EMP, EMP], 10: [ADMIN, EMP], 11: [EMP, ''], 12: [EMP, ''] };
-if (RESTORE) {
-  for (const [n, want] of Object.entries(FINAL)) {
-    const ip = `${NET}.${n}`;
-    if (want) { await ensureIp(ip, ...want); continue; }
-    const row = await ipRow(ip);
-    if (row?.allotted) { const r = await call('POST', AM + 'revoke/easy-revoke/', { ips: [ip], custom_reason: `${TAG} 補種子` }, '/twmadmin/illegal'); log(r.s < 300, `補 IP ${ip} 收回成未配發`, r); }
-  }
-}
-
-// 配發申請：申請中、已配發、已抽單、已退回
-// 「已配發」認領第 2 節「指派」自動產生的單（說明「QA-SEED 指派」），不另外核可一張：核可會把 .13 配出去，
-// 09_篩選精確 的「已配發＝.5 .7～.12」就不對了（11-11 查：以前 has() 看到指派單就當已存在，從來沒建過 .13）
-if (!(await settle('ip-apply', 'approve'))) log(false, '配發申請 approve（找不到第 2 節「QA-SEED 指派」產生的已配發單）');
-for (const [st, fn] of [
-  ['allotment', async () => ({ s: 201 })],
-  ['draw', (c) => call('POST', AM + 'apply-update/draw-apply/', { code: c }, '/assetsManager/userIpAllotment/apply')],
-  ['cancel', (c) => call('POST', AM + 'apply-update/cancel-apply/', { code: c, reason: `${TAG} 退回` }, '/assetsManager/userIpAllotment/approve')],
-]) {
-  if (await settle('ip-apply', st)) continue;
-  const c = await newApply(種子單['ip-apply'].說明[st]);
-  if (c.s !== 201) { log(false, `配發申請 ${st}`, c); continue; }
-  const r = await fn(c.j.ApplyCode);
-  log(r.s < 300, `配發申請 ${st} ${c.j.ApplyCode}（新建）`, st === 'allotment' ? c : r);
-  if (r.s < 300) built++;
-}
-
-// 回收申請：申請中（.5）、已核可（.6 → 變回未配發）、已抽單（.7）、已退回（.11）
-for (const [st, ip, fn] of [
-  ['apply', `${NET}.5`, null],
-  ['approve', `${NET}.6`, async (c) => call('POST', AM + 'network-ip-status-update/revoke-ips/', { ...(await byCode('ip-revoke', c)), approve_reason: TAG }, '/assetsManager/userIpRevoke/approve')],
-  ['draw', `${NET}.7`, (c) => call('POST', AM + 'apply-update/draw-apply/', { code: c }, '/assetsManager/userIpRevoke/apply')],
-  ['cancel', `${NET}.11`, (c) => call('POST', AM + 'apply-update/cancel-apply/', { code: c, reason: `${TAG} 退回` }, '/assetsManager/userIpRevoke/approve')],
-]) {
-  if (await settle('ip-revoke', st)) continue;
-  const n = Number(ip.split('.')[3]);
-  if (RESTORE && !(await ensureIp(ip, ...(FINAL[n] ?? [ADMIN, ''])))) { log(false, `回收申請 ${st}（${ip} 補不回建單前的樣子）`); continue; }
-  const row = await ipRow(ip);
-  const by = row?.firstipuserlink__username__username || ADMIN;
-  const c = await call('POST', AM + 'ip-revoke/', { RevokeReason: 種子單['ip-revoke'].說明[st], ApplyBy: by, ApproveBy: '', RevokeIPs: [ip], pre_revoke_mode: false }, '/assetsManager/userIpRevoke/apply');
-  if (c.s !== 201) { log(false, `回收申請 ${st} ${ip}`, c); continue; }
-  const r = fn ? await fn(c.j.RevokeCode) : c;
-  log(r.s < 300, `回收申請 ${st} ${c.j.RevokeCode}（${ip}，新建）`, r);
-  if (r.s < 300) built++;
-}
-
-// 負責人變更：申請中（.8 admin→qa_no_ipam）、已變更（.9 admin→qa_no_ipam）、已抽單（.10 admin→qa_no_ipam）、已退回（.12 qa_no_ipam→admin）
-// 建單前一級維運固定是 from（以前用「現任的反方向」，.9 被改過的話重建會把它變回 admin，11-11 改成寫死）
-for (const [st, ip, from, to, fn] of [
-  ['apply', `${NET}.8`, ADMIN, EMP, null],
-  ['approve', `${NET}.9`, ADMIN, EMP, (c) => call('POST', AM + 'network-ip-status-update/admin-swap-ips/', { SwapCode: c, approve_reason: TAG }, '/assetsManager/userIpChange/approve')],
-  ['draw', `${NET}.10`, ADMIN, EMP, (c) => call('POST', AM + 'apply-update/draw-apply/', { code: c }, '/assetsManager/userIpChange/apply')],
-  ['cancel', `${NET}.12`, EMP, ADMIN, (c) => call('POST', AM + 'apply-update/cancel-apply/', { code: c, reason: `${TAG} 退回` }, '/assetsManager/userIpChange/approve')],
-]) {
-  if (await settle('ip-admin-swap', st)) continue;
-  const n = Number(ip.split('.')[3]);
-  if (RESTORE && !(await ensureIp(ip, from, FINAL[n][1]))) { log(false, `負責人變更 ${st}（${ip} 補不回建單前的樣子）`); continue; }
-  const cur = (await ipRow(ip))?.firstipuserlink__username__username;
-  if (cur !== from) { log(false, `負責人變更 ${st}（${ip} 一級維運是 ${cur}，不是 ${from}；要補請加 --restore）`); continue; }
-  const c = await call('POST', AM + 'ip-admin-swap/', { SwapReason: 種子單['ip-admin-swap'].說明[st], ApplyBy: from, ApproveBy: '', SwapDetail: [{ SwapTarget: ip, SwapFrom: from, SwapTo: to, SwapRole: 'first' }] }, '/assetsManager/userIpChange/apply');
-  if (c.s !== 201) { log(false, `負責人變更 ${st} ${ip}`, c); continue; }
-  const r = fn ? await fn(c.j.SwapCode) : c;
-  log(r.s < 300, `負責人變更 ${st} ${c.j.SwapCode}（${ip} ${from}→${to}，新建）`, r);
-  if (r.s < 300) built++;
-}
-
-console.log(`申請單：新建 ${built} 張${drifted ? `；${drifted} 張被改過沒補（加 --restore）` : ''}`);
-
-// ── 4. 盤點：要有一個啟用中、今天在期間內的盤點 ──
-// --skip-confirm：不碰盤點（2026-10-20：別的 session 正在測資產盤點確認，等它測完再補）
-if (SKIP_CONFIRM) { console.log('— 跳過盤點與無法確認原因（--skip-confirm）'); console.log('完成'); await sleep(200); process.exit(); } // 不帶數字：前面有失敗的要照樣回 1
+// ── 5. 盤點：要有一個啟用中、今天在期間內的 ──
+console.log('【5】盤點');
+const CR = '/assetsmanagerapi/celery/asset-confirm-request/';
 const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE');
-const reqs = await list('/assetsmanagerapi/celery/asset-confirm-request/?ordering=', '/confirmRequest');
+const title = `${TAG}-盤點`;
+const reqs = await list(`${CR}?ordering=`, '/confirmRequest');
 const live = reqs.find((q) => q.status === 'active' && q.expiration_date >= day(0));
-const mine = reqs.find((q) => q.title === `${TAG}-盤點`);
-if (live) log(true, `盤點 ${live.title}（已存在，到 ${live.expiration_date}）`);
+const mine = reqs.find((q) => q.title === title);
 // 同名盤點還在但被停用或過期（測試會切掉它，2026-10-21）：改回啟用、延長期限，不然新建會撞名 400
-else if (mine) {
-  const r = await call('PATCH', `/assetsmanagerapi/celery/asset-confirm-request/${mine.id}/`, { status: 'active', expiration_date: day(30) }, '/confirmRequest');
-  log(r.s === 200, `盤點 ${mine.title}（重新啟用，到 ${day(30)}）`, r);
-}
-else {
-  const t = `${TAG}-盤點`; const tpl = (s) => ({ subject: s, body: '<p>QA 種子盤點</p>' });
-  const r = await call('POST', '/assetsmanagerapi/celery/asset-confirm-request/', { title: t, description: TAG, remind_start_date: day(0), expiration_date: day(30), remind_after: 0, remind_count: 0, remind_supervisor_count: 0, remind_template: tpl(t), remind_supervisor_template: tpl(t), remind_email_cc: [], status: 'active', crontab_display: '0 5 * * *', task_email_enabled: false, task_email_to: [], task_success_send_email: false }, '/confirmRequest');
-  log(r.s === 201, `盤點 ${t}`, r);
-}
-console.log('完成');
+if (!live && mine) await fix(`盤點 ${title} 重新啟用到 ${day(30)}`, () => send('PATCH', `${CR}${mine.id}/`, { status: 'active', expiration_date: day(30) }, P('/confirmRequest')));
+else await ensure(live ? `盤點 ${live.title}（到 ${live.expiration_date}）` : `盤點 ${title}`, !!live, () => {
+  const tpl = { subject: title, body: '<p>QA 種子盤點</p>' };
+  return send('POST', CR, { title, description: TAG, remind_start_date: day(0), expiration_date: day(30), remind_after: 0, remind_count: 0, remind_supervisor_count: 0, remind_template: tpl, remind_supervisor_template: tpl, remind_email_cc: [], status: 'active', crontab_display: '0 5 * * *', task_email_enabled: false, task_email_to: [], task_success_send_email: false }, P('/confirmRequest'));
+});
+finish();
