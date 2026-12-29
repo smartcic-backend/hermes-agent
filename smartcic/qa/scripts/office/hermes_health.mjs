@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
+import { lastRun } from './cron_log.mjs';
 import { AI_LAST_CALL, QA_PROFILE, askOnce } from '../flow/ask_ai.mjs';
 
 const HERMES_HOME = hermesHome();
@@ -75,6 +76,18 @@ await check('定時工作在跑（notion_watch、job_closer…）', () => {
   const s = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean);
   const ok = s.length === 2 && s.every((x) => /=Running$/.test(x));
   return { ok, note: s.join('、') || '找不到排程', fix: ok ? '' : '本機常駐：node scripts/jobs/daemons.mjs（12-03 起不提供排程安裝腳本）' };
+});
+
+// 排程有在跑不等於有做成：看每個排程最近一次跑完的結束碼（12-29：發 issue、追 issue 失敗上百次，畫面都是 ✓）
+await check('定時工作上次有做成', () => {
+  const NAME = { runner: '認領工單', notion: '看 Notion 缺陷', chores: '發 issue、追 issue、整理每輪結果', backup: '備份看板' };
+  const bad = Object.keys(NAME).flatMap((n) => {
+    const f = paths.state(`cron-${n}.log`);
+    const r = fs.existsSync(f) ? lastRun(fs.readFileSync(f, 'utf8')) : null;
+    return r?.code ? [{ n, ...r }] : [];
+  });
+  return { ok: !bad.length, note: bad.map((b) => `「${NAME[b.n]}」${b.at} 失敗：${b.why.slice(0, 160)}`).join('；') || '都有做成',
+    fix: bad.length ? `看 ${bad.map((b) => paths.state(`cron-${b.n}.log`)).join('、')}${bad.some((b) => /\bgh\b.*ENOENT/.test(b.why)) ? '；這台沒有裝 gh（GitHub 命令列）' : ''}` : '' };
 });
 
 // ④ 各模組缺陷、③ 輪次的資料（11-27 起 scripts/office/dashboard_data.mjs 直接讀 results/rounds＋Notion，不再靠 5180 平台服務）

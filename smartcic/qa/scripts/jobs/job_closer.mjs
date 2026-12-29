@@ -45,13 +45,19 @@ function reviveFlows() {
   }
 }
 
-// 背景跑一支腳本；上一輪還沒結束就跳過（不重入）
+// 背景跑一支腳本；上一輪還沒結束就跳過（不重入）。
+// 有一支失敗，--once 的結束碼就是 1（其他支照跑完）：以前一律 0，沒裝 gh 失敗上百次都沒人知道（12-29）
 const procs = {};
-function runBg(name, args, env = process.env) {
+export function runBg(name, args, env = process.env) {
   const p = procs[name];
   if (p && p.exitCode === null && p.signalCode === null) return false;
   procs[name] = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true, env });
-  procs[name].on('error', (e) => { console.error(`[${stamp()}] ${name} 開不起來：${e.message}`); procs[name] = null; });
+  procs[name].on('error', (e) => { console.error(`[${stamp()}] ${name} 開不起來：${e.message}`); procs[name] = null; process.exitCode = 1; });
+  procs[name].on('exit', (code, signal) => {
+    if (!code && !signal) return;
+    console.error(`[${stamp()}] ${name} 失敗（結束碼 ${code ?? signal}）`);
+    process.exitCode = 1;
+  });
   return true;
 }
 const fake = Number(process.env.JOB_CLOSER_FAKE_CLOSE_MS || 0); // 單元測試：收尾改成睡這麼久、記一行
