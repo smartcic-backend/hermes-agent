@@ -11,11 +11,7 @@
  * 帳號（固網管理者、行網管理者…）不在這裡建：見設計文件第 4 節，用畫面建。
  * 後端限流門檻很低（2026-10-14 實測），每個請求之間停 1.5 秒；碰到限流（E4001）就等它說的秒數再重試。
  */
-import { chromium } from '@playwright/test';
-import { loadEnv } from '../lib/env.mjs';
-loadEnv();
-const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
-const DRY = process.argv.includes('--dry-run');
+import { DRY, call, list, read, ensure, finish, 停 } from './seed_lib.mjs';
 const TODAY = new Date().toLocaleDateString('sv-SE');
 
 // ───────── 種子資料定義 ─────────
@@ -63,71 +59,29 @@ const MAPPINGS = [
 
 // ───────── API ─────────
 
-const browser = await chromium.launch();
-const page = await (await browser.newContext({ storageState: 'playwright/.auth/agents-admin.json' })).newPage();
-let auth = null;
-page.on('request', (r) => { if (!auth && /ipamapi/.test(r.url()) && r.headers().authorization) auth = r.headers().authorization; });
-await page.goto(`${B}/ipamFixed/#/`);
-for (let i = 0; i < 40 && !auth; i++) await page.waitForTimeout(250);
-await browser.close();
-if (!auth) throw new Error('拿不到登入標頭：先跑 npx playwright test --project=agents-setup 重新登入');
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function api(method, path, body) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await sleep(1500);
-    const res = await fetch(B + path, { method, headers: { authorization: auth, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
-    const text = await res.text();
-    if (res.status === 429 || /throttled/i.test(text)) {
-      const wait = Number(text.match(/available in (\d+) seconds/)?.[1] ?? 60);
-      console.log(`   ⏳ 限流，等 ${wait + 2} 秒`);
-      await sleep((wait + 2) * 1000);
-      continue;
-    }
-    let json = null;
-    try { json = JSON.parse(text); } catch {}
-    return { status: res.status, json, text };
-  }
-  throw new Error(`${method} ${path} 一直被限流`);
-}
-const rowsOf = (j) => (Array.isArray(j) ? j : j?.results ?? []);
-const report = { 建立: 0, 已存在: 0, 失敗: 0 };
-async function ensure(label, exists, create) {
-  if (await exists()) { report.已存在++; console.log(`  ✓ 已存在：${label}`); return; }
-  if (DRY) { console.log(`  ＋ 會建：${label}`); return; }
-  const r = await create();
-  if (r.status >= 200 && r.status < 300) { report.建立++; console.log(`  ＋ 建立：${label}`); }
-  // 配發所在的 Pool 被停用時，配發會從列表 API 消失，「已存在」判斷抓不到（2026-10-15 查明 GCN 那筆就是這樣，
-  // 上方已會先校正啟用狀態）；保險起見，後端回「已有有效配發」仍當作已存在
-  else if (/active_allocation_conflict|ACTIVE_ALLOCATION/i.test(r.text)) { report.已存在++; console.log(`  ✓ 已存在（列表查不到，後端說已有有效配發）：${label}`); }
-  else { report.失敗++; console.log(`  ✗ 失敗：${label} → ${r.status} ${r.text.slice(0, 250)}`); }
-}
+const P = { pace: 1500 }; // IPAM 後端容易限流
+// 配發所在的 Pool 被停用時，配發會從列表消失、「已存在」判斷抓不到（2026-10-15 查明 GCN 那筆就是這樣）：後端回「已有有效配發」就當作已存在
+const post = async (url, body) => { const r = await call('POST', url, body, P); return { ...r, 已有: /active_allocation_conflict/i.test(JSON.stringify(r.j) + r.t) }; };
+const textOf = async (url) => JSON.stringify(await read(url, P));
 
 // ───────── 0. 代碼表 ─────────
 // 代碼表沒載入時新增 Pool 後端回 invalid_department，會灌到一半才失敗（2026-10-28）。
 // 代碼表由 scripts/seed/seed_syscode.mjs 補（使用者 10-29 改：照 .90 的值，重置後不用找開發）；沒有就一筆都不建、結束碼 2
-const sc = await api('GET', '/assetsmanagerapi/syscodes/?sys_table=ipam_subnet&parent__isnull=true&size=200');
-if (sc.status !== 200) { console.log(`✗ 查代碼表失敗：${sc.status} ${sc.text.slice(0, 200)}`); await sleep(200); process.exit(1); }
-const roots = rowsOf(sc.json);
-if (!roots.some((r) => r.code === 'SOURCE_FIXED')) {
-  console.log('⛔ 代碼表沒載入（ipam_subnet 沒有 SOURCE_FIXED），一筆都不建。先跑 node scripts/seed/seed_syscode.mjs --apply');
-  // fetch 完馬上 process.exit，Node 24 在 Windows 會斷言失敗、結束碼變 127（10-28 實測），等一下再退
-  await sleep(200);
-  process.exit(2);
-}
+const roots = await list('/assetsmanagerapi/syscodes/?sys_table=ipam_subnet&parent__isnull=true&size=200', P);
+if (!roots.some((r) => r.code === 'SOURCE_FIXED')) await 停('代碼表沒載入（ipam_subnet 沒有 SOURCE_FIXED），一筆都不建。先跑 node scripts/seed/seed_syscode.mjs --apply');
 
 // ───────── 1. Pool ─────────
 console.log('\n【1】TWNIC Pool');
 const poolList = async () => {
   const all = [];
-  for (const t of ['Fixed', 'Mobile']) for (const v of ['ipv4', 'ipv6']) all.push(...rowsOf((await api('GET', `/ipamapi/ipam/public-ip-pools/?pool_type=${t}&ip_version=${v}&page=1&size=200`)).json));
+  for (const t of ['Fixed', 'Mobile']) for (const v of ['ipv4', 'ipv6']) all.push(...await list(`/ipamapi/ipam/public-ip-pools/?pool_type=${t}&ip_version=${v}&page=1&size=200`, P));
   return all;
 };
 let pools = await poolList();
 for (const pl of POOLS) {
   await ensure(`${pl.pool_type} ${pl.subnet}/${pl.cidr}${pl.enabled ? '' : '（停用）'}`,
-    async () => pools.some((x) => x.subnet === pl.subnet && x.cidr === pl.cidr),
-    () => api('POST', '/ipamapi/ipam/public-ip-pools/', { ...pl, twnic_request_no: '', registered_at: TODAY }));
+    pools.some((x) => x.subnet === pl.subnet && x.cidr === pl.cidr),
+    () => post('/ipamapi/ipam/public-ip-pools/', { ...pl, twnic_request_no: '', registered_at: TODAY }));
 }
 pools = DRY ? pools : await poolList();
 const poolId = (subnet) => pools.find((x) => x.subnet === subnet)?.id;
@@ -138,20 +92,20 @@ for (const pl of POOLS) {
   const cur = pools.find((x) => x.subnet === pl.subnet && x.cidr === pl.cidr);
   if (!cur || cur.enabled === pl.enabled) continue;
   if (DRY) { console.log(`  ＊ 會校正啟用狀態：${pl.subnet}/${pl.cidr} → ${pl.enabled ? '啟用' : '停用'}`); continue; }
-  const r = await api('PATCH', `/ipamapi/ipam/public-ip-pools/${cur.id}/`, { enabled: pl.enabled });
-  console.log(`  ＊ 校正啟用狀態：${pl.subnet}/${pl.cidr} → ${pl.enabled ? '啟用' : '停用'}（${r.status}）`);
+  const r = await call('PATCH', `/ipamapi/ipam/public-ip-pools/${cur.id}/`, { enabled: pl.enabled }, P);
+  console.log(`  ＊ 校正啟用狀態：${pl.subnet}/${pl.cidr} → ${pl.enabled ? '啟用' : '停用'}（${r.s}）`);
 }
 
 // ───────── 2. 固網配發 ─────────
 console.log('\n【2】固定網路配發');
-const allocText = JSON.stringify((await api('GET', '/ipamapi/ipam/public-ip-customer-allocations/?is_system_generated=false&status_in=allocated,reserved&show_all_levels=true&page=1&size=500')).json ?? {});
+const allocText = await textOf('/ipamapi/ipam/public-ip-customer-allocations/?is_system_generated=false&status_in=allocated,reserved&show_all_levels=true&page=1&size=500');
 for (const a of ALLOCATIONS) {
   await ensure(`${a.net}/${a.cidr}（${a.status === 'reserved' ? '規劃' : '配發'}、${a.service_type}/${a.sub_type}、業務類型 ${a.target}）`,
-    async () => allocText.includes(`"${a.net}/${a.cidr}"`) || allocText.includes(`"network_address":"${a.net}"`),
+    allocText.includes(`"${a.net}/${a.cidr}"`) || allocText.includes(`"network_address":"${a.net}"`),
     async () => {
       const id = poolId(a.pool);
-      if (!id) return { status: 0, text: `找不到 Pool ${a.pool}` };
-      return api('POST', '/ipamapi/ipam/public-ip-customer-allocations/combo-batch/', {
+      if (!id) return { s: 0, t: `找不到 Pool ${a.pool}` };
+      return post('/ipamapi/ipam/public-ip-customer-allocations/combo-batch/', {
         region: a.region, service_type: a.service_type, sub_type: a.sub_type, status: a.status,
         allocation_target_type: a.target, allocation_target_name: a.name, allocation_target_contact: 'qa@example.com',
         description: `QA-IPAM種子-${a.name}`, demands: [{ public_ip_pool_id: id, segments: [{ network_address: a.net, cidr: a.cidr }] }],
@@ -165,26 +119,26 @@ console.log('\n【2b】Loopback&WAN服務');
 {
   const LB = { start_ip: '203.0.113.33', quantity: 2, region: '內湖', usage_memo: 'QA-IPAM種子 Loopback', description: 'QA-IPAM種子-Loopback' };
   const findSrc = (o) => { if (!o || typeof o !== 'object') return null; if (o.id && JSON.stringify(o).includes('"203.0.113.32"') && !Array.isArray(o) && Object.values(o).includes('203.0.113.32')) return o.id; for (const v of Object.values(o)) { const r = findSrc(v); if (r) return r; } return null; };
-  const lbText = JSON.stringify((await api('GET', '/ipamapi/ipam/fixed-network-loopbacks/?status=done&page=1&size=200')).json ?? {});
+  const lbText = await textOf('/ipamapi/ipam/fixed-network-loopbacks/?status=done&page=1&size=200');
   await ensure(`Loopback ${LB.start_ip} ×${LB.quantity}（來源 203.0.113.32/28）`,
-    async () => lbText.includes(`"${LB.start_ip}"`),
+    lbText.includes(`"${LB.start_ip}"`),
     async () => {
-      const all = (await api('GET', '/ipamapi/ipam/public-ip-customer-allocations/?is_system_generated=false&status_in=allocated,reserved&show_all_levels=true&page=1&size=500')).json;
+      const all = await read('/ipamapi/ipam/public-ip-customer-allocations/?is_system_generated=false&status_in=allocated,reserved&show_all_levels=true&page=1&size=500', P);
       const id = findSrc(all);
-      if (!id) return { status: 0, text: '找不到來源配發 203.0.113.32/28（QA-Loopback來源）' };
-      return api('POST', '/ipamapi/ipam/fixed-network-loopbacks/', { source_allocation_id: id, ...LB });
+      if (!id) return { s: 0, t: '找不到來源配發 203.0.113.32/28（QA-Loopback來源）' };
+      return post('/ipamapi/ipam/fixed-network-loopbacks/', { source_allocation_id: id, ...LB });
     });
   // WAN：掛在 QA-WAN來源（203.0.113.48/28、sub_type WAN）；/30 甲乙兩端
   const WAN = { network_address: '203.0.113.48', prefix: 30, region: '中和', a_end_ip: '203.0.113.49', a_end_prefix: 30, a_end_device: 'QA-SEED-A端', b_end_ip: '203.0.113.50', b_end_prefix: 30, b_end_device: 'QA-SEED-B端', usage_memo: 'QA-IPAM種子 WAN', description: 'QA-IPAM種子-WAN' };
   const findWanSrc = (o) => { if (!o || typeof o !== 'object') return null; if (!Array.isArray(o) && o.id && Object.values(o).includes('203.0.113.48')) return o.id; for (const v of Object.values(o)) { const r = findWanSrc(v); if (r) return r; } return null; };
-  const wanText = JSON.stringify((await api('GET', '/ipamapi/ipam/fixed-network-wans/?status=done&page=1&size=200')).json ?? {});
+  const wanText = await textOf('/ipamapi/ipam/fixed-network-wans/?status=done&page=1&size=200');
   await ensure(`WAN ${WAN.network_address}/${WAN.prefix}（來源 203.0.113.48/28）`,
-    async () => wanText.includes(`"${WAN.a_end_ip}"`),
+    wanText.includes(`"${WAN.a_end_ip}"`),
     async () => {
-      const all = (await api('GET', '/ipamapi/ipam/public-ip-customer-allocations/?is_system_generated=false&status_in=allocated,reserved&show_all_levels=true&page=1&size=500')).json;
+      const all = await read('/ipamapi/ipam/public-ip-customer-allocations/?is_system_generated=false&status_in=allocated,reserved&show_all_levels=true&page=1&size=500', P);
       const id = findWanSrc(all);
-      if (!id) return { status: 0, text: '找不到來源配發 203.0.113.48/28（QA-WAN來源）' };
-      return api('POST', '/ipamapi/ipam/fixed-network-wans/', { source_allocation_id: id, ...WAN });
+      if (!id) return { s: 0, t: '找不到來源配發 203.0.113.48/28（QA-WAN來源）' };
+      return post('/ipamapi/ipam/fixed-network-wans/', { source_allocation_id: id, ...WAN });
     });
 }
 
@@ -192,42 +146,41 @@ console.log('\n【2b】Loopback&WAN服務');
 console.log('\n【3】PGW管理');
 const cfgCache = {};
 for (const c of PGW_CONFIGS) {
-  cfgCache[c.pgw_name] ??= rowsOf((await api('GET', `/ipamapi/ipam/common-configs/?pgw_name=${c.pgw_name}`)).json);
+  cfgCache[c.pgw_name] ??= await list(`/ipamapi/ipam/common-configs/?pgw_name=${c.pgw_name}`, P);
   await ensure(`${c.pgw_name}＋${c.apn_name}（${c.mapping_type}${c.is_active ? '' : '、停用'}）`,
-    async () => cfgCache[c.pgw_name].some((x) => x.apn_name === c.apn_name),
-    () => api('POST', '/ipamapi/ipam/common-configs/', { ...c, radius_1st: '', radius_2nd: '', vas_aaa_name: '', vas_up_name: '', aaa_loopback: '' }));
+    cfgCache[c.pgw_name].some((x) => x.apn_name === c.apn_name),
+    () => post('/ipamapi/ipam/common-configs/', { ...c, radius_1st: '', radius_2nd: '', vas_aaa_name: '', vas_up_name: '', aaa_loopback: '' }));
 }
 
 // ───────── 4. Private Pool ─────────
 console.log('\n【4】IP Pool管理 › Private Pool');
 for (const pp of PRIVATE_POOLS) {
-  const prev = JSON.stringify((await api('GET', `/ipamapi/ipam/mappings/private-ip-pool-preview/?ip_table_name=${encodeURIComponent(pp.ip_table_name)}`)).json ?? {});
+  const prev = await textOf(`/ipamapi/ipam/mappings/private-ip-pool-preview/?ip_table_name=${encodeURIComponent(pp.ip_table_name)}`);
   await ensure(`${pp.ip_table_name} ${pp.start_subnet}/${pp.cidr}`,
-    async () => prev.includes(`${pp.start_subnet}/${pp.cidr}`),
-    () => api('POST', '/ipamapi/ipam/private-ip-pools/auto-split/', { ...pp, segment_count: '1', ip_version: 'ipv4', enabled: true }));
+    prev.includes(`${pp.start_subnet}/${pp.cidr}`),
+    () => post('/ipamapi/ipam/private-ip-pools/auto-split/', { ...pp, segment_count: '1', ip_version: 'ipv4', enabled: true }));
 }
 
 // ───────── 5. SD 私有網路配發 ─────────
 console.log('\n【5】SD 私有網路配發');
 for (const sd of SD_POOLS) {
-  const list = JSON.stringify((await api('GET', `/ipamapi/ipam_internal/internal-service-pools/?page=1&size=200&department_code=${encodeURIComponent(sd.department_code)}`)).json ?? {});
+  const list = await textOf(`/ipamapi/ipam_internal/internal-service-pools/?page=1&size=200&department_code=${encodeURIComponent(sd.department_code)}`);
   await ensure(`${sd.department_code} ${sd.start_subnet}/${sd.cidr}`,
-    async () => list.includes(sd.start_subnet),
-    () => api('POST', '/ipamapi/ipam_internal/internal-service-pools/auto-split/', { department_code: [sd.department_code], start_subnet: sd.start_subnet, cidr: sd.cidr, segment_count: '1', remark: sd.remark }));
+    list.includes(sd.start_subnet),
+    () => post('/ipamapi/ipam_internal/internal-service-pools/auto-split/', { department_code: [sd.department_code], start_subnet: sd.start_subnet, cidr: sd.cidr, segment_count: '1', remark: sd.remark }));
 }
 
 // ───────── 6. 行網配發 ─────────
 console.log('\n【6】行動網路配發');
-const mapText = JSON.stringify((await api('GET', '/ipamapi/ipam/mappings/?status_in=plan,done&page=1&size=500')).json ?? {});
+const mapText = await textOf('/ipamapi/ipam/mappings/?status_in=plan,done&page=1&size=500');
 for (const m of MAPPINGS) {
   const key = [...m.pub, ...m.ue][0];
   await ensure(`${m.mapping_type} ${m.pgw_name}＋${m.apn_name}：外部 ${m.pub.join(',') || '—'}、UE ${m.ue.join(',') || '—'}`,
-    async () => mapText.includes(key),
-    () => api('POST', '/ipamapi/ipam/mappings/batch_create/', {
+    mapText.includes(key),
+    () => post('/ipamapi/ipam/mappings/batch_create/', {
       mapping_type: m.mapping_type, ip_table_name: 'MQN_IP-table', ne_location: 'MQN', pgw_name: m.pgw_name, apn_name: m.apn_name,
       ip_version: 'ipv4', public_ip_array: m.pub, private_ip_array: m.ue, description: 'QA-IPAM種子', status: 'done',
     }));
 }
 
-console.log(`\n${DRY ? '（試跑，沒有寫入）' : ''}建立 ${report.建立}、已存在 ${report.已存在}、失敗 ${report.失敗}`);
-process.exit(report.失敗 ? 1 : 0);
+finish();

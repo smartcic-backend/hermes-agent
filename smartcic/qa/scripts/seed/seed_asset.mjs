@@ -2,37 +2,29 @@
 // 依據：系統知識/測試環境初始化/種子資料_資產管理.md（API 請求格式一節，2026-10-16 實測）
 // 用法：node scripts/seed/seed_asset.mjs [--skip-confirm]（不建盤點） [--restore]（補種子：見第 3 節）
 // 申請單的種子有哪幾張、怎麼認：scripts/lib/asset_seeds.cjs（每次問受測系統，不記單號）。
-import { loadEnv } from '../lib/env.mjs';
 import seeds from '../lib/asset_seeds.cjs';
-loadEnv();
+import { TAG, call as send, list as readList, query, sleep } from './seed_lib.mjs';
 const RESTORE = process.argv.includes('--restore');
-const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
 const ADMIN = process.env.TEST_USERNAME, EMP = 'qa_no_ipam';
 const AM = '/assetsmanagerapi/assetsmanager/';
-const TAG = 'QA-SEED';
 
-const tok = (await (await fetch(`${B}/esmanageapi/auth/login/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: ADMIN, password: process.env.TEST_PASSWORD, auth_type: 'local', ldap_set: null }) })).json()).access_token;
-async function call(m, u, body, path = '/') {
-  const r = await fetch(B + u, { method: m, headers: { Authorization: 'Basic ' + tok, 'content-type': 'application/json', App: 'assetsmanager', Path: path }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
-  return { s: r.status, j, t: t.slice(0, 200) };
-}
-const rows = (r) => r.j?.results ?? (Array.isArray(r.j) ? r.j : []);
+const P = (path) => ({ app: 'assetsmanager', path });
+const call = (m, u, body, path = '/') => send(m, u, body, P(path));
+const list = (u, path) => readList(u, P(path));
 const log = (ok, what, r) => {
   if (!ok) process.exitCode = 1; // 有 ✗ 就回 1，run_round.mjs 才會紅字（11-11）
   console.log(`${ok ? '✓' : '✗'} ${what}${r ? ` → ${r.s} ${ok ? '' : r.t}` : ''}`);
 };
-const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
-const ipRow = async (ip) => rows(await call('POST', AM + 'assets-inspect-data/agg-query/', { search_source: 'network-ip-status', filter_syntax: `ip = '${ip}'`, sort: '', sort_by: 'asc', group_by: '', aggregation_syntax: '', aggregation_operate_columns: '' }, '/twmadmin/illegal'))[0];
+const ipRow = async (ip) => (await query(AM + 'assets-inspect-data/agg-query/', { search_source: 'network-ip-status', filter_syntax: `ip = '${ip}'`, sort: '', sort_by: 'asc', group_by: '', aggregation_syntax: '', aggregation_operate_columns: '' }, P('/twmadmin/illegal')))[0];
 
 // ── 0. 基礎：機房、作業系統、無法確認原因 ──
-const dcs = rows(await call('GET', AM + 'data-center/?page=1&size=200', undefined, '/assetsManager/DataCenter'));
+const dcs = await list(AM + 'data-center/?page=1&size=200', '/assetsManager/DataCenter');
 for (const code of ['QA-SEED-機房A', 'QA-SEED-機房B']) {
   if (dcs.some((d) => d.code === code)) { log(true, `機房 ${code}（已存在）`); continue; }
   const r = await call('POST', AM + 'data-center/', { code, name: code, location: code, descript: TAG, DataCenter_model: '' }, '/assetsManager/DataCenter');
   log(r.s === 201, `機房 ${code}`, r);
 }
-const oss = rows(await call('GET', AM + 'device-os/?page=1&size=500', undefined, '/assetsManager/DeviceOs'));
+const oss = await list(AM + 'device-os/?page=1&size=500', '/assetsManager/DeviceOs');
 for (const o of [
   { name: 'QA-SEED-Windows', vendor: 'Microsoft', category: 'Windows', eolstatus: false, eoldate: null, eoldesc: '' },
   { name: 'QA-SEED-Linux', vendor: 'Linux', category: 'Linux', eolstatus: false, eoldate: null, eoldesc: '' },
@@ -43,7 +35,7 @@ for (const o of [
   log(r.s === 201, `作業系統 ${o.name}`, r);
 }
 const SKIP_CONFIRM = process.argv.includes('--skip-confirm'); // 無法確認原因也會出現在資產盤點確認頁，一起延後
-const reasons = SKIP_CONFIRM ? [] : rows(await call('GET', AM + 'cant-check-reason-enum/', undefined, '/confirmRequest'));
+const reasons = SKIP_CONFIRM ? [] : await list(AM + 'cant-check-reason-enum/', '/confirmRequest');
 for (const reason_name of SKIP_CONFIRM ? [] : ['QA-資產已移轉', 'QA-SEED-設備已報廢']) {
   if (reasons.some((x) => x.reason_name === reason_name)) { log(true, `無法確認原因 ${reason_name}（已存在）`); continue; }
   const r = await call('POST', AM + 'cant-check-reason-enum/', { reason_name }, '/confirmRequest');
@@ -52,7 +44,7 @@ for (const reason_name of SKIP_CONFIRM ? [] : ['QA-資產已移轉', 'QA-SEED-�
 
 // ── 1. 網段 10.99.1.0/28（16 顆）──
 const NET = '10.99.1';
-const segs = rows(await call('GET', AM + 'network-segment/?page=1&size=200', undefined, '/twmadmin/network'));
+const segs = await list(AM + 'network-segment/?page=1&size=200', '/twmadmin/network');
 if (segs.some((s) => s.Network === `${NET}.0`)) log(true, `網段 ${NET}.0/28（已存在）`);
 else {
   const r = await call('POST', AM + 'network-segment-build/run/', { Network: `${NET}.0`, Description: `${TAG} 網段A`, Mask: '255.255.255.240', Gateway: `${NET}.1`, DNS1: '', DNS2: '', allotment_user: 1, custody_user: null, Location: 'QA-SEED-機房A', keep_ips: [] }, '/twmadmin/network');
@@ -81,7 +73,7 @@ for (const [nums, first, second] of want) {
   const ips = nums.map((n) => `${NET}.${n}`);
   const free = [];
   // .6 的設計是「回收已核可 → 變回未配發」：已有核可的種子回收單就不要再指派（2026-10-20 重跑時把它又配出去了）
-  const revokedOk = async (ip) => ip === `${NET}.6` && rows(await call('GET', `${AM}ip-revoke/?RevokeStatus=approve&page=1&size=200`, undefined, '/')).some((d) => JSON.stringify(d).includes(TAG));
+  const revokedOk = async (ip) => ip === `${NET}.6` && (await list(`${AM}ip-revoke/?RevokeStatus=approve&page=1&size=200`, '/')).some((d) => JSON.stringify(d).includes(TAG));
   for (const ip of ips) { const row = await ipRow(ip); if (row && !row.allotted && !(await revokedOk(ip))) free.push(ip); }
   if (!free.length) { log(true, `指派 ${ips.join(',')}（已配發）`); continue; }
   const r = await call('POST', AM + 'allocate/easy-allocate/', {
@@ -113,7 +105,7 @@ for (const [nums, first, second] of want) {
 // 單子狀態只能往前走、申請中的單也刪不掉，所以「補」＝重建一張新的，舊的留著。
 const { 種子單, 找種子單 } = seeds;
 let built = 0, drifted = 0;
-const getRows = async (url, page) => { const r = await call('GET', url, undefined, page); if (r.s !== 200) throw new Error(`讀不到 ${url}：${r.s} ${r.t}`); return rows(r); };
+const getRows = list;
 const byCode = async (kind, code) => { const r = await call('GET', `${AM}${kind}/${code}/`, undefined, 種子單[kind].頁); return r.s === 200 ? r.j : null; };
 // 回傳 true＝這張不用建（已經有了，或沒加 --restore 只提醒）
 async function settle(kind, st) {
@@ -227,9 +219,9 @@ console.log(`申請單：新建 ${built} 張${drifted ? `；${drifted} 張被改
 
 // ── 4. 盤點：要有一個啟用中、今天在期間內的盤點 ──
 // --skip-confirm：不碰盤點（2026-10-20：別的 session 正在測資產盤點確認，等它測完再補）
-if (SKIP_CONFIRM) { console.log('— 跳過盤點與無法確認原因（--skip-confirm）'); console.log('完成'); process.exit(0); }
+if (SKIP_CONFIRM) { console.log('— 跳過盤點與無法確認原因（--skip-confirm）'); console.log('完成'); await sleep(200); process.exit(); } // 不帶數字：前面有失敗的要照樣回 1
 const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE');
-const reqs = rows(await call('GET', '/assetsmanagerapi/celery/asset-confirm-request/?ordering=', undefined, '/confirmRequest'));
+const reqs = await list('/assetsmanagerapi/celery/asset-confirm-request/?ordering=', '/confirmRequest');
 const live = reqs.find((q) => q.status === 'active' && q.expiration_date >= day(0));
 const mine = reqs.find((q) => q.title === `${TAG}-盤點`);
 if (live) log(true, `盤點 ${live.title}（已存在，到 ${live.expiration_date}）`);

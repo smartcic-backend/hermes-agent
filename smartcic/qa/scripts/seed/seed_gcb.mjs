@@ -5,82 +5,43 @@
 // Windows 修補通知設定：系統本來就有一筆預設設定（每個 domain 一筆），不建。
 // 用法：node scripts/seed/seed_gcb.mjs [--dry-run]
 //   --dry-run：只列出「會建什麼」，不寫入；結尾印這次送出的寫入請求數（要是 0）
-import { loadEnv } from '../lib/env.mjs';
-loadEnv();
-const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
-const DRY = process.argv.includes('--dry-run');
-const API = '/assetsmanagerapi/';
-import { TAG } from './seed_gcb_data.mjs';
-
+import { DRY, call, list, ensure, report, finish } from './seed_lib.mjs';
 import { INDEX, ITEMS, TEMPLATES, ORGS, SCHEDULES, ENTRIES, NOTIFY } from './seed_gcb_data.mjs'; // 種子資料定義（探索的種子答案也照這份算）
 
-// ───────── API ─────────
-const tok = (await (await fetch(`${B}/esmanageapi/auth/login/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: process.env.TEST_USERNAME, password: process.env.TEST_PASSWORD, auth_type: 'local', ldap_set: null }) })).json()).access_token;
-if (!tok) { console.log('✗ 登入失敗'); process.exit(1); }
-const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
-let writes = 0;
-async function call(m, u, body, path = '/') {
-  if (m !== 'GET') writes++;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await sleep(500);
-    const r = await fetch(B + API + u, { method: m, headers: { Authorization: 'Basic ' + tok, 'content-type': 'application/json', App: 'gcb', Path: path }, body: body === undefined ? undefined : JSON.stringify(body) });
-    const t = await r.text();
-    if (r.status === 429 || /throttled/i.test(t)) { await sleep((Number(t.match(/available in (\d+) seconds/)?.[1] ?? 30) + 2) * 1000); continue; }
-    let j = null; try { j = JSON.parse(t); } catch {}
-    return { s: r.status, j, t: t.slice(0, 250) };
-  }
-  throw new Error(`${m} ${u} 一直被限流`);
-}
-const rows = (r) => r.j?.results ?? (Array.isArray(r.j) ? r.j : []);
-const report = { 建立: 0, 已存在: 0, 失敗: 0 };
-async function ensure(label, exists, create) {
-  if (exists) { report.已存在++; console.log(`  ✓ 已存在：${label}`); return; }
-  if (DRY) { console.log(`  ＋ 會建：${label}`); return; }
-  const r = await create();
-  if (r.s >= 200 && r.s < 300) { report.建立++; console.log(`  ＋ 建立：${label}`); }
-  else { report.失敗++; console.log(`  ✗ 失敗：${label} → ${r.s} ${r.t}`); }
-}
-// 列表 GET 失敗時不能當成「沒有」：會重複建
-async function list(u, path) {
-  const r = await call('GET', u, undefined, path);
-  if (r.s !== 200) { console.log(`✗ 讀不到 ${u}：${r.s} ${r.t}`); await sleep(200); process.exit(1); }
-  return rows(r);
-}
+const API = '/assetsmanagerapi/';
+const P = (path) => ({ app: 'gcb', path });
 
 console.log(`【1】資產組態範本管理（GCB 項目＋範本）${DRY ? '（--dry-run）' : ''}`);
-const idx = await list('gcb/gcb-index/?page=1&size=500', '/templateManage');
-await ensure(`GCB 產品 ${INDEX.product_name}`, idx.some((x) => x.product_name === INDEX.product_name), () => call('POST', 'gcb/gcb-index/', INDEX, '/templateManage'));
-const base = await list('gcb/twbase/?page=1&size=500&search=QA-', '/templateManage');
-for (const it of ITEMS) await ensure(`GCB 項目 ${it.twgcb_id}`, base.some((x) => x.twgcb_id === it.twgcb_id), () => call('POST', 'gcb/twbase/', it, '/templateManage'));
-const tpls = await list('gcb/twgcb_query_template/?page=1&size=500', '/templateManage');
-for (const t of TEMPLATES) await ensure(`範本 ${t.name}`, tpls.some((x) => x.name === t.name), () => call('POST', 'gcb/twgcb_query_template/', t, '/templateManage'));
+const idx = await list(API + 'gcb/gcb-index/?page=1&size=500', P('/templateManage'));
+await ensure(`GCB 產品 ${INDEX.product_name}`, idx.some((x) => x.product_name === INDEX.product_name), () => call('POST', API + 'gcb/gcb-index/', INDEX, P('/templateManage')));
+const base = await list(API + 'gcb/twbase/?page=1&size=500&search=QA-', P('/templateManage'));
+for (const it of ITEMS) await ensure(`GCB 項目 ${it.twgcb_id}`, base.some((x) => x.twgcb_id === it.twgcb_id), () => call('POST', API + 'gcb/twbase/', it, P('/templateManage')));
+const tpls = await list(API + 'gcb/twgcb_query_template/?page=1&size=500', P('/templateManage'));
+for (const t of TEMPLATES) await ensure(`範本 ${t.name}`, tpls.some((x) => x.name === t.name), () => call('POST', API + 'gcb/twgcb_query_template/', t, P('/templateManage')));
 // 範本已存在但引用的 GCB 項目不對（例：探索時被編輯過、或舊版種子的編號）就校正回來
 for (const t of TEMPLATES) {
   const cur = tpls.find((x) => x.name === t.name);
   if (!cur || JSON.stringify(cur.gcb_ids) === JSON.stringify(t.gcb_ids)) continue;
   if (DRY) { console.log(`  ＊ 會校正：範本 ${t.name} 的 GCB 項目`); continue; }
-  const r = await call('PATCH', `gcb/twgcb_query_template/${cur.id}/`, { gcb_ids: t.gcb_ids, gcb_names: t.gcb_names }, '/templateManage');
+  const r = await call('PATCH', `${API}gcb/twgcb_query_template/${cur.id}/`, { gcb_ids: t.gcb_ids, gcb_names: t.gcb_names }, P('/templateManage'));
   if (r.s >= 300) report.失敗++;
   console.log(`  ${r.s < 300 ? '＊ 校正' : '✗ 校正失敗'}：範本 ${t.name} 的 GCB 項目（${r.s}${r.s < 300 ? '' : ` ${r.t}`}）`);
 }
 
 console.log('【2】機關總覽管理');
-const orgs = await list('vans/org/?page=1&size=500', '/orgManage');
-for (const o of ORGS) await ensure(`機關 ${o.org_name}`, orgs.some((x) => x.org_oid === o.org_oid), () => call('POST', 'vans/org/', o, '/orgManage'));
+const orgs = await list(API + 'vans/org/?page=1&size=500', P('/orgManage'));
+for (const o of ORGS) await ensure(`機關 ${o.org_name}`, orgs.some((x) => x.org_oid === o.org_oid), () => call('POST', API + 'vans/org/', o, P('/orgManage')));
 
 console.log('【3】組態模組排程管理（停用）');
-const scheds = await list('celery/cpe-cve-scheduler/?page=1&size=500', '/gcbSchedule');
-for (const s of SCHEDULES) await ensure(`排程 ${s.title}`, scheds.some((x) => x.title === s.title), () => call('POST', 'celery/cpe-cve-scheduler/', s, '/gcbSchedule'));
+const scheds = await list(API + 'celery/cpe-cve-scheduler/?page=1&size=500', P('/gcbSchedule'));
+for (const s of SCHEDULES) await ensure(`排程 ${s.title}`, scheds.some((x) => x.title === s.title), () => call('POST', API + 'celery/cpe-cve-scheduler/', s, P('/gcbSchedule')));
 
 console.log('【4】未授權軟體政策');
-const entries = await list('software-compliance/entries/?page=1&size=500', '/unauthorizedSoftwarePolicy');
-for (const e of ENTRIES) await ensure(`規則 ${e.name}`, entries.some((x) => x.name === e.name), () => call('POST', 'software-compliance/entries/', e, '/unauthorizedSoftwarePolicy'));
+const entries = await list(API + 'software-compliance/entries/?page=1&size=500', P('/unauthorizedSoftwarePolicy'));
+for (const e of ENTRIES) await ensure(`規則 ${e.name}`, entries.some((x) => x.name === e.name), () => call('POST', API + 'software-compliance/entries/', e, P('/unauthorizedSoftwarePolicy')));
 
 console.log('【5】通知設定（停用，不寄信）');
-const rules = await list('software-compliance/notify-rules/?page=1&size=500', '/alermSet');
-for (const n of NOTIFY) await ensure(`通知規則 ${n.name}`, rules.some((x) => x.name === n.name), () => call('POST', 'software-compliance/notify-rules/', n, '/alermSet'));
+const rules = await list(API + 'software-compliance/notify-rules/?page=1&size=500', P('/alermSet'));
+for (const n of NOTIFY) await ensure(`通知規則 ${n.name}`, rules.some((x) => x.name === n.name), () => call('POST', API + 'software-compliance/notify-rules/', n, P('/alermSet')));
 
-console.log(`\n建立 ${report.建立}、已存在 ${report.已存在}、失敗 ${report.失敗}；這次送出的寫入請求 ${writes} 個（登入不算）`);
-// fetch 完馬上 process.exit，Node 24 在 Windows 會斷言失敗、結束碼變 127（10-28 實測），等一下再退
-await sleep(200);
-process.exit(report.失敗 ? 1 : 0);
+finish();

@@ -3,11 +3,9 @@
 // 密碼只從 .env 的 QA_PASSWORD 讀。角色依名稱找；環境裡沒有該角色的帳號先跳過（標「待角色」），不算失敗。
 // 依據：專案管理/契約_系統設定種子.md；請求格式＝畫面實際送的（state/ipam-discovery/users/create_payload.json）。
 // 用法：node scripts/seed/seed_basicsetting.mjs [--dry-run]
-try { process.loadEnvFile('.env'); } catch { /* 伺服器上沒有 .env：值已經在環境變數（qa profile 的 .env，12-03） */ }
-const B = process.env.TEST_BASE_URL.replace(/\/$/, '');
+import { DRY, call, list } from './seed_lib.mjs';
 const PW = process.env.QA_PASSWORD;
 if (!PW) { console.error('✗ 沒設 QA_PASSWORD（伺服器：Hermes 網頁 Keys 頁選 qa；本機：.env）'); process.exit(1); }
-const DRY = process.argv.includes('--dry-run');
 
 // roles：要掛的角色名稱（role-perms 的 title）；空陣列＝不掛角色。admin：角色身分要不要開「管理者」。
 const USERS = [
@@ -20,13 +18,10 @@ const USERS = [
   // 決定後 qa_ipam_mobile 掛 ipammobile，再加回 qa_ipam_fixed／qa_ipam_both
 ];
 
-const tok = (await (await fetch(`${B}/esmanageapi/auth/login/`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: process.env.TEST_USERNAME, password: process.env.TEST_PASSWORD, auth_type: 'local', ldap_set: null }) })).json()).access_token;
-const H = { Authorization: 'Basic ' + tok, 'content-type': 'application/json', App: 'basicsetting', Path: '/basicsetting/#/membermanager' };
-const get = async (u) => (await fetch(B + u, { headers: H })).json();
+const P = { app: 'basicsetting', path: '/basicsetting/#/membermanager' };
 
-const users = await get('/authcoreapi/user/');
-const have = new Map((users.results ?? users).map((u) => [u.username, u]));
-const roleId = Object.fromEntries((await get('/authcoreapi/role-menu/role-perms/')).map((r) => [r.title, r.id]));
+const have = new Map((await list('/authcoreapi/user/', P)).map((u) => [u.username, u]));
+const roleId = Object.fromEntries((await list('/authcoreapi/role-menu/role-perms/', P)).map((r) => [r.title, r.id]));
 
 const n = { 建立: 0, 已存在: 0, 補角色: 0, 待角色: 0, 失敗: 0 };
 for (const u of USERS) {
@@ -39,9 +34,9 @@ for (const u of USERS) {
     const add = u.roles.map((r) => roleId[r]).filter((id) => !ids.includes(id));
     if (!add.length) { n.已存在++; console.log(`✓ 已存在：${u.username}`); continue; }
     if (DRY) { console.log(`＋ 會補角色：${u.username}`); continue; }
-    const r = await fetch(`${B}/authcoreapi/user/${old.id}/`, { method: 'PATCH', headers: H, body: JSON.stringify({ roles: [...ids, ...add] }) });
-    if (r.ok) { n.補角色++; console.log(`＋ 補角色：${u.username} → ${u.roles.join('、')}`); }
-    else { n.失敗++; console.log(`✗ 補角色失敗：${u.username} → ${r.status} ${(await r.text()).slice(0, 200)}`); }
+    const r = await call('PATCH', `/authcoreapi/user/${old.id}/`, { roles: [...ids, ...add] }, P);
+    if (r.s < 300) { n.補角色++; console.log(`＋ 補角色：${u.username} → ${u.roles.join('、')}`); }
+    else { n.失敗++; console.log(`✗ 補角色失敗：${u.username} → ${r.s} ${r.t}`); }
     continue;
   }
   if (DRY) { console.log(`＋ 會建：${u.username}`); continue; }
@@ -50,12 +45,11 @@ for (const u of USERS) {
     telephone: '', cellphone: '', email: `${u.username}@example.com`, is_active: true, is_staff: true, is_admin: u.admin,
     auth_type: 'local', location: '', display_name: u.name, extension: '', ldap_set: '', is_head: false, head_department: '', department: '', domain: 1,
   };
-  const r = await fetch(`${B}/authcoreapi/user/`, { method: 'POST', headers: H, body: JSON.stringify(body) });
-  const t = await r.text();
-  if (r.status === 201) { n.建立++; console.log(`＋ 建立：${u.username}`); }
+  const r = await call('POST', '/authcoreapi/user/', body, P);
+  if (r.s === 201) { n.建立++; console.log(`＋ 建立：${u.username}`); }
   // 帳號清單若有分頁，上面的「已存在」可能沒看到；後端擋重複帳號時一樣當已存在
-  else if (r.status === 400 && /exist|已存在|已被使用/i.test(t)) { n.已存在++; console.log(`✓ 已存在（後端擋重複）：${u.username}`); }
-  else { n.失敗++; console.log(`✗ 失敗：${u.username} → ${r.status} ${t.slice(0, 200)}`); }
+  else if (r.s === 400 && /exist|已存在|已被使用/i.test(JSON.stringify(r.j))) { n.已存在++; console.log(`✓ 已存在（後端擋重複）：${u.username}`); }
+  else { n.失敗++; console.log(`✗ 失敗：${u.username} → ${r.s} ${r.t}`); }
 }
 console.log(`\n${DRY ? '（試跑）' : ''}建立 ${n.建立}、已存在 ${n.已存在}、補角色 ${n.補角色}、待角色 ${n.待角色}、失敗 ${n.失敗}`);
-process.exit(n.失敗 ? 1 : 0);
+process.exitCode = n.失敗 ? 1 : 0;
