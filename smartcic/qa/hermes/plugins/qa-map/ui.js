@@ -1195,6 +1195,7 @@ a.qa-a:hover{color:#9AD3DC}
       jsxs('div', { key: 't', style: { flex: '1 1 240px', minWidth: 0, fontSize: 12, lineHeight: 1.6 }, children: [
         jsxs('div', { key: 'h', style: { display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }, children: [
           jsx('span', { key: 'k', style: { fontSize: 11, padding: '0 6px', borderRadius: 6, color: TONE[tone], background: tone === 'warn' ? 'color-mix(in srgb,var(--ui-yellow) 14%,transparent)' : 'rgba(127,127,127,.14)' }, children: label }),
+          x.version ? jsx('span', { key: 'v', style: { fontSize: 11, padding: '0 6px', borderRadius: 6, color: TONE.info, background: 'rgba(127,127,127,.14)' }, children: x.version }) : null,
           jsx('span', { key: 'n', style: { fontWeight: 600, color: 'var(--ui-text-primary)' }, children: x.name })
         ] }),
         jsx('div', { key: 'r', style: { color: 'var(--ui-text-secondary)', wordBreak: 'break-word' }, children: x.kind === 'known' && x.bug ? `已知缺陷「${x.bug.title}」` : x.reason }),

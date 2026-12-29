@@ -204,13 +204,20 @@ def _open_at(html, anchor):
         return False
 
 
+def _file_name(f):
+    """下載的檔名。Playwright 的 trace 每支都叫 trace.zip，下載幾個就分不出是哪一條 → 用它資料夾的名字（裡面有測試名）"""
+    if f.name != "trace.zip":
+        return f.name
+    return re.sub(r"^specs-|-agents-trial$", "", f.parent.name) + ".zip"
+
+
 def _download(files, view=False, cap=60 * 1024 * 1024):
     out, total = [], 0
     for f in map(Path, files):
         total += f.stat().st_size
         if total > cap:
             break
-        out.append({"name": f.name, "type": _MIME.get(f.suffix.lower(), "application/octet-stream"), "view": view, "b64": base64.b64encode(f.read_bytes()).decode("ascii")})
+        out.append({"name": _file_name(f), "type": _MIME.get(f.suffix.lower(), "application/octet-stream"), "view": view, "b64": base64.b64encode(f.read_bytes()).decode("ascii")})
     return {"ok": True, "download": out} if out else {"error": f"檔案太大（超過 {cap // 1024 // 1024}MB），網頁版傳不了"}
 
 

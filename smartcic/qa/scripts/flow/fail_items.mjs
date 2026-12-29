@@ -81,6 +81,13 @@ export function shortName(line) {
   return (head || s).slice(0, 60);
 }
 
+/** 這條是哪一版測試：'API'｜'畫面'；不是測試檔（探索）回 ''。看檔案路徑，不看測試名 */
+export function versionOf(line) {
+  const file = parseLine(line)?.file || '';
+  return !file ? '' : /(^|\/)_api\/|\.api\.spec\.ts$/.test(file) ? 'API' : '畫面';
+}
+const withVersion = (line) => { const v = versionOf(line); return `${shortName(line)}${v && `（${v}版）`}`; };
+
 // 失敗特徵 → 一句白話；測試自己寫的說明（Error: 刪除後要有成功訊息 expect(…)）優先
 export function reasonOf(sig) {
   const s = String(sig || '').replace(/<數>/g, '…').trim(); // 特徵把流水號換成 <數>，給人看用「…」
@@ -139,7 +146,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   if (news.length) {
     lines.push('', '新失敗');
     news.forEach((x, i) => {
-      lines.push(`${i + 1}. ${shortName(x.line)}：${x.text || reasonOf(x.sig)}`);
+      lines.push(`${i + 1}. ${withVersion(x.line)}：${x.text || reasonOf(x.sig)}`);
       const a = ai[aiKey(x.line, x.sig)];
       if (a) lines.push(`   → AI：${stripLabel(a.note)}`);
       if (x.near) lines.push(`   （同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同）`);
@@ -147,11 +154,11 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
   }
   if (known.length) {
     lines.push('', '已知缺陷（這次也失敗）');
-    for (const x of known) lines.push(`・${shortName(x.line)}：${s.verified?.[x.bug.id] || `「${x.bug.title}」`}`);
+    for (const x of known) lines.push(`・${withVersion(x.line)}：${s.verified?.[x.bug.id] || `「${x.bug.title}」`}`);
   }
   if (stills.length) {
     lines.push('', '已知缺陷還在（test.fail 標記，如預期失敗）');
-    for (const x of stills) lines.push(`・${shortName(x.line)}：${x.bug ? s.verified?.[x.bug.id] || `「${x.bug.title}」` : x.note ? `「${x.note}」（沒對到 Notion 那筆，沒回寫）` : '（test.fail 沒寫 Notion 標題，沒回寫）'}`);
+    for (const x of stills) lines.push(`・${withVersion(x.line)}：${x.bug ? s.verified?.[x.bug.id] || `「${x.bug.title}」` : x.note ? `「${x.note}」（沒對到 Notion 那筆，沒回寫）` : '（test.fail 沒寫 Notion 標題，沒回寫）'}`);
   }
   if (r.observations?.length) {
     lines.push('', '待人判斷（測試記下、沒寫成斷言）');
@@ -220,7 +227,7 @@ export function itemsFor(s, ai, known) {
   return classify(s.run, known).map((x) => {
     const tr = s.run.trace ? traceOf(s.run, x.n) : '';
     const pl = parseLine(x.line);
-    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
+    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ai:ai[aiKey(x.line, x.sig)]?.note ? stripLabel(ai[aiKey(x.line, x.sig)].note) : '', trace: tr && fs.existsSync(tr) ? tr : '' };
   });
 }
 
