@@ -1,11 +1,11 @@
-// 工單失敗清單（11-26 使用者：主線不叫 AI；每條失敗一行、看得懂；AI 分析按了才做、一次一條）。
+// 工單失敗清單（每條失敗一行、看得懂；12-29 起新失敗 AI 會先看、給建議，人決定）。
 // 主線收尾（retest.mjs、batch2.mjs 的 close）、AI 分析（analyze_fail.mjs）、辦公室每條失敗的按鈕（plugin_api /flow-items）都用這一份：
 //   classify(run, known)       → 每條失敗分成 new／known／notbug（人決定過不是缺陷）／seed／login／notrun（純函式，不回寫 Notion）
 //   shortName(line)、reasonOf(sig) → 「F06 IP回收」「等 API 回應逾時」
 //   render(s, ai)              → { status, result }：工單結果文字（第一行就是結論）＋狀態
-//   loadFlowState(jobId)       → 流程自己的紀錄（LangGraph checkpoint：run、job、extra…），AI 分析吃這份，不另存檔
+//   loadFlowState(jobId)       → 流程自己的紀錄（LangGraph checkpoint：run、job、extra…），AI 分析、決定都吃這份，不另存檔
 //   node scripts/flow/fail_items.mjs --job=<id>   → 一行 JSON：每條失敗＋AI 分析結果＋有沒有 trace（辦公室用）
-// AI 分析的結果記在 state/flows/<工單>_ai.json（key＝測試｜特徵）。
+// 處理過的記在 state/flows/<工單>_ai.json，AI 的建議記在 <工單>_suggest.json（key＝測試｜特徵）。
 import { flowDir } from './flow_dir.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,7 +110,11 @@ export const pomWhat = (sig) => String(sig).replace(/^.*?【頁面物件不符�
 // applyAnswer 的一句話開頭帶「失敗 1：」：每條各自列時拿掉（也避免辦公室把「失敗 1」算進失敗數）
 export const stripLabel = (note) => String(note || '').replace(/^失敗 \d+(（[^）]*）)?：\s*/, '');
 
-// 這條是誰處理的：人按按鈕決定的，還是 AI 分析的
+// AI 的建議（suggest_fail.mjs）→ 一句白話。「失敗 3」這種字會被辦公室算進失敗數，拿掉中間的空白
+const SAY = { 建單: (g) => `是缺陷「${g.標題}」`, 還在: () => '跟已有的缺陷同一個原因，併到那筆', 測試預期不合理: () => '不是缺陷，是測試寫錯', 環境問題: () => '不是缺陷，是環境問題' };
+export const sayOf = (g) => `${SAY[g.動作](g)}${g.說明 ? `（${g.說明}）` : ''}`.replace(/失敗 (?=\d)/g, '失敗');
+
+// 這條是誰處理的：人按按鈕決定的，還是 AI 分析的（12-29 以前 AI 會直接開單，舊紀錄還有）
 const whoOf = (a) => (a.by === 'user' ? '你決定' : 'AI');
 
 const KIND_NOTE = { limit: '環境限制（確認過）：受測環境做不到', seed: '環境：種子沒建好', login: '環境：登入步驟失敗', notrun: '腳本／執行：整支沒跑起來',
@@ -152,7 +156,9 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
     news.forEach((x, i) => {
       lines.push(`${i + 1}. ${withVersion(x.line)}：${x.text || reasonOf(x.sig)}`);
       const a = ai[aiKey(x.line, x.sig)];
+      const g = s.suggest?.[aiKey(x.line, x.sig)];
       if (a) lines.push(`   → ${whoOf(a)}：${stripLabel(a.note)}`);
+      else if (g) lines.push(`   → AI 建議：${sayOf(g)}`);
       if (x.near) lines.push(`   （同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同）`);
     });
   }
@@ -187,6 +193,7 @@ export function render(s, ai = {}, { head = [], tail = [], counts } = {}) {
     ...(r.skipReasons?.length ? [`略過原因：${r.skipReasons.slice(0, 3).map((x) => `${x.reason}（${x.n} 項）`).join('；')}${r.skipReasons.length > 3 ? `；還有 ${r.skipReasons.length - 3} 種` : ''}`] : []),
     ...(s.freshNote ? [`畫面：${s.freshNote}`] : []),
     ...(s.seedNote ? [`種子：${s.seedNote}`] : []),
+    ...(s.suggestNote ? [s.suggestNote] : []),
     ...tail.filter(Boolean),
   ];
   if (other.length) lines.push('', ...other);
@@ -208,16 +215,19 @@ export async function loadFlowState(jobId, dir = flowsDir()) {
   const t = await cp.getTuple({ configurable: { thread_id: thread } });
   return t?.checkpoint?.channel_values || null;
 }
-export function loadAI(jobId, dir = flowsDir()) {
-  try { return JSON.parse(fs.readFileSync(path.join(dir, `${jobId}_ai.json`), 'utf8')); } catch { return {}; }
-}
-export function saveAI(jobId, key, rec, dir = flowsDir()) {
-  const all = loadAI(jobId, dir);
-  all[key] = { ...rec, at: new Date().toISOString() };
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, `${jobId}_ai.json`), JSON.stringify(all, null, 1), 'utf8');
+const readRec = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
+function addRec(f, add) {
+  const all = { ...readRec(f), ...add };
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify(all, null, 1), 'utf8');
   return all;
 }
+// 處理過的（人決定的；舊紀錄有 AI 直接開單的）
+export const loadAI = (jobId, dir = flowsDir()) => readRec(path.join(dir, `${jobId}_ai.json`));
+export const saveAI = (jobId, key, rec, dir = flowsDir()) => addRec(path.join(dir, `${jobId}_ai.json`), { [key]: { ...rec, at: new Date().toISOString() } });
+// AI 的建議：跟處理過的分開存，有建議不等於處理過
+export const loadSuggest = (jobId, dir = flowsDir()) => readRec(path.join(dir, `${jobId}_suggest.json`));
+export const saveSuggest = (jobId, add, dir = flowsDir()) => addRec(path.join(dir, `${jobId}_suggest.json`), Object.fromEntries(Object.entries(add).map(([k, g]) => [k, { ...g, at: new Date().toISOString() }])));
 
 // 這一條失敗自己的 trace.zip（同名測試照出現順序配）；沒有回 ''
 export function traceOf(run, n) {
@@ -231,11 +241,14 @@ export function traceOf(run, n) {
 }
 
 /** 辦公室用：每條失敗＋分類＋AI 結果＋trace */
-export function itemsFor(s, ai, known) {
-  return classify(s.run, known).map((x) => {
+export function itemsFor(s, ai, known, suggest = {}) {
+  const all = classify(s.run, known);
+  const gOf = (x) => (x.kind === 'new' && !ai[aiKey(x.line, x.sig)] ? suggest[aiKey(x.line, x.sig)] : null);
+  return all.map((x) => {
+    const g = gOf(x);
     const tr = s.run.trace ? traceOf(s.run, x.n) : '';
     const pl = parseLine(x.line);
-    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ...(ai[aiKey(x.line, x.sig)]?.note ? { ai: stripLabel(ai[aiKey(x.line, x.sig)].note), who: whoOf(ai[aiKey(x.line, x.sig)]) } : { ai: '', who: '' }), trace: tr && fs.existsSync(tr) ? tr : '' };
+    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), ...(g ? { suggest: sayOf(g), same: all.filter((y) => y !== x && gOf(y)?.組 === g.組).length } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ...(ai[aiKey(x.line, x.sig)]?.note ? { ai: stripLabel(ai[aiKey(x.line, x.sig)].note), who: whoOf(ai[aiKey(x.line, x.sig)]) } : { ai: '', who: '' }), trace: tr && fs.existsSync(tr) ? tr : '' };
   });
 }
 
@@ -246,7 +259,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const s = await loadFlowState(jobId);
     if (!s?.run) { console.log(JSON.stringify({ items: [], why: '這張工單沒有測試結果' })); process.exit(0); }
     // analyzable：11-26 以後的主線（有 items）才能按 AI 分析；以前的單主線已經叫過 AI，再分析會重複建單
-    console.log(JSON.stringify({ rule: s.rule, analyzable: !!s.items, items: itemsFor(s, loadAI(jobId), loadKnown()) }));
+    console.log(JSON.stringify({ rule: s.rule, analyzable: !!s.items, items: itemsFor(s, loadAI(jobId), loadKnown(), loadSuggest(jobId)) }));
   } catch (e) {
     console.log(JSON.stringify({ error: String(e.message).split('\n')[0] }));
     process.exit(1);

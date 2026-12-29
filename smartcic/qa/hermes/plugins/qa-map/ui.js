@@ -1153,7 +1153,7 @@ a.qa-a:hover{color:#9AD3DC}
   const askPopped = new Set((() => { try { return JSON.parse(localStorage.getItem(ASK_POPPED) || '[]') } catch { return [] } })())
   const takeAskPop = (k) => { if (askPopped.has(k)) return false; askPopped.add(k); try { localStorage.setItem(ASK_POPPED, JSON.stringify([...askPopped].slice(-200))) } catch { /* 存不了就只在這次畫面記 */ } return true }
 
-  // 工單的每條失敗（11-26 使用者：以那一項為單位）：看 trace 只開它的、看報告跳到它、AI 分析只看它。主線不叫 AI，新失敗在這裡按了才分析
+  // 工單的每條失敗（11-26 使用者：以那一項為單位）：看 trace 只開它的、看報告跳到它、AI 只給建議（12-29：跑完就先看好），照建議做或自己選都是人按
   const KIND_LABEL = { new: ['新失敗', 'warn'], known: ['已知缺陷', 'none'], notbug: ['不是缺陷', 'none'], seed: ['環境', 'none'], login: ['環境', 'none'], notrun: ['沒跑起來', 'none'], still: ['已知缺陷還在', 'none'], pom: ['畫面改了？', 'warn'], env: ['環境', 'none'], stale: ['知識過時', 'none'], script: ['腳本', 'none'] } // still：test.fail 如預期失敗、沒對到 Notion 缺陷 id（fail_items，11-27 乙）
   // 人直接決定這條（12-29 使用者：待決策要有按鈕）：寫進 Notion 缺陷表，跟自己在 Notion 上改一樣；下次同一個失敗不再問
   function DecideBox({ ctx, j, x, kind, onClose, onDone }) {
@@ -1233,17 +1233,19 @@ a.qa-a:hover{color:#9AD3DC}
         ] }),
         jsx('div', { key: 'r', style: { color: 'var(--ui-text-secondary)', wordBreak: 'break-word' }, children: x.kind === 'known' && x.bug ? `已知缺陷「${x.bug.title}」` : x.kind === 'notbug' ? `決定過不是缺陷「${x.bug.title}」` : x.reason }),
         x.near && !x.ai ? jsx('div', { key: 'nr', style: { ...muted, fontSize: 11, wordBreak: 'break-word' }, children: `同一支測試有已知缺陷「${x.near.title}」，但這次失敗原因不同` }) : null,
+        x.suggest ? jsx('div', { key: 'sg', style: { color: TONE.info, wordBreak: 'break-word' }, children: `→ AI 建議：${x.suggest}${x.same ? `｜另外 ${x.same} 條一樣原因` : ''}` }) : null,
         x.ai ? jsx('div', { key: 'a', style: { color: TONE.info, wordBreak: 'break-word' }, children: `→ ${x.who || 'AI'}：${x.ai}` }) : null,
         pomRow,
         aiRun ? jsx('div', { key: 'w', className: 'qa-live', style: { color: TONE.info }, children: 'AI 分析中…（讀 trace 重點＋問一次 AI，約 1～5 分鐘）' }) : null,
-        jsx(Msg, { key: 'm', msg: aiMsg && !x.ai ? aiMsg : a.msg })
+        jsx(Msg, { key: 'm', msg: aiMsg && !x.ai && !(x.suggest && aiMsg.tone === 'ok') ? aiMsg : a.msg })
       ] }),
       jsxs('div', { key: 'b', style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: [
         x.trace ? jsx(Act, { key: 'tr', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: () => a.run('trace', `/flow-trace?${qs({ id: j.id, n: x.n })}`), title: '只開這一條的 Trace Viewer：每一步的畫面、網路、錯誤', children: 'Trace' }) : null,
         ranTests && !pom ? jsx(Act, { key: 'rp', sm: true, kind: 'ghost', busy: a.busy === 'report', disabled: !!a.busy, onClick: () => a.run('report', `/flow-report?${qs({ id: j.id, n: x.n })}`, (r) => { if (!r.opened) ctx.os.openExternal(r.url) }), title: '開報告並跳到這一條', children: '看報告' }) : null,
+        canAI && x.suggest ? jsx(Act, { key: 'ok', sm: true, kind: box ? '' : 'primary', busy: a.busy === 'ok', disabled: aiRun || !!a.busy, onClick: () => a.run('ok', `/flow-decide?${qs({ id: j.id, n: x.n, do: 'ai' })}`, onChanged), title: '照 AI 的建議處理：是缺陷就開單到 Notion', children: x.same ? `照建議做（${x.same + 1} 條）` : '照建議做' }) : null,
         canAI ? jsx(Act, { key: 'bug', sm: true, kind: box === 'bug' ? 'primary' : '', disabled: aiRun, onClick: () => setBox(box === 'bug' ? '' : 'bug'), title: '在 Notion 開一筆缺陷，或併到已有的那筆', children: '是缺陷' }) : null,
         canAI ? jsx(Act, { key: 'nb', sm: true, kind: box === 'no' ? 'primary' : '', disabled: aiRun, onClick: () => setBox(box === 'no' ? '' : 'no'), title: '寫原因記到 Notion，下次同一個失敗不再問', children: '不是缺陷' }) : null,
-        canAI ? jsx(Act, { key: 'ai', sm: true, kind: 'ghost', busy: aiRun, disabled: aiRun || noTrace, onClick: () => poll(true), title: noTrace ? '這條的 trace 不見了，要重跑工單才能分析' : 'AI 看這一條的 trace＋查 Bug Tracker 有沒有重複，再建缺陷單或回寫', children: 'AI 分析' }) : null,
+        canAI && !x.suggest ? jsx(Act, { key: 'ai', sm: true, kind: 'ghost', busy: aiRun, disabled: aiRun || noTrace, onClick: () => poll(true), title: noTrace ? '這條的 trace 不見了，要重跑工單才能分析' : 'AI 看這一條的 trace＋查 Bug Tracker 有沒有重複，給你建議（不會自己開單）', children: 'AI 分析' }) : null,
         canAI && noTrace ? jsx('span', { key: 'h', style: { ...muted, fontSize: 11, alignSelf: 'center' }, children: 'trace 不見了，要重跑工單' }) : null
       ] }),
       canAI && box ? jsx(DecideBox, { key: box, ctx, j, x, kind: box, onClose: () => setBox(''), onDone: () => { setBox(''); onChanged() } }) : null
@@ -1268,7 +1270,7 @@ a.qa-a:hover{color:#9AD3DC}
     if (askQ) return `按「跟 AI 談（${qc}）」回答它的問題，談完送出會自動重跑`
     if (qc) return `在下面回答問題 ${qc}，送出後自動重跑`
     if (/全部略過/.test(r)) return '全部略過＝這次什麼都沒驗到。按「展開」看略過原因（常見：.89 沒有那類資料），補好資料再按「重跑」'
-    if (/新失敗要看/.test(r) || (j.fail && ranTests)) return '每條新失敗按「是缺陷」或「不是缺陷」（不確定可以先看 Trace、或按「AI 分析」讓 AI 判斷並開單），全部按完這張單自動完成；看起來是環境不穩就按「重跑失敗」'
+    if (/新失敗要看/.test(r) || (j.fail && ranTests)) return '每條新失敗看 AI 的建議，同意按「照建議做」，不同意自己選「是缺陷」或「不是缺陷」（不確定可以先看 Trace），全部按完這張單自動完成；看起來是環境不穩就按「重跑失敗」'
     if (/要上\s*\.?89\s*看/.test(r)) return '按「報告」看 AI 列出要確認的地方，上 .89 看過；文件沒問題就到 Notion 把狀態改成完成，要改文件就開「比對文件」重比'
     if (/文件要改/.test(r)) return '按「報告」核對差異和草稿；核對完到 Notion 改狀態'
     if (/沒寫成|沒推|沒跑起來|沒跑：/.test(r)) return '按「展開」看沒做成的原因，處理後按「重跑」；不做了就到 Notion 把狀態改成退回'

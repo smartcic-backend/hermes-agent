@@ -310,7 +310,7 @@ ROUTES = {
                          mode="poll", timeout=1200, forget=("flow-items", *JOBS_VIEWS)),
     "flow-decide-options": dict(args=[F + "decide_fail.mjs", "--job={id}", "--n={n}", "--options"], params={"id": (JOB, True), "n": (NUM, True)}, err="參數不對", timeout=90),
     "flow-decide": dict(args=[F + "decide_fail.mjs", "--job={id}", "--n={n}", "--do={do}", ("--title={title}", "title"), ("--type={type}", "type"), ("--bug={bug}", "bug"), ("--note={note}", "note")],
-                        params={"id": (JOB, True), "n": (NUM, True), "do": (ONE("bug", "same", "no"), True), "title": (TXT, False), "type": (TXT, False), "bug": (JOB, False), "note": (TXT, False)},
+                        params={"id": (JOB, True), "n": (NUM, True), "do": (ONE("bug", "same", "no", "ai"), True), "title": (TXT, False), "type": (TXT, False), "bug": (JOB, False), "note": (TXT, False)},
                         err="內容不對（標題、原因最多 200 字，不能換行）", forget=("flow-items", *TODO_DONE), timeout=300),
     "flow-report": dict(args=[F + "report_target.mjs", "report", "--job={id}", ("--n={n}", "n")], params={"id": (JOB, True), "n": (NUM, False)},
                         err="工單 id 不對", web_args=["--bundle"], deliver="report", timeout=600),

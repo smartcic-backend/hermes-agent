@@ -46,7 +46,7 @@ export const finish = (d, s, status, lines) => {
   d.updateJob(s.jobId, { status, result, progress: `固定流程（${s.rule}）做完：${status}` });
   return { status, result };
 };
-// 共用收尾（11-26 使用者：主線不叫 AI）：每條失敗一行、第一行是結論（fail_items.render）；render(s, ai) 是純函式，AI 分析做完一條也用它重寫
+// 共用收尾：每條失敗一行、第一行是結論（fail_items.render）；render(s, ai) 是純函式，AI 給建議、人決定一條也用它重寫
 export const done = (d, s, r, more = {}) => {
   d.updateJob(s.jobId, { status: r.status, result: r.result, progress: `固定流程（${s.rule}）做完：${r.status}` });
   return { ...r, ...more };
@@ -78,7 +78,7 @@ export const bugRetest = {
     const hint = s.extra.bugId && f.failed.length ? `\n這是缺陷 ${s.extra.bugId} 修好後的重測。失敗跟這筆缺陷同一原因 → "動作":"還在"、"缺陷id":"${s.extra.bugId}"；是 500／逾時／登入失效這類 → "動作":"環境問題"。` : '';
     return { run: { ...f, trace: h?.trace || report, scope: '', passed: 0, report }, extra: { ...s.extra, summary, hint } };
   },
-  // 失敗＝還沒修好或環境問題，要 AI 分析那條才知道；AI 判成環境／腳本問題時回寫「這輪沒測到」改在 analyze_fail.mjs 做
+  // 失敗＝還沒修好或環境問題，AI 先看、人決定；決定是環境／測試問題時回寫「這輪沒測到」在 decide_fail.mjs 做
   render(s, ai) {
     return render(s, ai, { counts: '', head: [`重測：${s.tests[0] || '（看工單）'}（規則「缺陷已修重測」）`, `結果：${s.extra.summary}`] });
   },

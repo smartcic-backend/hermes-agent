@@ -2,7 +2,6 @@
 //   prepare(h)：叫 AI 前先查好——每個失敗的頁面（模組 › 頁面）、Expected／Received、Bug Tracker 查重結果、合法模組／類型，
 //               最後附「只回一行 JSON」的格式。AI 不用下任何指令。
 //   parseAnswer(summary, meta)：解析 AI 回的那行；格式不對回 { ok:false, why }。
-//   applyAnswer(ans, meta)：照答案代它呼叫 bug_tracker create／bug_verify，回一句給工單結果。
 // 11-12 自測M1b：AI 自己查要 180 秒、22 次呼叫——讀原始碼、拿模組代碼當模組名、試錯 4 次才學會 bug_tracker 參數。
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -92,27 +91,3 @@ export function parseAnswer(summary, meta, options = null) {
   return { ok: true, answers };
 }
 
-/** 照答案代做；回一句話（給工單結果）。opts.dry：只回會做什麼（單元測試） */
-export function applyAnswer(answers, meta, opts = {}) {
-  const notes = [];
-  for (const a of answers) {
-    const f = meta.fails[a.失敗 - 1];
-    const label = `失敗 ${a.失敗}`;
-    if (a.動作 === '建單') {
-      const args = ['create', `--title=${a.標題}`, `--module=${f.module || meta.moduleName}`, `--page=${f.page || '（未知）'}`, `--type=${a.類型}`,
-        `--detail=${a.說明 || ''}\n前後端：${a.前後端 || '不確定'}\n失敗訊息：${f.sig}`, `--test=${f.line}`, ...(f.sig ? [`--sig=${f.sig}`] : []),
-        ...(meta.trace ? [`--trace=${meta.trace}`] : []), `--source=卡 ${meta.defectCard || ''}（來自 ${meta.sourceCard}）`];
-      if (opts.dry) { notes.push(`${label}：會建單 ${JSON.stringify(args)}`); continue; }
-      const r = run('notion/bug_tracker.mjs', args);
-      const out = (r.stdout || r.stderr || '').trim();
-      notes.push(r.status === 0 ? `${label}：新缺陷，${out.split('\n')[0]}` : r.status === 3 ? `${label}：${out.split('\n')[0]}` : `${label}：建單失敗（${out.split('\n').at(-1)}）`);
-    } else if (a.動作 === '還在') {
-      // --sig：失敗特徵一起記進已知對照表（11-27：沒帶會記成空的，重跑一直算新失敗）
-      const args = [`--id=${a.缺陷id}`, '--result=還在', '--if-open', ...(meta.trace ? [`--trace=${meta.trace}`] : []), `--test=${f.line}`, ...(f.sig ? [`--sig=${f.sig}`] : [])];
-      if (opts.dry) { notes.push(`${label}：會回寫還在 ${JSON.stringify(args)}`); continue; }
-      const r = run('notion/bug_verify.mjs', args);
-      notes.push(`${label}：${(r.stdout || r.stderr || '').trim().split('\n')[0]}`);
-    } else notes.push(`${label}：${a.動作}，不建單（${a.說明 || ''}）`);
-  }
-  return notes.join('；');
-}

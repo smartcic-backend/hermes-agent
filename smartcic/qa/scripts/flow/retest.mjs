@@ -2,8 +2,8 @@ import { flowDir, flowRel } from './flow_dir.mjs';
 import { failSummary } from '../lib/fail_reason.mjs';
 import { logExtra } from './flow_log.mjs';
 // 固定流程：重測功能（D38 試點，專案管理/設計_固定流程.md「試點（M1）步驟表」）。
-// 讀工單 → 補種子 → 跑測試（失敗的留 trace）→ 已知失敗比對（已知的回寫還在）→ 回寫工單。
-// 11-26 使用者：主線不叫 AI。新失敗列在工單結果、工單等人決定；要 AI 看哪一條，在辦公室那條按「AI 分析」（analyze_fail.mjs，一次一條）。
+// 讀工單 → 補種子 → 跑測試（失敗的留 trace）→ 已知失敗比對（已知的回寫還在）→ 有新失敗時 AI 先看、給建議 → 回寫工單。
+// 12-29 使用者：有新失敗就自動叫 AI 先看（suggest_fail.mjs，只給建議），工單一樣等人決定；人在辦公室按「照建議做」或自己選（decide_fail.mjs）。
 //
 //   import { buildRetest, defaultDeps } from './retest.mjs'
 //   const g = buildRetest(deps, { checkpointer, interruptAfter })
@@ -20,6 +20,7 @@ import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
 import { askMismatch } from '../pom-gen/pom_mismatch.mjs';
 import { onlyGrep } from './catalog.mjs';
 import { ensureSeeds } from './seed_step.mjs';
+import { suggestAll, suggestDeps } from './suggest_fail.mjs';
 import { 模組代碼表, 代碼of測試資料夾 } from '../lib/modules.mjs';
 import { stepNames } from './flow_steps.mjs';
 import { ROOT } from '../lib/paths.mjs';
@@ -31,6 +32,7 @@ const node = (script, args) => spawnSync(process.execPath, [script, ...args], { 
 const firstLine = (r) => (r.stdout || r.stderr || '').trim().split('\n')[0];
 
 export const defaultDeps = {
+  ...suggestDeps,
   showJob(id) {
     const r = node('scripts/jobs/job.mjs', ['show', `--id=${id}`, '--json']);
     if (r.status) throw new Error(`讀不到工單 ${id}：${(r.stderr || r.stdout).trim()}`);
@@ -95,7 +97,7 @@ export function seedCodes(s) {
 }
 export { NOT_RUN, NO_SEED };
 export const STEPS = stepNames('重測／業務流程');  // 步驟表只有一份：flow_steps.json
-const ORDER = ['readJob', 'seed', 'runTests', 'checkKnown', 'close'];
+const ORDER = Object.keys(STEPS);
 
 // 主線的工單結果（純函式）：AI 分析做完一條也用這支重寫結果（analyze_fail.mjs）
 const dirsOf = (tests) => [...new Set(tests.map((t) => path.posix.dirname(String(t).replace(/\\/g, '/')).replace(/^tests\/((?:_agents_trial|specs)\/)?/, '')))];
@@ -114,6 +116,8 @@ const State = Annotation.Root({
   knownNotes: keep([]),
   newFails: keep([]), // { line, sig }
   items: keep(null), // fail_items.classify 的結果（checkKnown 做的）；有這個才走新格式結果、辦公室才有每條的按鈕
+  suggest: keep({}), // AI 的建議 { 失敗的 key: 建議 }（12-29）
+  suggestNote: keep(''),
   verified: keep({}), // 已知缺陷回寫的結果：{ 缺陷id: '「標題」還在' }
   aiCalls: keep(0),
   aiMs: keep(0),
@@ -206,7 +210,7 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
   }
 
   // 每條失敗分類（fail_items.classify）：已知的（測試名＋特徵都對上）回寫還在（回歸會被 bug_verify 重開）；
-  // 缺種子、登入失敗、整支沒跑起來＝環境／腳本問題（11-24、11-26）；其他是新失敗——主線不叫 AI，列在工單結果等人決定（11-26 使用者）
+  // 缺種子、登入失敗、整支沒跑起來＝環境／腳本問題（11-24、11-26）；其他是新失敗——AI 先看、給建議，列在工單結果等人決定
   async function checkKnown(s) {
     const items = classify(s.run, d.loadKnown());
     const verified = {};
@@ -226,6 +230,9 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     return { items, verified, knownNotes, pomCards, newFails: items.filter((i) => i.kind === 'new').map(({ line, sig }) => ({ line, sig })) };
   }
 
+  // AI 先看新失敗（只給建議）。AI 探索的發現本來就是 AI 看出來的，不用再看一次
+  const aiLook = (s) => suggestAll(s, s.jobId, d, { onStart: (n) => d.updateJob(s.jobId, { progress: `派工方式：固定流程（${s.rule}）；測試跑完，AI 先看 ${n} 項新失敗（最多 5 分鐘）` }) });
+
   async function close(s) {
     if (s.status === '不收') return {};
     if (variant?.close) return variant.close(s, d);
@@ -240,12 +247,14 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     .addNode('seed', logged('seed', seed, logDir, d))
     .addNode('runTests', logged('runTests', runTests, logDir, d))
     .addNode('checkKnown', logged('checkKnown', checkKnown, logDir, d))
+    .addNode('aiLook', logged('aiLook', aiLook, logDir, d))
     .addNode('close', logged('close', close, logDir, d))
     .addEdge(START, 'readJob')
     .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'seed'))
     .addEdge('seed', 'runTests')
     .addConditionalEdges('runTests', (s) => (s.status ? 'close' : 'checkKnown'))
-    .addEdge('checkKnown', 'close')
+    .addConditionalEdges('checkKnown', (s) => (s.newFails.length && !s.run.byAI ? 'aiLook' : 'close'))
+    .addEdge('aiLook', 'close')
     .addEdge('close', END);
   return g.compile({ checkpointer, ...(interruptAfter ? { interruptAfter } : {}) });
 }

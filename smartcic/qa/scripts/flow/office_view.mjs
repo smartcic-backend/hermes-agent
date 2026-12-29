@@ -32,7 +32,7 @@ const STEP_FLOWS = Object.fromEntries(Object.entries(FLOWS).filter(([k]) => !k.s
 export const FLOW_STEPS = STEP_FLOWS['重測／業務流程'];
 export const DOC_FLOW_STEPS = STEP_FLOWS.比對文件;
 export const BATCH2_FLOW_STEPS = Object.fromEntries(Object.entries(STEP_FLOWS).filter(([k]) => !['重測／業務流程', '比對文件'].includes(k)));
-const AI_STEPS = new Set(['judge', 'aiJudge', 'write', 'fix']);
+const AI_STEPS = new Set(['judge', 'aiLook', 'aiJudge', 'write', 'fix']);
 // 看板狀態 → 中文（11-12：只顯示「· triage」看不出誰在做什麼）
 export const STATUS_TEXT = { todo: '等前面', ready: '排隊中', running: '正在做', blocked: '卡住', done: '做完', triage: '等人分派', archived: '已收起', skipped: '不用做' };
 // 12-02：沒有員工，看板卡只分「AI」（指派給 QA 的 AI profile）和「腳本」

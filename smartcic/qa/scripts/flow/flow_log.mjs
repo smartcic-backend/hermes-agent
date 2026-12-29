@@ -11,6 +11,8 @@ const AI_LOG = {
   judge: (o) => o.why ? no('沒判斷到', o.why)
     : o.answers ? ok(count(o.answers.map((a) => a.動作 || a.類型 || '?')))
       : ok(count(Object.values(o.results || {}).map((r) => r.verdict).filter(Boolean)) || '沒判斷到'),
+  // retest 的 aiLook：每條新失敗的建議
+  aiLook: (o) => { const g = Object.values(o.suggest || {}); return g.length ? ok(`建議：${count(g.map((x) => x.動作))}`) : no('沒有建議', o.suggestNote); },
   // doc_compare：aiDown＝AI 根本沒開起來（環境的事）；verdict＝{結論, 差異}；舊版 ai＝{頁: {判斷}}
   aiJudge: (o) => o.aiDown ? no('AI 沒開起來，這次沒判斷；修好後按「重跑」', o.aiDown)
     : o.ai ? ok(count(Object.values(o.ai).map((a) => a.判斷)) || '沒判斷到')
