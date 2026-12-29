@@ -9,6 +9,8 @@ import { pageUrls } from '../lib/page_ref.mjs';
 import { paths } from '../lib/paths.mjs';
 import { begin, done, fdir, finish, jobText, readJson, rel, runScript } from './batch2.mjs';
 import { render } from './fail_items.mjs';
+import { DEFAULT, nameOf } from './ai_models.mjs';
+import { readAgain, saveAgain } from './start.mjs';
 
 const RULE = '探索幾頁';
 const moduleOf = (url) => url.split('/')[1];
@@ -29,12 +31,16 @@ export const explore = {
   // 不同模組各跑一次：會改資料，各拿各的模組鎖
   async runTests(s, d) {
     const verdicts = [], notes = [];
+    // 模型：重跑時選的 → 開單時選的（寫在工單背景）→ 預設。用了哪個記回去，重跑的選單才帶得出來
+    const { hint = '', model: picked } = (d.readAgain || readAgain)(s.jobId);
+    const model = picked || jobText(s.job).match(/用的模型：(\S+)/)?.[1] || DEFAULT;
+    if (!d.explore) saveAgain(s.jobId, { model });
     let target;
     for (const code of new Set(s.extra.urls.map(moduleOf))) {
       const urls = s.extra.urls.filter((u) => moduleOf(u) === code);
       const out = path.join(fdir(s, d), `explore_${code}`);
       const t0 = Date.now();
-      const r = (d.explore || runExplorer)(code, urls, out);
+      const r = (d.explore || runExplorer)(code, urls, out, { hint, model });
       const got = settle(urls, r.verdicts, `${out}.log`);
       verdicts.push(...got);
       target ||= r.受測系統;
@@ -50,11 +56,11 @@ export const explore = {
     const dir = rel(fdir(s, d));
     return {
       run: { byAI: true, failed: found.map((x) => x[0]), failedSig: found.map((x) => x[1]), trace: dir, scope: moduleOf(s.extra.urls[0]), passed: 0, report: dir },
-      extra: { ...s.extra, target, verdicts, notes: [...new Set(notes)] },
+      extra: { ...s.extra, target, hint, model, verdicts, notes: [...new Set(notes)] },
     };
   },
   render(s, ai) {
-    const { target, verdicts = [], notes = [] } = s.extra;
+    const { target, hint, model, verdicts = [], notes = [] } = s.extra;
     const missed = verdicts.filter((v) => v.verdict === '沒跑完');
     const untested = verdicts.flatMap((v) => (v.warns || []).map((w) => `・${v.name}：${w}`));
     const out = render(s, ai, {
@@ -62,6 +68,8 @@ export const explore = {
       head: [
         `測了什麼：${verdicts.length} 頁探索即測試（規則「${RULE}」）——通過 ${count(verdicts, '通過')} 頁、有問題 ${count(verdicts, '失敗')} 頁、沒跑完 ${missed.length} 頁`,
         target && `受測系統：${target}`,
+        model && `AI：${nameOf(model)}，操作 ${verdicts.reduce((n, v) => n + (v.actions || 0), 0)} 次、${Math.max(1, Math.round(verdicts.reduce((n, v) => n + (v.ms || 0), 0) / 60e3))} 分鐘`, // 比不同模型用
+        hint && `你補充給 AI：${hint}`,
         ...missed.map((v) => `- ${v.name}：沒跑完，${v.fails.join('；')}`),
         ...notes.map((n) => `⚠ ${n}`),
       ].filter(Boolean),
@@ -92,11 +100,11 @@ export function settle(urls, verdicts = [], logFile = '') {
 }
 
 // 探索會改資料 → 拿這個模組的環境鎖再跑（run_locked）
-function runExplorer(code, urls, out) {
+function runExplorer(code, urls, out, { hint, model }) {
   const file = path.join(out, '結果.json');
   fs.rmSync(file, { force: true }); // 重跑用同一個資料夾：這次沒跑起來的話，不能讀到上一次的結果
   runScript(process.execPath, ['scripts/jobs/run_locked.mjs', `--scope=${code}`, `--purpose=${RULE}`, '--',
-    process.execPath, 'scripts/explore/ai_explore.mjs', `--module=${code}`, `--only=${urls.map((u) => u.split('#')[1]).join(',')}`, `--out=${out}`], `${out}.log`);
+    process.execPath, 'scripts/explore/ai_explore.mjs', `--module=${code}`, `--only=${urls.map((u) => u.split('#')[1]).join(',')}`, `--out=${out}`, `--model=${model}`, ...(hint ? [`--hint=${hint}`] : [])], `${out}.log`);
   return readJson(file) || {};
 }
 

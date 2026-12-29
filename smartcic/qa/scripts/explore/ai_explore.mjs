@@ -4,7 +4,7 @@
 // 瀏覽器由這裡開、登入、開到要測的頁、測完關（ticket_browser.mjs），一頁一個，同時跑幾張都不會互搶；AI 只連進來操作。
 // 指示全在 skills/explore-page/SKILL.md，這裡只給操作瀏覽器的指令；AI 每一步印一行人話，辦公室「執行中」卡片讀 log 最後一行。
 //
-//   node scripts/explore/ai_explore.mjs --module=vms --only=/weaknessQuery[,/其他頁] --out=<資料夾>
+//   node scripts/explore/ai_explore.mjs --module=vms --only=/weaknessQuery[,/其他頁] --out=<資料夾> [--hint="<使用者補充的話>"] [--model=<flow/ai_models.mjs 的代號>]
 //
 // 產出：結果.json（流程、首頁都讀這份；verdicts 一頁一筆，格式同 explore.mjs）、結果.md（給人看）、<頁名>_AI報告.md（AI 原文）、<頁名>_步驟.jsonl（每一步用了什麼工具、看到什麼）
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isAiDown } from '../flow/ask_ai.mjs';
-import { askClaude } from '../flow/ask_claude.mjs';
+import { askerOf, DEFAULT } from '../flow/ai_models.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { failReason } from '../lib/fail_reason.mjs';
 import { 模組名稱of } from '../lib/modules.mjs';
@@ -21,7 +21,7 @@ import { 讀頁面 } from '../lib/page_store.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { openTicketBrowser } from './ticket_browser.mjs';
 
-// 用 Haiku（12-24 使用者）：本機的 Qwen 常常原地打轉，被切斷或做到逾時，拆成幾段對話也一樣
+// 預設用 Haiku（12-24 使用者；12-29 起可以選，flow/ai_models.mjs）：本機的 Qwen 常常原地打轉，被切斷或做到逾時，拆成幾段對話也一樣
 const AI = { timeoutMs: 25 * 60e3, maxTurns: 150 };
 // 動作少於這個數就說「沒問題」不算測過（12-24 實測：只動 3 下就回報正常的，兩個真缺陷都漏掉）
 export const MIN_ACTIONS = 5;
@@ -61,8 +61,9 @@ export function parseReport(text = '') {
 export const notedIn = (text = '') => [...new Set([...text.matchAll(/^\s*[-*•]\s*(\S.*[｜|]\s*證據[：:]\s*\S.*?)\s*$/gm)].map((m) => m[1]))];
 
 /** 給 AI 的這一頁資料（一行一項）：能不能碰照 lib/page_rules.mjs，跟辦公室選單同一份 */
-const briefOf = (name, browser, { readonly, protect }) => [
+const briefOf = (name, browser, { readonly, protect }, hint) => [
   `探索 ${name}`,
+  hint && `使用者補充（他懂這個系統：照這個測、照這個判斷什麼算正常；下面不能動的資料還是不能動）：${hint}`,
   `瀏覽器指令：${browser.command}`,
   `畫面檔資料夾：${browser.dir}/`,
   `不能動的資料：列上有「${[...new Set([...protect, process.env.TEST_USERNAME].filter(Boolean))].join('」「')}」的`,
@@ -77,15 +78,16 @@ const BAD_FORMAT = 'AI 沒照格式回報';
 const HAND_IN = '不要再操作，也不要用任何工具。照原本說的四段格式，回報到目前為止看到的。';
 
 /** 探索一頁：網址進，verdict 出。AI 沒開起來、沒照格式回、動太少都是「沒跑完」，不丟錯（其他頁照跑） */
-export async function explorePage({ page, name, base, out }, { ask = askClaude, openBrowser = openTicketBrowser, log = console.log } = {}) {
+export async function explorePage({ page, name, base, out, hint = '' }, { ask = askerOf(DEFAULT), openBrowser = openTicketBrowser, log = console.log } = {}) {
   const file = (x) => path.join(out, `${page.replace(/\W+/g, '_')}_${x}`);
   const shots = [];
-  const result = (verdict, { fails = [], warns = [], changed = [], env = false } = {}) => ({ module: page.split('/')[1], page, name, verdict, fails, warns, changed: [...changed, ...sent(browser)], env, shots });
-  let browser;
+  const result = (verdict, { fails = [], warns = [], changed = [], env = false } = {}) => ({ module: page.split('/')[1], page, name, verdict, fails, warns, changed: changedOf(changed, sent(browser)), env, shots, actions, ms: Date.now() - t0 });
+  const t0 = Date.now();
+  let browser, actions = 0;
   const rules = pageRules(page);
   if (rules.skip) return result('沒跑完', { fails: [`這一頁設定成不探索：${rules.skip}`] });
   for (const x of ['步驟.jsonl', 'AI報告.md', '截圖']) fs.rmSync(file(x), { recursive: true, force: true }); // 同一張工單重跑：不要跟上一次的混在一起
-  let actions = 0, typing = '', said = '', told = ''; // typing＝AI 正在打的字（一小段一小段來），said＝最近講完的一句，told＝從頭到現在講的全部
+  let typing = '', said = '', told = ''; // typing＝AI 正在打的字（一小段一小段來），said＝最近講完的一句，told＝從頭到現在講的全部
   const onEvent = (e) => {
     if (e.type === 'text') { typing += e.text; told += e.text; return; }
     if (typing) told += '\n';
@@ -104,7 +106,7 @@ export async function explorePage({ page, name, base, out }, { ask = askClaude, 
     const chat = { ...AI, session: randomUUID(), cwd: browser.dir, allow: [`Bash(${browser.command} *)`, 'Bash(sleep *)'], onEvent };
     const deadline = Date.now() + AI.timeoutMs;
     let report = null, cut = null; // cut＝被切斷還沒做完（重複輸出、時間到）；只是格式不對不算
-    for (const prompt of [briefOf(name, browser, rules), GO_ON, HAND_IN]) {
+    for (const prompt of [briefOf(name, browser, rules, hint), GO_ON, HAND_IN]) {
       const left = deadline - Date.now(), first = !actions;
       if (prompt === GO_ON && (!cut || left < HAND_IN_MS)) continue; // 做完了只是格式不對、或時間不夠再做：直接請它交
       try {
@@ -143,6 +145,9 @@ function keepShots(from, to) {
   return pngs.map((f) => { fs.copyFileSync(path.join(from, f), path.join(to, f)); return path.relative(ROOT, path.join(to, f)).split(path.sep).join('/'); });
 }
 
+// AI 在「改了什麼」寫一句「沒有新增、修改…只改了篩選」不是改資料（12-29：卡片寫成「AI 改了受測系統的資料」）；真的有送出就全部留著
+export const changedOf = (said, real) => (real.length ? [...said, ...real] : said.filter((x) => !/^(沒有|未|無)/.test(x)));
+
 // 真的送出過、會改資料的請求，不管 AI 有沒有說都列（12-24：它說新增 1 筆，實際可能還刪了別的）
 function sent(browser) {
   const n = {};
@@ -170,10 +175,10 @@ async function main() {
   if (!module || !hashes.length || !out || !base) { console.error('錯誤：要給 --module、--only、--out，.env 要有 TEST_BASE_URL'); return 2; }
   fs.mkdirSync(out, { recursive: true });
   console.log(`受測系統：${base}`);
-  const verdicts = [];
+  const verdicts = [], ask = askerOf(arg('model') || DEFAULT);
   for (const h of hashes) {
     const page = `/${module}/#${h}`;
-    const v = await explorePage({ page, name: `${模組名稱of(module) || module} › ${讀頁面(page)?.name || h}`, base, out });
+    const v = await explorePage({ page, name: `${模組名稱of(module) || module} › ${讀頁面(page)?.name || h}`, base, out, hint: arg('hint') }, { ask });
     console.log(`${v.name}：${v.verdict}${v.fails.length ? `，${v.fails.join('；')}` : ''}`);
     verdicts.push(v);
     save(out, base, verdicts); // 每頁做完就存：後面的頁出事，前面的結果還在

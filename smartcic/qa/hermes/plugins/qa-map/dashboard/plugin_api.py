@@ -303,7 +303,12 @@ ROUTES = {
     "env-target": dict(args=[O, "env-target", ("--url={url}", "url")], params={"url": (_txt(300), False)}, forget=("catalog", "nav-status"), timeout=120),
     "env-cred": dict(args=[O, "env-cred", ("--user={user}", "user"), ("--password={password}", "password")],
                      params={"user": (TXT, False), "password": (TXT, False)}, err="帳密不能有換行", forget=("catalog", "nav-status"), timeout=150),
+    "ai-models": dict(args=[F + "ai_models.mjs"], ttl=600, timeout=100),
+    "flow-again": dict(args=[F + "start.mjs", "--job={id}", "--show-again"], params={"id": (JOB, True)}, err="工單 id 不對", timeout=20),
     "flow-rerun": dict(args=[F + "start.mjs", "--job={id}", "--fresh"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
+    # 探索重跑、選模型＋帶一段話給 AI（12-29）：hint 空的＝拿掉上次的
+    "flow-rerun-again": dict(args=[F + "start.mjs", "--job={id}", "--fresh", "--hint={hint}", ("--model={model}", "model")],
+                             params={"id": (JOB, True), "hint": (_txt(1000), False), "model": (lambda v: v if re.fullmatch(r"(claude|hermes):\w[\w.:@/+\[\]-]{0,150}", v) else None, False)}, err="補充的話最多 1000 字", mode="text", forget=JOBS_VIEWS),
     "flow-stop": dict(args=[F + "start.mjs", "--job={id}", "--stop"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
     "flow-items": dict(args=[F + "fail_items.mjs", "--job={id}"], params={"id": (JOB, True)}, err="工單 id 不對", ttl=15),
     "flow-analyze": dict(args=[F + "analyze_fail.mjs", "--job={id}", "--n={n}"], params={"id": (JOB, True), "n": (NUM, True)}, err="參數不對",

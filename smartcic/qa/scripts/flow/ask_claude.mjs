@@ -4,7 +4,7 @@
 //   const { text } = await askClaude('探索這一頁…', { skill: 'explore-page', session: <uuid>, cwd: 工作資料夾, allow: ['Bash(sh /tmp/x/b *)'], onEvent, timeoutMs });
 //   再用同一個 session 叫一次＝接著同一段對話講
 //
-// 只給 Bash、Read；沒在 allow 裡的指令直接拒絕（不會停下來等人按同意），工作資料夾以外也讀不到。
+// 預設只給 Bash、Read（tools 可換）；沒在 allow 裡的指令直接拒絕（不會停下來等人按同意），工作資料夾以外也讀不到。
 // 不載入專案的 CLAUDE.md、hook、MCP：探索只照 skill 做。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -54,14 +54,33 @@ function whyNot({ result, err, code, timedOut, timeoutMs }) {
   return `Claude 沒回答（結束碼 ${code}）：${raw.slice(-300) || '沒有訊息'}`;
 }
 
+/** 這個帳號在 Claude Code 能選的模型 [{ value, resolvedModel, displayName }]：開對話前的握手就會給，不花用量 */
+export function claudeModels({ timeoutMs = 25e3 } = {}) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(claudeBin(), ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources', '', '--strict-mcp-config'], { env: cleanEnv(), windowsHide: true });
+    let err = '';
+    const end = (fn, v) => { clearTimeout(timer); p.kill(); fn(v); };
+    const timer = setTimeout(() => end(reject, new Error('Claude Code 沒回應')), timeoutMs);
+    createInterface({ input: p.stdout }).on('line', (l) => {
+      const models = l.startsWith('{') && JSON.parse(l).response?.response?.models;
+      if (models) end(resolve, models);
+    });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (e) => end(reject, new Error(whyNot({ err, code: e.code }))));
+    p.on('close', (code) => end(reject, new Error(whyNot({ err, code }))));
+    p.stdin.on('error', () => {});
+    p.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: '1', request: { subtype: 'initialize' } })}\n`);
+  });
+}
+
 const started = new Set(); // 開過的對話：第二次要用 --resume
 
 /** 回 { text, ms }；沒答案就丟錯，錯誤有 aiDown（ask_ai.mjs isAiDown）＝AI 的事，不是受測系統的事 */
-export function askClaude(prompt, { skill, session, cwd, allow = [], onEvent = () => {}, timeoutMs = 5 * 60e3, maxTurns = 150 }) {
+export function askClaude(prompt, { skill, session, cwd, tools = 'Bash,Read', allow = [], onEvent = () => {}, timeoutMs = 5 * 60e3, maxTurns = 150, model = MODEL }) {
   const bin = claudeBin(), t0 = Date.now();
-  const args = ['-p', '--model', MODEL, '--output-format', 'stream-json', '--verbose', '--max-turns', String(maxTurns),
+  const args = ['-p', '--model', model, '--output-format', 'stream-json', '--verbose', '--max-turns', String(maxTurns),
     ...(started.has(session) ? ['--resume', session] : ['--session-id', session]),
-    '--tools', 'Bash,Read', '--permission-mode', 'dontAsk', '--setting-sources', '', '--strict-mcp-config', ...(allow.length ? ['--allowedTools', ...allow] : [])];
+    '--tools', tools, '--permission-mode', 'dontAsk', '--setting-sources', '', '--strict-mcp-config', ...(allow.length ? ['--allowedTools', ...allow] : [])];
   const [cmd, argv] = bin.endsWith('.mjs') ? [process.execPath, [bin, ...args]] : [bin, args];
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, argv, { cwd, env: cleanEnv(), windowsHide: true });

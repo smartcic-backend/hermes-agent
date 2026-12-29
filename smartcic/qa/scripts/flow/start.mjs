@@ -59,6 +59,14 @@ export function lastActivity(jobId) {
   return fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
 }
 
+/** 探索工單重跑時人選的 { hint 補充給 AI 的話, model 用哪個模型 }（12-29 使用者）：跟著工單存，下次重跑帶出來改（explore_flow.mjs 讀） */
+const againFile = (id) => path.join(dir(), `${idOf(id)}.again.json`);
+export function readAgain(id) { try { return JSON.parse(fs.readFileSync(againFile(id), 'utf8')); } catch { return {}; } }
+export function saveAgain(id, more) {
+  fs.mkdirSync(dir(), { recursive: true });
+  fs.writeFileSync(againFile(id), JSON.stringify({ ...readAgain(id), ...more }));
+}
+
 export function startFlow(jobId, { fresh = false } = {}) {
   const id = idOf(jobId);
   if (viaKanban()) {
@@ -164,6 +172,8 @@ export function reviveIfStuck(jobId, { now = Date.now(), giveUp = () => {}, star
 // CLI（總管在 Hermes 終端機、辦公室按鈕都用；終端機有 600 秒上限，不要直接跑 run_job）
 //   node scripts/flow/start.mjs --job=<id>            背景啟動（斷了會接續）
 //   node scripts/flow/start.mjs --job=<id> --fresh    從頭重跑
+//   node scripts/flow/start.mjs --job=<id> --fresh --hint="<補充給 AI 的話>" --model=<ai_models.mjs 的代號>   探索工單：照這些重跑（hint 空的＝拿掉）
+//   node scripts/flow/start.mjs --job=<id> --show-again   印上次的補充和模型（JSON）
 //   node scripts/flow/start.mjs --job=<id> --stop     停掉（工單改「退回」：使用者自己停的）
 //   node scripts/flow/start.mjs --job=<id> --report   印出報告路徑（JSON）
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -171,7 +181,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const argv = process.argv.slice(2);
   const id = (argv.find((a) => a.startsWith('--job=')) || '').slice(6).replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
   if (!id) { console.error('用法：node.exe scripts/flow/start.mjs --job=<工單 id> [--fresh|--stop|--report]'); process.exit(2); }
-  if (argv.includes('--report')) {
+  const again = Object.fromEntries(['hint', 'model'].flatMap((k) => { const v = argv.find((a) => a.startsWith(`--${k}=`)); return v ? [[k, v.slice(k.length + 3).trim()]] : []; }));
+  if (Object.keys(again).length) saveAgain(id, again);
+  if (argv.includes('--show-again')) {
+    console.log(JSON.stringify(readAgain(id)));
+  } else if (argv.includes('--report')) {
     const r = reportOf(id);
     console.log(JSON.stringify(r));
     process.exit(r ? 0 : 1);

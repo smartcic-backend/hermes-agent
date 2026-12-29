@@ -119,13 +119,14 @@ const GATEWAY_STOP_MS = 30e3;
 // reasoning：這次的思考強度（low／medium…），沒給照 profile 設定
 // session：幫這段對話取名字；再用同一個名字（其他設定也一樣）叫一次＝接著同一段對話講
 // onEvent：AI 每用一次工具就回報（Hermes --format stream-json 的一筆：tool_use／tool_result／result），呼叫端拿來顯示進度
-export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', reasoning = '', session = '', onEvent, cwd } = {}) {
+export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', reasoning = '', session = '', onEvent, cwd, provider = '', model = '' } = {}) {
   // 用 --query-file：中文長文字放命令列參數在 Windows 會被截斷或跳脫錯
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-ask-'));
   const q = path.join(dir, 'q.txt');
   fs.writeFileSync(q, prompt, 'utf8');
   const bin = HERMES();
   const args = ['-p', profile, 'chat', '-Q', '--oneshot', '--max-turns', String(maxTurns), ...(toolsets ? ['-t', toolsets] : []),
+    ...(provider ? ['--provider', provider] : []), ...(model ? ['-m', model] : []), // 沒給＝profile 設定的模型
     ...(reasoning ? ['--reasoning', reasoning] : []), ...(onEvent ? ['--format', 'stream-json'] : []), ...(session ? ['-c', session, '--create-if-missing'] : []), '--query-file', q];
   const [cmd, argv] = bin.endsWith('.mjs') ? [process.execPath, [bin, ...args]] : [bin, args];
   const t0 = Date.now();
@@ -160,6 +161,9 @@ function readEvents(stream, onEvent, onText) {
 // Hermes 沒把問題送出去時印的話（12-17 實測：gateway 連不上，印在 stdout）：這段不是 AI 的答案，結束碼是幾都算沒回答
 export const NOT_SENT = /Your message was not sent|couldn't start the model connection/i;
 
+// 每次叫 hermes 都會印、跟失敗無關的警告：蓋住真正的原因（12-29）
+const ALWAYS = /install out of sync|source-update completion failed/;
+
 /** 一次 oneshot 的結果：{ text, ms } 或 { error, ms }。依序判：逾時 → 更新擋掉 → 沒送出 → 結束碼／空白（原因要講得出來） */
 export function oneshotOutcome({ profile, code, out = '', err = '', timedOut = false, ms = 0, timeoutMs = 300000 }) {
   // 結尾的 session_id 行不是答案
@@ -171,7 +175,7 @@ export function oneshotOutcome({ profile, code, out = '', err = '', timedOut = f
   if (BLOCKED_BY_UPDATE.test(all)) return { ms, error: `${profile} 沒回答：Hermes 更新沒做完，擋掉了 AI 呼叫。${HOW_TO_FIX}` };
   if (NOT_SENT.test(all)) return { ms, error: `${profile} 沒回答：Hermes 連不上模型，問題沒送出去。到容器跑 hermes doctor 看原因` };
   if (/repetition loop/i.test(all)) return { ms, error: `${profile} 一直重複同一段話，被 Hermes 切斷` };
-  if (code !== 0 || !text) return { ms, error: `${profile} 沒回答（等了 ${Math.round(ms / 1000)} 秒）。Hermes 的原始訊息：${all.slice(-300) || '（沒有）'}` };
+  if (code !== 0 || !text) return { ms, error: `${profile} 沒回答（等了 ${Math.round(ms / 1000)} 秒，結束碼 ${code}）。Hermes 的原始訊息：${all.split('\n').filter((l) => !ALWAYS.test(l)).join('\n').trim().slice(-300) || '（沒有）'}` };
   return { text, ms };
 }
 

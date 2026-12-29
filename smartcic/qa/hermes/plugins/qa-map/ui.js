@@ -1270,6 +1270,7 @@ a.qa-a:hover{color:#9AD3DC}
     if (askQ) return `按「跟 AI 談（${qc}）」回答它的問題，談完送出會自動重跑`
     if (qc) return `在下面回答問題 ${qc}，送出後自動重跑`
     if (/全部略過/.test(r)) return '全部略過＝這次什麼都沒驗到。按「展開」看略過原因（常見：.89 沒有那類資料），補好資料再按「重跑」'
+    if (/新失敗要看/.test(r) && /探索即測試/.test(r)) return '每條按「是缺陷」或「不是缺陷」，全部按完這張單自動完成；AI 看錯、有它不知道的規則，就按「重跑」跟它說清楚再測一次'
     if (/新失敗要看/.test(r) || (j.fail && ranTests)) return '每條新失敗看 AI 的建議，同意按「照建議做」，不同意自己選「是缺陷」或「不是缺陷」（不確定可以先看 Trace），全部按完這張單自動完成；看起來是環境不穩就按「重跑失敗」'
     if (/要上\s*\.?89\s*看/.test(r)) return '按「報告」看 AI 列出要確認的地方，上 .89 看過；文件沒問題就到 Notion 把狀態改成完成，要改文件就開「比對文件」重比'
     if (/文件要改/.test(r)) return '按「報告」核對差異和草稿；核對完到 Notion 改狀態'
@@ -1287,10 +1288,45 @@ a.qa-a:hover{color:#9AD3DC}
   // 使用者自己停的工單（結果開頭的字；舊的寫「人工停止」）：畫面兩處都用這個認
   const STOPPED_RE = /人工停止|已停掉|按了「停掉」|關掉了看畫面的瀏覽器/
   const hhmm =(t) => { const d = new Date(t); if (isNaN(d)) return ''; const hm = d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); return d.toDateString() === new Date().toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}` }
+  // AI 用哪個模型（12-29 使用者：要能直接在這裡比不同模型）：清單是現問 Claude Code 和 Hermes 的（ai_models.mjs），第一次約 20 秒
+  function ModelPick({ ctx, value, onChange }) {
+    const q = useQuery({ ...Q, queryKey: ['qa-map', 'ai-models'], queryFn: () => ctx.rest('/ai-models', REST), refetchInterval: (x) => (x.state.data?.pending ? 5_000 : false) })
+    const d = q.data, list = d?.models || [], v = value || d?.default || ''
+    return jsxs('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }, children: [
+      jsx('span', { key: 'l', style: muted, children: 'AI 模型' }),
+      jsxs('select', { key: 's', value: v, disabled: !list.length, 'aria-label': 'AI 模型', onChange: (e) => onChange(e.target.value), style: { ...field, minWidth: 220 }, children: [
+        !list.length ? jsx('option', { key: 'w', value: v, children: !d?.pending && (q.error || d?.error) ? '讀不到清單，用預設' : '讀取中…' }) : null,
+        ...(list.length && v && !list.some((m) => m.id === v) ? [jsx('option', { key: v, value: v, style: { color: '#222' }, children: `${v}（現在連不到）` })] : []),
+        ...[...new Set(list.map((m) => m.group))].map((g) => jsx('optgroup', { key: g, label: g, style: { color: '#222' }, children: list.filter((m) => m.group === g).map((m) => jsx('option', { key: m.id, value: m.id, style: { color: '#222' }, children: `${m.name}${m.id === d.default ? '（預設）' : ''}` })) }))
+      ] }),
+      ...(d?.notes || []).map((n) => jsx('span', { key: n, style: { fontSize: 12, color: TONE.warn }, children: n }))
+    ] })
+  }
+  // 探索重跑前選模型、補充給 AI（12-29 使用者：有些小邏輯要跟它說）：帶出上次的，改完送出就重跑
+  function HintBox({ ctx, j, onClose, onDone }) {
+    const a = useAction(ctx)
+    const q = useQuery({ ...Q, queryKey: ['qa-map', 'flow-again', j.id], queryFn: () => ctx.rest(`/flow-again?id=${j.id}`, REST) })
+    const [text, setText] = useState(null)
+    const [model, setModel] = useState('')
+    const v = text ?? q.data?.hint ?? ''
+    const m = model || q.data?.model || ''
+    const send = () => a.run('go', `/flow-rerun-again?${qs({ id: j.id, model: m, hint: v.split(/\s*\n\s*/).filter(Boolean).join('；') })}`, (r) => (r.ok === false ? a.setMsg({ tone: 'warn', text: r.message || '沒重跑成' }) : onDone()))
+    return jsxs('div', { style: { ...slot, padding: '8px 10px', display: 'grid', gap: 6 }, children: [
+      jsx(ModelPick, { key: 'mp', ctx, value: m, onChange: setModel }),
+      jsx('div', { key: 'l', style: muted, children: '要跟 AI 說什麼？（這張單每一頁都會照這個測；留空＝不補充）' }),
+      jsx('textarea', { key: 't', value: v, maxLength: 900, rows: 3, autoFocus: true, 'aria-label': '補充給 AI 的話', placeholder: '例：這頁沒資料是正常的，.89 沒接 Rapid7。先把日期選到 2026/05，再看四個圖表有沒有跟著變', onChange: (e) => setText(e.target.value), style: { ...field, height: 'auto', padding: '8px 10px', lineHeight: 1.6, resize: 'vertical', width: '100%', boxSizing: 'border-box' } }),
+      jsxs('div', { key: 'b', style: { display: 'flex', gap: 6 }, children: [
+        jsx(Act, { key: 'g', sm: true, kind: 'primary', busy: a.busy === 'go', disabled: !!a.busy || (!q.data && !q.error), onClick: send, children: '從頭重跑' }),
+        jsx(Act, { key: 'c', sm: true, kind: 'ghost', disabled: !!a.busy, onClick: onClose, children: '取消' })
+      ] }),
+      jsx(Msg, { key: 'm', msg: a.msg })
+    ] })
+  }
   function ResultRow({ ctx, j, onDone, badge }) {
     const a = useAction(ctx)
     const [note, setNote] = useState('')
     const [more, setMore] = useState(false)
+    const [hintOpen, setHintOpen] = useState(false)
     const running = j.status === '處理中'
     const trace = () => markSeen() || a.run('trace', `/flow-trace?id=${j.id}`, (r) => setNote(`已開 ${r.opened} 個 trace（每支失敗一個視窗）`))
     // 看過＝按了看報告／看 trace（沒有報告的單＝按詳細）（11-18 使用者：要細到有沒有點進去看報告）
@@ -1336,7 +1372,9 @@ a.qa-a:hover{color:#9AD3DC}
     // ⚠ 開頭的行（改過受測系統資料…）獨立一行、可以換行：以前接在「測了什麼」那長行後面被截掉（12-18 #10 重測）
     // 工單內容有時換行被換成空白：⚠ 那段切到下一個「種子：／報告：／測了什麼：」為止
     const warns = [...String(j.detail || j.result || '').matchAll(/⚠[^\n⚠]*/g)].map((m) => m[0].split(/\s+(?:種子|報告|測了什麼|跑了什麼)：/)[0].trim())
-    const showItems = j.flow && j.fail && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
+    // 探索沒有「失敗 N」這種數字，看結果有沒有寫新失敗
+    const isExplore = /探索即測試/.test(`${j.detail || ''}${j.result || ''}`) || /^測試[：:]/.test(j.title || '')
+    const showItems = j.flow && (j.fail || /條新失敗要看|新失敗都處理過/.test(j.detail || j.result || '')) && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
     return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
       // 上：標題、時間、一句話摘要｜右上：狀態、通過／失敗
@@ -1373,13 +1411,15 @@ a.qa-a:hover{color:#9AD3DC}
       note ? jsx('div', { key: 'note', style: { fontSize: 11, color: TONE.info }, children: note }) : null,
       more && j.detail ? jsx('pre', { key: 'detail', style: { ...slot, margin: 0, padding: '6px 9px', fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--ui-text-secondary)', fontFamily: 'inherit' }, children: unflat(j.detail) }) : null,
       jsx(Msg, { key: 'msg', msg: a.msg }),
+      hintOpen && !running ? jsx(HintBox, { key: 'hint', ctx, j, onClose: () => setHintOpen(false), onDone: () => { setHintOpen(false); setNote('已照你補充的從頭重跑，辦公室「進行中」看進度'); onDone() } }) : null,
       // 下：報告、重跑；完整結果、看板是小連結（12-15 使用者：按鈕太多）
       jsxs('div', { key: 'act', style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
         j.flow ? jsx(Act, { key: 'r', sm: true, kind: unread ? 'glow' : '', busy: a.busy === 'report', disabled: !!a.busy, onClick: report, title: '開這次測試的報告', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), '報告'] }) : null,
         // 每條失敗自己有 Trace；沒列出失敗時才在這裡放整張單的 Trace
         j.flow && j.fail && !running && ranTests && !showItems ? jsx(Act, { key: 't', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: trace, title: '失敗的測試直接開 Trace Viewer：每一步的畫面、網路、錯誤', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), 'Trace'] }) : null,
         j.flow && j.fail && !running && ranTests && !pomOnly ? jsx(Confirm, { key: 'f', sm: true, label: '重跑失敗', ask: '開單重跑失敗？', busy: a.busy === 'failed', disabled: !!a.busy, onDo: failed }) : null,
-        j.flow && !running ? jsx(Confirm, { key: 'a', sm: true, kind: 'ghost', label: '重跑', ask: '從頭重跑？', busy: a.busy === 'rerun', disabled: !!a.busy, onDo: rerun }) : null,
+        j.flow && !running && isExplore ? jsx(Act, { key: 'h', sm: true, kind: hintOpen ? 'primary' : 'ghost', disabled: !!a.busy, onClick: () => setHintOpen(!hintOpen), title: '重跑前可以換模型、補充幾句話給 AI', children: '重跑' })
+          : j.flow && !running ? jsx(Confirm, { key: 'a', sm: true, kind: 'ghost', label: '重跑', ask: '從頭重跑？', busy: a.busy === 'rerun', disabled: !!a.busy, onDo: rerun }) : null,
         jsx('span', { key: 'sp', style: { flex: 1 } }),
         j.detail ? jsx('button', { key: 'm', type: 'button', style: link, onClick: () => { markSeen(); setMore(!more) }, title: '完整結果：跑了什麼、每條失敗、報告路徑', children: more ? '收起完整結果 ▴' : '完整結果 ▾' }) : null,
         jsx('button', { key: 'n', type: 'button', style: link, onClick: () => { markSeen(); ctx.os.openExternal(j.url) }, title: jobLinkTitle(j.url), children: jsx(JobLinkIcon, { url: j.url }) })
@@ -1628,6 +1668,7 @@ a.qa-a:hover{color:#9AD3DC}
     // 要用 AI 的單（比對文件、寫測試）：最近一次叫 AI 失敗就先講（12-17 #20），不擋開單（AI 可能已經好了）
     const aiNote = (ai) => !usesAIOf(tab) || !ai || ai.ok ? [] : [`最近一次叫 AI 沒回答（${new Date(ai.at).toLocaleString('zh-TW', { hour12: false })}）。這種測試要用 AI，現在開單多半會失敗；先按最上面的「檢查」看。`, { small: ai.why }]
     const usesAIOf = (t) => t === 'doc' || t === 'write'
+    const [aiModel, setAiModel] = useState('')
     const trySubmit = async () => {
       const w = warnings()
       if (tab !== 'test' && tab !== 'filter' && tab !== 'retest' && !usesAIOf(tab)) { if (w.length) setAsk(w); else submit(); return }
@@ -1647,7 +1688,7 @@ a.qa-a:hover{color:#9AD3DC}
       setAsk(null)
       if (tab === 'filter') return a.run('go', `/job-open?${qs({ type: 'filter', modules: picked.join('|'), pages: pages.join('|'), kind: fver, headed: headed && fver !== 'api' })}`, (r) => { done(r); setPages([]); setPicked([]) })
       if (tab === 'doc') return a.run('go', `/job-open?${qs({ type: 'doccheck', modules: picked.join('|'), pages: pages.join('|') })}`, (r) => { done(r); setPages([]); setPicked([]) })
-      if (tab === 'test') return a.run('go', `/job-open?${qs({ type: 'test', modules: picked.join('|'), pages: pages.join('|') })}`, (r) => { done(r); setPages([]); setPicked([]) })
+      if (tab === 'test') return a.run('go', `/job-open?${qs({ type: 'test', modules: picked.join('|'), pages: pages.join('|'), model: aiModel })}`, (r) => { done(r); setPages([]); setPicked([]) })
       if (tab === 'retest') return a.run('go', `/job-open?${qs({ type: 'retest', module: rm.module, flow: sel, kind: rkind, headed: headed && rkind !== 'api' })}`, (r) => { done(r); setFeature('') })
       if (tab === 'write') {
         const wk = chatKey(wm.module, editing ? wed : '')
@@ -1673,6 +1714,7 @@ a.qa-a:hover{color:#9AD3DC}
             jsx('span', { style: { flex: 1, minWidth: 0, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: p.pages.join('、'), children: p.pages.length ? `${p.pages.length} 頁：${p.pages.join('、')}` : tab === 'doc' ? '還沒選頁' : '整個模組' }),
             jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: tab === 'doc' ? '→ AI 看文件圖文 vs 現在畫面' : tab === 'filter' ? '→ 每個篩選欄位打 API 驗' : `→ ${p.how}` })
           ] }, p.module)) }) : null,
+          tab === 'test' ? jsx(ModelPick, { key: 'aim', ctx, value: aiModel, onChange: setAiModel }) : null,
           tab === 'filter' ? jsx('div', { key: 'fv', style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }, children: [
             ...[['', 'API＋畫面'], ['api', '只跑 API'], ['flow', '只跑畫面版']].map(([k, label]) => jsx(Pill, { key: k || 'both', on: fver === k, onClick: () => setFver(k), children: label })),
             noScreen ? null : jsxs('label', { key: 'hd', style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, marginLeft: 8, color: fver === 'api' ? 'var(--ui-text-tertiary)' : 'var(--ui-text-secondary)', cursor: fver === 'api' ? 'default' : 'pointer' }, title: fver === 'api' ? 'API 版沒有畫面' : '在這台電腦開瀏覽器視窗跑畫面版，看得到每一步', children: [
@@ -2336,7 +2378,7 @@ a.qa-a:hover{color:#9AD3DC}
           : jsxs('button', { key: x[0], type: 'button', className: `qa-pill${todoAct === x[0] ? ' on' : ''}`, onClick: () => setTodoTab(x[0]), style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 13 }, children: [
             jsx(Icon, { key: 'i', name: x[1], size: 14, color: todoAct === x[0] ? 'currentColor' : x[4] }), x[2], jsx('b', { key: 'n', style: { color: todoAct === x[0] ? 'inherit' : x[3] ? x[4] : 'var(--ui-text-tertiary)' }, children: x[3] ?? '—' })
           ] })) })
-        const label = { b: '待核對缺陷', q: '問題', j: '工單待決策', k: '已知缺陷', iw: '待發 issue', id: '已發 issue' }[todoAct]
+        const label = { b: '待核對缺陷', q: '問題', j: '工單待決策', k: '已知缺陷', iw: '待發 issue', id: '已發 issue', up: '更版' }[todoAct]
         return jsxs('div', { key: 's1', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14 }, children: [
           jsxs('div', { key: 'bq', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [bar, jsx(SearchBox, { key: 'q', value: todoQ2, onChange: setTodoQ2, placeholder: `查${label}`, style: { marginLeft: 'auto' } })] }),
           jsx(Section, { key: 't', at: 'todo', icon: todoAct === 'k' ? 'alert' : todoAct === 'iw' ? 'clock' : todoAct === 'id' ? 'ext' : 'inbox', iconColor: todoAct === 'k' ? TONE.fail : undefined, label, children: todoAct === 'k'

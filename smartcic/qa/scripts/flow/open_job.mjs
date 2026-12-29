@@ -16,6 +16,8 @@
 //   node scripts/flow/open_job.mjs --type=doccheck --modules=資產管理|弱點管理 [--pages=…]
 // doccheck（辦公室「比對文件」）：一頁一張「比對文件：<模組> › <頁>」（只收一個模組＋一頁，11-24）→ 固定流程 doc_compare.mjs。
 // 輸出一行 JSON：{ ok, id, title, rule, started }（test：{ ok, jobs: [...] }）；結束碼 0 成功、2 參數不對或配不到規則、1 開單失敗。
+import { loadEnv } from '../lib/env.mjs';
+import { DEFAULT as DEFAULT_MODEL, MODEL_RE, nameOf } from './ai_models.mjs';
 import { flowDir } from './flow_dir.mjs';
 import { pomModels } from '../lib/pom_models.mjs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -143,6 +145,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
 }
 
 // test：一個模組一張（回陣列）。pages 是所有選到的頁名，各自歸到所屬模組；不屬於選到模組的頁＝畫面送錯，擋掉
+// o.model：AI 用哪個模型（ai_models.mjs 的代號）；不是預設的寫進標題，同一頁換模型測才分得出來
 export function buildTest(o, { cat = catalog() } = {}) {
   const mods = [...new Set(o.modules || [])];
   if (!mods.length) throw new Error('模組至少選一個');
@@ -156,7 +159,8 @@ export function buildTest(o, { cat = catalog() } = {}) {
     if (!pages.length) throw new Error(`模組「${name}」沒有可探索的頁`);
     const list = pages.map((p) => pageRef(name, p)).join('\n');
     const title = picked.length ? `測試：${name} › ${pages.map((p) => p.name).join('、')}` : `測試：${name} › 全部 ${pages.length} 頁`;
-    return { title: title.slice(0, 90), background: `只測這幾頁（探索即測試）：\n${list}`, module: name, page: pages.map((p) => p.name).join('、'), expect: '探索幾頁' }; // 11-17 搬進固定流程
+    const other = o.model && o.model !== DEFAULT_MODEL ? `［${nameOf(o.model)}］` : '';
+    return { title: title.slice(0, 90 - other.length) + other, background: `只測這幾頁（探索即測試）：\n${list}${o.model ? `\n用的模型：${o.model}` : ''}`, module: name, page: pages.map((p) => p.name).join('、'), expect: '探索幾頁' }; // 11-17 搬進固定流程
   });
   if (left.size) throw new Error(`這幾頁不屬於選到的模組：${[...left].join('、')}`);
   return out;
@@ -331,6 +335,7 @@ const PARAMS = {
   edit: (v) => v.length <= 300 && /^tests\/[^\x00-\x1f]+\.spec\.ts$/.test(v) && !v.includes('..'),
   imgs: (v) => v.length <= 200 && v.split('|').filter(Boolean).every((x) => /^[\w-]+\.(png|jpe?g)$/.test(x)),
   kind: (v) => ['api', 'flow'].includes(v),
+  model: (v) => MODEL_RE.test(v),
 };
 const FLAGS = ['reset', 'dry', 'headed']; // --x 或 --x=1 都算有；外掛轉送 query 時是 --x=1
 export function parseArgs(argv) {
@@ -351,10 +356,11 @@ export function parseArgs(argv) {
   const job = got.job ? got.job.replace(/-/g, '').match(/[0-9a-f]{32}/)[0] : undefined;
   return { type: got.type, module: got.module, modules: list('modules'), pages: list('pages'), feature: got.feature, page: got.page, job,
     reset: !!flags.reset, dry: !!flags.dry, kind: got.kind, headed: !!flags.headed && !headless(), flow: got.flow, need: got.need, bug: got.bug, issue: got.issue,
-    edit: got.edit, imgs: list('imgs'), from: got.from };
+    edit: got.edit, imgs: list('imgs'), from: got.from, model: got.model };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  loadEnv(); // QA_QUEUE 在 server.env：沒讀的話會跳過看板、自己開跑（12-29）
   try {
     console.log(JSON.stringify(open(parseArgs(process.argv.slice(2)))));
   } catch (e) {
