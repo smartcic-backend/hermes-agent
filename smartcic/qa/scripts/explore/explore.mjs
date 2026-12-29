@@ -63,6 +63,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { classify, loadLimits } from '../round/classify_findings.mjs';
+import { 種子程式 } from '../flow/seed_step.mjs';
 import { seedWithLock, newPageCandidates, scopeProgress, todoModules, layerNote, dataChangedWarning, progressFiles, onlyProgressLines, envCheckProblem, wroteData } from './explore_scope.mjs';
 import { pageDetail } from './explore_report.mjs';
 import { loadEnv } from '../lib/env.mjs';
@@ -757,18 +758,15 @@ function shouldRun(m, page, layer) {
 // 種子：空環境的模組資料全靠種子，點進去送出會把它刪光（10-30 資產組態與風險 範本、排程、機關都被刪，
 // 後面的頁打開是空表格、續跑時 env_check 判空環境整個模組被擋）。使用者 10-30 選：每頁點進去送出前補一次種子
 // （種子程式可重複跑：已經有的跳過、少了的補建）。有大量既有資料的模組不用（刪幾筆沒影響）
-const SEEDS = { gcb: 'scripts/seed/seed_gcb.mjs', ipamFixed: 'scripts/seed/seed_ipam.mjs', ipamMobile: 'scripts/seed/seed_ipam.mjs' };
-const seedSummary = (out) => {
-  const made = Number(out.match(/建立 (\d+)/)?.[1] || 0);
-  const failed = Number(out.match(/失敗 (\d+)/)?.[1] || 0);
-  return { made, failed, line: out.trim().split(/\r?\n/).filter((l) => /建立 \d+/.test(l)).pop() || out.trim().split(/\r?\n/).pop() };
-};
+const SEEDS = Object.fromEntries(['gcb', 'ipamFixed', 'ipamMobile'].map((m) => [m, `scripts/seed/${種子程式(m).檔}`]));
+// 成不成功看結束碼（種子都是 0 好了、1 有沒建成、2 連不上）；這裡只挑一行給人看
+const seedLine = (out) => { const ls = out.trim().split(/\r?\n/); return ls.findLast((l) => /建立 \d+/.test(l)) || ls.at(-1); };
 async function reseed(m) {
   if (!SEEDS[m]) return;
   const r = await runChild([SEEDS[m]], m, false);
-  const s = seedSummary(r.lines.join('\n'));
-  if (r.code !== 0 || s.failed) console.log(`  ⚠️ 補種子失敗（${SEEDS[m]}，結束碼 ${r.code}）：${s.line}`);
-  else if (s.made) console.log(`  🌱 補種子：${s.line}`);
+  const line = seedLine(r.lines.join('\n'));
+  if (r.code !== 0) console.log(`  ⚠️ 補種子失敗（${SEEDS[m]}，結束碼 ${r.code}）：${line}`);
+  else if (!/建立 0、.*校正 0/.test(line)) console.log(`  🌱 補種子：${line}`); // 沒少東西就不吵
 }
 
 // 資料前提：照 env_check 的判定，不是「可以做」就不做（不自動放行，使用者 10-28 決定）
@@ -793,11 +791,11 @@ async function envAllows(m) {
     if (!g.locked) console.log(`\n[${m}] 🌱 ${skipped}：要先灌種子，但拿不到環境鎖，不灌`);
     else {
       const r = g.result;
-      const s = seedSummary(`${r.stdout || ''}${r.stderr || ''}`);
-      if (r.status === 0 && !s.failed) {
-        console.log(`\n[${m}] 🌱 ${skipped} → 先灌種子：${s.line}，照常做`);
+      const line = seedLine(`${r.stdout || ''}${r.stderr || ''}`);
+      if (r.status === 0) {
+        console.log(`\n[${m}] 🌱 ${skipped} → 先灌種子：${line}，照常做`);
         skipped = null;
-      } else console.log(`\n[${m}] 🌱 先灌種子失敗：${s.line}`);
+      } else console.log(`\n[${m}] 🌱 先灌種子失敗：${line}`);
     }
   }
   setProg(m, (p) => {

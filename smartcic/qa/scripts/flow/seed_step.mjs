@@ -16,8 +16,11 @@ import { QA_ACCOUNTS } from '../lib/lock_scope.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { 模組們 } from '../lib/modules.mjs';
 
-const IPAM = ['ipamFixed', 'ipamMobile'];
-const 另外處理 = new Set(['basicsetting', 'assetsmanager', ...IPAM]);
+const IPAM = { 名稱: 'IPAM', 檔: 'seed_ipam.mjs', 鎖: 'ipamFixed' }; // 固網、行網共用同一批資料
+const 特例 = { assetsmanager: { 名稱: '資產管理', 檔: 'seed_asset.mjs', 鎖: 'assetsmanager' }, ipamFixed: IPAM, ipamMobile: IPAM };
+/** 這個模組的種子程式 { 名稱, 檔, 鎖 }；沒有回 null。「哪個模組跑哪支」只寫在這裡（探索 explore.mjs 也用）；檔名是 seed_<代碼>.mjs 的不用登記 */
+export const 種子程式 = (code, { root = ROOT, 名稱 = code } = {}) => 特例[code]
+  ?? (code !== 'basicsetting' && fs.existsSync(path.join(root, 'scripts', 'seed', `seed_${code}.mjs`)) ? { 名稱, 檔: `seed_${code}.mjs`, 鎖: code } : null);
 const s = (name, script, args = [], scope = '') => ({ name, cmd: [`scripts/seed/${script}`, ...args], scope });
 
 /** codes：模組代碼（catalog 的 code）。回要跑的種子清單（照順序）；沒有種子程式的模組是 { name, none: true }，不跑 */
@@ -25,12 +28,14 @@ export function seedPlan(codes, { root = ROOT } = {}) {
   const want = new Set(codes.filter(Boolean));
   // QA 帳號每張單都要補，用自己的鎖：只動 qa_ 帳號，跟系統設定頁上的測試、探索互不影響（12-24：用 basicsetting 的話，有人在探索系統設定，其他工單全部要等）
   const plan = [s('系統設定（QA 帳號）', 'seed_basicsetting.mjs', [], QA_ACCOUNTS)];
-  if (IPAM.some((c) => want.has(c))) plan.push(s('代碼表', 'seed_syscode.mjs', ['--apply'], 'basicsetting'));
-  if (want.has('assetsmanager')) plan.push(s('資產管理', 'seed_asset.mjs', [], 'assetsmanager'));
-  for (const { 代碼: c, 名稱: n } of 模組們({ root }).filter((m) => want.has(m.代碼) && !另外處理.has(m.代碼))) {
-    plan.push(fs.existsSync(path.join(root, 'scripts', 'seed', `seed_${c}.mjs`)) ? s(n, `seed_${c}.mjs`, [], c) : { name: n, none: true });
+  if (want.has('ipamFixed') || want.has('ipamMobile')) plan.push(s('代碼表', 'seed_syscode.mjs', ['--apply'], 'basicsetting'));
+  const 名稱們 = new Map(模組們({ root }).map((m) => [m.代碼, m.名稱]));
+  for (const c of new Set([...Object.keys(特例), ...名稱們.keys()])) {
+    if (!want.has(c) || c === 'basicsetting') continue;
+    const x = 種子程式(c, { root, 名稱: 名稱們.get(c) });
+    if (!x) plan.push({ name: 名稱們.get(c), none: true });
+    else if (!plan.some((p) => p.cmd?.[0].endsWith(`/${x.檔}`))) plan.push(s(x.名稱, x.檔, [], x.鎖));
   }
-  if (IPAM.some((c) => want.has(c))) plan.push(s('IPAM', 'seed_ipam.mjs', [], 'ipamFixed'));
   return plan;
 }
 
