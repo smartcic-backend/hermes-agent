@@ -6,7 +6,7 @@
 //   排程啟用的只在每年 1/1 跑、不寄信；Token 同步排程 token_deletion_days=0（不會刪 Token）。
 // 前提：先跑 seed_basicsetting（Token 保管者、代理人用 qa_no_ipam、qa_ipam_mobile）。
 // 用法：node scripts/seed/seed_vpnaudit.mjs [--dry-run]
-import { TAG, DRY, call, list, ensure, userId, report, finish } from './seed_lib.mjs';
+import { TAG, DRY, call, list, listOrNoTable, ensure, userId, report, finish } from './seed_lib.mjs';
 
 const F = (path) => ({ app: 'vpnaudit', path });
 
@@ -63,7 +63,7 @@ const ss = await list('/fwauditapi/celery/syncidmvpntoken-scheduler/', F('/vpnTo
 for (const x of SYNCS) await ensure(`${x.title}（${x.status}）`, ss.some((r) => r.title === x.title), () => call('POST', '/fwauditapi/celery/syncidmvpntoken-scheduler/', x, F('/vpnTokenSchedule')));
 
 console.log('【4】IDM×Splunk 稽核排程');
-const as = await list('/fwauditapi/celery/idmsplunkaudit-scheduler/', F('/vpnTokenSchedule'));
-for (const x of AUDITS) await ensure(`${x.title}（${x.status}）`, as.some((r) => r.title === x.title), () => call('POST', '/fwauditapi/celery/idmsplunkaudit-scheduler/', x, F('/vpnTokenSchedule')));
+const as = await listOrNoTable('/fwauditapi/celery/idmsplunkaudit-scheduler/', F('/vpnTokenSchedule'));
+if (as) for (const x of AUDITS) await ensure(`${x.title}（${x.status}）`, as.some((r) => r.title === x.title), () => call('POST', '/fwauditapi/celery/idmsplunkaudit-scheduler/', x, F('/vpnTokenSchedule')));
 
 finish();

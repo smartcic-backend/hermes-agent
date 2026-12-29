@@ -1,5 +1,6 @@
 // RAS連線查閱 測試共用：批量刪除三頁的建資料、讀回（欄位照 scripts/seed/seed_vpnaudit.mjs，種子 11-04 跑過）。
 // 不碰種子（qa-seed-token-*、〔QA-SEED〕開頭的關鍵字與排程），只動自己建、帶 mark 的資料。
+import { 缺的表 } from '../../../../scripts/lib/missing_table.cjs';
 import { expect } from '@playwright/test';
 import type { Api } from '../資產管理/_lib';
 
@@ -14,6 +15,8 @@ export type RasCase = {
   /** 畫面上的篩選框 placeholder；null＝這頁沒有篩選框 */
   關鍵字欄: string | null;
   body: (name: string, ctx: { owner: number }) => unknown;
+  /** 刪除時後端會連帶動到的資源：它的資料表不在，這頁就一筆都刪不掉 */
+  連帶刪?: string;
   /** 列上看得到的文字 */
   text: (name: string) => string;
 };
@@ -31,7 +34,7 @@ export const RAS_CASES: RasCase[] = [
     text: (n) => n,
   },
   {
-    頁: 'RASToken同步排程', url: '/vpnaudit/#/vpnTokenSchedule', path: '/vpnTokenSchedule', 資源: 'celery/syncidmvpntoken-scheduler', 關鍵字欄: null,
+    頁: 'RASToken同步排程', url: '/vpnaudit/#/vpnTokenSchedule', path: '/vpnTokenSchedule', 資源: 'celery/syncidmvpntoken-scheduler', 關鍵字欄: null, 連帶刪: 'celery/idmsplunkaudit-scheduler',
     // 停用、不刪 Token、不寄信（同種子的 OFF）
     body: (n) => ({ task_email_enabled: false, task_email_to: [], task_success_send_email: false, status: 'disabled', crontab_display: '0 3 * * *', title: n, description: n, token_deletion_days: 0 }),
     text: (n) => n,
@@ -50,6 +53,13 @@ export async function 建(api: Api, c: RasCase, name: string, owner: number): Pr
   const r = await api.call('POST', `${FW}${c.資源}/`, c.body(name, { owner }), c.path, APP);
   expect(r.status, `建 ${c.頁} ${name}：${r.text.slice(0, 200)}`).toBeLessThan(300);
   return r.json.id;
+}
+/** 建資料前先看刪不刪得掉：刪不掉還建，每跑一次就在受測系統多留 3 筆（12-24）。訊息會被分成「環境」（flow/fail_items.mjs ENV_FAIL） */
+export async function 要刪得掉(api: Api, c: RasCase) {
+  if (!c.連帶刪) return;
+  const r = await api.call('GET', `${FW}${c.連帶刪}/`, undefined, c.path, APP);
+  const 表 = 缺的表(r.status, r.text);
+  if (表) throw new Error(`受測系統的資料表 ${表} 不存在，${c.頁} 刪除一定回 500（沒有建資料，沒測到批量刪除）`);
 }
 export const 狀態 = async (api: Api, c: RasCase, id: number) => (await api.call('GET', `${FW}${c.資源}/${id}/`, undefined, c.path, APP)).status;
 export const 讀 = async (api: Api, c: RasCase, id: number) => (await api.call('GET', `${FW}${c.資源}/${id}/`, undefined, c.path, APP)).json;

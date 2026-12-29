@@ -2,6 +2,7 @@
 // （較早的 seed_asset／seed_gcb／seed_ipam 各自內建同一套，沒改）。
 // 規則跟其他種子一樣：名稱 QA-SEED 開頭、可重複跑、列表讀不到就整支停（不然會重複建）、--dry-run 只列不寫。
 import { loadEnv } from '../lib/env.mjs';
+import missing from '../lib/missing_table.cjs';
 loadEnv();
 
 export const TAG = 'QA-SEED';
@@ -24,16 +25,24 @@ export async function call(method, url, body, { app, path = '/' }) {
     const t = await r.text();
     if (r.status === 429 || /throttled/i.test(t)) { await sleep((Number(t.match(/available in (\d+) seconds/)?.[1] ?? 30) + 2) * 1000); continue; }
     let j = null; try { j = JSON.parse(t); } catch {}
-    return { s: r.status, j, t: t.slice(0, 300) };
+    const 缺表 = missing.缺的表(r.status, t); // 受測系統少了這張資料表，不是我們送錯
+    return { s: r.status, j, t: t.slice(0, 300), 缺表 };
   }
   throw new Error(`${method} ${url} 一直被限流`);
 }
 
 // 列表 GET 失敗時不能當成「沒有」：會重複建，整支停
-export async function list(url, opt) {
-  const r = await call('GET', url, undefined, opt);
+function rowsOf(url, r) {
   if (r.s !== 200) { console.log(`✗ 讀不到 ${url}：${r.s} ${r.t}`); process.exit(1); }
   return r.j?.results ?? (Array.isArray(r.j) ? r.j : []);
+}
+export const list = async (url, opt) => rowsOf(url, await call('GET', url, undefined, opt));
+
+/** 同 list；受測系統缺資料表時回 null（這一段建不了，別段照建），其他錯照樣整支停 */
+export async function listOrNoTable(url, opt) {
+  const r = await call('GET', url, undefined, opt);
+  if (r.缺表) { console.log(`  － 建不了：受測系統沒有資料表 ${r.缺表}（環境問題，要請開發補）`); return null; }
+  return rowsOf(url, r);
 }
 
 export async function ensure(label, exists, create) {

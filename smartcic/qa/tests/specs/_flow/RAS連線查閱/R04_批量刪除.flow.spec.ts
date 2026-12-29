@@ -4,13 +4,14 @@
 // 每頁自己建 3 筆（名稱帶同一個 mark），勾 2 筆刪，第 3 筆當對照組。共用動作 pom/lib/批量刪除.ts（11-13 資產管理 F36 實測）。
 import { test, expect } from '@playwright/test';
 import { Api } from '../../_api/資產管理/_lib';
-import { RAS_CASES, ownerId, 建, 狀態, 刪 } from '../../_api/RAS連線查閱/_lib';
+import { RAS_CASES, ownerId, 建, 狀態, 刪, 要刪得掉 } from '../../_api/RAS連線查閱/_lib';
 import { 勾選後批量刪除 } from '../../../../pom/lib/批量刪除';
 
 for (const c of RAS_CASES) {
   test(`R04 ${c.頁}：勾 2 筆 → 刪除已選 → 這 2 筆刪掉、沒勾的還在`, async ({ page }) => {
     test.setTimeout(240_000);
     const api = await Api.as(page);
+    await 要刪得掉(api, c);
     const m = 'QAR04' + Date.now().toString(36).toUpperCase();
     const owner = await ownerId(api);
     const made: { id: number; text: string }[] = [];

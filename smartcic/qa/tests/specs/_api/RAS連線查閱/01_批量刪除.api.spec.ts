@@ -4,11 +4,12 @@
 // tokenagent/batch_delete 是「批次拿掉代理人」，不是刪 Token，不在這裡測。
 import { test, expect } from '@playwright/test';
 import { Api } from '../資產管理/_lib';
-import { RAS_CASES, ownerId, 建, 狀態, 刪 } from './_lib';
+import { RAS_CASES, ownerId, 建, 狀態, 刪, 要刪得掉 } from './_lib';
 
 for (const c of RAS_CASES) {
   test(`R04 API ${c.頁}：連刪勾的 2 筆 → 讀回 404，沒勾的還在`, async ({ page }) => {
     const api = await Api.as(page);
+    await 要刪得掉(api, c);
     const m = 'QAR04A' + Date.now().toString(36).toUpperCase();
     const owner = await ownerId(api);
     const ids: number[] = [];
