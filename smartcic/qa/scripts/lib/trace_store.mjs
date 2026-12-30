@@ -1,22 +1,18 @@
-// 缺陷的 trace 存到 GitHub（11-25 使用者：test-results/ 每跑一次就清空、本機路徑換電腦就打不開 → 上傳 GitHub）。
-// 放在 repo 的 Release「traces」當附件（不進 git 歷史、網址不會過期；私人 repo 要登入 GitHub 才下載得到）。
+// 缺陷的 trace 存在這台：state/traces/<缺陷 id>/（12-30 使用者；以前 11-25～12-30 傳 GitHub Release，換 repo／帳號就拿不到）。
 //
 //   import { storeTrace } from './trace_store.mjs'
-//   storeTrace('<trace.zip 或含 trace.zip 的資料夾，可多個用換行分隔>', '<缺陷頁 32 碼，可空>')
-//     → 回「trace 資料夾」欄要寫的文字：上傳成功＝每個一行 GitHub 下載網址；本機找不到 trace.zip＝原文照回（不上傳）；
-//       上傳失敗＝原文＋「（上傳 GitHub 失敗：…）」
-//   node scripts/github/trace_store.mjs <路徑> [缺陷 id]    手動補傳，印出網址
-// 環境變數：TRACE_STORE=off 關掉（單元測試）；TRACE_REPO 換 repo（預設 git remote origin）；GH_BIN 換 gh。
+//   storeTrace('<trace.zip 或含 trace.zip 的資料夾，可多個用換行分隔>', '<缺陷頁 32 碼>')
+//     → 回存到哪：存好＝<state>/traces/<id> 絕對路徑；找不到 trace.zip 或沒給 id＝原文照回（不寫 Notion，位置看 id 就知道）
+//   node scripts/lib/trace_store.mjs <trace.zip> <缺陷 id>    手動補存，印出路徑
+// 環境變數：TRACE_STORE=off 關掉（單元測試）。
+// 舊的 trace（Notion「trace 資料夾」欄的 GitHub 網址／test-results 路徑）不再讀：畫面寫「舊的拿不到，重測會產生新的」。
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import zlib from 'node:zlib';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ROOT, paths } from '../lib/paths.mjs';
+import { ROOT, paths } from './paths.mjs';
 
-const TAG = 'traces';
-const MAX = 5; // 一筆最多傳 5 個 trace
+const MAX = 5; // 一筆最多存 5 個 trace
 // 系統裝的程式：跳過 Hermes 自帶的 tools（桌面版外掛的 PATH 會先找到 C:\Program Files\WindowsApps\NousResearchInc.HermesAgent…\tools\gh-*，
 // 那裡的 exe 從套件外面執行一律存取被拒 → 11-25 辦公室按 Trace「spawnSync gh EPERM」，重開 Hermes 也沒用）。同 plugin_api.py 的 _system_node
 export function systemBin(name, envPath = process.env.PATH || '') {
@@ -28,71 +24,44 @@ export function systemBin(name, envPath = process.env.PATH || '') {
   }
   return name;
 }
-const gh = (...a) => spawnSync(process.env.GH_BIN || systemBin('gh'), a, { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 300000 });
-
-function repo() {
-  if (process.env.TRACE_REPO) return process.env.TRACE_REPO;
-  const u = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: ROOT, encoding: 'utf8', windowsHide: true }).stdout.trim();
-  return (u.match(/github\.com[/:]([^/]+\/[^/.]+)/) || [])[1] || '';
-}
 
 // 路徑 → trace.zip 清單（資料夾就往下找）
-export function findTraces(text) {
+export function findTraces(text, root = ROOT, max = MAX) {
   const out = [];
   for (const raw of String(text || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
     if (/^https?:\/\//.test(raw)) continue;
-    const p = path.isAbsolute(raw) ? raw : path.join(ROOT, raw);
+    const p = path.isAbsolute(raw) ? raw : path.join(root, raw);
     if (!fs.existsSync(p)) continue;
     if (fs.statSync(p).isFile()) { if (p.endsWith('.zip')) out.push(p); continue; }
     for (const f of fs.readdirSync(p, { recursive: true }).map(String)) if (path.basename(f) === 'trace.zip') out.push(path.join(p, f));
   }
-  return [...new Set(out)].slice(0, MAX);
+  return [...new Set(out)].slice(0, max);
 }
 
-export function storeTrace(text, bugId = '') {
-  if (process.env.TRACE_STORE === 'off' || process.env.NOTION_API_BASE) return text; // 單元測試（假 Notion）不上傳
-  const files = findTraces(text);
-  if (!files.length) return text;
-  const r = repo();
-  if (!r) return `${text}（上傳 GitHub 失敗：找不到 repo）`;
-  if (gh('release', 'view', TAG, '-R', r).status) {
-    const c = gh('release', 'create', TAG, '-R', r, '--title', '缺陷 trace', '--notes', '缺陷的 Playwright trace（scripts/github/trace_store.mjs 上傳）。下載後拖進 https://trace.playwright.dev 或 npx playwright show-trace 開。');
-    if (c.status) return `${text}（上傳 GitHub 失敗：${(c.stderr || '').trim().split('\n').pop()}）`;
-  }
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
-  const urls = [];
-  for (const [i, f] of files.entries()) {
-    const name = `${(bugId || 'bug').replace(/-/g, '')}_${stamp}_${i + 1}.zip`;
-    // 每個都叫 trace.zip，同名會互蓋 → 先複製成唯一檔名再傳
-    const tmp = path.join(os.tmpdir(), name);
-    fs.copyFileSync(f, tmp);
-    const up = gh('release', 'upload', TAG, tmp, '-R', r, '--clobber');
-    fs.rmSync(tmp, { force: true });
-    if (up.status) return `${text}（上傳 GitHub 失敗：${(up.stderr || '').trim().split('\n').pop()}）`;
-    urls.push(`https://github.com/${r}/releases/download/${TAG}/${name}`);
-  }
-  return urls.join('\n');
+// 12-30 使用者：不再傳 GitHub Release（換 repo／帳號就拿不到、容器裡找不到 git origin 傳不上去），也不放 Notion（太大）。
+// 複製到這台的 state/traces/<缺陷 id>/<n>/trace.zip（test-results/ 7 天就清），回「trace 資料夾」欄要寫的相對路徑。
+// 同一筆再存一次＝換成這次的（舊的刪掉）；缺陷結案由 scripts/jobs/prune_files.mjs 刪。發 issue 時 bug_issue 從這裡附進草稿。
+export const traceHome = () => paths.state('traces');
+// root：text 裡相對路徑的起點；dir：trace 存哪（單元測試換暫存資料夾）
+export function storeTrace(text, bugId = '', { root = ROOT, dir: home = traceHome() } = {}) {
+  if (process.env.TRACE_STORE === 'off' || process.env.NOTION_API_BASE) return text; // 單元測試（假 Notion）不存
+  const id = String(bugId).replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
+  const files = findTraces(text, root);
+  if (!files.length || !id) return text;
+  const dir = path.join(home, id);
+  if (files.every((f) => path.resolve(f).startsWith(path.resolve(dir) + path.sep))) return dir; // 本來就存在這裡
+  const tmp = `${dir}.tmp`;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  files.forEach((f, i) => { fs.mkdirSync(path.join(tmp, String(i + 1)), { recursive: true }); fs.copyFileSync(f, path.join(tmp, String(i + 1), 'trace.zip')); });
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.renameSync(tmp, dir);
+  return dir;
 }
 
-// GitHub 上的 trace 抓回本機快取（state/trace_cache/），給辦公室「Trace」按鈕直接用 Trace Viewer 開（11-25 使用者：要跟以前一樣按了就開）。
-// 私人 repo 瀏覽器只能下載，所以用 gh（已登入）抓；已經抓過的不重抓。回本機檔案路徑陣列。
-export function fetchTraces(text) {
-  const urls = String(text || '').match(/https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/releases\/download\/[^/\s]+\/[^\s]+\.zip/g) || [];
-  const dir = paths.state('trace_cache');
-  fs.mkdirSync(dir, { recursive: true });
-  const out = [];
-  for (const u of urls.slice(0, MAX)) {
-    const [, r, tag, name] = u.match(/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/(.+)$/);
-    const f = path.join(dir, decodeURIComponent(name));
-    if (!fs.existsSync(f)) {
-      const d = gh('release', 'download', tag, '-R', r, '-p', decodeURIComponent(name), '-D', dir, '--clobber');
-      // gh 根本沒跑起來（存取被拒等）時 status 是 null，要看 error；抓完也要確認檔案真的在
-      if (d.error || d.status !== 0 || !fs.existsSync(f))
-        throw new Error(`從 GitHub 抓 trace 失敗：${d.error ? d.error.message : (d.stderr || '').trim().split('\n').pop() || '抓完找不到檔案'}`);
-    }
-    out.push(f);
-  }
-  return out;
+// 這筆缺陷存在這台的 trace（新到舊）；沒有回 []
+export function bugTraceFiles(bugId, home = traceHome()) {
+  const id = String(bugId).replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0];
+  return id ? findTraces(path.join(home, id)).sort((a, b) => traceTime(b) - traceTime(a)) : [];
 }
 
 // trace.zip 是哪個時間跑的：讀裡面第一個 *.trace 的第一個 wallTime（毫秒）；讀不到回 0。
@@ -121,18 +90,8 @@ export function traceTime(file) {
   return 0;
 }
 
-// 辦公室 Trace 按鈕只開最新的那個（11-25 使用者：一筆缺陷 5 個 trace 一次開 5 個視窗，要開最新的）
-export function newestTrace(files) {
-  return [...files].sort((a, b) => traceTime(b) - traceTime(a))[0];
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  if (process.argv[2] === 'fetch') {
-    // 全部抓回快取（才比得出哪個最新），只回最新那個給畫面開；total 是這筆共幾個
-    try { const all = fetchTraces(process.argv.slice(3).join('\n')); console.log(JSON.stringify({ ok: true, files: all.length ? [newestTrace(all)] : [], total: all.length })); } catch (e) { console.log(JSON.stringify({ error: e.message })); }
-    process.exit(0);
-  }
   const [p, id] = process.argv.slice(2);
-  if (!p) { console.log('用法：node scripts/github/trace_store.mjs <trace.zip 或資料夾> [缺陷 id]'); process.exit(2); }
+  if (!p || !id) { console.log('用法：node scripts/lib/trace_store.mjs <trace.zip 或資料夾> <缺陷 id>'); process.exit(2); }
   console.log(storeTrace(p, id));
 }

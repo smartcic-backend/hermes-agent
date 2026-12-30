@@ -4,7 +4,7 @@
 //   node.exe scripts/notion/bug_tracker.mjs search --q="機房" [--module=資產管理] [--all]
 //       標題、頁面、對應測試含關鍵字的（預設排除已封存；--all 連結案都列）。多個關鍵字用 | 分開：--q="機房|data-center"
 //   node.exe scripts/notion/bug_tracker.mjs create --title="模組_頁面_問題" --module=資產管理 --page="機房地點管理" --type=功能邏輯
-//       --detail="重現步驟、預期 vs 實際、前端或後端（附 API 文件對照）" [--test="<卡片上那行失敗>"] [--trace=test-results/...]
+//       --detail="重現步驟、預期 vs 實際、前端或後端（附 API 文件對照）" [--test="<卡片上那行失敗>"] [--trace=<那條失敗的 trace.zip>]
 //       [--shots="a.png,b.png"]（12-30 使用者：優先、來源、環境、提出角色、下一步沒人維護，不再寫；--source 等舊參數收了不寫）
 //       --shots：截圖檔（逗號分開）用 Notion 檔案上傳放進頁面內文；bug_issue.mjs 發 issue 時會把這些圖帶過去（11-17 加）。
 //       [--status=待核對|已核對|不是缺陷|待優化] [--retest="<測試檔>"] [--sig="<失敗特徵>"] [--side=前端|後端]
@@ -24,7 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { storeTrace } from '../github/trace_store.mjs';
+import { storeTrace } from '../lib/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { FIELD, issueNo, issueProp } from '../github/issue_link.mjs';
@@ -38,7 +38,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const arg = (k) => rest.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const USAGE = `用法（照抄改內容）：
 node.exe scripts/notion/bug_tracker.mjs search --q="<關鍵字|關鍵字>" [--module=<模組>]
-node.exe scripts/notion/bug_tracker.mjs create --title="模組_頁面_問題" --module=<模組> --page="<頁面>" --type=<類型> --detail="<重現步驟、預期 vs 實際、前端或後端>" [--test="<失敗那行>"] [--trace=<資料夾>] [--source="<工單／卡>"]`;
+node.exe scripts/notion/bug_tracker.mjs create --title="模組_頁面_問題" --module=<模組> --page="<頁面>" --type=<類型> --detail="<重現步驟、預期 vs 實際、前端或後端>" [--test="<失敗那行>"] [--trace=<那條失敗的 trace.zip>] [--source="<工單／卡>"]`;
 class Bail extends Error { constructor(code) { super(`exit ${code}`); this.code = code; } }
 const fail = (msg, code = 2) => { console.error(`[bug_tracker] ${msg}${code === 2 ? `\n${USAGE}` : ''}`); throw new Bail(code); };
 const H = () => ({ Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' });
@@ -258,9 +258,10 @@ async function main() {
       ...(arg('test') ? { 對應測試: rich(arg('test')), 失敗特徵: rich(arg('sig') || '-') } : {}),
       ...(arg('retest') ? { 重測方式: rich(arg('retest')) } : {}),
       ...(side ? { 前後端: { select: { name: side } } } : {}),
-      ...(arg('trace') ? { 'trace 資料夾': rich(storeTrace(arg('trace'))) } : {}), // trace 上傳 GitHub Release（11-25 使用者）
     },
   });
+  // trace 複製到 state/traces/<這筆 id>/（12-30 使用者：test-results 7 天就清；位置看 id 就知道，不寫 Notion）
+  if (arg('trace')) storeTrace(arg('trace'), p.id);
   const shots = (arg('shots') || '').split(',').map((s) => s.trim()).filter(Boolean);
   for (const f of shots) await addShot(p.id, f);
   if (shots.length) console.log(`截圖 ${shots.length} 張已放進頁面`);

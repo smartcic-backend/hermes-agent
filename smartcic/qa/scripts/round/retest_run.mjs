@@ -14,6 +14,7 @@ import path from 'node:path';
 import { errorSig, failureKey, judgeRetest, loadKnown, retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { findTest } from '../lib/test_path.mjs';
+import { findTrace } from '../lib/trace_digest.mjs';
 import { 代碼of測試資料夾 } from '../lib/modules.mjs';
 
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -72,7 +73,7 @@ const sameKnown = failed.length && failed.every((t) => { const k = known[failure
 // --no-notion（11-24 Issue 重測流程用）：只跑、不寫 Notion、不留交接檔；結果印一行 RESULT_JSON:{…} 給流程讀
 if (process.argv.includes('--no-notion')) {
   const verdict = unmatched ? '對不到頁名' : sameKnown ? '還在' : failed.length ? '待判斷' : result;
-  console.log(`RESULT_JSON:${JSON.stringify({ test, verdict, unmatched, sameKnown: Boolean(sameKnown), failed: failed.map((t) => ({ line: t.line, sig: t.sig, title: t.title })), ran: ran.length, report: json, trace: out })}`);
+  console.log(`RESULT_JSON:${JSON.stringify({ test, verdict, unmatched, sameKnown: Boolean(sameKnown), failed: failed.map((t) => ({ line: t.line, sig: t.sig, title: t.title })), ran: ran.length, report: json, trace: failed[0] ? findTrace(out, failed[0].line) : '' })}`); // trace＝第一條失敗自己的（12-30）
   summaryOut(`重測 ${test}：${mine.length ? `只看「${pageName}」${mine.length} 項，` : ''}通過 ${ran.length - failed.length}、失敗 ${failed.length} → ${verdict}（沒寫 Notion）。報告：${json}`, 0);
 }
 if (unmatched) wrote = '對不到頁名，腳本不回寫 Notion，等判斷後回寫'; // 11-12 自測S4：先寫「這輪沒測到」再被 AI 改「已修好」，歷程矛盾
@@ -80,9 +81,9 @@ else if (!failed.length || sameKnown) {
   // 已知失敗：結果＝還在，加 --if-open（這筆已修又一樣失敗＝回歸，bug_verify 會重開成待核對、結束碼 4）
   // test.fail 已知缺陷照原樣重現（斷言不符）＝還在；同樣加 --if-open：這筆已修又重現＝回歸
   const again = sameKnown ? failed[0] : reproduced[0];
-  // 有 trace.zip 才帶 --trace：一般測試全綠（已修好）時沒有 trace，帶了 Notion 只會記一個本機路徑
-  const hasTrace = (() => { try { return fs.readdirSync(path.join(ROOT, out), { recursive: true }).some((p) => String(p).endsWith('trace.zip')); } catch { return false; } })();
-  const w = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${bugId}`, `--result=${again ? '還在' : result}`, ...(hasTrace ? [`--trace=${out}`] : []), ...(again ? ['--if-open', `--failed=${again.line}`] : [])], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  // 還在才帶 trace，而且只帶重現的那一條自己的（12-30 使用者：以前帶整個輸出資料夾）
+  const own = again ? findTrace(out, again.line) : '';
+  const w = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${bugId}`, `--result=${again ? '還在' : result}`, ...(own ? [`--trace=${own}`] : []), ...(again ? ['--if-open', `--failed=${again.line}`] : [])], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 120000 });
   wrote = w.status === 4 ? '已修又一樣失敗＝回歸，已在 Notion 重開（待核對）' : w.status ? `⚠ 回寫 Notion 失敗：${(w.stderr || w.stdout).trim().slice(0, 150)}` : sameKnown ? '失敗跟已知的一樣（測試名＋特徵），已回寫 Notion 還在' : again ? '已知缺陷測試照原樣重現（斷言不符），已回寫 Notion 還在' : '已回寫 Notion 最後驗證';
   // 已修好時 bug_verify 會關 GitHub issue（或印「會關」）：那行帶進摘要，工單上看得到 issue 有沒有關（11-13）
   const issueLine = (w.stdout || '').split('\n').find((l) => /issue/.test(l) && /關/.test(l));

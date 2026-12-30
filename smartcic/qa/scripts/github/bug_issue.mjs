@@ -22,6 +22,7 @@ import { loadEnv } from '../lib/env.mjs';
 import { issueNo, issueProp, issueUrl } from './issue_link.mjs';
 import { PROJECT } from './issue_watch.mjs';
 import { notionDb } from '../lib/notion_dbs.mjs';
+import { bugTraceFiles } from '../lib/trace_store.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
@@ -100,7 +101,7 @@ export function maybeDup(list, page) {
 
 // 內文格式（11-25 使用者：冗言贅字太多）：
 //   ## 問題（一句）／## 重現步驟（編號）／## 預期／## 實際／## 原因（前端或後端＋一行證據）／## 截圖（重點加紅框箭頭）
-// 不放：對應測試、trace、Notion 連結與圖片網址（內部資訊／會過期）、「前後端判斷：前後端：」這種重複前綴。
+// 不放：對應測試、trace 路徑（trace 檔另外附在「## Trace」，12-30）、Notion 連結與圖片網址（內部資訊／會過期）、「前後端判斷：前後端：」這種重複前綴。
 // 核對結果照「標籤：內容」寫（重現步驟／預期／實際／對照／前後端），一行或用｜分隔都可；沒標籤的開頭段當重現步驟。
 // shots：陣列＝已上傳的圖片標記；'uploading'＝開 issue 當下；'none'＝沒有；'notion'＝上傳失敗
 export function parseDetail(detail) {
@@ -123,7 +124,8 @@ export function parseDetail(detail) {
   return out;
 }
 
-export function issueBody(page, extra, shots = 'none') {
+// trace：null＝這筆沒有 trace（不放這段）；陣列＝附件連結／說明，一行一個
+export function issueBody(page, extra, shots = 'none', trace = null) {
   const P = page.properties || {};
   const d = parseDetail(plain(P['核對結果']).trim());
   const where = [plain(P['模組']), plain(P['頁面'])].filter(Boolean).join(' › ');
@@ -137,6 +139,7 @@ export function issueBody(page, extra, shots = 'none') {
     ...sec('補充', [...d.其他, extra?.text?.trim()].filter(Boolean).join('\n')),
     '## 截圖',
     ...(Array.isArray(shots) ? shots : [shots === 'uploading' ? '上傳中…' : shots === 'notion' ? '自動上傳失敗' : '無']),
+    ...(trace ? ['', '## Trace', ...trace, '下載後拖進 https://trace.playwright.dev 看每一步的畫面、網路、錯誤（檔案只在瀏覽器裡開）'] : []),
   ].join('\n');
 }
 
@@ -237,7 +240,8 @@ export async function draftIssue(id) {
       finally { await ctx?.close().catch(() => {}); }
     }
   }
-  const body = issueBody(page, extra, shots);
+  const { trace, traceErr } = await attachTraces(pid);
+  const body = issueBody(page, extra, shots, trace);
   const project = GH_REPO ? projectOf(GH_REPO) : '';
   const newUrl = GH_REPO ? `${WEB}/${GH_REPO}/issues/new?${new URLSearchParams({ title, body, ...(project ? { projects: project } : {}) })}` : '';
   // 11-27：發之前提醒——GitHub 上可能已經有人發了（還開著、標題含同一頁）、這張還沒截圖
@@ -246,7 +250,39 @@ export async function draftIssue(id) {
     const r = gh(['issue', 'list', '--repo', GH_REPO, '--state', 'open', '--json', 'number,title,url,state', '--limit', '200']);
     if (r.status === 0) { try { 可能重複 = maybeDup(JSON.parse(r.out || '[]'), page).slice(0, 5).map(({ number, title: t, url }) => ({ number, title: t, url })); } catch { /* 讀不懂就不提醒 */ } }
   }
-  return { title, body, newUrl, project, images: extra.images, shotErr, 可能重複, 缺截圖: n === 0 };
+  return { title, body, newUrl, project, images: extra.images, shotErr, traceErr, 可能重複, 缺截圖: n === 0 };
+}
+
+// trace 附進 issue（12-30 使用者：trace 存這台 state/traces/<id>/，發 issue 時跟著過去）。GitHub 附件一個最多 25 MB，太大的寫「跟 QA 拿」。
+// 跟截圖一樣用已登入的瀏覽器傳（user-attachments 網址），快取 state/bug_issue_tmp/<頁>/trace.json（同一批檔就不重傳）
+export const TRACE_MAX = 25 * 1048576;
+async function attachTraces(pid) {
+  const files = bugTraceFiles(pid);
+  if (!files.length) return { trace: null, traceErr: '' };
+  const fit = files.filter((f) => fs.statSync(f).size <= TRACE_MAX);
+  const big = files.length - fit.length;
+  const tail = big ? [`另外 ${big} 個 trace 超過 25 MB 附不上，要的話跟 QA 拿`] : [];
+  const later = (why) => ({ trace: [`（${fit.length} 個 trace 沒附上，要的話跟 QA 拿）`, ...tail], traceErr: why });
+  if (!fit.length) return { trace: tail, traceErr: '' };
+  if (!GH_REPO) return later('');
+  const dir = path.join(TMP_IMG, pid);
+  const key = fit.map((f) => `${fs.statSync(f).size}:${fs.statSync(f).mtimeMs}`).join('|');
+  const cache = path.join(dir, 'trace.json');
+  let hit = null; try { hit = JSON.parse(fs.readFileSync(cache, 'utf8')); } catch {}
+  if (hit?.key === key && hit.links?.length === fit.length) return { trace: [...hit.links, ...tail], traceErr: '' };
+  let ctx;
+  try {
+    // 每個都叫 trace.zip：複製成 trace-1.zip、trace-2.zip… 再傳，issue 上才分得出來
+    fs.mkdirSync(dir, { recursive: true });
+    const named = fit.map((f, i) => { const t = path.join(dir, `trace-${i + 1}.zip`); fs.copyFileSync(f, t); return t; });
+    ctx = await openBrowser(true);
+    const up = await uploadShots(ctx, `${WEB}/${GH_REPO}/issues/new`, named);
+    named.forEach((t) => fs.rmSync(t, { force: true }));
+    if (!up.ok || up.files.length !== fit.length) return later(up.why === 'login' ? 'GitHub 登入過期（跑 node scripts/github/bug_issue.mjs --login）' : 'trace 上傳不完整');
+    fs.writeFileSync(cache, JSON.stringify({ key, links: up.files }));
+    return { trace: [...up.files, ...tail], traceErr: '' };
+  } catch (e) { return later('trace 自動上傳失敗：' + String(e.message || e).split('\n')[0]); }
+  finally { await ctx?.close().catch(() => {}); }
 }
 
 // issue 頁的留言框：setInputFiles 等同拖圖 → 等 GitHub 把每張圖換成 user-attachments 網址 → 拿走圖片標記、清空留言框（不送出留言）。
@@ -272,13 +308,15 @@ export async function uploadShots(ctx, issueUrl, files) {
   }
   await page.waitForFunction(({ sel, n }) => {
     const t = [...document.querySelectorAll(sel)].at(-1)?.value || '';
-    return (t.match(/user-attachments\/assets\/[\w-]+/g) || []).length >= n && !/Uploading/i.test(t);
+    return (t.match(/user-attachments\/(assets|files)\/[\w-]+/g) || []).length >= n && !/Uploading/i.test(t);
   }, { sel: BOX, n: files.length }, { timeout: 120000 });
   const text = await box.inputValue();
   // 清空：不留草稿（持久化的瀏覽器 profile 會記住沒送出的留言）
   await box.fill('');
   const images = text.match(/<img\b[^>]*user-attachments\/assets\/[^>]*>|!\[[^\]]*\]\(https?:\/\/\S*user-attachments\/assets\/[\w-]+\)/g) || [];
-  return { ok: true, links: text.match(/https?:\/\/\S*user-attachments\/assets\/[\w-]+/g) || [], images };
+  // 不是圖的（trace.zip）GitHub 給 [檔名](…/user-attachments/files/…) 連結
+  const attached = text.match(/\[[^\]]*\]\(https?:\/\/\S*user-attachments\/files\/[^)\s]+\)/g) || [];
+  return { ok: true, links: text.match(/https?:\/\/\S*user-attachments\/assets\/[\w-]+/g) || [], images, files: attached };
 }
 
 async function login() {

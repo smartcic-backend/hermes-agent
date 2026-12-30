@@ -19,7 +19,7 @@ import { hms } from '../lib/clock.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { catalog } from '../flow/catalog.mjs';
 import { tail, flowLogs, cached, withStale, jobsChangedAt } from '../flow/office_view.mjs';
 import { flowPath } from '../flow/flow_dir.mjs';
@@ -30,6 +30,7 @@ import { 讀快照, 環境名, 主機 } from '../lib/live_menu.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { AI_LAST_CALL } from '../flow/ask_ai.mjs';
 import { pendingDecisions } from '../jobs/pending_decisions.mjs';
+import { bugTraceFiles } from '../lib/trace_store.mjs';
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
 
@@ -138,37 +139,18 @@ export function issueLink(n, id) {
   return r;
 }
 
-const absOf = (t) => (path.isAbsolute(t) ? t : path.join(ROOT, t));
+// trace 只看這台 state/traces/<id>/（12-30 使用者：位置看 id 就知道，Notion「trace 資料夾」欄不再寫）。
+// trace＝有幾個；traceOld＝Notion 那欄還留著 12-30 以前的值（GitHub 網址或 test-results 路徑）→ 畫面寫「舊的拿不到，重測會產生新的」
 export function bugDetail(id) {
   const r = runJson('scripts/jobs/todo_actions.mjs', ['bug', `--id=${id}`], 60_000);
-  const t = String(r.trace || '').trim();
-  if (t && !r.error) r.traceUri = !/^https?:/.test(t) && fs.existsSync(absOf(t)) ? pathToFileURL(absOf(t)).href : '';
-  return r;
+  if (r.error) return r;
+  const files = bugTraceFiles(id);
+  return { ...r, trace: files.length, traceOld: files.length ? '' : String(r.trace || '').trim() };
 }
 
 export function bugTraces(id) {
-  const d = bugDetail(id);
-  const t = String(d.trace || '').trim();
-  if (!t) return { error: d.error || '這筆缺陷沒記 trace' };
-  // 11-25 起 trace 存 GitHub Release：先用 gh 抓回 state/trace_cache/ 再開（私人 repo 瀏覽器只能下載）
-  if (/^https?:/.test(t)) {
-    const r = runJson('scripts/github/trace_store.mjs', ['fetch', t], 300_000);
-    if (r.error || !(r.files || []).length) return { error: r.error || 'GitHub 上找不到這筆的 trace' };
-    return { traces: r.files };
-  }
-  const p = absOf(t);
-  let traces = [];
-  try {
-    if (fs.statSync(p).isFile()) traces = [p];
-    else {
-      const all = [];
-      const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const x = path.join(d, e.name); if (e.isDirectory()) walk(x); else if (e.name === 'trace.zip') all.push(x); } };
-      walk(p);
-      traces = all.sort().slice(0, 5);
-    }
-  } catch { /* 不在這台 */ }
-  if (!traces.length) return { error: `trace 已經不在這台機器上（${t}）；按「再測一次」會產生新的` };
-  return { traces };
+  const traces = bugTraceFiles(id);
+  return traces.length ? { traces } : { error: '這筆沒有 trace：按重測，還在的話會存新的' };
 }
 
 // ---- 進行中工單的 log：最新的輸出檔最後 60 行 ----

@@ -1,7 +1,7 @@
-// 重測完一筆缺陷，回寫 Notion Bug Tracker 的「最後驗證日期／最後驗證結果」（＋trace 資料夾）。不碰「狀態」，除了回歸重開（--if-open）和 --done。
+// 重測完一筆缺陷，回寫 Notion Bug Tracker 的「最後驗證日期／最後驗證結果」（還在時 trace 存這台 state/traces/<id>/，不寫 Notion）。不碰「狀態」，除了回歸重開（--if-open）和 --done。
 // 11-11 自測 B1：重測完只寫在卡片 summary、沒回寫 Notion（沒有現成工具，要自己摸 API）。
 //
-//   node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"]
+//   node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=<那條失敗的 trace.zip>] [--test="<卡片上那行失敗>"]
 //   --sig：失敗特徵（固定流程帶；沒帶就從 state/flows/*_run.json 找）。--test：這個失敗對到這筆缺陷，記進這筆缺陷的「對應測試」「失敗特徵」；之後同一個失敗直接回寫「還在」、不再問人（11-11 自測S3）。
 //   --retest=tests/...：手動重測其實是用這支測試驗的 → 寫進 Notion「重測方式」，下次這筆改「已修」就走 retest 腳本卡、不叫 AI（11-11 自測S5）。
 //   --if-open：Notion 那筆「狀態」已是已修／關閉／結案＝回歸。--result=還在 時直接重開（11-12 使用者決定）：狀態拿掉已修／結案、加「已核對」（其他標籤保留；12-30 前是待核對），
@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { failureKey, findSig, knownFields, pageKnown, recordKnown, REGRESSION_STATUS } from '../lib/known_failures.mjs';
-import { storeTrace, systemBin } from '../github/trace_store.mjs';
+import { storeTrace, systemBin } from '../lib/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { issueNo, issueUrl } from '../github/issue_link.mjs';
@@ -34,7 +34,7 @@ const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.s
 // → 丟 Bail、最外層設 process.exitCode，讓事件迴圈自己收完
 class Bail extends Error { constructor(code) { super(`exit ${code}`); this.code = code; } }
 // 參數錯（結束碼 2）一併印完整用法：11-12 自測S9 AI 只看到第一個錯，又試 --help、ls、讀檔才下對
-const USAGE = `用法：node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"] [--retest=tests/...] [--if-open] [--failed="<失敗那行>"] [--no-close] [--done]
+const USAGE = `用法：node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=<那條失敗的 trace.zip>] [--test="<卡片上那行失敗>"] [--retest=tests/...] [--if-open] [--failed="<失敗那行>"] [--no-close] [--done]
 卡片上有寫好的 bug_verify 指令就整行照抄。`;
 const fail = (msg, code = 2) => { console.error(`[bug_verify] ${msg}${code === 2 ? `\n${USAGE}` : ''}`); throw new Bail(code); };
 
@@ -50,8 +50,9 @@ async function main() {
   const properties = {
     最後驗證日期: { date: { start: today } },
     最後驗證結果: { select: { name: result } },
-    ...(arg('trace') ? { 'trace 資料夾': { rich_text: [{ text: { content: storeTrace(arg('trace'), String(id).match(/[0-9a-f]{32}/)?.[0] || '') } }] } } : {}), // trace 上傳 GitHub Release（11-25 使用者）
   };
+  // trace 存 state/traces/<id>/（12-30 使用者）：只有「還在」才換——這輪沒測到／已修好那次不是這筆的證據；位置看 id 就知道，不寫 Notion
+  if (arg('trace') && result === '還在') storeTrace(arg('trace'), id);
   const H = { Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' };
   let page = null;
   let regression = null;

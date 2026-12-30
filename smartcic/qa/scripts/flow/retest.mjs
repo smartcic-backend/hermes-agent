@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadKnown } from '../lib/known_failures.mjs';
 import { matchJob } from '../jobs/dispatch_table.mjs';
-import { classify, render, NOT_RUN, NO_SEED } from './fail_items.mjs';
+import { classify, render, NOT_RUN, NO_SEED, traceOf } from './fail_items.mjs';
 import { askMismatch } from '../pom-gen/pom_mismatch.mjs';
 import { onlyGrep } from './catalog.mjs';
 import { ensureSeeds } from './seed_step.mjs';
@@ -218,7 +218,8 @@ export function buildRetest(deps = defaultDeps, { checkpointer, interruptAfter, 
     const knownNotes = [];
     for (const x of items.filter((i) => i.kind === 'known')) {
       if (verified[x.bug.id]) continue;
-      const r = d.bugVerify([`--id=${x.bug.id}`, '--result=還在', '--if-open', `--trace=${s.run.trace}`, `--failed=${x.line}`]);
+      const own = s.run.trace ? traceOf(s.run, x.n) : ''; // 這條自己的 trace（12-30：不帶整個資料夾）
+      const r = d.bugVerify([`--id=${x.bug.id}`, '--result=還在', '--if-open', ...(own ? [`--trace=${own}`] : []), `--failed=${x.line}`]);
       verified[x.bug.id] = r.status === 4 ? `「${x.bug.title}」回歸 → 已重開（待核對）` : r.status ? `「${x.bug.title}」回寫失敗：${r.line}` : `「${x.bug.title}」還在`;
       knownNotes.push(verified[x.bug.id]);
     }

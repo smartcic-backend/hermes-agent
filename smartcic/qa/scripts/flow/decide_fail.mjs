@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IMPROVE, loadKnown, NOT_BUG } from '../lib/known_failures.mjs';
-import { aiKey, classify, loadAI, loadFlowState, loadSuggest, reasonOf, ROOT, saveAI, shortName } from './fail_items.mjs';
+import { aiKey, classify, loadAI, loadFlowState, loadSuggest, reasonOf, ROOT, saveAI, shortName, traceOf } from './fail_items.mjs';
 import { rewrite } from './analyze_fail.mjs';
 import { fixTest } from './fix_test.mjs';
 import { whereOf } from './where_fail.mjs';
@@ -69,17 +69,20 @@ const fromAI = (g) => (g.動作 === '建單' ? { do: 'bug', title: g.標題, typ
 function carryOut({ s, x, where }, ans, jobId, d, xs = [x]) {
   // 一行一個失敗、兩欄行數對齊（known_failures.pageKnown）
   const save = [`--test=${xs.map((y) => y.line).join('\n')}`, ...(xs.some((y) => y.sig) ? [`--sig=${xs.map((y) => y.sig || '-').join('\n')}`] : [])];
+  // 這幾條失敗自己的 trace.zip（12-30 使用者：以前帶整次執行的資料夾，缺陷拿到的是資料夾裡前 5 個、常常是別的測試的）
+  const own = s.run.trace ? xs.map((y) => traceOf(s.run, y.n)).filter(Boolean) : [];
+  const traceArg = own.length ? [`--trace=${own.join('\n')}`] : [];
   if (ans.do === 'skip') {
-    // 缺陷已修重測：不是那筆缺陷的問題 → 那筆的最後驗證寫「這輪沒測到」
+    // 缺陷已修重測：不是那筆缺陷的問題 → 那筆的最後驗證寫「這輪沒測到」（不帶 trace：這次跟那筆無關，不換掉原本的證據）
     if (s.rule !== '缺陷已修重測' || !s.extra?.bugId) return { note: ans.note };
-    const r = d.bugVerify([`--id=${s.extra.bugId}`, '--result=這輪沒測到', `--trace=${s.run.trace}`]);
+    const r = d.bugVerify([`--id=${s.extra.bugId}`, '--result=這輪沒測到']);
     return r.status ? { error: `Notion 沒寫成：${r.line}` } : { note: `${ans.note}；已回寫最後驗證「這輪沒測到」` };
   }
   if (ans.do === 'fix') {
     try { const r = d.fixTest({ file: where.file, module: where.module, why: `${x.line}：${ans.why}（${x.sig}）`, trace: s.run.trace }); return { note: `測試壞了，${r.old ? '已經有一張單在改' : '已開單讓 AI 改'}（工單 ${String(r.id).slice(0, 8)}）` }; } catch (e) { return { error: e.message }; }
   }
   if (ans.do === 'same') {
-    const r = d.bugVerify([`--id=${ans.bug}`, '--result=還在', '--if-open', ...(s.run.trace ? [`--trace=${s.run.trace}`] : []), ...save]);
+    const r = d.bugVerify([`--id=${ans.bug}`, '--result=還在', '--if-open', ...traceArg, ...save]);
     if (r.status && r.status !== 4) return { error: `Notion 沒寫成：${r.line}` }; // 4＝那筆已修又壞，已重開
     return { note: `跟已有的缺陷同一個原因，${r.status === 4 ? '那筆已修過、已重開' : '已記到那筆'}（${String(r.line).match(/「[^」]+」/)?.[0] || ans.bug}）` };
   }
@@ -90,7 +93,7 @@ function carryOut({ s, x, where }, ans, jobId, d, xs = [x]) {
   if (!m) return { error: '標題要是「模組_頁面_問題」' };
   const r = d.tracker(['create', `--status=${later ? IMPROVE : no ? NOT_BUG : '已核對'}`, `--title=${title}`, `--module=${m[1]}`, `--page=${m[2]}`,
     ...(no ? [] : [`--type=${ans.type}`]), ...(!no && ans.side ? [`--side=${ans.side}`] : []), `--detail=${no ? `人決定${say}${ans.note ? `：${ans.note}` : ''}` : ans.detail || reasonOf(x.sig)}\n失敗訊息：${x.sig}`,
-    ...(where.file ? [`--retest=${where.file}`] : []), ...(!no && s.run.trace ? [`--trace=${s.run.trace}`] : []), ...save, `--source=工單 ${jobId}（人在辦公室決定）`]);
+    ...(where.file ? [`--retest=${where.file}`] : []), ...(no ? [] : traceArg), ...save, `--source=工單 ${jobId}（人在辦公室決定）`]);
   if (r.status === 3) return { error: `Notion 已有同標題的缺陷「${title}」：同一件事請按「是缺陷」選併到那筆，不是就改標題` };
   if (r.status) return { error: `Notion 沒寫成：${r.err.split('\n')[0]}` };
   return { note: no ? `${say}${ans.note ? `（${ans.note}）` : ''}` : `是缺陷，已開單「${title}」`, bugId: String(r.out).match(/（id ([0-9a-f]{32})）/)?.[1] };

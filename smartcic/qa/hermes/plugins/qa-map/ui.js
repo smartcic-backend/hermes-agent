@@ -529,11 +529,11 @@ a.qa-a:hover{color:#9AD3DC}
     }
     const [tbusy, setTbusy] = useState(false)
     const [tmsg, setTmsg] = useState('')
-    // 已知缺陷直接開 Trace Viewer（11-25 使用者）
+    // 按了下載這筆的 trace（12-30 使用者：只看這台 state/traces/<id>/）
     const openTrace = async () => {
-      setTbusy(true); setTmsg('')
+      setTbusy(true); setTmsg(''); setErr('')
       try {
-        const r = await ctx.rest(`/bug-trace?id=${id}`, REST)
+        const r = await ctx.rest(`/bug-trace?${qs({ id })}`, REST)
         if (!r.error && deliver(r, (m) => setTmsg(m.text))) { /* 網頁版：下載 trace */ }
         else { setTmsg(r.error ? '' : `已開 ${r.opened} 個`); if (r.error) setErr(r.error) }
       } catch (e) { setErr(String(e.message || e)) }
@@ -557,23 +557,19 @@ a.qa-a:hover{color:#9AD3DC}
           ] }) : null,
           row('對應測試', d.對應測試, 't'),
           row('重測方式', d.重測方式, 'r'),
-          // GitHub 上的 trace：一個一顆下載鈕（11-25 使用者：改成下載，不要一次下載全部）；下載後拖進 trace.playwright.dev 看
-          d.trace && /^https?:\/\//.test(d.trace) ? jsxs('div', { key: 'tr', style: { display: 'grid', gridTemplateColumns: '72px 1fr', gap: 8, fontSize: 12, alignItems: 'start' }, children: [
+          // trace 存這台 state/traces/<id>/（12-30 使用者）：按了交給瀏覽器下載，拖進 trace.playwright.dev 看
+          d.trace ? jsxs('div', { key: 'tr', style: { display: 'grid', gridTemplateColumns: '72px 1fr', gap: 8, fontSize: 12, alignItems: 'start' }, children: [
             jsx('span', { style: { color: LC.sub, paddingTop: 3 }, children: 'trace' }),
-            jsxs('div', { style: { display: 'grid', gap: 6 }, children: [
-              jsx('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: (d.trace.match(/https?:\/\/\S+/g) || []).map((u, i, a) =>
-                jsx(Act, { key: i, sm: true, kind: i === 0 ? 'primary' : 'ghost', onClick: () => ctx.os.openExternal(u), title: decodeURIComponent(u.split('/').pop()), children: a.length > 1 ? `下載 ${i + 1}` : '下載 trace' })) }),
+            jsxs('div', { style: { display: 'grid', gap: 6, justifyItems: 'start' }, children: [
+              jsx(Act, { sm: true, kind: 'primary', busy: tbusy, disabled: tbusy, onClick: openTrace, title: '每一步的畫面、網路、錯誤', children: d.trace > 1 ? `下載 trace（${d.trace} 個）` : '下載 trace' }),
+              tmsg ? jsx('span', { style: { fontSize: 11, color: LC.ink }, children: tmsg }) : null,
               jsxs('span', { style: { fontSize: 11, color: LC.sub }, children: [
-                '多個＝當次失敗資料夾裡找到的 trace（不同測試或重試，最多 5 個），一個一個下載。下載後拖進 ',
+                '下載後拖進 ',
                 jsx('button', { type: 'button', className: 'qa-lc-link', style: { padding: 0, fontSize: 11 }, onClick: () => ctx.os.openExternal('https://trace.playwright.dev/'), children: 'trace.playwright.dev ↗' }),
                 ' 看（檔案只在你的瀏覽器裡開，不會上傳）'
               ] })
             ] })
-          ] }) : d.trace ? jsxs('div', { key: 'tr', style: { display: 'grid', gridTemplateColumns: '72px 1fr auto', gap: 8, fontSize: 12, alignItems: 'center' }, children: [
-            jsx('span', { style: { color: LC.sub }, children: 'trace' }),
-            jsx('span', { style: { color: LC.ink, wordBreak: 'break-all', fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }, children: d.trace }),
-            d.traceUri ? jsx(Act, { sm: true, kind: 'primary', busy: tbusy, disabled: tbusy, onClick: openTrace, title: '用 Trace Viewer 看每一步的畫面、網路、錯誤', children: tmsg || '開 Trace' }) : jsx('span', { style: { fontSize: 11, color: LC.sub }, children: '這台沒有，按再測一次會產生新的' })
-          ] }) : null,
+          ] }) : d.traceOld ? row('trace', '舊的 trace 拿不到（12-30 以前存的）；重測還在的話會存新的', 'tr') : null,
           row('最後驗證', [d.最後驗證, d.最後驗證日期].filter(Boolean).join('・'), 'v'),
           row('狀態', (d.狀態 || []).join('、'), 's'),
           row('下一步', d.下一步, 'n'),
@@ -772,6 +768,7 @@ a.qa-a:hover{color:#9AD3DC}
         ...d.可能重複.map((x) => jsx('a', { key: x.url, href: '#', onClick: (e) => { e.preventDefault(); ctx.os.openExternal(x.url) }, style: { color: 'var(--ui-text-primary)', textDecoration: 'underline', wordBreak: 'break-word' }, children: `#${x.number} ${x.title}` }))
       ] }) : null,
       d?.缺截圖 ? jsx('div', { key: 'ns', style: { fontSize: 12, color: 'var(--ui-yellow)' }, children: '還沒有截圖：先補紅框截圖再發' }) : null,
+      d?.traceErr ? jsx('div', { key: 'te', style: { fontSize: 12, color: 'var(--ui-yellow)' }, children: `trace 沒附上（${d.traceErr}）：內文先寫「跟 QA 拿」，要附可以在缺陷詳細下載 trace 再拖進 GitHub` }) : null,
       d?.title ? jsx('div', { key: 't', style: { fontSize: 15, fontWeight: 700, color: 'var(--ui-text-primary)', wordBreak: 'break-word' }, children: d.title }) : null,
       d?.body ? jsx('pre', { key: 'b', style: { margin: 0, padding: '10px 12px', borderRadius: 8, background: 'rgba(0,0,0,.22)', color: 'var(--ui-text-primary)', fontSize: 12.5, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit' }, children: d.body }) : null,
       d?.images?.length ? jsxs('div', { key: 's', style: { display: 'grid', gap: 6 }, children: [

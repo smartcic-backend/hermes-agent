@@ -52,7 +52,7 @@ smartcic/qa/
 │   ├── seed/                  # 造測試資料（各模組 seed）
 │   ├── doc/                   # 操作手冊：截圖、比對、發佈、文件中心
 │   ├── notion/                # Notion Bug Tracker 同步、回寫
-│   ├── github/                # Issue、git 同步、Trace 上傳 GitHub（trace_store.mjs）
+│   ├── github/                # Issue、git 同步（發 issue 時 trace 附進草稿）
 │   ├── office/                # 辦公室看板資料、AI 狀態、健康檢查
 │   ├── debug/                 # 一次性除錯工具
 │   ├── legacy/                # 舊錄製工具（不再維護）
@@ -64,7 +64,7 @@ smartcic/qa/
 │   ├── specs/                 # 正式測試（_api、_flow、_data、_pom_smoke、_缺陷重現…）；12-04 以前叫 _agents_trial
 │   ├── _docs-capture/         # 文件截圖
 │   └── _共用附件/             # 上傳用的檔案
-├── state/                      # 執行時狀態（trace、快照、流程紀錄…）；位置可用 QA_STATE_DIR 換
+├── state/                      # 執行時狀態（缺陷 trace 在 traces/<缺陷 id>/、快照、流程紀錄…）；位置可用 QA_STATE_DIR 換
 ├── reports/                    # 每輪報告；位置可用 QA_REPORTS_DIR 換
 └── 系統知識/、文件草稿/       # 知識庫、自動產出的資料
 
@@ -128,12 +128,11 @@ import { ROOT, paths } from '../scripts/lib/paths.cjs';
 
 搬檔或改名後跑 `node scripts/check_refs.mjs`，確認程式、skills、文件裡寫到的路徑都還找得到。
 
-## Trace Viewer
+## Trace
 
-點工單的 **Trace** 按鈕自動打開 Playwright Trace Viewer：
-- **原理：** 後端自動在 port 9323 啟動 `show-trace` 伺服器
-- **位置：** trace.zip 存在 `/opt/data/qa/state/traces/`
-- **訪問：** `http://10.11.233.112:9323`（.112 內網可訪問）
+- **存哪：** 失敗的 trace 先在 `test-results/`（7 天清）；寫回缺陷時，那條失敗自己的 trace.zip 複製到 `state/traces/<缺陷 id>/`（`scripts/lib/trace_store.mjs`），缺陷結案、不是缺陷、待優化就刪（`scripts/jobs/prune_files.mjs`，一天一次）。Notion 不記路徑、不放檔（太大）。
+- **看：** 辦公室缺陷「展開詳細」→「下載 trace」→ 拖進 https://trace.playwright.dev （檔案只在瀏覽器裡開）。
+- **給開發：** 發 issue 時 trace.zip 附進草稿（一個 25 MB 以內）；送後端只寫「跟 QA 拿」。
 
 ## 相關文檔
 
@@ -158,10 +157,9 @@ import { ROOT, paths } from '../scripts/lib/paths.cjs';
 - 範本還把 `TMPDIR`／`TMP`／`TEMP` 設成容器的 `/tmp`：Hermes 預設把暫存放 `<profile>/cache/scratch`，本機那裡是 Windows 掛載，Chromium 的暫存資料夾寫在那裡會被卡住，工單啟動的探索登入逾時（手動跑沒事、只有工單會）；Hermes 看到使用者自己設了這三個就不會再改
 - 第一次套用會重建容器；新 volume 是空的，要重裝：Chromium 跑 `bash /opt/data/qa/setup.sh`；node_modules 要先 `docker exec hermes chown hermes:hermes /opt/data/qa/node_modules`（volume 預設 root 擁有），再以 hermes 身分 `npm ci`（setup.sh 第 1 步就是）
 
-**Trace 打不開：**
-- 確認 `/opt/data/qa/state/traces/` 有 zip 檔
-- 試 `npx playwright show-trace state/traces/xxx.zip`
-- 確認 port 9323 沒被佔用
+**缺陷沒有 trace：**
+- 看 `state/traces/<缺陷 id>/` 有沒有 zip；沒有＝這筆還沒在 12-30 以後重測到「還在」，按重測
+- 本機看：`npx playwright show-trace state/traces/<缺陷 id>/1/trace.zip`
 
 **排程沒跑：**
 - `hermes -p qa cron list` 看排程狀態

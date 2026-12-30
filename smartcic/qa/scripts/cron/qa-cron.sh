@@ -4,7 +4,7 @@
 #
 #   qa-runner.sh   每 1 分   看板上的【工單】卡 → 認領、啟動 LangGraph 流程（qa_runner.py --once）
 #   qa-notion.sh   每 1 分   Notion 缺陷改「已修」「已核對」→ 開重測／補重現測試工單（notion_watch --once）
-#   qa-chores.sh   每 5 分   發 GitHub issue、讀 GitHub 看板、每輪結果小檔（job_closer --once）
+#   qa-chores.sh   每 5 分   發 GitHub issue、讀 GitHub 看板、每輪結果小檔、一天一次清舊測試檔（job_closer --once）
 #   qa-backup.sh   每天 3:30 看板 db 線上備份（kanban_backup.py）
 #
 # 正常時什麼都不印（Hermes 就不送通知）；失敗才印一行＋log 最後幾行（Hermes 會送錯誤通知）。

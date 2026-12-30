@@ -4,6 +4,7 @@
 //      - scripts/github/bug_issue.mjs：Notion「待發 issue」→ 找人在 GitHub 發好的那張接回 Notion（自己不發，12-30 使用者）
 //      - scripts/github/issue_watch.mjs：讀 GitHub 看板（只讀）→ state/issue_watch.json（辦公室 Issue 追蹤；Done 後由 Issue 重測接手）
 //      - scripts/round/round_summary.mjs --recent --commit：每輪結果小檔（QA_GIT=off 時不 commit）
+//      - scripts/jobs/prune_files.mjs：一天一次，test-results 留 7 天、結案缺陷的 trace 刪掉（12-30 使用者）
 //   2. 每 --interval 秒（預設 60）：舊的 Notion 工單模式（QA_QUEUE 不是 kanban）才做「固定流程斷了就重啟」；
 //      看板模式 reviveIfStuck 直接回 'kanban'，什麼都不做。
 //
@@ -69,6 +70,7 @@ const chores = () => {
   runBg('bug_issue', ['scripts/github/bug_issue.mjs']);
   runBg('issue_watch', ['scripts/github/issue_watch.mjs']);
   runBg('round_summary', ['scripts/round/round_summary.mjs', '--recent', '--commit', '--quiet']);
+  runBg('prune_files', ['scripts/jobs/prune_files.mjs']); // 一天一次（自己看上次時間）：test-results 留 7 天、結案缺陷的 trace 刪掉
 };
 
 // 任何一輪丟例外都只印出來、不讓常駐程式停掉

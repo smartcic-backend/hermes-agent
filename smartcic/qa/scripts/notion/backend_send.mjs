@@ -16,6 +16,7 @@ import { loadEnv } from '../lib/env.mjs';
 import { SENT_BACKEND, TO_BACKEND } from '../lib/known_failures.mjs';
 import { bodyOf, parseDetail, sameTitle } from '../github/bug_issue.mjs';
 import { notionDb } from '../lib/notion_dbs.mjs';
+import { bugTraceFiles } from '../lib/trace_store.mjs';
 
 loadEnv();
 const BASE = () => process.env.NOTION_API_BASE || 'https://api.notion.com';
@@ -47,7 +48,8 @@ export function sharedTitle(P) {
 export const apiOf = (text) => String(text || '').match(/\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[^\s，。；、）)]+/)?.[0] || String(text || '').match(/\/api\/[^\s，。；、）)]+/)?.[0] || '';
 
 /** 內文段落（跟 issue 同一套）：[{ h, lines, numbered }] */
-export function sectionsOf(P, extraText = '') {
+// hasTrace：這筆在 QA 這台有 trace（state/traces/<id>，lib/trace_store.mjs）
+export function sectionsOf(P, extraText = '', hasTrace = false) {
   const d = parseDetail(plain(P['核對結果']).trim());
   return [
     { h: '問題', lines: [sharedTitle(P)] },
@@ -56,6 +58,8 @@ export function sectionsOf(P, extraText = '') {
     { h: '實際', lines: [d.實際, d.對照 && `（對照：${d.對照}）`] },
     { h: '原因', lines: [d.原因 || '未判斷'] },
     { h: '補充', lines: [...d.其他, extraText.trim()] },
+    // trace 太大不放 Notion，只存在 QA 那台（12-30 使用者）
+    { h: 'Trace', lines: [hasTrace && 'QA 這邊有 Playwright trace（每一步的畫面、網路請求、錯誤），要的話跟 QA 拿'] },
   ].map((s) => ({ ...s, lines: s.lines.filter(Boolean) })).filter((s) => s.lines.length);
 }
 
@@ -69,7 +73,7 @@ async function load(id) {
 export async function draft(id) {
   const { P } = await load(id);
   const body = await bodyOf(id);
-  return { title: sharedTitle(P), api: apiOf(plain(P['核對結果'])), sections: sectionsOf(P, body.text), images: body.images, 已送: P[NO_FIELD]?.number || 0, 前後端: P['前後端']?.select?.name || '' };
+  return { title: sharedTitle(P), api: apiOf(plain(P['核對結果'])), sections: sectionsOf(P, body.text, bugTraceFiles(id).length > 0), images: body.images, 已送: P[NO_FIELD]?.number || 0, 前後端: P['前後端']?.select?.name || '' };
 }
 
 // 截圖：下載 Notion 暫時網址 → 檔案上傳 → 回 file_upload id
@@ -130,7 +134,7 @@ export async function send(id) {
         ...(api_ ? { API: rich(api_) } : {}),
         回報日期: { date: { start: today } },
       },
-      children: [...blocksOf(sectionsOf(P, body.text)), { type: 'heading_2', heading_2: rich('截圖') },
+      children: [...blocksOf(sectionsOf(P, body.text, bugTraceFiles(id).length > 0)), { type: 'heading_2', heading_2: rich('截圖') },
         ...(shots.length ? shots.map((u) => ({ type: 'image', image: { type: 'file_upload', file_upload: { id: u } } })) : [{ type: 'paragraph', paragraph: rich('無') }])],
     });
     how = `已送（截圖 ${shots.length} 張）`;

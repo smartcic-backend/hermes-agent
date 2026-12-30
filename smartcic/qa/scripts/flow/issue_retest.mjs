@@ -191,7 +191,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     for (const x of s.items) {
       const r = results[x.bug.id];
       if (!['已修好', '還在'].includes(r.verdict)) continue;
-      const why = d.verify(x.bug.id, r.verdict, r.trace, qc.has(x.number));
+      const why = d.verify(x.bug.id, r.verdict, r.verdict === '還在' ? r.trace : '', qc.has(x.number)); // 修好了不換 trace（那筆要結案）
       if (why) notion.push(`#${x.number} 沒寫進 Notion：${why}`);
     }
     return { results, notion, moved };

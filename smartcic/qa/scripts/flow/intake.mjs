@@ -41,7 +41,7 @@ const all = events.map((e) => {
   const context = `${e.source}「${e.title}」狀態改了 → ${e.kind}。頁面：${e.url}${e.page ? `；頁面名稱：${e.page}` : ''}${e.test ? `；重測方式：${e.test}` : ''}`
     + (e.answer ? `。答案：${e.answer}` : '') + (e.blocks ? `；原本卡住的事：${e.blocks}` : '')
     + (e.source === 'Bug Tracker' && e.kind === '跑重現測試'
-      ? `。跑完回寫 Notion：node scripts/notion/bug_verify.mjs --id=${e.pageId.replace(/-/g, '')} --result=<測試全過填 已修好；有失敗填 還在> --trace=<trace 資料夾>（不要填這輪沒測到）` : '');
+      ? `。跑完回寫 Notion：node scripts/notion/bug_verify.mjs --id=${e.pageId.replace(/-/g, '')} --result=<測試全過填 已修好；有失敗填 還在>（不要填這輪沒測到；trace 不用填，程式自己找）` : '');
   const r = node('jobs/job.mjs', ['open', `--title=${title}`, '--kind=其他', ...(e.module ? [`--module=${e.module}`] : []),
     ...(e.page ? [`--page=${e.page}`] : []), `--background=${context}`, '--by=notion_watch', '--json']);
   let id = null;
