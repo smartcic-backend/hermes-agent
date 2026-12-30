@@ -31,7 +31,10 @@ export function list() {
   const w = readJson(watchFile(), {}), held = holder(LOCK);
   const running = stillRunning(held, (n) => readJson(resultFile(n), {}).at);
   const show = (r) => (r ? { 答案: r.答案, 看到: r.看到, 步驟: r.步驟 || [], 其他: r.其他 || [], changed: r.changed || [], at: r.at, 版本: r.版本 || '', 模組: String(r.page || '').split('/')[1] || '', 確認: r.確認 || '', 有圖: !!r.截圖 } : {});
-  const items = (w.items || []).filter((x) => x.board === DONE).map((x) => {
+  // 一張 issue 對兩筆缺陷時看板追蹤各一列；這裡是一張 issue 一張卡（AI 照 issue 看、結果也照 issue 存），同號只留第一列
+  // （12-30 使用者：#742、#740 各出現好幾次——同號當 React key，畫面每次更新就多疊一張）
+  const seen = new Set();
+  const items = (w.items || []).filter((x) => x.board === DONE && !seen.has(x.number) && seen.add(x.number)).map((x) => {
     const r = readJson(resultFile(x.number), null);
     return { n: x.number, 標題: x.issueTitle || x.bug?.標題 || '', url: `https://github.com/${w.repo}/issues/${x.number}`, t: String(x.number), 在跑: running.includes(String(x.number)),
       ...show(r) };

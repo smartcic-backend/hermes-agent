@@ -399,7 +399,8 @@ a.qa-a:hover{color:#9AD3DC}
     const done = known.length - open.length
     const rows = all || q ? known : open.slice(0, 6)
     if (q && !known.length) return jsx('div', { style: muted, children: `沒有符合「${q}」的已知缺陷` })
-    return jsxs('div', { style: { display: 'grid' }, children: [
+    // minmax(0,1fr)：不換行的長頁名不能把欄撐寬（12-30 使用者：右邊狀態和 Trace 被切掉）
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }, children: [
       // 11-24：整列點了開 Notion 那筆（原本下面「詳細」又列一次頁名連結，重複）
       ...rows.map((b, i) => jsxs('div', { title: b.url ? '在 Notion 開這筆 ↗' : b.title, onClick: b.url ? () => ctx.os.openExternal(b.url) : undefined, style: { display: 'flex', gap: 10, alignItems: 'center', padding: '9px 2px', borderBottom: '1px solid var(--ui-stroke-tertiary)', cursor: b.url ? 'pointer' : 'default' }, children: [
         jsx('span', { style: { width: 8, height: 8, borderRadius: 2, flex: '0 0 auto', background: /修好/.test(b.last || '') ? CELL.fixed.bg : CELL.still.bg } }),
@@ -1234,7 +1235,7 @@ a.qa-a:hover{color:#9AD3DC}
     const bubble = (m, i) => jsx('div', { key: i, style: { alignSelf: m.who === 'AI' ? 'flex-start' : 'flex-end', maxWidth: '85%', padding: '7px 11px', borderRadius: 10, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: m.who === 'AI' ? 'rgba(255,255,255,.06)' : 'rgba(111,184,196,.18)', color: 'var(--ui-text-primary)' }, children: m.text })
     return jsx('div', { onClick: onClose, style: { position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }, children: jsxs('div', {
       onClick: (e) => e.stopPropagation(), role: 'dialog', 'aria-modal': 'true', 'aria-label': '寫測試要先問你',
-      style: { ...box, width: 'min(620px, 100%)', maxHeight: '90vh', padding: '18px 20px', display: 'grid', gridTemplateRows: 'auto auto minmax(0,1fr) auto', gap: 10, background: 'color-mix(in srgb, var(--ui-text-primary) 8%, var(--ui-bg-elevated))', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)' },
+      style: { ...box, width: 'min(620px, 100%)', maxHeight: '90vh', padding: '18px 20px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'auto auto minmax(0,1fr) auto', gap: 10, background: 'color-mix(in srgb, var(--ui-text-primary) 8%, var(--ui-bg-elevated))', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)' },
       children: [
         jsxs('div', { key: 'h', style: { display: 'flex', alignItems: 'center', gap: 8 }, children: [
           jsx('div', { key: 't', style: { ...title, fontSize: 15, flex: 1 }, children: `寫測試要先問你（${qc}）` }),
@@ -1909,7 +1910,7 @@ a.qa-a:hover{color:#9AD3DC}
             jsx(Act, { key: 'a', sm: true, onClick: () => { setPicked(modList.filter((m) => !busyMods.includes(m.module) && m.menu !== '選單沒有').map((m) => m.module)); setPages([]) }, children: '全選' }),
             jsx(Act, { key: 'c', sm: true, kind: 'ghost', disabled: !picked.length, onClick: () => { setPicked([]); setPages([]) }, children: '清除' })
           ] }),
-          plan.length && !bare ? jsx('div', { key: 'plan', style: { ...slot, padding: '8px 10px', display: 'grid', gap: 3 }, children: plan.map((p) => jsxs('div', { style: { fontSize: 12, display: 'flex', gap: 6 }, children: [
+          plan.length && !bare ? jsx('div', { key: 'plan', style: { ...slot, padding: '8px 10px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3 }, children: plan.map((p) => jsxs('div', { style: { fontSize: 12, display: 'flex', gap: 6 }, children: [
             jsx('span', { style: { color: 'var(--ui-text-primary)', whiteSpace: 'nowrap' }, children: p.module }),
             jsx('span', { style: { flex: 1, minWidth: 0, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: p.pages.join('、'), children: p.pages.length ? `${p.pages.length} 頁：${p.pages.join('、')}` : tab === 'doc' ? '還沒選頁' : '整個模組' }),
             jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: tab === 'doc' ? '→ AI 看文件圖文 vs 現在畫面' : tab === 'filter' ? '→ 每個篩選欄位打 API 驗' : `→ ${p.how}` })
@@ -1955,7 +1956,7 @@ a.qa-a:hover{color:#9AD3DC}
               jsx(Label, { key: 'le', hint: '選流程就好，API 版／畫面版要改哪支 AI 會判斷', children: '要改的流程' }),
               // 11-25 截圖：原生下拉在深色主題是淺底淺字看不到 → 清單，每條流程一列、整列點
               wflows.length
-                ? jsx('div', { key: 'ed', style: { display: 'grid', gap: 2, maxHeight: 260, overflow: 'auto', padding: 6, borderRadius: 10, background: 'rgba(0,0,0,.18)' }, children: wflows.map((f) =>
+                ? jsx('div', { key: 'ed', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxHeight: 260, overflow: 'auto', padding: 6, borderRadius: 10, background: 'rgba(0,0,0,.18)' }, children: wflows.map((f) =>
                   jsxs('button', { key: f.key, type: 'button', title: f.key.split('|').join('\n'), onClick: () => { setWedit(f.key) }, style: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: wed === f.key ? 'rgba(111,184,196,.18)' : 'transparent', boxShadow: wed === f.key ? 'inset 3px 0 0 var(--ui-blue)' : 'none' }, children: [
                     jsx('span', { key: 'n', style: { flex: 1, minWidth: 0, fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: f.label }),
                     jsx('span', { key: 'k', style: { fontSize: 11, color: 'var(--ui-text-tertiary)', whiteSpace: 'nowrap' }, children: [f.api ? 'API' : '', f.ui ? '畫面' : ''].filter(Boolean).join('＋') })
@@ -2127,7 +2128,7 @@ a.qa-a:hover{color:#9AD3DC}
     }, [!!log])
     // 剛開 3 分鐘內＝新單：左邊湖青色條＋淡湖青底＋「新」標籤（11-18 使用者：新舊單要分得出來）
     const fresh = j.since && Date.now() / 1000 - j.since < 180
-    return jsxs('div', { style: { display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 10, background: fresh ? 'rgba(111,184,196,.10)' : 'rgba(127,127,127,.07)', boxShadow: fresh ? 'inset 3px 0 0 #6FB8C4' : 'none', transition: 'background .6s ease, box-shadow .6s ease' }, children: [
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, padding: '10px 12px', borderRadius: 10, background: fresh ? 'rgba(111,184,196,.10)' : 'rgba(127,127,127,.07)', boxShadow: fresh ? 'inset 3px 0 0 #6FB8C4' : 'none', transition: 'background .6s ease, box-shadow .6s ease' }, children: [
       jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 }, children: [
         fresh ? jsx('span', { style: { fontSize: 11, padding: '1px 6px', borderRadius: 6, color: '#6FB8C4', border: '1px solid rgba(111,184,196,.5)', whiteSpace: 'nowrap' }, children: '新' }) : null,
         // 測試種類（11-18 使用者：看不出是一般測試還是業務流程）：從「派工方式：固定流程（規則）」判斷
@@ -2253,12 +2254,12 @@ a.qa-a:hover{color:#9AD3DC}
       jsx(Section, { key: 'g', icon: 'branch', label: '固定流程', right: jsx('span', { style: muted, children: run.length ? `${run.length} 張在跑（亮的那步）` : '目前沒有在跑' }), children: [
         ...graph.map((g) => {
           const n = run.filter((j) => j.flow === g.flow).length
-          return jsxs('div', { key: g.flow, style: { display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 10, background: n ? 'rgba(144,185,211,.08)' : 'rgba(0,0,0,.14)' }, children: [
+          return jsxs('div', { key: g.flow, style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, padding: '10px 12px', borderRadius: 10, background: n ? 'rgba(144,185,211,.08)' : 'rgba(0,0,0,.14)' }, children: [
             jsx('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--ui-text-primary)' }, children: g.flow }),
             jsx('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }, children: g.steps.flatMap((s, i) => node(g, s, i)) })
           ] })
         }),
-        run.length ? jsx('div', { key: 'r', style: { display: 'grid', gap: 4 }, children: run.map((j) => jsxs('div', { key: j.id, style: { fontSize: 12, display: 'flex', gap: 8 }, children: [
+        run.length ? jsx('div', { key: 'r', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 4 }, children: run.map((j) => jsxs('div', { key: j.id, style: { fontSize: 12, display: 'flex', gap: 8 }, children: [
           jsx('span', { style: { color: 'var(--ui-text-primary)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: j.title }),
           jsx('span', { style: { color: ACC, whiteSpace: 'nowrap' }, children: nameOf(j.flow, j.step) })
         ] })) }) : null,
@@ -2270,7 +2271,8 @@ a.qa-a:hover{color:#9AD3DC}
   // 最近 AI 判斷的一筆：列表只顯示一句白話（ai）；沒成功時的完整原因（why）收在「詳細」，按了才展開（12-18 #16）
   function AiRow({ a, step }) {
     const [open, setOpen] = useState(false)
-    return jsxs('div', { style: { display: 'grid', gap: 6, fontSize: 12, padding: '8px 12px', borderRadius: 10, background: 'rgba(0,0,0,.16)' }, children: [
+    // minmax(0,1fr)：AI 判斷的長句不換行，不設會把欄撐寬、右邊次數和時間被擠出框（12-30 使用者：字爆掉）
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, fontSize: 12, padding: '8px 12px', borderRadius: 10, background: 'rgba(0,0,0,.16)' }, children: [
       jsxs('div', { key: 'r', style: { display: 'flex', gap: 10, alignItems: 'center' }, children: [
         jsxs('div', { style: { flex: 1, minWidth: 0 }, children: [
           jsx('div', { style: { color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: a.title, children: `${a.title} › ${step}` }),
@@ -2370,7 +2372,7 @@ a.qa-a:hover{color:#9AD3DC}
       ...(h ? (h.items || []).map((x, i) => healthRow(x, `h${i}`)).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
     ] : null
     const panel = open === 'set' ? [targetRow, credRow, jsx(AiUses, { key: 'ai', ctx })] : detailAll
-    return jsxs('div', { style: { padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,.22)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)', display: 'grid', gap: 8, minWidth: 0 }, children: [
+    return jsxs('div', { style: { padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,.22)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, minWidth: 0 }, children: [
       jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', minWidth: 0 }, children: [
         jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }, children: [
           jsx('span', { className: tone === 'warn' ? 'qa-live' : '', style: { width: 9, height: 9, borderRadius: 999, flex: 'none', background: tone === 'none' ? 'rgba(127,127,127,.7)' : TONE[tone] } }),
