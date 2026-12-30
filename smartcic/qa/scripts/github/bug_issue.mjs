@@ -1,24 +1,20 @@
-// Notion Bug Tracker 狀態改「待發 issue」→ 用 gh 開 GitHub issue（不叫 AI）→ 截圖用瀏覽器上傳、放進 issue 內文 → 狀態換「已發 issue」＋寫 issue 連結。
-// 11-12 使用者決定（經監督轉達）：人在 Notion 把狀態改「待發 issue」就自動發；repo 用 .env 的 GITHUB_ISSUE_REPO（2023Smartcic/nginx），沒設就不動作；
-// 真的發還要 GITHUB_ISSUE_ENABLED=true（沒開＝只列出，不發不改）。不指派人（Notion 沒有指派欄位，不猜）。
+// 發 GitHub issue 一定是人按 Submit（12-30 使用者）：程式只準備草稿、把 issue 接回 Notion，自己不開 issue。
+//   1. 人在辦公室「待處理」按「是缺陷」→ Notion 狀態「待發 issue」（todo_actions）。
+//   2. 待處理的草稿卡：draftIssue 備好標題、內文，截圖先用瀏覽器傳到 GitHub（user-attachments 網址不會過期）→ 「去 GitHub 發」開新 issue 頁、內容帶進去 → 人看過按 Submit。
+//   3. 這支（job_closer 每 5 分鐘叫一次）：比對 GitHub 同標題（去空白標點）找到人發的那張 → Notion 改「已發 issue」＋寫「issue 號碼」。
+//   repo 用 .env 的 GITHUB_ISSUE_REPO，沒設就不動作。不指派人（Notion 沒有指派欄位，不猜）。
 //
-//   node.exe scripts/github/bug_issue.mjs            # 發所有「待發 issue」的（job_closer 常駐時每 5 分鐘叫一次）
-//   node.exe scripts/github/bug_issue.mjs --dry-run  # 只列出會發哪些，不開 issue、不改 Notion、不開瀏覽器
-//   node.exe scripts/github/bug_issue.mjs --login    # 第一次（或登入過期）：開有畫面的瀏覽器，人登入 GitHub 後把視窗關掉
+//   node.exe scripts/github/bug_issue.mjs            # 把人發好的接回 Notion
+//   node.exe scripts/github/bug_issue.mjs --dry-run  # 只列出會接回哪些，不改 Notion
+//   node.exe scripts/github/bug_issue.mjs --login    # 第一次（或登入過期）：開有畫面的瀏覽器，人登入 GitHub 後把視窗關掉（草稿傳截圖要用）
 //
-// 標題、內文格式見 issueTitle／issueBody（使用者 11-12 指定）。
-// 截圖（使用者 11-12 選，11-13 改成放內文）：gh 只能開文字，圖片走瀏覽器——在留言框拖圖讓 GitHub 存成 user-attachments 網址（不會過期、不進 repo），
-//   不送出留言，拿網址用 gh issue edit 放進內文「截圖」段。沒有截圖寫「截圖：無」，不連 Notion。
-//   Notion 原圖下載到 state/bug_issue_tmp/（不馬賽克），傳完刪。瀏覽器登入狀態存在 state/github-profile/（.gitignore 擋 /state/，不上傳）。
-//   登入過期（被導到 /login）→ 不硬做：issue 照開、內文寫「截圖：自動上傳失敗」，開一張環境問題卡請人跑 --login（同一件事不重複開）。
-// 不重發：已經有 issue 號碼（或「下一步」貼了網址）就跳過（開關沒開也補成已發）；開之前比對 GitHub 同標題（去標點後相同）。
-// 先擋（11-27）：GitHub 上還開著、標題含同一頁名的 issue＝疑似重複；沒截圖。兩種都不發，原因寫在「下一步」，人寫「照發」才發。
-// 發好的號碼寫進 Notion「issue 號碼」（12-29；以前寫在「下一步」，讀得懂，見 issue_link.mjs）。
-// 測試用環境變數：NOTION_API_BASE（假 Notion）、GH_BIN（假 gh）、BUG_TRACKER_DB、GITHUB_WEB_BASE（假 GitHub 網頁）、GITHUB_PROFILE_DIR、QUESTION_CARD_BIN（假問題卡）。
-// 結束碼：0 成功（含沒設 repo、沒東西要發）；1 有頁發失敗或 Notion 讀寫失敗。
+// 標題、內文格式見 issueTitle／issueBody（使用者 11-12 指定）。草稿另附提醒：GitHub 上還開著、標題含同一頁名的 issue＝可能重複；沒截圖（11-27）。
+// Notion 原圖下載到 state/bug_issue_tmp/（不馬賽克）。瀏覽器登入狀態存在 state/github-profile/（.gitignore 擋 /state/，不上傳）。
+// 號碼寫進 Notion「issue 號碼」（12-29；以前寫在「下一步」，讀得懂，見 issue_link.mjs）。
+// 測試用環境變數：NOTION_API_BASE（假 Notion）、GH_BIN（假 gh）、BUG_TRACKER_DB、GITHUB_WEB_BASE（假 GitHub 網頁）、GITHUB_PROFILE_DIR。
+// 結束碼：0 成功（含沒設 repo、沒東西要接）；1 GitHub 讀不到或 Notion 讀寫失敗。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT as REPO_DIR, paths } from '../lib/paths.mjs';
@@ -33,13 +29,8 @@ const GH_REPO = process.env.GITHUB_ISSUE_REPO || '';
 const WEB = (process.env.GITHUB_WEB_BASE || 'https://github.com').replace(/\/$/, '');
 const PROFILE = process.env.GITHUB_PROFILE_DIR || paths.state('github-profile');
 const TMP_IMG = paths.state('bug_issue_tmp');
-const QC = process.env.QUESTION_CARD_BIN || path.join(REPO_DIR, 'scripts', 'jobs', 'question_card.mjs');
-// 真的發要 .env 設 GITHUB_ISSUE_ENABLED=true（11-12：repo 已設好，但使用者說監督點頭前絕對不發；沒開就一律當 --dry-run）
-const ENABLED = /^(1|true|yes)$/i.test(process.env.GITHUB_ISSUE_ENABLED || '');
-const DRY = process.argv.includes('--dry-run') || !ENABLED;
 const TODO = '待發 issue';
 const DONE = '已發 issue';
-const ISSUE_RE = /https?:\/\/\S+?\/[^\s/]+\/[^\s/]+\/issues\/\d+/;
 const SPAWN = { encoding: 'utf8', timeout: 120000, windowsHide: true };
 
 const H = () => ({ Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' });
@@ -61,7 +52,7 @@ const plain = (v) => {
 const statusOf = (p) => (p.properties?.['狀態']?.multi_select || []).map((x) => x.name);
 
 // 頁面內文：文字段落＋圖片網址（只拿來下載，不寫進 issue：Notion 簽名網址會過期）
-async function bodyOf(pageId) {
+export async function bodyOf(pageId) {
   const lines = [];
   const images = [];
   let cursor;
@@ -104,9 +95,6 @@ export function maybeDup(list, page) {
   if (!names.length) return [];
   return (list || []).filter((x) => String(x.state || 'OPEN').toUpperCase() !== 'CLOSED' && names.some((n) => normLoose(x.title).includes(n)));
 }
-// 人在「下一步」寫「照發」＝看過疑似重複／沒截圖，還是要發
-const OVERRIDE_RE = /照發/;
-const NOTE_DUP = '疑似重複：', NOTE_SHOT = '缺截圖：';
 
 // 內文格式（11-25 使用者：冗言贅字太多）：
 //   ## 問題（一句）／## 重現步驟（編號）／## 預期／## 實際／## 原因（前端或後端＋一行證據）／## 截圖（重點加紅框箭頭）
@@ -148,13 +136,6 @@ export function issueBody(page, extra, shots = 'none') {
     '## 截圖',
     ...(Array.isArray(shots) ? shots : [shots === 'uploading' ? '上傳中…' : shots === 'notion' ? '自動上傳失敗' : '無']),
   ].join('\n');
-}
-
-// 內文寫成暫存檔給 gh --body-file（中文長文字放命令列參數在 Windows 會亂）；gh 跑完不刪也沒關係，同一筆下次覆蓋
-function writeTmp(id, text) {
-  const f = path.join(os.tmpdir(), `bug_issue_${id}_body.md`);
-  fs.writeFileSync(f, text, 'utf8');
-  return f;
 }
 
 function gh(args) {
@@ -211,7 +192,7 @@ async function downloadImages(pageId, urls) {
   return { dir, files };
 }
 
-// 人工發 issue 的草稿（11-25 使用者：要有一步去 GitHub，在新 issue 頁帶著內容）：不需要 GITHUB_ISSUE_ENABLED，最後由人按 Submit。
+// 人工發 issue 的草稿（11-25 使用者：要有一步去 GitHub，在新 issue 頁帶著內容）：最後由人按 Submit。
 //   回 { title, body, newUrl（github.com/<repo>/issues/new?title=&body= 預填）, images（Notion 截圖網址，約 1 小時有效）}。
 //   截圖只放 Notion（標紅框的版本用 bug_tracker.mjs shots --replace 換上去）；不放本機資料夾——之後資料都在 GitHub、不連本機（11-25 使用者）。
 //   網址帶不了圖 → 辦公室草稿卡顯示截圖，人點開後拖進 GitHub 內文。
@@ -283,16 +264,6 @@ export async function uploadShots(ctx, issueUrl, files) {
   return { ok: true, links: text.match(/https?:\/\/\S*user-attachments\/assets\/[\w-]+/g) || [], images };
 }
 
-// 登入過期：開環境問題卡請人跑 --login（question_card 用查重鍵，同一件事還在等回覆就不重開）
-function askLogin(issueUrl) {
-  const args = ['open', '--type=環境', '--who=使用者', '--module=全部', '--key=bug_issue_github_login',
-    '--question=GitHub 登入過期，issue 截圖沒辦法自動上傳。請在這台電腦跑 node scripts/github/bug_issue.mjs --login，在跳出的瀏覽器登入 GitHub 後關掉視窗',
-    `--why=自動發 issue 要用瀏覽器上傳截圖（存成 GitHub user-attachments），登入狀態過期了；這次的 issue 已照開，內文寫「截圖：自動上傳失敗」（${issueUrl}）`,
-    '--blocks=之後的 GitHub issue 截圖', '--fallback=issue 照開，截圖寫「自動上傳失敗」', '--options=已重新登入|先不用截圖'];
-  const r = /\.m?js$/i.test(QC) ? spawnSync(process.execPath, [QC, ...args], { ...SPAWN, cwd: REPO_DIR }) : spawnSync(QC, args, { ...SPAWN, cwd: REPO_DIR });
-  return `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n').at(-1);
-}
-
 async function login() {
   fs.mkdirSync(PROFILE, { recursive: true });
   const ctx = await openBrowser(false);
@@ -307,126 +278,43 @@ async function login() {
   if (!ok) process.exitCode = 1;
 }
 
+// 只接回、不發（12-30 使用者：發 issue 一定是人在 GitHub 按 Submit）：人從辦公室「去 GitHub 發」送出後，
+// 這裡比對 GitHub 同標題（去空白標點）找到那張 → Notion 改「已發 issue」＋記號碼。找不到就等人發，不動。--dry-run 只印不寫。
 async function main() {
   if (process.argv.includes('--login')) return login();
-  if (!GH_REPO) { console.log('[bug_issue] .env 沒設 GITHUB_ISSUE_REPO（例：owner/repo），不發 issue'); return; }
+  if (!GH_REPO) { console.log('[bug_issue] .env 沒設 GITHUB_ISSUE_REPO（例：owner/repo），不接 issue'); return; }
   if (!process.env.NOTION_TOKEN) { console.error('[bug_issue] .env 沒有 NOTION_TOKEN'); process.exitCode = 1; return; }
   const pages = await pending();
   if (!pages.length) { console.log('[bug_issue] 沒有「待發 issue」的缺陷'); return; }
-  if (DRY && !process.argv.includes('--dry-run')) console.log('[bug_issue] GITHUB_ISSUE_ENABLED 沒開：只列出會發的，不開 issue、不改 Notion');
+  const write = !process.argv.includes('--dry-run');
   let bad = 0;
-  let ctx = null;
-  let loggedIn = null; // 這一輪第一次要傳圖時才開瀏覽器查
-  let asked = false;
   let recent = null; // 這一輪 GitHub 最近的 issue（第一次要比對時才抓）
-  try {
-    for (const p of pages) {
-      const title = plain(p.properties?.['名稱']) || '（沒有標題）';
-      const next = plain(p.properties?.['下一步']);
-      const status = statusOf(p);
-      const swap = (url) => {
-        const st = [...status.filter((x) => x !== TODO), ...(status.includes(DONE) ? [] : [DONE])];
-        return { properties: { 狀態: { multi_select: st.map((name) => ({ name })) }, ...issueProp(url.match(/(\d+)$/)[1]) } };
-      };
-      try {
-        // 已發過：只補狀態、號碼，不重發
-        const had = issueUrl(issueNo(p.properties, GH_REPO), GH_REPO);
-        if (had) {
-          // 人把 issue 網址貼到「下一步」（例：自己先發了、或認了疑似重複）→ 開關沒開也補成已發（只寫 Notion）；--dry-run 不寫
-          const write = !process.argv.includes('--dry-run');
-          if (write) await api('PATCH', `/v1/pages/${p.id}`, swap(had));
-          console.log(`[bug_issue] 跳過「${title}」：已有 issue ${had}${write ? '（狀態補成已發 issue）' : ''}`);
-          continue;
-        }
-        // GitHub 上已有同標題（上一輪開了但 Notion 沒寫成）→ 用那張
-        const ititle = issueTitle(p);
+  for (const p of pages) {
+    const title = plain(p.properties?.['名稱']) || '（沒有標題）';
+    const status = statusOf(p);
+    const swap = (url) => {
+      const st = [...status.filter((x) => x !== TODO), ...(status.includes(DONE) ? [] : [DONE])];
+      return { properties: { 狀態: { multi_select: st.map((name) => ({ name })) }, ...issueProp(url.match(/(\d+)$/)[1]) } };
+    };
+    try {
+      // 人把 issue 網址貼到「下一步」（自己先發了、或認了疑似重複）→ 補成已發
+      let url = issueUrl(issueNo(p.properties, GH_REPO), GH_REPO);
+      let how = '已有 issue';
+      if (!url) {
         // 11-27：人發的時候常順手改標題（#713 加了引號空格）→ 去掉空白／標點再比；不用 --search（片語搜尋對不到改過的）
         recent ??= gh(['issue', 'list', '--repo', GH_REPO, '--state', 'all', '--json', 'number,title,url,state', '--limit', '200']);
-        let url = '';
-        if (recent.status === 0) { try { url = JSON.parse(recent.out || '[]').find((x) => sameTitle(x.title, ititle))?.url || ''; } catch { /* 讀不懂就照開 */ } }
-        // 人從辦公室「去 GitHub 發」自己按了 Submit（11-25）：開關沒開也把 Notion 補成已發——只讀 GitHub、只寫 Notion，不開 issue。--dry-run 照舊不寫
-        if (url && !ENABLED && !process.argv.includes('--dry-run')) {
-          await api('PATCH', `/v1/pages/${p.id}`, swap(url));
-          console.log(`[bug_issue] GitHub 已有（人工發的）：「${title}」${url}（Notion 改已發 issue）`);
-          continue;
-        }
-        // 先擋：疑似重複、沒截圖 → 不發，原因寫在「下一步」最前面（同一個原因只寫一次）。下一步寫「照發」就不擋
-        const note = async (msg) => {
-          const key = msg.slice(0, msg.indexOf('：') + 1);
-          if (!DRY && !next.includes(key)) await api('PATCH', `/v1/pages/${p.id}`, { properties: { 下一步: { rich_text: [{ text: { content: `${msg}${next ? `｜${next}` : ''}`.slice(0, 2000) } }] } } });
-          console.log(`[bug_issue] 先不發「${title}」：${msg}`);
-        };
-        const override = OVERRIDE_RE.test(next);
-        if (!url && !override && recent.status === 0) {
-          let list = []; try { list = JSON.parse(recent.out || '[]'); } catch { /* 讀不懂就不擋 */ }
-          const dup = maybeDup(list, p);
-          if (dup.length) { await note(`${NOTE_DUP}${dup.slice(0, 5).map((x) => x.url).join('、')}（是同一張就把網址貼在下一步；不是就在下一步寫「照發」）`); continue; }
-        }
-        const extra = await bodyOf(p.id);
-        if (!url && !override && !extra.images.length) { await note(`${NOTE_SHOT}先補紅框截圖（scripts/lib/annotate_shot.mjs＋bug_tracker.mjs shots）再發；不用截圖就在下一步寫「照發」`); continue; }
-        if (DRY) { console.log(`[bug_issue] 會發：「${ititle}」${url ? `（GitHub 已有 ${url}，只改 Notion）` : ''}（截圖 ${extra.images.length} 張${extra.images.length ? '，會放進內文' : ''}）\n${issueBody(p, extra, extra.images.length ? extra.images.map((_, i) => `<截圖${i + 1}>`) : 'none').replace(/^/gm, '    ')}`); continue; }
-        if (url) {
-          await api('PATCH', `/v1/pages/${p.id}`, swap(url));
-          console.log(`[bug_issue] GitHub 已有同標題：「${title}」${url}（Notion 補寫，不重開、不重傳圖）`);
-          continue;
-        }
-        // 有圖：先確認瀏覽器登入（決定內文先寫「上傳中」還是寫「自動上傳失敗」）
-        if (extra.images.length && loggedIn === null) {
-          try { ctx = await openBrowser(true); loggedIn = await checkLogin(ctx); } catch (e) { console.error(`[bug_issue] 瀏覽器開不起來：${e.message}`); loggedIn = false; }
-        }
-        const willUpload = extra.images.length > 0 && loggedIn === true;
-        const tmp = path.join(os.tmpdir(), `bug_issue_${p.id}.md`);
-        fs.writeFileSync(tmp, issueBody(p, extra, willUpload ? 'uploading' : extra.images.length ? 'notion' : 'none'), 'utf8');
-        const r = gh(['issue', 'create', '--repo', GH_REPO, '--title', ititle, '--body-file', tmp]);
-        fs.rmSync(tmp, { force: true });
-        url = r.out.match(ISSUE_RE)?.[0] || '';
-        if (r.status !== 0 || !url) { console.error(`[bug_issue] 「${title}」開 issue 失敗（Notion 沒改）：${r.out.slice(0, 300)}`); bad++; continue; }
-        let shotNote = extra.images.length ? '' : '（沒有截圖）';
-        if (extra.images.length && !willUpload) {
-          shotNote = '（GitHub 登入過期，截圖沒傳，內文寫自動上傳失敗）';
-          if (!asked) { console.log(`[bug_issue] 問題卡：${askLogin(url)}`); asked = true; }
-        }
-        if (willUpload) {
-          let dl = null;
-          try {
-            dl = await downloadImages(p.id, extra.images);
-            const up = await uploadShots(ctx, url, dl.files);
-            if (up.ok && up.images.length) {
-              // 圖片標記放進 issue 內文的「截圖」段；改內文失敗才退回成一則留言（圖還是看得到）
-              const bf = path.join(os.tmpdir(), `bug_issue_${p.id}_shots.md`);
-              fs.writeFileSync(bf, issueBody(p, extra, up.images), 'utf8');
-              const ed = gh(['issue', 'edit', url, '--body-file', bf]);
-              fs.rmSync(bf, { force: true });
-              if (ed.status === 0) shotNote = `（截圖 ${up.images.length} 張已放進內文）`;
-              else {
-                gh(['issue', 'comment', url, '--body', ['截圖：', '', ...up.images].join('\n')]);
-                shotNote = `（改內文失敗，截圖 ${up.images.length} 張改成留言：${ed.out.slice(0, 80)}）`;
-              }
-            } else if (up.ok) {
-              shotNote = '（GitHub 沒回圖片網址，截圖沒放進去）';
-              gh(['issue', 'edit', url, '--body-file', writeTmp(p.id, issueBody(p, extra, 'notion'))]);
-            } else {
-              loggedIn = false;
-              shotNote = '（上傳時登入過期，截圖沒傳）';
-              gh(['issue', 'edit', url, '--body-file', writeTmp(p.id, issueBody(p, extra, 'notion'))]);
-              if (!asked) { console.log(`[bug_issue] 問題卡：${askLogin(url)}`); asked = true; }
-            }
-          } catch (e) {
-            shotNote = `（截圖上傳失敗：${e.message.split('\n')[0].slice(0, 120)}）`;
-            gh(['issue', 'edit', url, '--body-file', writeTmp(p.id, issueBody(p, extra, 'notion'))]);
-          } finally {
-            if (dl) fs.rmSync(dl.dir, { recursive: true, force: true }); // 傳完（或失敗）都刪暫存原圖
-          }
-        }
-        await api('PATCH', `/v1/pages/${p.id}`, swap(url));
-        console.log(`[bug_issue] 已發：「${title}」${url}${shotNote}`);
-      } catch (e) {
-        console.error(`[bug_issue] 「${title}」出錯：${e.message}`);
-        bad++;
+        if (recent.status !== 0) { console.error(`[bug_issue] 讀不到 GitHub issue：${recent.out.slice(0, 200)}`); bad++; break; }
+        const ititle = issueTitle(p);
+        url = JSON.parse(recent.out || '[]').find((x) => sameTitle(x.title, ititle))?.url || '';
+        how = 'GitHub 找到人發的';
       }
+      if (!url) { console.log(`[bug_issue] 等人發：「${title}」（辦公室待處理「去 GitHub 發」）`); continue; }
+      if (write) await api('PATCH', `/v1/pages/${p.id}`, swap(url));
+      console.log(`[bug_issue] ${how}：「${title}」${url}${write ? '（Notion 改已發 issue）' : ''}`);
+    } catch (e) {
+      console.error(`[bug_issue] 「${title}」出錯：${e.message}`);
+      bad++;
     }
-  } finally {
-    if (ctx) await ctx.close().catch(() => {});
   }
   if (bad) process.exitCode = 1;
 }

@@ -28,6 +28,12 @@ export function loadKnown() {
 export const NOT_BUG = '不是缺陷';
 // 人看過、可以更好但不算缺陷（12-29 使用者加的按鈕）：跟「不是缺陷」一樣不再問、不回寫，只是分開列
 export const IMPROVE = '待優化';
+// 人確認是缺陷（12-30 使用者）：「已核對」→ notion_watch 補重現測試；再看前後端：
+//   前端「待發 issue」→ 待處理出現 issue 草稿卡，人去 GitHub 按 Submit 才發（bug_issue 只接回、不自己發）
+//   後端「待送後端」→ 待處理出現共用表草稿卡，人按「送給後端」才送（scripts/notion/backend_send.mjs）
+export const SIDES = ['前端', '後端'];
+export const TO_ISSUE = '待發 issue', TO_BACKEND = '待送後端', SENT_BACKEND = '已送後端';
+export const confirmedFor = (side) => ['已核對', side === '後端' ? TO_BACKEND : TO_ISSUE];
 
 const linesOf = (v) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 /** 一筆缺陷的「對應測試」「失敗特徵」→ { key: { id, title, url, sig } } */

@@ -61,7 +61,8 @@ export async function options(jobId, n, d = defaultDeps) {
 }
 
 // AI 的建議 → 人按按鈕那種寫法
-const fromAI = (g) => (g.動作 === '建單' ? { do: 'bug', title: g.標題, type: g.類型, detail: `${g.說明 || ''}\n前後端：${g.前後端 || '不確定'}` }
+const sideOf = (v) => (/後端/.test(v || '') && !/前端/.test(v || '') ? '後端' : /前端/.test(v || '') && !/後端/.test(v || '') ? '前端' : '');
+const fromAI = (g) => (g.動作 === '建單' ? { do: 'bug', title: g.標題, type: g.類型, side: sideOf(g.前後端), detail: `${g.說明 || ''}\n前後端：${g.前後端 || '不確定'}` }
   : g.動作 === '還在' ? { do: 'same', bug: g.缺陷id } : g.動作 === '修測試' ? { do: 'fix', why: g.說明 } : { do: 'skip', note: `${g.動作}，不建單（${g.說明 || ''}）` });
 
 /** 照決定做一條（寫 Notion）。回 { note, bugId? } 或 { error } */
@@ -88,7 +89,7 @@ function carryOut({ s, x, where }, ans, jobId, d, xs = [x]) {
   const m = String(title).match(TITLE);
   if (!m) return { error: '標題要是「模組_頁面_問題」' };
   const r = d.tracker(['create', `--status=${later ? IMPROVE : no ? NOT_BUG : '已核對'}`, `--title=${title}`, `--module=${m[1]}`, `--page=${m[2]}`,
-    ...(no ? [] : [`--type=${ans.type}`]), `--detail=${no ? `人決定${say}${ans.note ? `：${ans.note}` : ''}` : ans.detail || reasonOf(x.sig)}\n失敗訊息：${x.sig}`,
+    ...(no ? [] : [`--type=${ans.type}`]), ...(!no && ans.side ? [`--side=${ans.side}`] : []), `--detail=${no ? `人決定${say}${ans.note ? `：${ans.note}` : ''}` : ans.detail || reasonOf(x.sig)}\n失敗訊息：${x.sig}`,
     ...(where.file ? [`--retest=${where.file}`] : []), ...(!no && s.run.trace ? [`--trace=${s.run.trace}`] : []), ...save, `--source=工單 ${jobId}（人在辦公室決定）`]);
   if (r.status === 3) return { error: `Notion 已有同標題的缺陷「${title}」：同一件事請按「是缺陷」選併到那筆，不是就改標題` };
   if (r.status) return { error: `Notion 沒寫成：${r.err.split('\n')[0]}` };
@@ -111,6 +112,7 @@ export async function decide(jobId, n, ans, d = defaultDeps) {
   // 記下 AI 建議什麼、人怎麼決定：之後看 AI 準不準（哪一類可以放心照做）
   const keep = (y, rec) => { const k = aiKey(y.line, y.sig); ai = d.saveAI(jobId, k, { ...rec, n: y.n, by: 'user', 決定: ans.do, ...(suggest[k] ? { AI建議: suggest[k].動作 } : {}) }); };
   const act = ans.do === 'ai' ? fromAI(g) : ans;
+  if (act.do === 'bug' && !act.side) return { ok: false, error: ans.do === 'ai' ? 'AI 沒判斷出前端還是後端，請按「是缺陷」自己選' : '要選前端還是後端' };
   const also = items.filter((y) => y !== x && (ans.also || []).includes(y.n) && y.kind === 'new' && !ai[aiKey(y.line, y.sig)]);
   const once = ['bug', 'no', 'later'].includes(ans.do) ? also : []; // 建一筆就把每條都寫進去
   const first = carryOut(p, act, jobId, d, [x, ...once]);
@@ -136,7 +138,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const opts = process.argv.includes('--options');
   let r;
   if (!jobId || !(n >= 1) || (!opts && (!need || need.some((k) => !arg(k))))) r = { ok: false, error: '沒填完：是缺陷要標題和類型（或選要併的那筆），不是缺陷要寫原因' };
-  else try { r = opts ? await options(jobId, n) : await decide(jobId, n, { do: arg('do'), title: arg('title'), type: arg('type'), bug: arg('bug'), note: arg('note'), also: arg('also').split(',').filter(Boolean).map(Number) }); } catch (e) { r = { ok: false, error: String(e.message).split('\n')[0] }; }
+  else try { r = opts ? await options(jobId, n) : await decide(jobId, n, { do: arg('do'), title: arg('title'), type: arg('type'), bug: arg('bug'), note: arg('note'), side: arg('side'), also: arg('also').split(',').filter(Boolean).map(Number) }); } catch (e) { r = { ok: false, error: String(e.message).split('\n')[0] }; }
   console.log(JSON.stringify(r));
   process.exitCode = r.error ? 1 : 0;
 }

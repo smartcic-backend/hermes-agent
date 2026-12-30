@@ -223,7 +223,7 @@ function defaultEditTest({ module, test, need }) {
 }
 function defaultBug({ module, name, text, tests }) {
   // 人已經答「缺陷」＝已確認，直接寫已核對、不再進待核對問一次；對不上的那支測試就是重現（12-30 使用者：缺陷流程一條線）
-  const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'create', '--status=已核對', ...(tests?.[0] ? [`--retest=${tests[0]}`] : []), `--title=${module}_${name}_${text}`, `--module=${module}`, `--page=${name}`, '--type=功能邏輯',
+  const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'create', '--status=已核對', '--side=前端', ...(tests?.[0] ? [`--retest=${tests[0]}`] : []), `--title=${module}_${name}_${text}`, `--module=${module}`, `--page=${name}`, '--type=功能邏輯',
     `--detail=測試走到這裡對不上頁面物件：${text}。使用者回答這是缺陷：畫面不該變。${tests.length ? `測試：${tests.join('、')}` : ''}`], { cwd: ROOT, windowsHide: true, encoding: 'utf8', timeout: 120000 });
   if (r.status && r.status !== 3) throw new Error((r.stderr || r.stdout || '').trim().split('\n')[0]);
   return (r.stdout || '').trim().split('\n')[0];

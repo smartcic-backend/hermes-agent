@@ -7,8 +7,8 @@
 //       --detail="重現步驟、預期 vs 實際、前端或後端（附 API 文件對照）" [--test="<卡片上那行失敗>"] [--trace=test-results/...]
 //       [--source="工單 <id>／卡 <t_…>"] [--priority=中] [--env=".89 v26.10.00"] [--shots="a.png,b.png"]
 //       --shots：截圖檔（逗號分開）用 Notion 檔案上傳放進頁面內文；bug_issue.mjs 發 issue 時會把這些圖帶過去（11-17 加）。
-//       [--status=待核對|已核對|不是缺陷|待優化] [--retest="<測試檔>"] [--sig="<失敗特徵>"]
-//       狀態預設「待核對」（AI 開的）；人在辦公室按「是缺陷」＝已核對、「不是缺陷」＝不是缺陷（不用 --type，下次同一個失敗不再問）。發現日期＝今天；同標題已有（沒封存）就不建，印出那筆。
+//       [--status=待核對|已核對|不是缺陷|待優化] [--retest="<測試檔>"] [--sig="<失敗特徵>"] [--side=前端|後端]
+//       狀態預設「待核對」（AI 開的）；人在辦公室按「是缺陷」＝已核對（要 --side；前端一起加待發 issue、後端加待送後端，confirmedFor）、「不是缺陷」＝不是缺陷（不用 --type，下次同一個失敗不再問）。發現日期＝今天；同標題已有（沒封存）就不建，印出那筆。
 //
 //   node.exe scripts/notion/bug_tracker.mjs known --json
 //       已知失敗對照（沒封存、有填「對應測試」的每一筆）：{ "<測試標題>｜<檔名>": { id, title, url, sig } }。scripts/lib/known_failures.mjs loadKnown 叫這個。
@@ -28,7 +28,7 @@ import { storeTrace } from '../github/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { FIELD, issueNo, issueProp } from '../github/issue_link.mjs';
-import { IMPROVE, knownFields, NOT_BUG, pageKnown } from '../lib/known_failures.mjs';
+import { confirmedFor, IMPROVE, knownFields, NOT_BUG, pageKnown, SIDES } from '../lib/known_failures.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
@@ -121,7 +121,8 @@ async function fromIssue() {
 const out = (obj, text) => console.log(rest.includes('--json') ? JSON.stringify(obj) : text);
 
 // 程式要用、舊表可能沒有的欄位
-const FIELDS = { 失敗特徵: { rich_text: {} }, [FIELD]: { number: {} } };
+// 前後端（12-30 使用者）：同一張表用這欄篩；前端走 GitHub issue，後端走跟後端共用的表（後端編號＝共用表那筆的 BE-BUG 號碼）
+const FIELDS = { 失敗特徵: { rich_text: {} }, [FIELD]: { number: {} }, 前後端: { select: { options: SIDES.map((name) => ({ name })) } }, 後端編號: { number: {} } };
 const missingFields = (props) => Object.keys(FIELDS).filter((k) => !props[k]);
 const REPO_GH = () => process.env.GITHUB_ISSUE_REPO || '';
 
@@ -233,6 +234,9 @@ async function main() {
   const miss = Object.entries(need).filter(([, v]) => !v).map(([k]) => `--${k}`);
   if (miss.length) fail(`缺 ${miss.join('、')}`);
   if (!/^[^_]+_[^_]+_.+/.test(title)) fail('標題要是「模組_頁面_問題」（不用代號）');
+  const side = arg('side') || '';
+  if (side && !SIDES.includes(side)) fail(`--side 只能是：${SIDES.join('、')}`);
+  if (status === '已核對' && !side) fail('已核對要帶 --side=前端|後端（前端備 issue 草稿、後端備共用表草稿）');
   const db = await api('GET', `/v1/databases/${DB}`);
   const opts = (k) => (db.properties[k]?.[db.properties[k].type]?.options || []).map((o) => o.name);
   if (!opts('模組').includes(need.module)) fail(`--module 只能是：${opts('模組').join('、')}`);
@@ -247,7 +251,7 @@ async function main() {
     parent: { database_id: DB },
     properties: {
       名稱: { title: [{ text: { content: title } }] },
-      狀態: { multi_select: [{ name: status }] },
+      狀態: { multi_select: (status === '已核對' ? confirmedFor(side) : [status]).map((name) => ({ name })) },
       模組: { select: { name: need.module } },
       頁面: rich(need.page),
       類型: { multi_select: types.map((name) => ({ name })) },
@@ -256,6 +260,7 @@ async function main() {
       優先: { select: { name: arg('priority') || '中' } },
       ...(arg('test') ? { 對應測試: rich(arg('test')), 失敗特徵: rich(arg('sig') || '-') } : {}),
       ...(arg('retest') ? { 重測方式: rich(arg('retest')) } : {}),
+      ...(side ? { 前後端: { select: { name: side } } } : {}),
       ...(arg('trace') ? { 'trace 資料夾': rich(storeTrace(arg('trace'))) } : {}), // trace 上傳 GitHub Release（11-25 使用者）
       ...(arg('source') ? { 來源: rich(arg('source')) } : {}),
       ...(arg('env') ? { 環境: { select: { name: arg('env') } } } : {}),

@@ -614,7 +614,7 @@ a.qa-a:hover{color:#9AD3DC}
       jsx(Msg, { key: 'm', msg: a.msg })
     ] })
   }
-  function IssueTrack({ ctx, tracked: all, unsent = [], enabled, need, watchAt, me, onDone, solo, only, q }) {
+  function IssueTrack({ ctx, tracked: all, unsent = [], need, watchAt, me, onDone, solo, only, q }) {
     const a = useAction(ctx)
     // 11-25 使用者：待發、已發分兩頁；待發的每筆是一張草稿卡（去 GitHub 發）
     const tracked = (all || []).filter((t) => (!only || (only === 'wait') === (t.狀態 !== '已發 issue')) && hit(q, t.標題, t.模組, t.頁面, t.number && `#${t.number}`, t.board, t.retest?.verdict))
@@ -622,7 +622,7 @@ a.qa-a:hover{color:#9AD3DC}
     const [showClosed, setShowClosed] = useState(false)
     const [bulk, setBulk] = useState('')
     if (only === 'wait') return tracked.length ? jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }, children: [
-      jsx('div', { key: 'h', style: { ...muted }, children: '每張先看內容 → 按「去 GitHub 發」（標題、內文、截圖都已帶好）→ Submit。送出後 5 分鐘內自動移到「已發 issue」。' }),
+      jsx('div', { key: 'h', style: { ...muted }, children: '程式不會自己發 issue。每張先看內容 → 按「去 GitHub 發」（標題、內文、截圖都已帶好）→ 在 GitHub 按 Submit。送出後 5 分鐘內自動接回 Notion、移到「已發 issue」。' }),
       ...tracked.map((t) => jsx(IssueDraft, { key: t.id, ctx, t }))
     ] }) : jsx('div', { style: muted, children: '沒有待發的 issue' })
     if (!tracked.length) return jsx('div', { style: muted, children: '還沒有已發的 issue' })
@@ -663,7 +663,6 @@ a.qa-a:hover{color:#9AD3DC}
         noTest.length ? jsx(Act, { sm: true, busy: !!bulk, onClick: reproAll, title: '開著的 issue 裡還沒有重現測試的，每筆開一張「補重現測試」工單（AI 寫、綠了 commit 進 repo（由人推）、Notion 重測方式寫進去）', children: bulk || `補重現測試（${noTest.length} 筆）` }) : null,
         jsx(Act, { sm: true, kind: need ? '' : 'ghost', busy: a.busy === 'all', disabled: !need, onClick: go, title: '看板 Done(Testing)、還沒重測過的逐筆跑重現測試（沒有重現測試的列成要手動看）；還在 → 問題修正、已修好 → QC完成', children: need ? `重新比對（${need} 筆 Done(Testing) 待重測）` : 'Done(Testing) 的都重測過了' })
       ] }),
-      waiting && !enabled && !only ? jsx('div', { style: { ...muted, fontSize: 11 }, children: '自動發 issue 目前沒開（.env GITHUB_ISSUE_ENABLED），選了「待發 issue」會停在等腳本發' }) : null,
       jsx(Msg, { msg: a.msg }),
       ...others.map(rowOf),
       ...groups.map((g) => jsxs('div', { style: { marginTop: 10 }, children: [
@@ -719,6 +718,35 @@ a.qa-a:hover{color:#9AD3DC}
         // 待發的可以展開看要發的內容（11-25 使用者：要看草稿）
         t.狀態 !== '已發 issue' ? jsx('div', { style: { padding: '0 2px 6px 18px' }, children: jsx(BugDetail, { ctx, id: t.id }) }, `d-${t.id}`) : null]
     }
+  }
+
+  // 待送後端草稿卡（12-30 使用者：後端跟發 issue 一樣要人確定才送）：內容照共用表那筆會長的樣子，按「送給後端」才建
+  function BackendDrafts({ ctx, list, ready, onDone }) {
+    if (!list.length) return jsx('div', { style: muted, children: '沒有待送後端的缺陷' })
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }, children: [
+      jsx('div', { key: 'h', style: muted, children: ready ? '程式不會自己送。每張先看內容 → 按「送給後端」→ 在跟後端共用的表建一筆（截圖一起帶過去）。後端改到 Done(Testing) 後再測。' : '.env 還沒設 BACKEND_BUG_DB（跟後端共用的表），先看草稿；設好才送得出去' }),
+      ...list.map((t) => jsx(BackendDraft, { key: t.id, ctx, t, ready, onDone }))
+    ] })
+  }
+  function BackendDraft({ ctx, t, ready, onDone }) {
+    const a = useAction(ctx)
+    const q = useQuery({ ...Q, queryKey: ['qa-map', 'backend-draft', t.id], queryFn: () => ctx.rest(`/backend-draft?id=${t.id}`, REST) })
+    const d = q.data && q.data.ok ? q.data : null
+    const err = q.data?.error || (q.error && String(q.error.message || q.error))
+    return jsxs('div', { style: { ...box, display: 'grid', gap: 10, padding: '14px 16px' }, children: [
+      jsxs('div', { key: 'h', style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }, children: [
+        jsx('span', { key: 'w', style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: `${t.模組 || '—'} › ${t.頁面 || '—'}` }),
+        jsx('span', { key: 'sp', style: { flex: 1 } }),
+        jsx(Confirm, { key: 's', sm: true, label: '送給後端', ask: '在跟後端共用的表建這一筆？後端的人會看到', busy: a.busy === 's', disabled: !ready || !d || !!a.busy, title: ready ? '在共用表建一筆，內容就是下面這些' : '.env 沒設 BACKEND_BUG_DB', onDo: () => a.run('s', `/backend-send?id=${t.id}`, (r) => { a.setMsg({ tone: 'ok', text: `${r.how}：BE-BUG-${r.no}` }); onDone?.() }) })
+      ] }),
+      jsx(Msg, { key: 'm', msg: a.msg }),
+      !q.data && !q.error ? jsx(Loading, { key: 'l' }) : null,
+      err ? jsx('div', { key: 'e', style: { fontSize: 12, color: 'var(--ui-yellow)' }, children: err }) : null,
+      d ? jsx('div', { key: 't', style: { fontSize: 15, fontWeight: 700, color: 'var(--ui-text-primary)', wordBreak: 'break-word' }, children: d.title }) : null,
+      d?.api ? jsx('div', { key: 'a', style: { ...muted, fontSize: 12, wordBreak: 'break-all' }, children: `API：${d.api}` }) : null,
+      d ? jsx('pre', { key: 'b', style: { margin: 0, padding: '10px 12px', borderRadius: 8, background: 'rgba(0,0,0,.22)', color: 'var(--ui-text-primary)', fontSize: 12.5, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit' }, children: d.sections.map((x) => `## ${x.h}\n${x.lines.map((l, i) => (x.numbered ? `${i + 1}. ${l}` : l)).join('\n')}`).join('\n\n') }) : null,
+      d?.images?.length ? jsx('div', { key: 'g', style: { display: 'flex', gap: 10, flexWrap: 'wrap' }, children: d.images.map((u, i) => jsx('img', { key: i, src: u, alt: `截圖 ${i + 1}`, title: '點開看大圖', onClick: () => ctx.os.openExternal(u), style: { height: 150, maxWidth: '100%', borderRadius: 8, cursor: 'zoom-in' } })) }) : d ? jsx('div', { key: 'ns', style: { fontSize: 12, color: 'var(--ui-yellow)' }, children: '還沒有截圖' }) : null
+    ] })
   }
 
   // 待發 issue 草稿卡（11-25 使用者：要能看內容、一步去 GitHub 發、截圖要有紅框）：
@@ -833,15 +861,15 @@ a.qa-a:hover{color:#9AD3DC}
 
   // 核對結果六個（使用者 11-13 確認）；送出後的說明
   const CHECK_HINT = {
-    已核對: '確認是缺陷', '待發 issue': '確認是缺陷、發 issue', 待問開發: '', 待問前端: '', 待倒資料重測: '環境資料問題', 結案: '不是缺陷／不用處理'
+    '是缺陷（前端）': '補重現測試、備好 GitHub issue 草稿', '是缺陷（後端）': '補重現測試、備好給後端共用表的草稿', 待問開發: '', 待問前端: '', 待倒資料重測: '環境資料問題', 結案: '不是缺陷／不用處理'
   }
   // 送出後卡片留著顯示接下來會怎樣（11-13 使用者：選待發 issue 之後看得到後續）
   const CHECK_DONE = {
-    已核對: '已核對 → 等開「補重現測試」工單，由 AI 寫重現測試', '待發 issue': '待發 issue → 等腳本發 issue（發完在下方「追蹤中」顯示已發 issue＋連結）',
+    '是缺陷（前端）': '已核對（前端）→ AI 補重現測試；issue 草稿在「待發 issue」，你去 GitHub 按 Submit 才發', '是缺陷（後端）': '已核對（後端）→ AI 補重現測試；草稿在「待送後端」，你按「送給後端」才送',
     待問開發: '待問開發 → 問完回來改狀態', 待問前端: '待問前端 → 問完回來改狀態', 待倒資料重測: '待倒資料重測 → 倒資料後重測', 結案: '已結案'
   }
   const CHECK_AFTER = {
-    已核對: '送出後：自動開「補重現測試」工單，AI 寫重現測試', '待發 issue': '送出後：自動發 GitHub issue（有開的話）', 待問開發: '送出後：等你問開發', 待問前端: '送出後：等你問前端',
+    '是缺陷（前端）': '送出後：AI 補重現測試；issue 草稿放到「待發 issue」，你看過去 GitHub 按 Submit 才發', '是缺陷（後端）': '送出後：AI 補重現測試；草稿放到「待送後端」，你看過按「送給後端」才送共用表', 待問開發: '送出後：等你問開發', 待問前端: '送出後：等你問前端',
     待倒資料重測: '送出後：倒資料後再重測', 結案: '送出後：這筆結案，不再追'
   }
   // 11-26：拿掉轉交的按鈕（按了只是改回待接單，跟重跑一樣）
@@ -859,14 +887,17 @@ a.qa-a:hover{color:#9AD3DC}
       onSend: async (choice, note) => { const r = await callOrThrow(ctx, `/todo-answer?${qs({ id: c.id, choice, note })}`); setDone(`已回答：${choice}${r?.pom ? `；${r.pom}` : ''}`); onDone() }
     })
   }
+  // 12-30 使用者：是缺陷要分前端（GitHub issue）、後端（跟後端共用的表）→「已核對」拆成兩個選項；「待發 issue」併進是缺陷（前端）
+  const SIDE_PICK = { '是缺陷（前端）': '前端', '是缺陷（後端）': '後端' }
+  const checkOptions = (checkTo) => checkTo.flatMap((o) => (o === '已核對' ? Object.keys(SIDE_PICK) : o === '待發 issue' ? [] : [o]))
   function BugCard({ ctx, b, checkTo, onDone }) {
     const [done, setDone] = useState('')
     return jsx(DecideCard, {
       tag: '待核對', where: `${b.模組} › ${b.頁面}`, side: (b.類型 || []).join('、'),
-      question: b.標題.split('_').slice(2).join('_') || b.標題, why: b.說明, options: checkTo, hints: CHECK_HINT,
+      question: b.標題.split('_').slice(2).join('_') || b.標題, why: b.說明, options: checkOptions(checkTo), hints: CHECK_HINT,
       after: (to) => CHECK_AFTER[to] || '選一個核對結果', done,
       extra: jsx(BugDetail, { ctx, id: b.id }),
-      onSend: async (to) => { await callOrThrow(ctx, `/todo-bug?${qs({ id: b.id, to })}`); setDone(CHECK_DONE[to] || `狀態改成「${to}」`); onDone() }
+      onSend: async (pick) => { const side = SIDE_PICK[pick], to = side ? '已核對' : pick; await callOrThrow(ctx, `/todo-bug?${qs({ id: b.id, to, ...(side ? { side } : {}) })}`); setDone(CHECK_DONE[pick] || `狀態改成「${to}」`); onDone() }
     })
   }
   function WaitingJobCard({ ctx, j, onDone }) {
@@ -986,7 +1017,10 @@ a.qa-a:hover{color:#9AD3DC}
     const tabs = [
       { key: 'b', label: '待核對缺陷', n: d?.bugs.length ?? '—', sub: 'Bug Tracker「待核對」', big: true },
       { key: 'q', label: '問題', n: d?.questions.length ?? '—', sub: '點選項直接回答' },
-      { key: 'j', label: '工單待決策', n: d?.jobs.length ?? '—', sub: '重跑／不做了' }
+      { key: 'j', label: '工單待決策', n: d?.jobs.length ?? '—', sub: '重跑／不做了' },
+      // 12-30 使用者：發 issue 一定人按 Submit → 待發的草稿卡也是「要你處理」，放在這裡一起數
+      { key: 'iw', label: '待發 issue', n: d ? d.tracked.filter((x) => x.狀態 !== '已發 issue').length : '—', sub: '看草稿、去 GitHub 發' },
+      { key: 'be', label: '待送後端', n: d ? (d.toBackend || []).length : '—', sub: '看草稿、送給後端' }
     ]
     const active = tab || tabs.find((x) => x.n)?.key || 'b'
     const none = jsx('div', { style: { ...muted, padding: '6px 2px' }, children: q ? `沒有符合「${q}」的` : '沒有，不用處理' })
@@ -1000,7 +1034,12 @@ a.qa-a:hover{color:#9AD3DC}
     const list = (!d ? [] : active === 'q' ? d.questions : active === 'b' ? d.bugs.filter((b) => !bmod || (b.模組 || '未分模組') === bmod) : d.jobs).filter(find)
     const cap = 8 + more
     // 11-25 使用者：側欄「已發／待發 issue」點了要直接看到 Issue 追蹤（以前放在待核對缺陷頁最底下，點了像沒反應）
-    if (active === 'iw' || active === 'id') return !d ? jsx(Loading, {}) : jsx(IssueTrack, { ctx, solo: true, q, unsent: d.unsent, only: active === 'iw' ? 'wait' : 'done', tracked: d.tracked, enabled: d.issueEnabled, need: d.needRetest, watchAt: d.watchAt, me: d.watchMe, onDone: later })
+    const tiles = ext ? null : jsx('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' }, children: tabs.map((x) =>
+      jsx(Tile, { key: x.key, label: x.label, value: x.n, sub: x.sub, tone: 'warn', big: x.big, active: x.key === active, onClick: () => setTab(x.key) })) })
+    if (active === 'be') return jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 }, children: [tiles,
+      !d ? jsx(Loading, { key: 'l' }) : jsx(BackendDrafts, { key: 'b', ctx, list: (d.toBackend || []).filter((x) => hit(q, x.標題, x.模組, x.頁面)), ready: d.sharedDb, onDone: later })] })
+    if (active === 'iw' || active === 'id') return jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 }, children: [tiles,
+      !d ? jsx(Loading, { key: 'l' }) : jsx(IssueTrack, { key: 't', ctx, solo: true, q, unsent: d.unsent, only: active === 'iw' ? 'wait' : 'done', tracked: d.tracked, need: d.needRetest, watchAt: d.watchAt, me: d.watchMe, onDone: later })] })
     const card = (x) => (active === 'q' ? jsx(QuestionCard, { ctx, c: x, onDone: later }, x.id)
       : active === 'b' ? jsx(BugCard, { ctx, b: x, checkTo: d.checkTo, onDone: later }, x.id)
         : jsx(WaitingJobCard, { ctx, j: x, onDone: later }, x.id))
@@ -1011,8 +1050,7 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('span', { style: { ...title, fontSize: 14 }, children: '待處理' }),
         jsx('span', { style: muted, children: '選好按送出，直接處理完' })
       ] }),
-      ext ? null : jsx('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' }, children: tabs.map((x) =>
-        jsx(Tile, { key: x.key, label: x.label, value: x.n, sub: x.sub, tone: 'warn', big: x.big, active: x.key === active, onClick: () => setTab(x.key) })) }),
+      tiles,
       d && active === 'b' && bugMods.length > 1 ? jsx('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: [['', `全部 ${d.bugs.length}`], ...bugMods.map((m) => [m, `${m} ${d.bugs.filter((b) => (b.模組 || '未分模組') === m).length}`])].map(([k, label]) =>
         jsx('button', { key: k || 'all', type: 'button', className: `qa-pill${bmod === k ? ' on' : ''}`, style: { fontSize: 12, padding: '3px 10px' }, onClick: () => setBmod(k), children: label })) }) : null,
       jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, alignItems: 'start' }, children: [
@@ -1289,11 +1327,13 @@ a.qa-a:hover{color:#9AD3DC}
     const [same, setSame] = useState('')
     const [title, setTitle] = useState(null)
     const [type, setType] = useState('功能邏輯')
+    // 12-30 使用者：前端走 GitHub issue、後端走跟後端共用的表 → 開新單一定要選
+    const [side, setSide] = useState('')
     const [note, setNote] = useState('')
     const t = title ?? o?.title ?? ''
     const isLater = kind === 'later'
-    const args = !isBug ? { do: isLater ? 'later' : 'no', note: note.trim() } : same ? { do: 'same', bug: same } : { do: 'bug', title: t.trim(), type }
-    const ready = isBug ? o && !o.error && (same || /^[^_]+_[^_]+_.+/.test(t.trim())) : isLater || note.trim()
+    const args = !isBug ? { do: isLater ? 'later' : 'no', note: note.trim() } : same ? { do: 'same', bug: same } : { do: 'bug', title: t.trim(), type, side }
+    const ready = isBug ? o && !o.error && (same || (/^[^_]+_[^_]+_.+/.test(t.trim()) && side)) : isLater || note.trim()
     const send = () => a.run('send', `/flow-decide?${qs({ id: j.id, n: x.n, also: (x.also || []).join(','), ...args })}`, onDone)
     const row = { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }
     const opt = (v, text) => jsx('option', { key: v, value: v, style: { color: '#222' }, children: text })
@@ -1303,7 +1343,8 @@ a.qa-a:hover{color:#9AD3DC}
       isBug && o && !o.error ? jsx('select', { key: 's', value: same, onChange: (e) => setSame(e.target.value), 'aria-label': '開新單或併到已有的缺陷', style: { ...field, width: '100%' }, children: [opt('', '開新的缺陷單'), ...o.bugs.map((b) => opt(b.id, `併到：${b.title}［${b.status}］`))] }) : null,
       isBug && o && !o.error && !same ? jsxs('div', { key: 'n', style: row, children: [
         jsx('input', { key: 't', value: t, maxLength: 200, 'aria-label': '缺陷標題', placeholder: '模組_頁面_問題', onChange: (e) => setTitle(e.target.value), style: { ...field, flex: '1 1 260px' } }),
-        jsx('select', { key: 'y', value: type, 'aria-label': '類型', onChange: (e) => setType(e.target.value), style: field, children: o.types.map((v) => opt(v, v)) })
+        jsx('select', { key: 'y', value: type, 'aria-label': '類型', onChange: (e) => setType(e.target.value), style: field, children: o.types.map((v) => opt(v, v)) }),
+        jsx('select', { key: 'fb', value: side, 'aria-label': '前端還是後端', title: '前端：備 GitHub issue 草稿；後端：備給後端共用表的草稿', onChange: (e) => setSide(e.target.value), style: field, children: [opt('', '前端還是後端？'), opt('前端', '前端'), opt('後端', '後端')] })
       ] }) : null,
       !isBug ? jsx('input', { key: 'w', value: note, maxLength: 200, autoFocus: true, 'aria-label': isLater ? '想怎麼改' : '為什麼不是缺陷', placeholder: isLater ? '想怎麼改？可以不填' : '為什麼不是缺陷？（例：規格就是這樣）', onChange: (e) => setNote(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter' && ready && !a.busy) send() }, style: { ...field, width: '100%', boxSizing: 'border-box' } }) : null,
       jsxs('div', { key: 'b', style: row, children: [

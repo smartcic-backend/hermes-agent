@@ -1,7 +1,7 @@
 // 定時雜事（不用 AI）。12-02 整理：員工時代的「看板卡收尾、腳本卡、開失敗分類卡、triage 卡」都拿掉了——
 // 工單由固定流程（LangGraph）自己跑完、自己回寫；看板模式斷了由 qa_runner 收回再認領。這支只剩：
 //   1. 每 --issue-interval 秒（預設 300）：
-//      - scripts/github/bug_issue.mjs：Notion「待發 issue」→ 開 GitHub issue（GITHUB_ISSUE_ENABLED=true 才真的發）
+//      - scripts/github/bug_issue.mjs：Notion「待發 issue」→ 找人在 GitHub 發好的那張接回 Notion（自己不發，12-30 使用者）
 //      - scripts/github/issue_watch.mjs：讀 GitHub 看板（只讀）→ state/issue_watch.json（辦公室 Issue 追蹤；Done 後由 Issue 重測接手）
 //      - scripts/round/round_summary.mjs --recent --commit：每輪結果小檔（QA_GIT=off 時不 commit）
 //   2. 每 --interval 秒（預設 60）：舊的 Notion 工單模式（QA_QUEUE 不是 kanban）才做「固定流程斷了就重啟」；

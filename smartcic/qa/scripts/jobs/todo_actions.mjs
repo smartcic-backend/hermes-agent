@@ -2,16 +2,17 @@
 //
 //   node scripts/jobs/todo_actions.mjs list
 //   node scripts/jobs/todo_actions.mjs answer --id=QC-3 --choice="<選項>" [--note="…"]
-//   node scripts/jobs/todo_actions.mjs check-bug --id=<缺陷頁 id 或網址> --to=<核對結果>
+//   node scripts/jobs/todo_actions.mjs check-bug --id=<缺陷頁 id 或網址> --to=<核對結果> [--side=前端|後端（--to=已核對 時必填）]
 //   node scripts/jobs/todo_actions.mjs job --id=<工單 id 或網址> --do=retry|chief|drop
 //   node scripts/jobs/todo_actions.mjs bug --id=<缺陷頁 id 或網址>        單筆全文（核對結果、內文、圖、trace、對應測試、最後驗證、issue 連結）
-// list 另回 tracked＝狀態「待發 issue」最近 12 筆＋自己開的 issue 對到的缺陷（state/issue_watch.json：看板欄位、Issue 重測結果 state/issue_retest.json）、
-//   needRetest＝看板 Done 還沒重測的筆數、watchAt＝看板上次讀的時間、issueEnabled＝.env GITHUB_ISSUE_ENABLED 有沒有開
+// list 另回 tracked＝狀態「待發 issue」（最多 100 筆，最近改的在前）＋自己開的 issue 對到的缺陷（state/issue_watch.json：看板欄位、Issue 重測結果 state/issue_retest.json）、
+//   needRetest＝看板 Done 還沒重測的筆數、watchAt＝看板上次讀的時間
 //
 // list：questions＝問使用者、等回覆的問題卡；bugs＝Bug Tracker 狀態含「待核對」；jobs＝工單「等人決定」。
 // answer：包 question_card.mjs answer（人回答＝狀態改已回答，notion_watch 會交給提出角色）。
 // check-bug：只能從「待核對」改成 CHECK_TO 其中一個（拿掉待核對、加上新的，其他標籤保留——跟 bug_verify 重開時的處理一樣）。
-//   改「已核對」會觸發 notion_watch → 沒有重現測試的開「補重現測試」工單；改「待發 issue」會觸發 bug_issue 發 GitHub issue（有開 GITHUB_ISSUE_ENABLED 時）。
+//   改「已核對」＝確認是缺陷，要 --side=前端|後端（寫進「前後端」欄）：notion_watch 補重現測試；
+//   前端一起加「待發 issue」→ 待處理出現 issue 草稿卡，人去 GitHub 按 Submit 才發；後端加「待送後端」→ 人按「送給後端」才送共用表（backend_send.mjs）。
 // job：retry＝固定流程的從頭重跑（scripts/flow/start.mjs --fresh），其他改回「待接單」讓 notion_watch 重派；
 //   chief＝（舊，總管停用）同非固定流程的 retry；drop＝改「退回」、結果補「人決定不做」。
 // 問題卡、工單的讀寫沿用 question_card.mjs、job.mjs（子程序，NOTION_API_BASE／QUESTION_CARD_DB／JOB_DB 一起帶過去）。
@@ -24,6 +25,7 @@ import { pending, readJson, retestFile, testOf, watchFile } from '../github/issu
 import { issueNo, issueUrl } from '../github/issue_link.mjs';
 import { draftIssue } from '../github/bug_issue.mjs';
 import { ROOT } from '../lib/paths.mjs';
+import { confirmedFor, SIDES, TO_BACKEND } from '../lib/known_failures.mjs';
 import { pendingDecisions } from './pending_decisions.mjs';
 import { loadEnv } from '../lib/env.mjs';
 
@@ -89,7 +91,7 @@ async function list() {
   // 11-24 使用者：已發的只列「自己開的 issue」（issue_watch.mjs 存的 state/issue_watch.json），帶看板欄位、Issue 重測結果；別人開的不列（11-27：自己開、Notion 沒連到的也列，noBug）
   const t = await api('POST', `/v1/databases/${BUG_DB}/query`, {
     filter: { property: '狀態', multi_select: { contains: ISSUE_STATES[0] } },
-    sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }], page_size: 12,
+    sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }], page_size: 100, // 12-30：待發是要人處理的，待處理頁要數得到全部
   });
   const waiting = (t.results || []).filter((p) => !p.archived).map((p) => {
     const P = p.properties || {};
@@ -106,7 +108,10 @@ async function list() {
       retest: retest[x.bug.id] || null, needRetest: todoIds.has(x.bug.id), canRetest: Boolean(testOf(x.bug)) };
   });
   const tracked = [...waiting.filter((x) => !watched.some((y) => y.id === x.id)), ...watched];
-  return { questions, bugs, jobs, checkTo: CHECK_TO, tracked, unsent: w.unsent || [], watchAt: w.updated || '', watchMe: w.me || '', needRetest: todoIds.size, issueEnabled: /^(1|true|yes|on)$/i.test(process.env.GITHUB_ISSUE_ENABLED || '') };
+  // 待送後端（12-30）：後端缺陷，人看過草稿按「送給後端」才送共用表
+  const b = await api('POST', `/v1/databases/${BUG_DB}/query`, { filter: { property: '狀態', multi_select: { contains: TO_BACKEND } }, sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }], page_size: 100 });
+  const toBackend = (b.results || []).filter((p) => !p.archived).map((p) => { const P = p.properties || {}; return { id: p.id.replace(/-/g, ''), url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']) }; });
+  return { questions, bugs, jobs, checkTo: CHECK_TO, tracked, toBackend, sharedDb: Boolean(process.env.BACKEND_BUG_DB), unsent: w.unsent || [], watchAt: w.updated || '', watchMe: w.me || '', needRetest: todoIds.size };
 }
 const ISSUE_STATES = ['待發 issue', '已發 issue'];
 const issueOf = (P) => { const repo = process.env.GITHUB_ISSUE_REPO || ''; return issueUrl(issueNo(P, repo), repo); };
@@ -181,6 +186,9 @@ async function checkBug() {
   const id = pageId(arg('id'));
   const to = arg('to');
   if (!CHECK_TO.includes(to)) throw new Fail(`--to 只能是：${CHECK_TO.join('、')}`, 2);
+  const side = arg('side') || '';
+  if (side && !SIDES.includes(side)) throw new Fail(`--side 只能是：${SIDES.join('、')}`, 2);
+  if (to === '已核對' && !side) throw new Fail('確認是缺陷要選前端還是後端（--side）', 2);
   // schema 也要有這個選項（有人在 Notion 改了選項名稱時，不要寫出一個新標籤）
   const db = await api('GET', `/v1/databases/${BUG_DB}`);
   const opts = (db.properties?.['狀態']?.multi_select?.options || []).map((o) => o.name);
@@ -189,8 +197,8 @@ async function checkBug() {
   const st = tags(page.properties?.['狀態']);
   if (!st.includes(FROM)) throw new Fail(`這筆不是「${FROM}」（現在：${st.join('、') || '空'}），不能用核對改狀態`, 4);
   const next = st.filter((x) => x !== FROM);
-  if (!next.includes(to)) next.push(to);
-  await api('PATCH', `/v1/pages/${id}`, { properties: { 狀態: { multi_select: next.map((name) => ({ name })) } } });
+  for (const x of to === '已核對' ? confirmedFor(side) : [to]) if (!next.includes(x)) next.push(x);
+  await api('PATCH', `/v1/pages/${id}`, { properties: { 狀態: { multi_select: next.map((name) => ({ name })) }, ...(side ? { 前後端: { select: { name: side } } } : {}) } });
   return { id, from: st, to: next, title: plain(page.properties?.['名稱']) };
 }
 
