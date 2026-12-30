@@ -79,8 +79,9 @@ export function testOf(bug, root = ROOT) {
 // （11-27 P19：環境問題／這輪沒測到／對不到頁名／看不出來＝沒驗出修好沒，以前也記成測過，「重新比對」就永遠跳過它）
 export const UNVERIFIED = ['這輪沒測到', '環境問題', '對不到頁名', '看不出來'];
 export function pending(watch, retest = {}) {
-  const done = (r, since) => r?.at >= since && !UNVERIFIED.includes(r.verdict);
-  return (watch.items || []).filter((x) => x.bug && x.board === DONE && !done(retest[x.bug.id], x.boardSince));
+  // 「要手動看」＝當時沒有重現測試；後來補了（補重現測試工單）就要再挑（12-30 使用者：補好了也不會再測）
+  const done = (x, r) => r?.at >= x.boardSince && !UNVERIFIED.includes(r.verdict) && !(r.verdict === '要手動看' && testOf(x.bug));
+  return (watch.items || []).filter((x) => x.bug && x.board === DONE && !done(x, retest[x.bug.id]));
 }
 
 const GH = process.env.GH_BIN || 'gh';

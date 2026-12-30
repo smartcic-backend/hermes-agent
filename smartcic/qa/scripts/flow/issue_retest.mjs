@@ -168,14 +168,17 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     let status = s.status;
     let result = s.result;
     if (!status) {
-      status = '完成';
       const by = {};
       for (const x of s.items) (by[s.results[x.bug.id].verdict] ||= []).push(x);
-      result = [`重測 ${s.items.length} 筆（看板 Done${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
+      // 只有跑出已修好／還在才算真的測到；一筆都沒有＝不是完成（12-30 使用者：補重現測試被停掉，4 筆都要手動看卻打綠勾）
+      const tested = (by.已修好?.length || 0) + (by.還在?.length || 0);
+      status = tested ? '完成' : '等人決定';
+      const none = (by.要手動看?.length || 0) === s.items.length ? `${s.items.length} 筆都沒有重現測試，一筆都沒測：先補重現測試再重測` : `${s.items.length} 筆都沒真的測到：看下面各筆原因`;
+      result = [...(tested ? [] : [none]), `重測 ${s.items.length} 筆（看板 Done${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
         ...VERDICTS.filter((v) => by[v]).map((v) => `${v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`),
         '結果只顯示在辦公室「Issue 追蹤」，Notion 沒改（狀態請自己改）', s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
     }
-    if (s.aiDown && status === '完成') { status = '失敗'; result = `✗ 測試跑完了，但判斷沒做：${s.aiDown}\n${result}`; }
+    if (s.aiDown && !s.status) { status = '失敗'; result = `✗ 測試跑完了，但判斷沒做：${s.aiDown}\n${result}`; }
     d.updateJob(s.jobId, { status, result, progress: `固定流程（Issue 重測）做完：${status}` });
     return { status, result };
   }
