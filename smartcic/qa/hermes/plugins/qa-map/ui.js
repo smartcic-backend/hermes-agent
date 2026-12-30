@@ -789,7 +789,7 @@ a.qa-a:hover{color:#9AD3DC}
 .qa-lc-opt{display:flex;align-items:center;gap:10px;width:100%;border:0;font:inherit;font-size:13px;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer;color:${LC.ink};background:transparent}
 .qa-lc-opt:hover{background:${LC.faint}}
 .qa-lc-opt.on{background:${LC.pick};font-weight:600}
-.qa-lc-btn{border:0;border-radius:999px;height:30px;padding:0 16px;font:inherit;font-size:13px;cursor:pointer;background:${LC.ink};color:var(--ui-bg-editor, var(--ui-bg-elevated, #111));box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .12s}
+.qa-lc-btn{border:0;border-radius:999px;height:30px;padding:0 16px;font:inherit;font-size:13px;cursor:pointer;background:${LC.ink};color:var(--ui-bg-elevated, #111);box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .12s}
 .qa-lc-btn:hover:not(:disabled){transform:translateY(-1px)}
 .qa-lc-btn:disabled{opacity:1;cursor:default;background:transparent;box-shadow:none;outline:1px dashed rgba(127,127,127,.5);outline-offset:-1px;color:var(--ui-text-tertiary)}
 .qa-lc-link{border:0;background:transparent;font:inherit;font-size:12px;color:${LC.sub};cursor:pointer;padding:2px 4px;border-radius:6px}
