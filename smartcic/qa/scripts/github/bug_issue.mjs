@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { ROOT as REPO_DIR, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { issueNo, issueProp, issueUrl } from './issue_link.mjs';
+import { PROJECT } from './issue_watch.mjs';
 import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
@@ -145,6 +146,20 @@ function gh(args) {
   return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
 }
 
+// 新 issue 頁預設放進看板（12-30 使用者：開 issue 的預設 project＝前端專案進度管理）。
+// GitHub 新 issue 網址吃 projects=<擁有者>/<編號>；編號用看板名字從 repo 連著的 projects 查（不寫死）。查不到回 ''，網址就不帶（人自己選）
+export function projectRef(nodes, title = PROJECT) {
+  const p = (nodes || []).find((x) => x?.title === title);
+  return p?.owner?.login && p.number ? `${p.owner.login}/${p.number}` : '';
+}
+function projectOf(repo) {
+  const [owner, name] = repo.split('/');
+  const q = 'query($o:String!,$n:String!){repository(owner:$o,name:$n){projectsV2(first:50){nodes{number title owner{... on Organization{login} ... on User{login}}}}}}';
+  const r = gh(['api', 'graphql', '-f', `query=${q}`, '-F', `o=${owner}`, '-F', `n=${name}`]);
+  if (r.status !== 0) return '';
+  try { return projectRef(JSON.parse(r.out).data?.repository?.projectsV2?.nodes); } catch { return ''; }
+}
+
 async function pending() {
   const out = [];
   let cursor;
@@ -194,7 +209,7 @@ async function downloadImages(pageId, urls) {
 }
 
 // 人工發 issue 的草稿（11-25 使用者：要有一步去 GitHub，在新 issue 頁帶著內容）：最後由人按 Submit。
-//   回 { title, body, newUrl（github.com/<repo>/issues/new?title=&body= 預填）, images（Notion 截圖網址，約 1 小時有效）}。
+//   回 { title, body, newUrl（github.com/<repo>/issues/new?title=&body=&projects= 預填，看板預設 GITHUB_ISSUE_PROJECT）, images（Notion 截圖網址，約 1 小時有效）}。
 //   截圖只放 Notion（標紅框的版本用 bug_tracker.mjs shots --replace 換上去）；不放本機資料夾——之後資料都在 GitHub、不連本機（11-25 使用者）。
 //   網址帶不了圖 → 辦公室草稿卡顯示截圖，人點開後拖進 GitHub 內文。
 export async function draftIssue(id) {
@@ -223,14 +238,15 @@ export async function draftIssue(id) {
     }
   }
   const body = issueBody(page, extra, shots);
-  const newUrl = GH_REPO ? `${WEB}/${GH_REPO}/issues/new?${new URLSearchParams({ title, body })}` : '';
+  const project = GH_REPO ? projectOf(GH_REPO) : '';
+  const newUrl = GH_REPO ? `${WEB}/${GH_REPO}/issues/new?${new URLSearchParams({ title, body, ...(project ? { projects: project } : {}) })}` : '';
   // 11-27：發之前提醒——GitHub 上可能已經有人發了（還開著、標題含同一頁）、這張還沒截圖
   let 可能重複 = [];
   if (GH_REPO) {
     const r = gh(['issue', 'list', '--repo', GH_REPO, '--state', 'open', '--json', 'number,title,url,state', '--limit', '200']);
     if (r.status === 0) { try { 可能重複 = maybeDup(JSON.parse(r.out || '[]'), page).slice(0, 5).map(({ number, title: t, url }) => ({ number, title: t, url })); } catch { /* 讀不懂就不提醒 */ } }
   }
-  return { title, body, newUrl, images: extra.images, shotErr, 可能重複, 缺截圖: n === 0 };
+  return { title, body, newUrl, project, images: extra.images, shotErr, 可能重複, 缺截圖: n === 0 };
 }
 
 // issue 頁的留言框：setInputFiles 等同拖圖 → 等 GitHub 把每張圖換成 user-attachments 網址 → 拿走圖片標記、清空留言框（不送出留言）。
