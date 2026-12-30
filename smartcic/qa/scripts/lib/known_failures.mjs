@@ -90,6 +90,17 @@ export function knownDefectOutcome(t) {
   return 'abnormal';
 }
 
+/**
+ * 一支測試跑完是哪一種（12-30：全專案只有這一個判讀，summarizeReport、judgeRetest 都用它；以前兩邊對「test.fail 卻通過」一個說已修好、一個說失敗）
+ *   通過｜失敗（新失敗，或 test.fail 沒走到斷言＝測試壞了）｜還在（test.fail 斷言不符）｜已修好（test.fail 照正確行為通過）｜略過
+ */
+export function verdictOf(t) {
+  if (t.status === 'skipped') return '略過';
+  const k = knownDefectOutcome(t);
+  if (k) return { fixed: '已修好', reproduced: '還在', abnormal: '失敗' }[k];
+  return t.status === 'unexpected' ? '失敗' : '通過';
+}
+
 export function judgeRetest(tests, pageName) {
   const norm = (s) => String(s || '').replace(/[()（）]/g, '');
   const key = norm(pageName).trim();
@@ -99,9 +110,9 @@ export function judgeRetest(tests, pageName) {
   const multi = pages.size >= 2;
   const filter = key && (mine.length || multi);
   const judged = filter ? mine : tests;
-  const isFailed = (t) => { const k = knownDefectOutcome(t); return k ? k === 'abnormal' : t.status === 'unexpected'; };
+  const isFailed = (t) => verdictOf(t) === '失敗';
   const failed = judged.filter(isFailed);
-  const reproduced = judged.filter((t) => knownDefectOutcome(t) === 'reproduced');
+  const reproduced = judged.filter((t) => verdictOf(t) === '還在');
   const ran = judged.filter((t) => t.status !== 'skipped');
   const result = !ran.length ? '這輪沒測到' : failed.length || reproduced.length ? '還在' : '已修好';
   return { mine: filter ? mine : [], unmatched: Boolean(key) && multi && !mine.length, failed, reproduced, ran, result,
@@ -207,6 +218,7 @@ export function envLimitOf(errors, limits = loadLimits()) {
  *   test.fail 的測試「如預期失敗」（status expected、expectedStatus failed）：
  *     斷言不符＝缺陷照原樣重現 → knownStill（不算通過、照樣回寫還在）
  *     其他（逾時、例外）＝沒走到斷言 → 當失敗（knownDefectOutcome 的 abnormal）
+ *   test.fail 卻照正確行為通過＝缺陷不見了 → fixedKnown（不算失敗、不算通過）。每支屬於哪種只看 verdictOf
  */
 export function summarizeReport(rep) {
   const failed = [], failedSig = [], failedBasis = [], failedLimit = [], knownStill = [], fixedKnown = [], observations = [];
@@ -228,13 +240,17 @@ export function summarizeReport(rep) {
       // 依據（tests/basis.ts）：這條斷言憑什麼算對，AI 判斷失敗時看（12-11）
       const basis = anns.find((a) => a.type === '依據')?.description || '';
       const limit = envLimitOf([...new Set(anns.filter((a) => a.type === '伺服器錯誤').map((a) => a.description))]);
-      // test.fail 卻照正確行為通過＝缺陷不見了（knownDefectOutcome 的 fixed）：另外記，補重現測試靠它回報已修好；照舊算失敗
-      if (t.status === 'unexpected' && knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status }) === 'fixed') fixedKnown.push(line);
-      if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); failedLimit.push(limit); continue; }
       const allErr = [errOf(t), ...(t.results?.at(-1)?.errors || []).map((e) => e.message)].filter(Boolean).join('\n');
-      const k = t.status === 'expected' ? knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr }) : null;
-      if (k === 'reproduced') knownStill.push({ line, sig: errorSig(errOf(t)), note: notionTitleOf(anns.find((a) => a.type === 'fail')?.description) });
-      else if (k === 'abnormal') { abnormal++; failed.push(line); failedBasis.push(basis); failedLimit.push(limit); failedSig.push(errorSig(`如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}`)); }
+      const note = () => notionTitleOf(anns.find((a) => a.type === 'fail')?.description);
+      const v = verdictOf({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr });
+      if (v === '已修好') fixedKnown.push({ line, note: note() });
+      else if (v === '還在') knownStill.push({ line, sig: errorSig(errOf(t)), note: note() });
+      else if (v === '失敗') {
+        const abn = t.expectedStatus === 'failed' && t.status === 'expected'; // 如預期失敗、但沒走到斷言
+        if (abn) abnormal++;
+        failed.push(line); failedBasis.push(basis); failedLimit.push(limit);
+        failedSig.push(errorSig(abn ? `如預期失敗，但不是斷言不符（沒走到檢查那步）：${errOf(t) || '沒有錯誤訊息'}` : errOf(t)));
+      }
     }
     (s.suites || []).forEach(walk);
   };

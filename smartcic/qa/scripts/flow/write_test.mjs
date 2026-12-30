@@ -31,11 +31,9 @@ export const isRepro = (s) => s.rule === '補重現測試';
 //   重現了（斷言不符）＝還在；照正確行為通過＝已修好——兩種都是答案，測試留下、寫進 Notion；
 //   沒走到檢查那步（逾時、找不到元素、環境錯）＝測試自己壞了，只有這種才叫 AI 修。判讀在 known_failures.mjs knownDefectOutcome
 export function reproOutcome(run) {
-  if (!run || run.skipped) return '';
-  const fixed = run.fixedKnown || [];
-  if ((run.failed || []).some((l) => !fixed.includes(l))) return '';
+  if (!run || run.skipped || (run.failed || []).length) return '';
   if ((run.knownStill || []).length) return '還在';
-  return fixed.length || run.passed > 0 ? '已修好' : '';
+  return (run.fixedKnown || []).length ? '已修好' : '';
 }
 // 改既有測試＋帶圖（11-25 使用者：AI 寫錯的測試要能在辦公室改、能貼圖）：open_job 寫在背景裡
 // 11-25 使用者：選一條流程就好，API 版／畫面版要改哪支 AI 自己判斷 → 背景可能列兩支（、分隔），回陣列
@@ -411,6 +409,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     const toList = [...new Set([...tests, ...stray.filter((p) => /\.spec\.ts$/.test(p))])];
     const l = d.listAll(toList);
     if (!l.ok) bad.push(`測試列不出來（有檔案語法錯）：${l.note || `看 npx playwright test --list ${toList.join(' ')}`}`);
+    // 重現測試沒標 test.fail()：失敗時分不出是缺陷還在、還是測試壞了，答不了「缺陷還在嗎」
+    if (isRepro(s)) for (const t of tests) if (!/\btest\.fail\(/.test(d.readTest(t))) bad.push(`重現測試要標 test.fail()（斷言寫正確行為）：${t}`);
     if (bad.length) { c.ok = false; c.note = [c.note, ...bad].filter(Boolean).join('；'); }
     if (isAutoFix(s.job)) {
       const std = guard(s);
@@ -464,6 +464,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     if (!status) {
       status = '等人決定';
       result = s.why ? `沒寫成：${s.why}`
+        : isRepro(s) && s.run?.skipped ? `重現測試沒過機械檢查，AI 修了 ${s.fixes} 次還是一樣（${s.checkNote}）｜${(s.answer?.測試 || []).join('、')}`
         : isRepro(s) ? `看不出缺陷還在不在：重現測試沒走到檢查那步，AI 修了 ${s.fixes} 次還是一樣（${s.run?.failedSig?.[0] || s.checkNote}）｜${(s.answer?.測試 || []).join('、')}`
         : `修了 ${s.fixes} 次還是沒過，沒推：${s.checkNote}｜${(s.answer?.測試 || []).join('、')}`;
     }

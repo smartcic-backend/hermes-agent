@@ -119,9 +119,10 @@ if (globalErrs.length || !((st.expected ?? 0) + (st.unexpected ?? 0) + (st.flaky
 }
 
 const summary = [
-  `跑 ${tests.join('、')}（模組 ${scope}，有拿鎖）：通過 ${passed}、失敗 ${Math.max(st.unexpected ?? 0, failed.length)}${knownStill.length ? `、已知缺陷還在 ${knownStill.length}` : ''}${st.flaky ? `、不穩 ${st.flaky}` : ''}${st.skipped ? `、略過 ${st.skipped}` : ''}，${Math.round((st.duration || 0) / 1000)} 秒。`,
+  `跑 ${tests.join('、')}（模組 ${scope}，有拿鎖）：通過 ${passed}、失敗 ${Math.max(st.unexpected ?? 0, failed.length)}${knownStill.length ? `、已知缺陷還在 ${knownStill.length}` : ''}${fixedKnown.length ? `、已知缺陷不見了 ${fixedKnown.length}` : ''}${st.flaky ? `、不穩 ${st.flaky}` : ''}${st.skipped ? `、略過 ${st.skipped}` : ''}，${Math.round((st.duration || 0) / 1000)} 秒。`,
   ...(failed.length ? ['失敗：', ...failed.map((f) => `- ${f}`)] : []),
   ...(knownStill.length ? ['已知缺陷還在（test.fail 如預期失敗）：', ...knownStill.map((x) => `- ${x.line}${x.note ? `：「${x.note}」` : ''}`)] : []),
+  ...(fixedKnown.length ? ['已知缺陷不見了（test.fail 卻照正確行為通過，看起來已修好）：', ...fixedKnown.map((x) => `- ${x.line}${x.note ? `：「${x.note}」` : ''}`)] : []),
   ...(observations.length ? ['待人判斷（測試記下、沒寫成斷言）：', ...observations.slice(0, 10).map((o) => `- ${o.line}：${o.note}`)] : []),
   ...(skipReasons.length ? ['略過原因：', ...skipReasons.slice(0, 5).map((x) => `- ${x.reason}（${x.n} 項）`)] : []),
   `報告：${json}${failed.length || knownStill.length ? `；trace 在 ${out}/` : ''}`, // 只留失敗的 trace：全綠時資料夾裡沒有 trace，不寫
