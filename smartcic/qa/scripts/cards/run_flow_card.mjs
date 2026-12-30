@@ -96,7 +96,7 @@ const st = rep.stats || {};
 // failed／failedSig 同順序（錯誤特徵，比對已知缺陷用）；11-24 使用者：登入（setup）不算進通過、略過照原因分組
 // 11-27 契約乙 D：test.fail 如預期失敗（斷言不符）＝已知缺陷還在 → knownStill，不算通過；測試記的「待人判斷」→ observations
 // （判斷邏輯在 scripts/lib/known_failures.mjs summarizeReport，有單元測試）
-const { failed, failedSig, failedBasis, failedLimit, knownStill, observations, passed, skipReasons } = summarizeReport(rep);
+const { failed, failedSig, failedBasis, failedLimit, knownStill, fixedKnown, observations, passed, skipReasons } = summarizeReport(rep);
 // 已知缺陷還在要回寫 Notion，得先知道是哪一筆：對照表沒有的，用 test.fail 說明裡的 Notion 標題去 Bug Tracker 找「標題完全一樣」的那筆
 if (knownStill.length) {
   const known = loadKnown();
@@ -132,7 +132,7 @@ if (arg('handoff-out')) {
   const f = path.resolve(ROOT, arg('handoff-out'));
   fs.mkdirSync(path.dirname(f), { recursive: true });
   // grep：只跑部分測試時寫出來（寫測試流程要確認 AI 跑的是整支，才沿用結果不重跑，11-26）
-  fs.writeFileSync(f, JSON.stringify({ tests, scope, grep: arg('grep') || '', passed, skipped: st.skipped ?? 0, skipReasons, failed, failedSig, failedBasis, failedLimit, knownStill, observations, trace: out, report: json, summary }, null, 1), 'utf8');
+  fs.writeFileSync(f, JSON.stringify({ tests, scope, grep: arg('grep') || '', passed, skipped: st.skipped ?? 0, skipReasons, failed, failedSig, failedBasis, failedLimit, knownStill, fixedKnown, observations, trace: out, report: json, summary }, null, 1), 'utf8');
 }
 console.log('\n===== 卡片 summary（照抄）=====\n' + summary);
 process.exit(0);

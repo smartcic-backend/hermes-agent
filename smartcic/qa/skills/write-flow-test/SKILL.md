@@ -83,7 +83,8 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 
 一筆 Notion 缺陷配一支重現測試，不是兩版：
 - 檔案：`tests/specs/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts`。
-- 斷言寫**正確行為**，標 `test.fail()`，註解寫 Notion 缺陷標題：缺陷還在＝綠（如預期失敗）、修好＝紅（提示結案、拿掉標記）。
+- 斷言寫**正確行為**，標 `test.fail()`，註解寫 Notion 缺陷標題。這支測試只回答「缺陷還在嗎」：斷言不符（如預期失敗）＝還在；照正確行為通過＝已修好，兩種都是答案，不要為了讓它失敗或通過去改斷言。沒走到檢查那步（逾時、找不到元素）＝測試自己壞了，只修這種。
+- 照缺陷步驟重現不出來也照寫：測試會通過，流程回報「已修好」。
 - 重現步驟照缺陷內容（`node scripts/jobs/todo_actions.mjs bug --id=<缺陷>`）走，不要自己猜情境。
 - 只查詢的優先；要寫資料用 `QA-` 標記、測完清掉。打 API 用 `_api/<模組>/_lib.ts`；畫面動作用 `pom/lib/`，沒有就補。
 - 照 `skills/write-flow-test/AI產生測試規則.md`：不寫死 IP、不自己登入、不用 `nth()`；`node scripts/pom-gen/check_generated_tests.mjs <檔>` 要過。

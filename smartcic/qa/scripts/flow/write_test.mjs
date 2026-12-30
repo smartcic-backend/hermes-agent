@@ -27,6 +27,16 @@ import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
 export const WRITE_RULES = ['寫測試', '補重現測試'];
 // 補重現測試（11-25 使用者：已發 issue 沒有重現測試的，按鈕補一支，之後能「再測一次」）：同一條流程，提示換成補重現測試的，綠了把路徑寫進 Notion「重測方式」
 export const isRepro = (s) => s.rule === '補重現測試';
+// 補重現測試只回答一件事：這筆缺陷現在還在嗎？（12-30 使用者）斷言寫正確行為＋test.fail()，跑完只有三種結果：
+//   重現了（斷言不符）＝還在；照正確行為通過＝已修好——兩種都是答案，測試留下、寫進 Notion；
+//   沒走到檢查那步（逾時、找不到元素、環境錯）＝測試自己壞了，只有這種才叫 AI 修。判讀在 known_failures.mjs knownDefectOutcome
+export function reproOutcome(run) {
+  if (!run || run.skipped) return '';
+  const fixed = run.fixedKnown || [];
+  if ((run.failed || []).some((l) => !fixed.includes(l))) return '';
+  if ((run.knownStill || []).length) return '還在';
+  return fixed.length || run.passed > 0 ? '已修好' : '';
+}
 // 改既有測試＋帶圖（11-25 使用者：AI 寫錯的測試要能在辦公室改、能貼圖）：open_job 寫在背景裡
 // 11-25 使用者：選一條流程就好，API 版／畫面版要改哪支 AI 自己判斷 → 背景可能列兩支（、分隔），回陣列
 export const editOf = (j) => ((String(j?.背景 || '').match(/^要改的測試[：:]\s*(.+)$/m) || [])[1] || '').split('、').map((x) => x.trim()).filter((x) => /^tests\/\S+\.spec\.ts$/.test(x) && !x.includes('..'));
@@ -108,8 +118,8 @@ export function promptFor(s, { fix, room } = {}) {
     '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
     `- 先讀缺陷內容${room ? '（在下面）' : `：node scripts/jobs/todo_actions.mjs bug --id=${bugOf(j)}`}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
     '- 檔案：tests/specs/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
-    room ? '- 缺陷還在＝流程跑起來是綠的（如預期失敗）。' : '- 上 .89 實測、--project=agents-trial --workers=1 跑：缺陷還在＝綠（如預期失敗）；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
-    '- 照缺陷步驟重現不出來（看起來已修好）就不要寫，回問題 JSON 說明看到什麼。',
+    room ? '- 流程會跑：斷言不符（如預期失敗）＝缺陷還在；照正確行為通過＝缺陷已修好。兩種都是答案，不要為了讓它失敗或通過去改斷言。' : '- 上 .89 實測、--project=agents-trial --workers=1 跑：斷言不符（如預期失敗）＝缺陷還在；照正確行為通過＝缺陷已修好，兩種都是答案；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
+    '- 照缺陷步驟重現不出來（看起來已修好）也照寫：測試會通過，流程回報「已修好」。',
     '- 不要 commit、不要 push、不要改 Notion、不要開問題：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
     '',
     `工單：${j.工單 || ''}`,
@@ -147,6 +157,7 @@ export function promptFor(s, { fix, room } = {}) {
   const onlyMech = s.run?.skipped;
   return [...head, '', onlyMech
     ? '你上一次寫好的測試，機械檢查沒過（測試還沒跑）。照下面的訊息修（多留的試驗檔刪掉、要留的寫進「檔案」）；只改了這些就不用自己再跑測試，流程會跑：'
+    : isRepro(s) ? `你上一次寫好的重現測試沒走到檢查那步（逾時、找不到元素、登入或資料問題），所以看不出缺陷還在不在。只修這個（只修這幾支${room ? '' : '，修完再自己跑一次'}）：斷言（正確行為）和 test.fail() 不要動。`
     : `你上一次寫好的測試，流程重跑後沒過，請修好（只修這幾支${room ? '' : '，修完再自己跑一次'}）：`,
     `測試：${(s.answer?.測試 || []).join('、')}`, `結果：${s.checkNote}`, ...(s.run?.failed || []).slice(0, 10).map((f) => `- ${f}`), ...tail].join('\n');
 }
@@ -238,9 +249,9 @@ export const defaultDeps = {
   },
   clearAiRun(jobId) { fs.rmSync(path.resolve(ROOT, aiRunPath(jobId)), { force: true }); },
   mtime(f) { try { return fs.statSync(path.join(ROOT, f)).mtimeMs; } catch { return 0; } },
-  // 重現測試綠＝缺陷還在：最後驗證寫「還在」、重測方式加這支測試（bug_verify --retest）
-  setRetest(id, test) {
-    const r = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${id}`, '--result=還在', `--retest=${test}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  // 重現測試跑出答案（還在／已修好）：寫最後驗證、重測方式加這支測試（bug_verify --retest）；不關 issue（看板 Done(Testing) 才由 Issue 重測關）
+  setRetest(id, test, result = '還在') {
+    const r = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${id}`, `--result=${result}`, '--no-close', `--retest=${test}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
     if (r.status) throw new Error((r.stdout + r.stderr).trim().split('\n').pop());
   },
 };
@@ -317,6 +328,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
       const names = Object.keys(files), only = editOf(s.job);
       // 沒列在「檔案」的也算它改的：改既有時動到別支，check 會擋
       const tests = [...new Set([...(a?.測試 || s.answer?.測試 || []), ...only])];
+      // 修的那輪沒改任何檔＝AI 覺得測試不用改（不是沒寫：測試上一輪就在了）
+      if (fix && !names.length && tests.length) return { ...used(), why: `AI 看過失敗，這次沒改任何檔：${String(a?.說明 || text).slice(-200)}` };
       if (!names.length || !tests.length) return { ...used(), why: `AI 沒有寫出測試：${String(text).slice(-200)}` };
       const bad = only.length ? names.filter((f) => /\.spec\.ts$/.test(f) && !only.includes(f)) : names.filter((f) => /\.spec\.ts$/.test(f) && !tests.includes(f) && d.readTest(f));
       if (bad.length) return { ...used(), why: `AI 改到不該改的測試，沒拿回來：${bad.join('、')}` };
@@ -416,6 +429,11 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     try { run = d.runTests(tests, flowRel(`${s.jobId}_run.json`), { scope: 模組代碼表()[s.module] || '' }); } catch (e) { return { checkNote: `測試沒跑起來：${e.message}`, run: { failed: [e.message] } }; }
     return { run, checkNote: [`通過 ${run.passed}／失敗 ${run.failed.length}`, c.ok ? '機械檢查過' : `機械檢查沒過：${c.note}`].join('，') };
   }
+  // 補重現測試：跑出答案（還在／已修好）就算成，不看綠不綠
+  const answered = (s) => isRepro(s) && /機械檢查過/.test(s.checkNote) && !!reproOutcome(s.run);
+  const reproSay = (s) => (reproOutcome(s.run) === '還在'
+    ? '缺陷還在：重現測試照缺陷步驟跑，斷言不符（如預期失敗），Notion 最後驗證＝還在'
+    : '缺陷看起來已修好：重現測試照正確行為通過了，Notion 最後驗證＝已修好（issue 在看板 Done(Testing) 的，Issue 重測會改 QC完成、關 issue）');
   // 自動修的：有略過也不算過（可能是改成跳過）
   const green = (s) => s.run && !s.run.failed.length && s.run.passed > 0 && /機械檢查過/.test(s.checkNote) && !(isAutoFix(s.job) && s.run.skipped);
 
@@ -424,17 +442,17 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     // QA_GIT=off（伺服器）：不 commit，檔案留著等人 review；Notion 重測方式照樣寫
     if (d.gitOff ? d.gitOff() : false) {
       if (isRepro(s) && bugOf(s.job)) {
-        try { d.setRetest(bugOf(s.job), s.answer.測試[0]); } catch (e) { return { status: '等人決定', result: `兩版都綠（${GIT_OFF}），但寫 Notion 重測方式失敗：${e.message}` }; }
+        try { d.setRetest(bugOf(s.job), s.answer.測試[0], reproOutcome(s.run)); } catch (e) { return { status: '等人決定', result: `${reproSay(s)}（${GIT_OFF}），但寫 Notion 失敗：${e.message}` }; }
       }
-      return { status: '完成', result: `${s.answer.說明}｜${s.answer.測試.join('、')}｜${s.checkNote}｜${GIT_OFF}：${files.join('、')}` };
+      return { status: '完成', result: `${isRepro(s) ? `${reproSay(s)}｜` : ''}${s.answer.說明}｜${s.answer.測試.join('、')}｜${s.checkNote}｜${GIT_OFF}：${files.join('、')}` };
     }
     try {
       const h = d.commit(files, `test(flow): ${s.job?.工單?.replace(/^寫測試[：:]\s*/, '') || s.module}（Hermes 寫測試工單）\n\nCo-Authored-By: Claude <noreply@anthropic.com>`);
       if (isRepro(s) && bugOf(s.job)) {
-        try { d.setRetest(bugOf(s.job), s.answer.測試[0]); } catch (e) { return { hash: h, status: '等人決定', result: `測試已 commit（${h}），但寫 Notion 重測方式失敗：${e.message}` }; }
+        try { d.setRetest(bugOf(s.job), s.answer.測試[0], reproOutcome(s.run)); } catch (e) { return { hash: h, status: '等人決定', result: `${reproSay(s)}；測試已 commit（${h}），但寫 Notion 失敗：${e.message}` }; }
       }
       const pushed = d.autoPush ? d.autoPush() : true;
-      return { hash: h, status: '完成', result: `${s.answer.說明}｜${s.answer.測試.join('、')}｜${s.checkNote}｜commit ${h}${pushed ? '' : `｜${NOT_PUSHED}`}` };
+      return { hash: h, status: '完成', result: `${isRepro(s) ? `${reproSay(s)}｜` : ''}${s.answer.說明}｜${s.answer.測試.join('、')}｜${s.checkNote}｜commit ${h}${pushed ? '' : `｜${NOT_PUSHED}`}` };
     } catch (e) {
       return { status: '等人決定', result: `兩版都綠，但推不上去：${e.message}｜${s.answer.測試.join('、')}` };
     }
@@ -445,7 +463,9 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     let result = s.result;
     if (!status) {
       status = '等人決定';
-      result = s.why ? `沒寫成：${s.why}` : `修了 ${s.fixes} 次還是沒過，沒推：${s.checkNote}｜${(s.answer?.測試 || []).join('、')}`;
+      result = s.why ? `沒寫成：${s.why}`
+        : isRepro(s) ? `看不出缺陷還在不在：重現測試沒走到檢查那步，AI 修了 ${s.fixes} 次還是一樣（${s.run?.failedSig?.[0] || s.checkNote}）｜${(s.answer?.測試 || []).join('、')}`
+        : `修了 ${s.fixes} 次還是沒過，沒推：${s.checkNote}｜${(s.answer?.測試 || []).join('、')}`;
     }
     if (s.room) d.dropRoom(s.room);
     if (status !== '不收' && isAutoFix(s.job)) {
@@ -470,7 +490,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     .addConditionalEdges('readJob', (s) => (s.status ? 'close' : 'write'))
     .addConditionalEdges('write', (s) => (s.answer?.問題 ? 'askHuman' : s.answer?.測試 ? 'check' : 'close'))
     .addEdge('askHuman', 'close')
-    .addConditionalEdges('check', (s) => (green(s) ? 'commit' : s.fixes < (isAutoFix(s.job) ? MAX_AUTO : s.room ? MAX_ROOM : MAX_FIX) && s.aiMs < AI_BUDGET_MS - 60_000 ? 'fix' : 'close'))
+    .addConditionalEdges('check', (s) => ((isRepro(s) ? answered(s) : green(s)) ? 'commit' : s.fixes < (isAutoFix(s.job) ? MAX_AUTO : s.room ? MAX_ROOM : MAX_FIX) && s.aiMs < AI_BUDGET_MS - 60_000 ? 'fix' : 'close'))
     .addConditionalEdges('fix', (s) => (s.answer?.測試 && !s.why ? 'check' : 'close'))
     .addEdge('commit', 'close')
     .addEdge('close', END)

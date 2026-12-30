@@ -209,7 +209,7 @@ export function envLimitOf(errors, limits = loadLimits()) {
  *     其他（逾時、例外）＝沒走到斷言 → 當失敗（knownDefectOutcome 的 abnormal）
  */
 export function summarizeReport(rep) {
-  const failed = [], failedSig = [], failedBasis = [], failedLimit = [], knownStill = [], observations = [];
+  const failed = [], failedSig = [], failedBasis = [], failedLimit = [], knownStill = [], fixedKnown = [], observations = [];
   let setupPassed = 0, expected = 0, abnormal = 0;
   const skipBy = new Map();
   const errOf = (t) => t.results?.at(-1)?.error?.message || t.results?.at(-1)?.errors?.[0]?.message || '';
@@ -228,6 +228,8 @@ export function summarizeReport(rep) {
       // 依據（tests/basis.ts）：這條斷言憑什麼算對，AI 判斷失敗時看（12-11）
       const basis = anns.find((a) => a.type === '依據')?.description || '';
       const limit = envLimitOf([...new Set(anns.filter((a) => a.type === '伺服器錯誤').map((a) => a.description))]);
+      // test.fail 卻照正確行為通過＝缺陷不見了（knownDefectOutcome 的 fixed）：另外記，補重現測試靠它回報已修好；照舊算失敗
+      if (t.status === 'unexpected' && knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status }) === 'fixed') fixedKnown.push(line);
       if (t.status === 'unexpected') { failed.push(line); failedSig.push(errorSig(errOf(t))); failedBasis.push(basis); failedLimit.push(limit); continue; }
       const allErr = [errOf(t), ...(t.results?.at(-1)?.errors || []).map((e) => e.message)].filter(Boolean).join('\n');
       const k = t.status === 'expected' ? knownDefectOutcome({ expectedStatus: t.expectedStatus, status: t.status, last: t.results?.at(-1)?.status, err: allErr }) : null;
@@ -239,5 +241,5 @@ export function summarizeReport(rep) {
   (rep?.suites || []).forEach(walk);
   const passed = Math.max(0, expected - setupPassed - knownStill.length - abnormal);
   const skipReasons = [...skipBy].sort((a, b) => b[1] - a[1]).map(([reason, n]) => ({ reason, n }));
-  return { failed, failedSig, failedBasis, failedLimit, knownStill, observations, passed, setupPassed, skipReasons };
+  return { failed, failedSig, failedBasis, failedLimit, knownStill, fixedKnown, observations, passed, setupPassed, skipReasons };
 }
