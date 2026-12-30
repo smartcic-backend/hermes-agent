@@ -1,5 +1,5 @@
 // GitHub 看板追蹤（11-24 使用者）：只讀「自己開的」issue 在看板上的欄位，存到 state/issue_watch.json 給辦公室「Issue 追蹤」顯示。
-// 只讀：不寫 Notion、不改 GitHub。看板狀態只在 Issue 重測測完時改（setBoard，12-30 使用者）。
+// 只讀：不寫 Notion、不改 GitHub。看板狀態和關 issue 只在 Issue 重測測完時做（setBoard、closeIssue，12-30 使用者）。
 // 12-30 起：看到 Done(Testing) 還沒重測、有重現測試的，就開一張 Issue 重測工單（autoRetest）；測完還壞 → 問題修正、修好 → QC完成。
 //
 //   node scripts/github/issue_watch.mjs          查一次、寫 state/issue_watch.json（job_closer 常駐時每 5 分鐘叫一次）
@@ -131,6 +131,11 @@ export function setBoard(number, name, { repo = process.env.GITHUB_ISSUE_REPO ||
     run(['api', 'graphql', '-f', `query=${m}`, '-f', `p=${it.project.id}`, '-f', `i=${it.id}`, '-f', `f=${f.id}`, '-f', `v=${opt.id}`]);
     return '';
   } catch (e) { return /scope|permission|not accessible/i.test(e.message) ? `gh 沒有改看板的權限（要 project scope：gh auth refresh -h github.com -s project）：${e.message}` : e.message; }
+}
+
+/** 關 issue（12-30 使用者：修好 → QC完成、也要 close）。回 '' 成功，失敗回原因 */
+export function closeIssue(number, comment, { repo = process.env.GITHUB_ISSUE_REPO || '', run = gh } = {}) {
+  try { run(['issue', 'close', String(number), '--repo', repo, '--comment', comment]); return ''; } catch (e) { return e.message; }
 }
 
 async function notionBugs(repo) {

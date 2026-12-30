@@ -1,7 +1,7 @@
 // 固定流程：Issue 重測（11-24 使用者，辦公室「Issue 追蹤」的「更版重新比對」／每列「再測一次」）。
 // 看板（前端專案進度管理）放到 Done(Testing) 的缺陷，逐筆跑重現測試，結果存本機 state/issue_retest.json 顯示在辦公室，真的測到的也寫回 Notion「最後驗證」。
 // 12-30 起驗證修好只走這條（使用者）：issue_watch 看到 Done(Testing) 就開這張單；測完改看板：還在 → 問題修正、已修好 → QC完成
-// （同一張 issue 對到幾筆缺陷：有一筆還在就問題修正）。Notion 用 bug_verify --no-close：只寫最後驗證，不改 Notion 狀態、不關 issue、不留言。
+// （同一張 issue 對到幾筆缺陷：有一筆還在就問題修正）。Notion 用 bug_verify --no-close 寫最後驗證；看板改成 QC完成的，Notion 狀態一起改「結案」（--done）、issue 關掉（12-30 使用者：也要 close）。
 //
 //   讀工單 → 讀看板（issue_watch，只讀自己開的 issue）→ 挑清單 → 逐筆跑重現測試 → 新失敗 AI 判一次（還在／環境問題）→ 存結果＋回寫 Notion 最後驗證＋改看板 → 回寫工單
 //
@@ -19,7 +19,7 @@ import { defaultDeps as base, ROOT } from './retest.mjs';
 import { isAiDown, aiDownText } from './ask_ai.mjs';
 import { askFor } from './ai_models.mjs';
 import { runScript } from './batch2.mjs';
-import { DONE, boardFor, pending, readJson, retestFile, setBoard, testOf, watch, watchFile } from '../github/issue_watch.mjs';
+import { BOARD, DONE, boardFor, closeIssue, pending, readJson, retestFile, setBoard, testOf, watch, watchFile } from '../github/issue_watch.mjs';
 import { stepNames } from './flow_steps.mjs';
 export { testOf };
 
@@ -78,13 +78,14 @@ export const defaultDeps = {
     const summary = (r.text.split('===== 卡片 summary（照抄）=====')[1] || r.text).trim().split('\n')[0] || '';
     return line ? JSON.parse(line.slice('RESULT_JSON:'.length)) : { verdict: '這輪沒測到', failed: [], report: '', error: summary.slice(0, 200) };
   },
-  // 已修好／還在回寫 Notion 最後驗證（12-30）；--no-close：不關 issue。回 '' 成功，失敗回原因（不擋其他筆）
-  verify(bugId, result, trace) {
-    const r = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${bugId}`, `--result=${result}`, '--no-close', ...(trace ? [`--trace=${trace}`] : [])], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 180_000 });
+  // 已修好／還在回寫 Notion 最後驗證（12-30）；--no-close：不關 issue；done＝看板已改 QC完成 → Notion 狀態也改結案。回 '' 成功，失敗回原因（不擋其他筆）
+  verify(bugId, result, trace, done) {
+    const r = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${bugId}`, `--result=${result}`, '--no-close', ...(done ? ['--done'] : []), ...(trace ? [`--trace=${trace}`] : [])], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 180_000 });
     return r.status ? (r.stderr || r.stdout || r.error?.message || '').trim().split('\n')[0] || `結束碼 ${r.status}` : '';
   },
   // 改看板 Status；回 '' 成功，失敗回原因（不擋其他筆）
   setBoard: (number, name) => setBoard(number, name),
+  closeIssue: (number, comment) => closeIssue(number, comment),
   ask: (prompt) => askFor('retest', prompt, { skill: 'retest-issue' }),
   now: () => new Date().toISOString(),
 };
@@ -171,23 +172,27 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
       all[x.bug.id] = { at, number: x.number, board: x.board, verdict: r.verdict, detail: r.detail, test: r.test, report: r.report, job: s.jobId };
     }
     d.writeRetest(all);
-    // 真的測到的（已修好／還在）回寫 Notion 最後驗證；沒測到的不寫，免得蓋掉上次的結果
-    const notion = [];
-    for (const x of s.items) {
-      const r = results[x.bug.id];
-      if (!['已修好', '還在'].includes(r.verdict)) continue;
-      const why = d.verify(x.bug.id, r.verdict, r.trace);
-      if (why) notion.push(`#${x.number} 沒寫進 Notion：${why}`);
-    }
-    // 改看板：只動現在在 Done(Testing) 的，一張 issue 改一次
+    // 先改看板：只動現在在 Done(Testing) 的，一張 issue 改一次
     const moved = [];
+    const qc = new Set(); // 看板真的改成 QC完成的 issue → Notion 也結案
     const byIssue = new Map();
     for (const x of s.items) if (x.board === DONE) byIssue.set(x.number, [...(byIssue.get(x.number) || []), results[x.bug.id].verdict]);
     for (const [number, vs] of byIssue) {
       const to = boardFor(vs);
       if (!to) continue;
       const why = d.setBoard(number, to);
-      moved.push(why ? `#${number} 看板沒改成「${to}」：${why}` : `#${number} 看板 → ${to}`);
+      if (why || to !== BOARD.fixed) { moved.push(why ? `#${number} 看板沒改成「${to}」：${why}` : `#${number} 看板 → ${to}`); continue; }
+      qc.add(number);
+      const shut = d.closeIssue(number, `重現測試通過，看板改 QC完成、關閉（${s.jobId}）`);
+      moved.push(`#${number} 看板 → ${to}，Notion 結案，${shut ? `issue 沒關成：${shut}` : 'issue 已關'}`);
+    }
+    // 真的測到的（已修好／還在）回寫 Notion 最後驗證；沒測到的不寫，免得蓋掉上次的結果
+    const notion = [];
+    for (const x of s.items) {
+      const r = results[x.bug.id];
+      if (!['已修好', '還在'].includes(r.verdict)) continue;
+      const why = d.verify(x.bug.id, r.verdict, r.trace, qc.has(x.number));
+      if (why) notion.push(`#${x.number} 沒寫進 Notion：${why}`);
     }
     return { results, notion, moved };
   }
@@ -205,7 +210,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
       const none = (by.要手動看?.length || 0) === s.items.length ? `${s.items.length} 筆都沒有重現測試，一筆都沒測：先補重現測試再重測` : `${s.items.length} 筆都沒真的測到：看下面各筆原因`;
       result = [...(tested ? [] : [none]), `重測 ${s.items.length} 筆（看板 ${DONE}${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
         ...VERDICTS.filter((v) => by[v]).map((v) => `${v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`),
-        '已修好／還在已寫進 Notion 最後驗證（Notion 狀態沒改、issue 沒關）', ...(s.moved || []), ...(s.notion || []), s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
+        '已修好／還在已寫進 Notion 最後驗證；看板改成 QC完成的 Notion 結案、issue 關掉', ...(s.moved || []), ...(s.notion || []), s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
     }
     if (s.aiDown && !s.status) { status = '失敗'; result = `✗ 測試跑完了，但判斷沒做：${s.aiDown}\n${result}`; }
     d.updateJob(s.jobId, { status, result, progress: `固定流程（Issue 重測）做完：${status}` });

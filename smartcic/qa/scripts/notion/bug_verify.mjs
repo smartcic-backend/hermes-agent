@@ -1,4 +1,4 @@
-// 重測完一筆缺陷，回寫 Notion Bug Tracker 的「最後驗證日期／最後驗證結果」（＋trace 資料夾）。只改這幾欄，不碰「狀態」。
+// 重測完一筆缺陷，回寫 Notion Bug Tracker 的「最後驗證日期／最後驗證結果」（＋trace 資料夾）。不碰「狀態」，除了回歸重開（--if-open）和 --done。
 // 11-11 自測 B1：重測完只寫在卡片 summary、沒回寫 Notion（沒有現成工具，要自己摸 API）。
 //
 //   node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"]
@@ -7,6 +7,7 @@
 //   --if-open：Notion 那筆「狀態」已是已修／關閉／結案＝回歸。--result=還在 時直接重開（11-12 使用者決定）：狀態拿掉已修／結案、加「已核對」（其他標籤保留；12-30 前是待核對），
 //              最後驗證＝還在，印出「回歸：<日期> <測試>又失敗」（不寫「下一步」，12-30 起沒人維護），結束碼 4；不開 AI 卡、不開問題卡。其他 --result 遇到回歸不寫、結束碼 4。
 //   --no-close：已修好也不關 GitHub issue（Issue 重測用）。
+//   --done：只配 --result=已修好。狀態改成「結案」（Issue 重測驗到修好、看板改成 QC完成時用；12-30 使用者：改好就是 QC完成，Notion 跟著結案）。
 //   --failed="<卡片上那行失敗>"：只用在回歸的那行說明（不記已知對照表；要記用 --test）。
 //   印出 Notion 真正的標題，summary 照抄（11-11：AI 憑印象改寫頁名）。
 //
@@ -27,12 +28,13 @@ const RESULTS = ['已修好', '還在', '這輪沒測到', '優化'];
 // 回歸重開用的狀態：12-30 起改「已核對」（使用者：待核對只留給 AI 懷疑、等人確認的；回歸是確認過的缺陷又壞，交給「要我處理」的要重開）。
 // Notion 沒有「重開」選項，不自己新增（11-12）
 const REOPEN_STATUS = '已核對';
+const DONE_STATUS = '結案';
 const arg = (k) => process.argv.slice(2).find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 // fetch 之後不能直接 process.exit：Windows 上 undici keep-alive handle 還在關，會崩成結束碼 127（11-12 自測S10：回歸該回 4 卻變 127）
 // → 丟 Bail、最外層設 process.exitCode，讓事件迴圈自己收完
 class Bail extends Error { constructor(code) { super(`exit ${code}`); this.code = code; } }
 // 參數錯（結束碼 2）一併印完整用法：11-12 自測S9 AI 只看到第一個錯，又試 --help、ls、讀檔才下對
-const USAGE = `用法：node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"] [--retest=tests/...] [--if-open] [--failed="<失敗那行>"]
+const USAGE = `用法：node.exe scripts/notion/bug_verify.mjs --id=<缺陷頁面 id 或網址> --result=已修好|還在|這輪沒測到|優化 [--trace=test-results/...] [--test="<卡片上那行失敗>"] [--retest=tests/...] [--if-open] [--failed="<失敗那行>"] [--no-close] [--done]
 卡片上有寫好的 bug_verify 指令就整行照抄。`;
 const fail = (msg, code = 2) => { console.error(`[bug_verify] ${msg}${code === 2 ? `\n${USAGE}` : ''}`); throw new Bail(code); };
 
@@ -64,6 +66,10 @@ async function main() {
       properties['重測方式'] = { rich_text: [{ text: { content: keep ? `${arg('retest')}｜${keep}` : arg('retest') } }] };
     }
   }
+  if (process.argv.includes('--done')) {
+    if (result !== '已修好') fail('--done 只能配 --result=已修好');
+    properties['狀態'] = { multi_select: [{ name: DONE_STATUS }] };
+  }
   if (process.argv.includes('--if-open')) {
     const st = (page.properties?.['狀態']?.multi_select || []).map((x) => x.name);
     if (st.some((x) => REGRESSION_STATUS.test(x))) {
@@ -84,7 +90,7 @@ async function main() {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) fail(`Notion 回 ${res.status}：${json.message || ''}`, 1);
   const title = Object.values(json.properties || {}).find((p) => p.type === 'title')?.title?.map((t) => t.plain_text).join('') || '';
-  console.log(`已回寫：「${title}」最後驗證 ${today}＝${result}${arg('trace') ? `；trace ${arg('trace')}` : ''}（${json.url || id}）`);
+  console.log(`已回寫：「${title}」最後驗證 ${today}＝${result}${process.argv.includes('--done') ? `；狀態＝${DONE_STATUS}` : ''}${arg('trace') ? `；trace ${arg('trace')}` : ''}（${json.url || id}）`);
   console.log(`summary 寫頁名照抄這個：「${title}」`);
   // --no-close：Issue 重測（看板 Done 後自動驗）只回寫 Notion、不動 GitHub（11-24 使用者：Issue 重測不關 issue，狀態由人改）
   if (result === '已修好' && !process.argv.includes('--no-close')) closeIssue(json, today, id);
