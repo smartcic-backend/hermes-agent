@@ -230,6 +230,22 @@ function openJob(b) {
   try { return jobFromStdout(r.stdout).id; } catch (e) { throw new OpenFail(`開工單失敗：${e.message}`); }
 }
 
+// 一筆缺陷同時只有一張補重現測試（12-30 使用者：同一筆開了兩張）。辦公室按鈕、缺陷改已核對（intake）都走這裡開，擋在這裡就只有一個地方。
+// 還沒結束（待接單、處理中、等人決定）的就回那一張；等人決定的要人在那張按「重跑」，不另開
+export const OPEN_STATUS = ['待接單', '處理中', '等人決定'];
+const bugIdOf = (b) => (b.expect === '補重現測試' && String(b.background || '').match(/^缺陷[：:]\s*([0-9a-f]{32})/m)?.[1]) || '';
+export function sameRepro(b, jobs) {
+  const id = bugIdOf(b);
+  return id ? jobs.find((j) => String(j.背景 || '').match(/^缺陷[：:]\s*([0-9a-f]{32})/m)?.[1] === id && /^補重現測試[：:]/.test(j.工單 || '')) || null : null;
+}
+function openJobs() {
+  return OPEN_STATUS.flatMap((st) => {
+    const r = spawnSync(process.execPath, ['scripts/jobs/job.mjs', 'list', `--status=${st}`, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+    if (r.status) throw new OpenFail(`讀工單失敗，沒開（怕重複開）：${(r.stderr || r.stdout || '').trim().slice(0, 200)}`);
+    return JSON.parse(r.stdout || '[]');
+  });
+}
+
 function addShots(id, files) {
   const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'shots', `--id=${id}`, `--shots=${files.join(',')}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
   if (r.status) throw new Error(`圖放進 Notion 失敗：${(r.stderr || r.stdout || '').trim().split('\n').pop()}`);
@@ -281,6 +297,8 @@ export function open(o, deps = {}) {
     const b = buildWrite(o, deps);
     const m = check(b, deps);
     if (o.dry) return { ok: true, dry: true, ...b, rule: m.rule };
+    const dup = bugIdOf(b) ? sameRepro(b, (deps.openJobs || openJobs)()) : null;
+    if (dup) return { ok: true, id: dup.id, title: dup.工單, rule: m.rule, existed: true, started: `這筆缺陷已經有一張補重現測試（${dup.狀態}），沒再開${dup.狀態 === '等人決定' ? '：到那張按「重跑」' : ''}` };
     const r = openOne(b, m, deps);
     // 圖也放進 Notion 工單頁（人在任何地方都看得到）；失敗不擋開單，流程用本機那份
     if (b.imgs?.length) {
