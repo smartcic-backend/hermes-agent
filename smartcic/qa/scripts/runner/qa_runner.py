@@ -10,7 +10,7 @@
      同一張被收回太多次 → Hermes 自己把卡 block（gave_up）→ 這裡開問題卡、工單改「等人決定」（一張只做一次）。
   2. 列 ready 的工單卡 → 一張一張認領 → 背景開 `node scripts/flow/run_job.mjs --job --card --lock`
      （輸出接到 state/flows/<工單>.log；run_job 開跑時自己寫 pid 檔（proc_id 格式）、拉 main——看板模式不經 startFlow）。
-     同時最多 QA_RUNNER_MAX 張（預設 4；寫入衝突由環境鎖管）。
+     同時最多 QA_RUNNER_MAX 張（預設 4；寫入衝突由環境鎖管）。寫測試、補重現測試另外一次只接一張（排著的不佔位子）。
 同一台／同一份 state 只能有一支 runner：開跑時拿 state/flows/qa_runner.lock（裡面是 pid），另一支在跑就直接結束。
 多台共用 Notion 時只在一台開（.env 的 QA_RUNNER=on 由啟動排程判斷，這支不管）。
 .env 的 QA_ACCEPT_JOBS=0（搬伺服器轉換期，規則同 scripts/lib/host_role.mjs）：runner 照跑但每輪什麼都不做，拿掉就恢復。
@@ -46,6 +46,13 @@ NODE = os.environ.get("QA_NODE", "node")
 RUN_JOB = os.environ.get("FLOW_RUN_JOB") or str(ROOT / "scripts" / "flow" / "run_job.mjs")
 
 children: dict[str, subprocess.Popen] = {}
+
+# 寫測試類工單的標題開頭（規則見 scripts/flow/write_test.mjs 的 WRITE_RULES；看板卡標題由 kanban_adapter 加「【工單】」）
+WRITE_RE = re.compile(r"^【工單】(?:寫測試|補重現測試)[：:]")
+
+
+def is_write(t) -> bool:
+    return bool(WRITE_RE.match(t.title or ""))
 
 
 def log(msg: str) -> None:
@@ -143,10 +150,18 @@ def tick() -> None:
             log(f"看板卡 {card} 的流程結束（結束碼 {p.returncode}）")
             children.pop(card)
     # 同時幾張：看板上正在跑的卡（12-02：改由 Hermes cron 每分鐘 --once，這支程式記的 children 每次都是空的，不能只數它）
-    busy = max(len(children), len(ka.qa_cards(c, status="running")))
+    running = ka.qa_cards(c, status="running")
+    busy = max(len(children), len(running))
+    # 寫測試、補重現測試一次一張（run_job 的 write-test 鎖）：已經有一張在跑就先不接同類的，
+    # 留在看板排隊、不佔位子，別種工單照樣接（12-30：4 張補重現測試都在等鎖，佔滿位子，寫測試開了也不跑）
+    writing = any(is_write(t) for t in running)
     for t in ka.qa_cards(c, status="ready"):
         if busy >= MAX:
             break
+        if is_write(t):
+            if writing:
+                continue
+            writing = True
         got = ka.claim(c, t.id, TTL)
         if not got:
             continue  # 被別人搶走

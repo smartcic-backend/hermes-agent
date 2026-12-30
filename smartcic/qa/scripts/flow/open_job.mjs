@@ -265,7 +265,9 @@ export function buildWrite(o, { cat = catalog() } = {}) {
   const fl = o.flow ? (mod.todo || []).find((x) => x.name === o.flow) : null;
   if (o.flow && !fl) throw new Error(`「${o.flow}」不在還沒寫完的流程裡`);
   if (!fl && !need) throw new Error('挑一條流程，或描述業務流程');
-  const what = fl ? `${fl.code ? fl.code + ' ' : ''}${fl.name}` : `新流程：${need.split('\n')[0].slice(0, 40)}`;
+  // 辦公室會在需求最前面加「經過的頁面：…」（ui.js），標題要用後面那句「要測什麼」（12-30 使用者：標題看不出開了什麼）
+  const first = need.split('\n').map((s) => s.trim()).find((s) => s && !/^經過的頁面[:：]/.test(s)) || need.split('\n')[0];
+  const what = fl ? `${fl.code ? fl.code + ' ' : ''}${fl.name}` : `新流程：${first.slice(0, 40)}`;
   const background = [fl ? `流程：${fl.name}${fl.code ? `（${fl.code}）` : ''}；缺：${fl.need.join('＋')}版` : `需求（使用者描述的業務流程）：\n${need}`, ...imgLine, '固定流程（寫測試）：AI 照 write-flow-test 寫，兩版都綠 commit（由人推）、回寫這張工單'].join('\n');
   return { title: `寫測試：${o.module} ${what}`.slice(0, 90), background, module: o.module, expect: '寫測試', imgs };
 }

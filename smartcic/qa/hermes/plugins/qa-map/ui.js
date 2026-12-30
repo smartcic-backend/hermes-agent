@@ -1504,7 +1504,7 @@ a.qa-a:hover{color:#9AD3DC}
       jsx(Msg, { key: 'm', msg: a.msg })
     ] })
   }
-  function ResultRow({ ctx, j, onDone, badge }) {
+  function ResultRow({ ctx, j, onDone, badge, ahead = 0 }) {
     const a = useAction(ctx)
     const [note, setNote] = useState('')
     const [more, setMore] = useState(false)
@@ -1565,8 +1565,9 @@ a.qa-a:hover{color:#9AD3DC}
         jsxs('div', { key: 'l', style: { flex: 1, minWidth: 0 }, children: [
           tag && tint && j.status !== '等人決定' ? jsx('span', { style: { display: 'inline-block', fontSize: 11, padding: '0 6px', marginBottom: 2, borderRadius: 6, color: `rgba(${tint},${dim ? .55 : 1})`, border: `1px solid rgba(${tint},${dim ? .25 : .5})` }, children: tag }) : null,
           jsx('div', { style: { fontSize: 15, fontWeight: 600, color: 'var(--ui-text-primary)', overflowWrap: 'anywhere' }, children: j.title }),
-          j.created ? jsx('div', { style: { ...muted, fontSize: 11, whiteSpace: 'nowrap' }, title: `開單 ${new Date(j.created).toLocaleString('zh-TW', { hour12: false })}${j.updated ? `，最後更新 ${new Date(j.updated).toLocaleString('zh-TW', { hour12: false })}` : ''}`,
-            children: span(j.started || j.created, !running && j.updated) }) : null,
+          j.created ? jsx('div', { style: { ...muted, fontSize: 11, whiteSpace: isNew ? 'normal' : 'nowrap' }, title: `開單 ${new Date(j.created).toLocaleString('zh-TW', { hour12: false })}${j.updated ? `，最後更新 ${new Date(j.updated).toLocaleString('zh-TW', { hour12: false })}` : ''}`,
+            // 排隊的單沒開始跑：不寫「開 → 結束」（12-30 使用者：10:25 → 10:25 看起來像跑完了）
+            children: isNew ? `${hhmm(j.created)} 開單・排隊中${ahead ? `，前面還有 ${ahead} 張寫測試／補重現測試` : ''}` : span(j.started || j.created, !running && j.updated) }) : null,
           head && !willShow ? jsx('div', { style: { fontSize: 12, marginTop: 2, color: 'var(--ui-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: j.result, children: head }) : null,
           ...warns.map((w, i) => jsx('div', { key: 'w' + i, style: { fontSize: 12, marginTop: 2, color: TONE.warn, overflowWrap: 'anywhere' }, children: w }))
         ] }),
@@ -2092,7 +2093,8 @@ a.qa-a:hover{color:#9AD3DC}
       return () => { stop = true; if (url) URL.revokeObjectURL(url) }
     }, [job])
     const box = { width: '100%', borderRadius: 8, background: 'rgba(0,0,0,.35)', minHeight: 120, border: '1px solid var(--ui-stroke-tertiary)' }
-    return src ? jsx('img', { src, alt: '即時畫面', style: box })
+    // 12-30 使用者：寬螢幕上整張 1280×720 撐滿卡片寬、框框爆掉 → 限高、照比例縮、置中
+    return src ? jsx('img', { src, alt: '即時畫面', style: { ...box, display: 'block', width: 'auto', maxWidth: '100%', maxHeight: 'min(60vh, 520px)', objectFit: 'contain', margin: '0 auto' } })
       : jsx('div', { style: { ...box, display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--ui-text-secondary)' }, children: '等瀏覽器畫面…' })
   }
   function RunningJob({ ctx, j }) {
@@ -2503,11 +2505,15 @@ a.qa-a:hover{color:#9AD3DC}
     const subMods = [...new Set(byKind.flatMap(({ j }) => modsOf(j)))]
     const subKinds = [...new Set(byMod.map(({ j }) => kindOf(j)))]
     const shown = shown0.filter(({ j }) => (!fMod || modsOf(j).includes(fMod)) && (!fKind || kindOf(j) === fKind))
+    // 寫測試、補重現測試一次只跑一張（12-30）：排隊的這類單寫出前面還有幾張同類的（在跑的＋比它早開、也在排的）
+    const isWriteJob = (x) => /^(寫測試|補重現測試)[：:]/.test(x.title || '')
+    const aheadOf = (j) => j.status !== '待接單' || !isWriteJob(j) ? 0
+      : jobs.filter(isWriteJob).length + queued.filter(({ j: x }) => x.id !== j.id && isWriteJob(x) && new Date(x.created) < new Date(j.created)).length
     const row = ({ j, n, older = [] }) => {
       const open = n > 1 && openGrp === j.url
       const reload = () => setTimeout(() => jobsQ.refetch(), 1500)
       return jsxs('div', { key: j.url, style: { position: 'relative' }, children: [
-        jsx(ResultRow, { ctx, j, onDone: reload, badge: n > 1 ? jsx('button', { type: 'button', onClick: () => setOpenGrp(open ? '' : j.url), title: open ? '收起較早的幾張' : `同標題還有 ${n - 1} 張較早的工單，按這裡展開`, style: { fontSize: 11, padding: '1px 7px', borderRadius: 8, cursor: 'pointer', border: '1px solid var(--ui-stroke-tertiary)', background: open ? 'rgba(255,255,255,.08)' : 'transparent', color: 'var(--ui-text-secondary)', fontFamily: 'inherit' }, children: open ? `×${n} 收起 ▴` : `×${n} 較早 ${n - 1} 張 ▾` }) : null }),
+        jsx(ResultRow, { ctx, j, onDone: reload, ahead: aheadOf(j), badge: n > 1 ? jsx('button', { type: 'button', onClick: () => setOpenGrp(open ? '' : j.url), title: open ? '收起較早的幾張' : `同標題還有 ${n - 1} 張較早的工單，按這裡展開`, style: { fontSize: 11, padding: '1px 7px', borderRadius: 8, cursor: 'pointer', border: '1px solid var(--ui-stroke-tertiary)', background: open ? 'rgba(255,255,255,.08)' : 'transparent', color: 'var(--ui-text-secondary)', fontFamily: 'inherit' }, children: open ? `×${n} 收起 ▴` : `×${n} 較早 ${n - 1} 張 ▾` }) : null }),
         open ? jsx('div', { style: { marginLeft: 18, paddingLeft: 10, borderLeft: '2px solid var(--ui-stroke-tertiary)', opacity: .85 }, children: older.map((o) => jsx(ResultRow, { key: o.url || o.id, ctx, j: o, onDone: reload })) }) : null
       ] })
     }
@@ -2559,6 +2565,8 @@ a.qa-a:hover{color:#9AD3DC}
         (jobCat === 'all' && busyNow) || jobCat === 'run' ? jsx(Section, { key: 'run', at: 'running', icon: 'play-circle', label: '執行中', children: [
           ...waitingNew.filter((p) => !p.j).map((p) => jsx(NewJobRow, { key: 'new-' + (p.id || p.title) + p.at, ctx, p, queue: jq.data?.queue, onDone: () => setTimeout(() => { jq.refetch(); jobsQ.refetch() }, 1500) })),
           jsx(RunningCard, { key: 'run', bump, q: jq, bare: true, quiet: waitingNew.some((p) => !p.j) }),
+          // 12-30 使用者：排隊的單看不出在等什麼。4＝qa_runner 的 QA_RUNNER_MAX 預設值（畫面拿不到伺服器實際設定）
+          queued.length ? jsx('div', { key: 'qnote', style: { ...muted, fontSize: 12 }, children: `${queued.length} 張排隊中：同時最多跑 4 張（寫測試、補重現測試一次只跑一張），現在 ${jobs.length} 張在跑，前面跑完會自動接` }) : null,
           ...queued.map(row)
         ] }) : null,
         rested.length ? jsx(Section, { key: 'done', at: mustPick.length ? undefined : 'results', icon: 'check', iconColor: TONE.ok, label: '已結束', children: [
