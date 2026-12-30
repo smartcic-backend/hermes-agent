@@ -862,16 +862,16 @@ a.qa-a:hover{color:#9AD3DC}
 
   // 核對結果六個（使用者 11-13 確認）；送出後的說明
   const CHECK_HINT = {
-    '是缺陷（前端）': '補重現測試、備好 GitHub issue 草稿', '是缺陷（後端）': '補重現測試、備好給後端共用表的草稿', 待問開發: '', 待問前端: '', 待倒資料重測: '環境資料問題', 結案: '不是缺陷／不用處理'
+    '是缺陷（前端）': '補重現測試、備好 GitHub issue 草稿', '是缺陷（後端）': '補重現測試、備好給後端共用表的草稿', 待優化: '可以更好、但不算缺陷', 不是缺陷: '測試或資料的問題，不用處理'
   }
   // 送出後卡片留著顯示接下來會怎樣（11-13 使用者：選待發 issue 之後看得到後續）
   const CHECK_DONE = {
     '是缺陷（前端）': '已核對（前端）→ AI 補重現測試；issue 草稿在「待發 issue」，你去 GitHub 按 Submit 才發', '是缺陷（後端）': '已核對（後端）→ AI 補重現測試；草稿在「待送後端」，你按「送給後端」才送',
-    待問開發: '待問開發 → 問完回來改狀態', 待問前端: '待問前端 → 問完回來改狀態', 待倒資料重測: '待倒資料重測 → 倒資料後重測', 結案: '已結案'
+    待優化: '待優化 → 下次同一個失敗不再問', 不是缺陷: '不是缺陷 → 下次同一個失敗不再問'
   }
   const CHECK_AFTER = {
-    '是缺陷（前端）': '送出後：AI 補重現測試；issue 草稿放到「待發 issue」，你看過去 GitHub 按 Submit 才發', '是缺陷（後端）': '送出後：AI 補重現測試；草稿放到「待送後端」，你看過按「送給後端」才送共用表', 待問開發: '送出後：等你問開發', 待問前端: '送出後：等你問前端',
-    待倒資料重測: '送出後：倒資料後再重測', 結案: '送出後：這筆結案，不再追'
+    '是缺陷（前端）': '送出後：AI 補重現測試；issue 草稿放到「待發 issue」，你看過去 GitHub 按 Submit 才發', '是缺陷（後端）': '送出後：AI 補重現測試；草稿放到「待送後端」，你看過按「送給後端」才送共用表',
+    待優化: '送出後：記成待優化，不發 issue；下次同一個失敗不再問', 不是缺陷: '送出後：記成不是缺陷；下次同一個失敗不再問'
   }
   // 11-26：拿掉轉交的按鈕（按了只是改回待接單，跟重跑一樣）
   const JOB_DO = { 重跑: 'retry', 不做了: 'drop' }
@@ -900,6 +900,18 @@ a.qa-a:hover{color:#9AD3DC}
       extra: jsx(BugDetail, { ctx, id: b.id }),
       onSend: async (pick) => { const side = SIDE_PICK[pick], to = side ? '已核對' : pick; await callOrThrow(ctx, `/todo-bug?${qs({ id: b.id, to, ...(side ? { side } : {}) })}`); setDone(CHECK_DONE[pick] || `狀態改成「${to}」`); onDone() }
     })
+  }
+  // 工單待決策一張：有工單頁那份資料就畫完整工單卡＋「不做了」；還沒讀到就先用簡單的卡
+  function WaitingJob({ ctx, x, full, onDone }) {
+    const a = useAction(ctx)
+    if (!full) return jsx(WaitingJobCard, { ctx, j: x, onDone })
+    return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 4 }, children: [
+      jsx(ResultRow, { key: 'r', ctx, j: full, onDone, decideHere: true }),
+      jsxs('div', { key: 'd', style: { display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end' }, children: [
+        jsx(Msg, { key: 'm', msg: a.msg }),
+        jsx(Confirm, { key: 'x', sm: true, kind: 'ghost', label: '不做了', ask: '這張改成退回？', busy: a.busy === 'drop', disabled: !!a.busy, title: JOB_HINT.不做了, onDo: () => a.run('drop', `/todo-job?${qs({ id: x.id, do: JOB_DO.不做了 })}`, () => onDone()) })
+      ] })
+    ] })
   }
   function WaitingJobCard({ ctx, j, onDone }) {
     const [done, setDone] = useState('')
@@ -943,7 +955,8 @@ a.qa-a:hover{color:#9AD3DC}
         : jsx('div', { key: 'n', style: { ...muted, padding: '24px 0', textAlign: 'center', background: 'rgba(127,127,127,.10)', borderRadius: 8 }, children: '沒有截圖' })
     ] })
     const say = (ok) => a.run('c', `/issue-look-confirm?${qs({ t: x.t, ok })}`, () => onDone())
-    return jsxs('div', { style: { ...box, display: 'grid', gap: 10 }, children: [
+    // 字級跟其他卡一樣（12-30 使用者：這裡字太大）：沒設會吃到瀏覽器預設 16px
+    return jsxs('div', { style: { ...box, display: 'grid', gap: 10, fontSize: 13 }, children: [
       jsxs('div', { key: 'h', style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }, children: [
         jsx('b', { key: 'a', style: { color: x.在跑 ? TONE.info : LOOK_TONE[x.答案] || TONE.none }, children: x.在跑 ? 'AI 正在看…' : x.答案 || '還沒看' }),
         jsx('a', { key: 't', href: '#', onClick: (e) => { e.preventDefault(); ctx.os.openExternal(x.url) }, style: { flex: 1, minWidth: 200, color: 'var(--ui-text-primary)' }, children: x.n ? `#${x.n} ${x.標題}` : x.標題 }), x.附註 ? jsx('span', { key: 'z', style: muted, children: x.附註 }) : null,
@@ -1024,6 +1037,9 @@ a.qa-a:hover{color:#9AD3DC}
       { key: 'be', label: '待送後端', n: d ? (d.toBackend || []).length : '—', sub: '看草稿、送給後端' }
     ]
     const active = tab || tabs.find((x) => x.n)?.key || 'b'
+    // 工單待決策用工單頁同一份資料，畫成完整的工單卡（逐條判斷、回答、重跑都在這裡；12-30 只留一邊）
+    const wq = useQuery({ ...Q, queryKey: ['qa-map', 'recent-jobs'], queryFn: () => ctx.rest('/recent-jobs', REST), enabled: active === 'j', refetchInterval: 30_000 })
+    const waitingJobs = wq.data && !wq.data.error ? wq.data.waiting || [] : null
     const none = jsx('div', { style: { ...muted, padding: '6px 2px' }, children: q ? `沒有符合「${q}」的` : '沒有，不用處理' })
     // 一次只放 4 張（12 張缺陷卡會把最近結果推到很下面）；按「再看」每次多 4 張
     const [more, setMore] = useState(0)
@@ -1043,7 +1059,7 @@ a.qa-a:hover{color:#9AD3DC}
       !d ? jsx(Loading, { key: 'l' }) : jsx(IssueTrack, { key: 't', ctx, solo: true, q, unsent: d.unsent, only: active === 'iw' ? 'wait' : 'done', tracked: d.tracked, need: d.needRetest, watchAt: d.watchAt, me: d.watchMe, onDone: later })] })
     const card = (x) => (active === 'q' ? jsx(QuestionCard, { ctx, c: x, onDone: later }, x.id)
       : active === 'b' ? jsx(BugCard, { ctx, b: x, checkTo: d.checkTo, onDone: later }, x.id)
-        : jsx(WaitingJobCard, { ctx, j: x, onDone: later }, x.id))
+        : jsx(WaitingJob, { ctx, x, full: waitingJobs?.find((w) => sameJob(w.id, x.id)), onDone: () => { wq.refetch(); later() } }, x.id))
     const rows = !d ? null : !list.length ? none : list.slice(0, cap).map(card)
     const rest = d && list.length > cap ? jsx('div', { style: { display: 'flex', justifyContent: 'center' }, children: jsx(Act, { kind: 'ghost', onClick: () => setMore(more + 8), children: `再看 ${Math.min(8, list.length - cap)} 筆（還有 ${list.length - cap} 筆）` }) }) : null
     return jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 }, children: [
@@ -1549,12 +1565,14 @@ a.qa-a:hover{color:#9AD3DC}
       jsx(Msg, { key: 'm', msg: a.msg })
     ] })
   }
-  function ResultRow({ ctx, j, onDone, badge, ahead = 0 }) {
+  // decideHere：待處理頁的「工單待決策」才放決定用的東西（逐條是缺陷／待優化、回答、重跑）；工單頁只放連結過去（12-30 使用者：只留一邊）
+  function ResultRow({ ctx, j, onDone, badge, ahead = 0, decideHere = false }) {
     const a = useAction(ctx)
     const [note, setNote] = useState('')
     const [more, setMore] = useState(false)
     const [hintOpen, setHintOpen] = useState(false)
     const running = j.status === '處理中'
+    const elsewhere = j.status === '等人決定' && !decideHere
     const willShow = j.flow && !running && j.status === '等人決定' && /條新失敗要看/.test(j.detail || j.result || '') // 下面會列每條失敗：上面就不重複講
     const trace = () => markSeen() || a.run('trace', `/flow-trace?id=${j.id}`, (r) => setNote(`已開 ${r.opened} 個 trace（每支失敗一個視窗）`))
     // 看過＝按了看報告／看 trace（沒有報告的單＝按詳細）（11-18 使用者：要細到有沒有點進去看報告）
@@ -1563,7 +1581,7 @@ a.qa-a:hover{color:#9AD3DC}
     const rerun = () => a.run('rerun', `/flow-rerun?id=${j.id}`, () => { setNote('已從頭重跑，辦公室「進行中」看進度'); onDone() })
     // 等人決定＋結果裡有問題編號：這列直接回答（11-24 使用者：決策的地方沒地方輸入）；寫測試的卡送出後腳本自動重跑
     // 11-27：原本寫成 /QC-d+/（少了反斜線），從 11-24 起這格永遠不出現
-    const qc = j.status === '等人決定' ? (String(j.result || '').match(/QC-\d+/) || [])[0] : ''
+    const qc = j.status === '等人決定' && decideHere ? (String(j.result || '').match(/QC-\d+/) || [])[0] : ''
     // 寫測試做到一半要問你 → 彈窗跟 AI 談（第一次看到自動跳一次）
     const askQ = qc && /^(寫測試|補重現測試)[：:]/.test(j.title || '') ? (String(j.result || '').match(/要先問你：(.+?)(?:｜|$)/) || [])[1] || '' : ''
     const [askOpen, setAskOpen] = useState(false)
@@ -1594,7 +1612,7 @@ a.qa-a:hover{color:#9AD3DC}
     // 待決策（和不認得的狀態）寫出下一步（11-27 實測：「待決策」只是文字、展開也看不到該做什麼）
     // 頁面物件對不上（12-15）：改版／缺陷在失敗那條直接回答，不顯示通用的「下一步」、回答框、重跑失敗
     const pomOnly = /畫面跟頁面物件對不上|問你改版還是缺陷/.test(j.result || '') // 後者：12-15 前的寫法
-    const next = !running && !isNew && !pomOnly && !willShow && (j.status === '等人決定' || !known) ? nextStep(j, { qc, askQ, ranTests }) : ''
+    const next = !elsewhere && !running && !isNew && !pomOnly && !willShow && (j.status === '等人決定' || !known) ? nextStep(j, { qc, askQ, ranTests }) : ''
     // 摘要只留一句（12-15 使用者：太亂太多字）：拿掉狀態前綴、通過／失敗數（右上角有）、「跑了 N 支…」之後的細節（在「完整結果」）
     const head = headline(j.result)
     // ⚠ 開頭的行（改過受測系統資料…）獨立一行、可以換行：以前接在「測了什麼」那長行後面被截掉（12-18 #10 重測）
@@ -1602,7 +1620,7 @@ a.qa-a:hover{color:#9AD3DC}
     const warns = [...String(j.detail || j.result || '').matchAll(/⚠[^\n⚠]*/g)].map((m) => m[0].split(/\s+(?:種子|報告|測了什麼|跑了什麼)：|\s+新失敗(?=\s|$)|\s+跑了 \d+ 支/)[0].trim()).filter((w) => !/條新失敗要看/.test(w) && !(/AI 改了受測系統的資料/.test(w) && !/實際送出/.test(w))) // 沒真的送出＝沒改，不用提醒
     // 探索沒有「失敗 N」這種數字，看結果有沒有寫新失敗
     const isExplore = /探索即測試/.test(`${j.detail || ''}${j.result || ''}`) || /^測試[：:]/.test(j.title || '')
-    const showItems = j.flow && (j.fail || /條新失敗要看|新失敗都處理過/.test(j.detail || j.result || '')) && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
+    const showItems = !elsewhere && j.flow && (j.fail || /條新失敗要看|新失敗都處理過/.test(j.detail || j.result || '')) && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
     return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint && j.status !== '等人決定' ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
       // 上：標題、時間、一句話摘要｜右上：狀態、通過／失敗
@@ -1636,6 +1654,10 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('input', { key: 'i', value: ans, placeholder: `回答 ${qc}（送出後自動重跑）`, onChange: (e) => setAns(e.target.value), style: { flex: 1, minWidth: 0, fontSize: 12, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--ui-stroke-secondary)', background: 'transparent', color: 'var(--ui-text-primary)' } }),
         jsx(Act, { key: 's', sm: true, busy: a.busy === 'answer', disabled: !ans.trim() || !!a.busy, onClick: answer, children: '送出' })
       ] }) : null,
+      elsewhere ? jsxs('div', { key: 'go', style: { display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: TONE.warn }, children: [
+        jsx('span', { key: 't', children: '這張在等你決定' }),
+        jsx(Act, { key: 'b', sm: true, kind: 'primary', onClick: toDecide, title: '到「待處理」的工單待決策：逐條判斷、回答、重跑或不做了都在那裡', children: '到待處理決定 →' })
+      ] }) : null,
       next && !note && !showItems ? jsx('div', { key: 'next', style: { fontSize: 12, color: TONE.warn, lineHeight: 1.5, wordBreak: 'break-word' }, children: `下一步：${next}` }) : null,
       note ? jsx('div', { key: 'note', style: { fontSize: 11, color: TONE.info }, children: note }) : null,
       more && j.detail ? jsx('pre', { key: 'detail', style: { ...slot, margin: 0, padding: '6px 9px', fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'var(--ui-text-secondary)', fontFamily: 'inherit' }, children: unflat(j.detail) }) : null,
@@ -1646,9 +1668,9 @@ a.qa-a:hover{color:#9AD3DC}
         j.flow ? jsx(Act, { key: 'r', sm: true, kind: j.status === '等人決定' ? 'ghost' : unread ? 'glow' : '', busy: a.busy === 'report', disabled: !!a.busy, onClick: report, title: '開這次測試的報告', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), '報告'] }) : null,
         // 每條失敗自己有 Trace；沒列出失敗時才在這裡放整張單的 Trace
         j.flow && j.fail && !running && ranTests && !showItems ? jsx(Act, { key: 't', sm: true, kind: 'link', busy: a.busy === 'trace', disabled: !!a.busy, onClick: trace, title: '失敗的測試直接開 Trace Viewer：每一步的畫面、網路、錯誤', children: [jsx(Icon, { key: 'i', name: 'eye', size: 13 }), 'Trace'] }) : null,
-        j.flow && j.fail && !running && ranTests && !pomOnly ? jsx(Confirm, { key: 'f', sm: true, label: '重跑失敗', ask: '開單重跑失敗？', busy: a.busy === 'failed', disabled: !!a.busy, onDo: failed }) : null,
+        !elsewhere && j.flow && j.fail && !running && ranTests && !pomOnly ? jsx(Confirm, { key: 'f', sm: true, label: '重跑失敗', ask: '開單重跑失敗？', busy: a.busy === 'failed', disabled: !!a.busy, onDo: failed }) : null,
         j.flow && !running && isExplore ? jsx(Act, { key: 'h', sm: true, kind: hintOpen ? 'primary' : 'ghost', disabled: !!a.busy, onClick: () => setHintOpen(!hintOpen), title: '重跑前可以換模型、補充幾句話給 AI', children: '重跑' })
-          : j.flow && !running ? jsx(Confirm, { key: 'a', sm: true, kind: 'ghost', label: '重跑', ask: '從頭重跑？', busy: a.busy === 'rerun', disabled: !!a.busy, onDo: rerun }) : null,
+          : !elsewhere && j.flow && !running ? jsx(Confirm, { key: 'a', sm: true, kind: 'ghost', label: '重跑', ask: '從頭重跑？', busy: a.busy === 'rerun', disabled: !!a.busy, onDo: rerun }) : null,
         jsx('span', { key: 'sp', style: { flex: 1 } }),
         j.detail ? jsx('button', { key: 'm', type: 'button', style: link, onClick: () => { markSeen(); setMore(!more) }, title: '完整結果：跑了什麼、每條失敗、報告路徑', children: more ? '收起完整結果 ▴' : '完整結果 ▾' }) : null,
         jsx('button', { key: 'n', type: 'button', style: link, onClick: () => { markSeen(); ctx.os.openExternal(j.url) }, title: jobLinkTitle(j.url), children: jsx(JobLinkIcon, { url: j.url }) })
@@ -1677,7 +1699,11 @@ a.qa-a:hover{color:#9AD3DC}
     ] })
   }
 
-  const JOB_CATS = [['all', '全部'], ['run', '執行中'], ['decide', '待決策'], ['fail', '失敗'], ['done', '完成']]
+  // 12-30 使用者：待決策只在「待處理」做（工單頁只列、不做決定），拿掉「待決策」分類
+  const JOB_CATS = [['all', '全部'], ['run', '執行中'], ['fail', '失敗'], ['done', '完成']]
+  // 工單頁 → 待處理的「工單待決策」：切到待處理那頁，再叫它切到那一格
+  const toDecide = () => { window.dispatchEvent(new CustomEvent('qa-todo-tab', { detail: 'j' })); goTo('todo') }
+  const sameJob = (a, b) => String(a || '').replace(/-/g, '') === String(b || '').replace(/-/g, '')
   const JOB_TONE = { 完成: 'ok', 等人決定: 'warn', 失敗: 'fail', 退回: 'none', 處理中: 'info', 待接單: 'none' }
 
   const dur = (sec) => {
@@ -2527,6 +2553,7 @@ a.qa-a:hover{color:#9AD3DC}
     // 待決策：伺服器給的那份（同一個測試只算最新那張，跟待處理頁同一套）；舊版伺服器沒給就照狀態
     const isPending = ({ j }) => (jd.pending ? jd.pending.some((id) => sameId(id, j.id)) : j.status === '等人決定')
     const decideN = finished.filter(isPending).length
+    const waitN = jd.pending ? jd.pending.length : decideN // 最近 40 張外面的待決策也算
     // 工單清單還沒讀到（機器忙）時不要顯示 0，像工單都不見了（12-17 #5）
     const listed = !!(jobsQ.data && !jobsQ.data.error)
     const catN = { run: jobs.length + queued.length + waitingNew.filter((p) => !p.j).length, decide: listed ? decideN : '…', fail: listed ? byStatus('失敗').length : '…', done: listed ? byStatus('完成').length : '…' }
@@ -2540,7 +2567,7 @@ a.qa-a:hover{color:#9AD3DC}
     const CAT_ST = { all: '', decide: '等人決定', fail: '失敗', done: '完成' }
     const newN = Object.fromEntries(Object.entries(CAT_ST).map(([k, st]) => [k, unseenRows(st).length]))
     const openCat = (k) => setJobCat(k) // 點分類不算看過：要按到看報告才算（11-18 使用者）
-    const shown0 = (jobCat === 'all' ? finished : jobCat === 'decide' ? finished.filter(isPending) : jobCat === 'fail' ? byStatus('失敗') : jobCat === 'done' ? byStatus('完成') : []).filter(({ j }) => hit(jobQ, j.title, j.module, j.status, [j.result, j.detail].map((x) => String(x || '').replace(/https?:\/\/\S+/g, ''))))
+    const shown0 = (jobCat === 'all' ? finished : jobCat === 'fail' ? byStatus('失敗') : jobCat === 'done' ? byStatus('完成') : []).filter(({ j }) => hit(jobQ, j.title, j.module, j.status, [j.result, j.detail].map((x) => String(x || '').replace(/https?:\/\/\S+/g, ''))))
     // 再細分（11-18 使用者：完成底下分模組／測試類型）：類型取標題「：」前面（測試、已更版、比對文件、業務流程…），模組取工單的模組欄
     const [fMod, setFMod] = useState('')
     const [fKind, setFKind] = useState('')
@@ -2569,12 +2596,13 @@ a.qa-a:hover{color:#9AD3DC}
     const td = todoQ.data && todoQ.data.ok ? todoQ.data : null
     const newVer = !!relQ.data?.通知?.亮
     const [todoTab, setTodoTab] = useState(null)
+    useEffect(() => { const f = (e) => setTodoTab(e.detail); window.addEventListener('qa-todo-tab', f); return () => window.removeEventListener('qa-todo-tab', f) }, [])
     const [todoQ2, setTodoQ2] = useState('')
     const todoAct = todoTab || (td?.bugs.length ? 'b' : td?.questions.length ? 'q' : td?.jobs.length ? 'j' : 'b')
     const NAV = [
       ['assign', '開始測試', 'play'],
       // 11-24：執行中＝藍、等你決定＝黃、有新結果沒看＝橘點
-      ['jobs', '工單', 'list', jobs.length ? `${jobs.length} 執行中` : decideN || '', decideN && !jobs.length ? true : jobs.length ? ACC : false, newN.all],
+      ['jobs', '工單', 'list', jobs.length ? `${jobs.length} 執行中` : '', jobs.length ? ACC : false, newN.all],
       ['todo', '待處理', 'inbox', newVer ? `${todoN ? `${todoN}・` : ''}有新版` : todoN || '', newVer ? ACC : !!todoN],
       ['map', '各模組缺陷', 'grid'],
       ['staff', 'AI 判斷', 'sparkle']
@@ -2585,7 +2613,8 @@ a.qa-a:hover{color:#9AD3DC}
       jsx('div', { key: 's', className: 'qa-side', children: side })
     ] }) })
     const pickOne = (key, label, list, val, set, cnt) => list.length > 1 ? jsx('select', { key, value: val, 'aria-label': label, onChange: (e) => set(e.target.value), style: { ...field, maxWidth: 190 }, children: ['', ...list].map((v) => jsx('option', { key: v || '*', value: v, style: { color: '#222' }, children: v ? `${v} ${cnt(v)}` : `全部${label}` })) }) : null
-    const mustPick = shown.filter((x) => isPending(x) || !(x.j.status in JOB_TONE)), rested = shown.filter((x) => !mustPick.includes(x))
+    // 待決策不在這裡做（12-30）：只有看不懂的狀態放最上面，待決策照時間跟其他結束的放一起、卡上有「到待處理決定」
+    const mustPick = shown.filter((x) => !(x.j.status in JOB_TONE)), rested = shown.filter((x) => !mustPick.includes(x))
     const doneRow = (g) => jsx(DoneRow, { key: g.j.url, j: g.j, children: row(g) })
     const busyNow = jobs.length || queued.length || waitingNew.some((p) => !p.j)
     const catPills = jsx('div', { key: 'cats', style: { display: 'flex', gap: 6, flexWrap: 'wrap' }, children: JOB_CATS.map(([k, label]) => jsx('button', { key: k, type: 'button', className: `qa-pill${jobCat === k ? ' on' : ''}`, onClick: () => openCat(k), style: { position: 'relative' }, children: [`${label}${catN[k] != null ? ` ${catN[k]}` : ''}`] })) })
@@ -2604,7 +2633,11 @@ a.qa-a:hover{color:#9AD3DC}
         // 清單讀最新的失敗、給的是舊的：講清楚，免得以為剛跑完的工單不見了（12-18）
         jsx(StaleNote, { key: 'st', stale: jobsQ.data?.stale, what: '工單清單' }),
         // 12-29 使用者：太醜、看不到重點 → 要你決定的放最上面、在跑的其次、做完的一行一張
-        mustPick.length ? jsx(Section, { key: 'must', at: 'results', icon: 'help', iconColor: TONE.warn, label: `要你決定（${mustPick.length}）`, children: [
+        waitN ? jsxs('div', { key: 'todo', style: { display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: TONE.warn }, children: [
+          jsx('span', { key: 't', children: `${waitN} 張工單在等你決定` }),
+          jsx(Act, { key: 'b', sm: true, kind: 'primary', onClick: toDecide, children: '到待處理決定 →' })
+        ] }) : null,
+        mustPick.length ? jsx(Section, { key: 'must', at: 'results', icon: 'help', iconColor: TONE.warn, label: `狀態看不懂（${mustPick.length}）`, children: [
           ...mustPick.slice(0, 5).map(row),
           mustPick.length > 5 ? jsx(Details, { key: 'more', label: `再看 ${mustPick.length - 5} 張`, children: mustPick.slice(5).map(row) }) : null
         ] }) : null,

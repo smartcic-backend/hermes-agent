@@ -25,7 +25,7 @@ import { pending, readJson, retestFile, testOf, watchFile } from '../github/issu
 import { issueNo, issueUrl } from '../github/issue_link.mjs';
 import { draftIssue } from '../github/bug_issue.mjs';
 import { ROOT } from '../lib/paths.mjs';
-import { confirmedFor, SIDES, TO_BACKEND } from '../lib/known_failures.mjs';
+import { confirmedFor, SIDES, TO_BACKEND, NOT_BUG, IMPROVE } from '../lib/known_failures.mjs';
 import { pendingDecisions } from './pending_decisions.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { notionDb, notionDbInfo } from '../lib/notion_dbs.mjs';
@@ -34,7 +34,9 @@ loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const BUG_DB = () => notionDb('BUG_TRACKER_DB');
 // 核對結果可以改成的狀態（Bug Tracker「狀態」多選欄，11-13 查 schema）。分類標籤（匯入匯出、擋api…）和腳本才會設的（已問開發、已發 issue、已修）不在這裡
-export const CHECK_TO = ['已核對', '待問開發', '待問前端', '待發 issue', '待倒資料重測', '結案'];
+// 12-30 使用者：確認只有一套——是缺陷（前端／後端）、待優化、不是缺陷。待問開發／待問前端／待倒資料重測／結案拿掉：
+// 是缺陷就直接走發 issue／送後端，修好由驗證流程結案，不用人在這裡選
+export const CHECK_TO = ['已核對', IMPROVE, NOT_BUG];
 const FROM = '待核對';
 
 const [cmd, ...rest] = process.argv.slice(2);
