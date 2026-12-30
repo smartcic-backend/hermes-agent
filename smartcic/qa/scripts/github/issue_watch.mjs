@@ -1,5 +1,6 @@
 // GitHub 看板追蹤（11-24 使用者）：只讀「自己開的」issue 在看板上的欄位，存到 state/issue_watch.json 給辦公室「Issue 追蹤」顯示。
 // 只讀：不寫 Notion、不改 GitHub（狀態由人改；使用者 11-24「給我連結、狀態還是我人工動」）。
+// 12-30 起：看到 Done 還沒重測、有重現測試的，就開一張 Issue 重測工單（autoRetest；驗證修好以看板 Done 為準）。
 //
 //   node scripts/github/issue_watch.mjs          查一次、寫 state/issue_watch.json（job_closer 常駐時每 5 分鐘叫一次）
 //   node scripts/github/issue_watch.mjs --print  只印結果，不寫檔
@@ -145,11 +146,33 @@ export async function watch({ write = true } = {}) {
   return data;
 }
 
+// 驗證修好以看板 Done 為準（12-30 使用者）：有 Done 還沒重測、而且有重現測試能跑的，就開一張 Issue 重測（已經有一張在排／在跑就不開）。
+// 沒有重現測試的不開單：開了也只能寫「要手動看」，交給補重現測試。回一句給 log 看的話（沒事回 ''）
+const ISSUE_ALL = /^Issue 重測：看板 Done/;
+const jobsOf = (status) => {
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), 'list', `--status=${status}`, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  if (r.status) throw new Error(`讀工單失敗：${(r.stderr || r.stdout || '').trim().split('\n')[0]}`);
+  return JSON.parse(r.stdout || '[]');
+};
+export function autoRetest(data, {
+  retest = readJson(retestFile(), {}),
+  runnable = (bug) => !!testOf(bug),
+  active = () => ['待接單', '處理中'].some((st) => jobsOf(st).some((j) => ISSUE_ALL.test(j.工單 || j.title || ''))),
+  open = () => JSON.parse(spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'flow', 'open_job.mjs'), '--type=issue'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 150000 }).stdout || '{}'),
+} = {}) {
+  const todo = pending(data, retest).filter((x) => runnable(x.bug));
+  if (!todo.length) return '';
+  if (active()) return `看板 Done 有 ${todo.length} 筆待重測，已經有 Issue 重測在排／在跑`;
+  const r = open();
+  return r.ok ? `看板 Done 有 ${todo.length} 筆待重測 → 開了 Issue 重測（${r.id || r.title}）` : `看板 Done 有 ${todo.length} 筆待重測，但 Issue 重測沒開成：${r.error || '不明原因'}`;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   (async () => {
     try {
       const d = await watch({ write: !process.argv.includes('--print') });
       if (d.skipped) { console.log(`[issue_watch] ${d.skipped}`); return; }
+      if (!process.argv.includes('--print')) { const said = autoRetest(d); if (said) console.log(`[issue_watch] ${said}`); }
       const count = (b) => d.items.filter((x) => x.board === b).length;
       console.log(`[issue_watch] ${d.me} 的 issue 對到 ${d.items.length} 筆缺陷：Done ${count(DONE)}、Done(未部屬) ${count('Done(未部屬)')}、Archived ${count(ARCHIVED)}、不在看板 ${count('不在看板')}；還沒重測的 Done ${pending(d, readJson(retestFile(), {})).length}`);
       if (process.argv.includes('--print')) for (const x of d.items) console.log(`#${x.number}\t${x.board}\t${x.state}\t${x.bug?.標題 || `（Notion 沒對到）${x.issueTitle}`}`);

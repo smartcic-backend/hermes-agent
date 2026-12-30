@@ -13,7 +13,7 @@ import { loadEnv } from '../lib/env.mjs';
 import { holder, tryLock } from '../lib/file_lock.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { keyOf } from '../explore/ai_change.mjs';
-import { DONE, readJson, watchFile } from '../github/issue_watch.mjs';
+import { DONE, readJson, testOf, watchFile } from '../github/issue_watch.mjs';
 
 const LOCK = 'issue-look', AT_ONCE = 3;
 const isIssue = (t) => /^\d+$/.test(t);
@@ -34,7 +34,8 @@ export function list() {
   // 一張 issue 對兩筆缺陷時看板追蹤各一列；這裡是一張 issue 一張卡（AI 照 issue 看、結果也照 issue 存），同號只留第一列
   // （12-30 使用者：#742、#740 各出現好幾次——同號當 React key，畫面每次更新就多疊一張）
   const seen = new Set();
-  const items = (w.items || []).filter((x) => x.board === DONE && !seen.has(x.number) && seen.add(x.number)).map((x) => {
+  // 有重現測試的交給 Issue 重測跑（12-30 使用者：驗證只留一條）；這裡只放沒有重現測試、要 AI 去 .89 看畫面的
+  const items = (w.items || []).filter((x) => x.board === DONE && !testOf(x.bug || {}) && !seen.has(x.number) && seen.add(x.number)).map((x) => {
     const r = readJson(resultFile(x.number), null);
     return { n: x.number, 標題: x.issueTitle || x.bug?.標題 || '', url: `https://github.com/${w.repo}/issues/${x.number}`, t: String(x.number), 在跑: running.includes(String(x.number)),
       ...show(r) };

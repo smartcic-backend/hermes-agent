@@ -6,6 +6,7 @@
 //   --retest=tests/...：手動重測其實是用這支測試驗的 → 寫進 Notion「重測方式」，下次這筆改「已修」就走 retest 腳本卡、不叫 AI（11-11 自測S5）。
 //   --if-open：Notion 那筆「狀態」已是已修／關閉／結案＝回歸。--result=還在 時直接重開（11-12 使用者決定）：狀態拿掉已修／結案、加「待核對」（其他標籤保留），
 //              最後驗證＝還在，下一步前面加「回歸：<日期> <測試>又失敗」，結束碼 4；不開 AI 卡、不開問題卡。其他 --result 遇到回歸不寫、結束碼 4。
+//   --no-close：已修好也不關 GitHub issue（Issue 重測用）。
 //   --failed="<卡片上那行失敗>"：只用在回歸的「下一步」文字（不記已知對照表；要記用 --test）。
 //   印出 Notion 真正的標題，summary 照抄（11-11：AI 憑印象改寫頁名）。
 //
@@ -85,7 +86,8 @@ async function main() {
   const title = Object.values(json.properties || {}).find((p) => p.type === 'title')?.title?.map((t) => t.plain_text).join('') || '';
   console.log(`已回寫：「${title}」最後驗證 ${today}＝${result}${arg('trace') ? `；trace ${arg('trace')}` : ''}（${json.url || id}）`);
   console.log(`summary 寫頁名照抄這個：「${title}」`);
-  if (result === '已修好') closeIssue(json, today, id);
+  // --no-close：Issue 重測（看板 Done 後自動驗）只回寫 Notion、不動 GitHub（11-24 使用者：Issue 重測不關 issue，狀態由人改）
+  if (result === '已修好' && !process.argv.includes('--no-close')) closeIssue(json, today, id);
   // 記進已知對照表：--test＝新增／更新這筆；只有 --failed（固定流程 checkKnown）＝只替表上特徵空的那筆補特徵、不新增（11-27 F23：特徵空，重跑一直算新失敗）
   const line = arg('test') || arg('failed');
   if (line && result === '還在') {

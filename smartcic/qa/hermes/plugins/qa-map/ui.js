@@ -951,12 +951,12 @@ a.qa-a:hover{color:#9AD3DC}
         jsx('tbody', { key: 'b', children: v.data.模組.map((m) => jsxs('tr', { children: [jsx('td', { key: 1, style: { ...td, whiteSpace: 'nowrap' }, children: m.名稱 }), jsx('td', { key: 2, style: { ...td, fontWeight: 600 }, children: m.已更新 ? `${md(m.現在)} 已更新` : md(m.現在) }), jsx('td', { key: 3, style: td, children: md(m.最新) }), jsx('td', { key: 4, style: td, title: m.commits.map((c) => c.說明).join('\n'), children: m.error ? '—' : m.commits.length }), jsx('td', { key: 5, style: { ...td, color: m.error ? TONE.warn : undefined }, children: what(m) })] }, m.代碼)) })
       ] }) }),
       jsxs('div', { key: 'ih', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }, children: [
-        jsx('span', { key: 't', style: { ...title, fontSize: 14 }, children: `前端說改好的 issue${l.data?.items ? `（${l.data.items.length}）` : ''}` }),
-        jsx('span', { key: 's', style: { ...muted, flex: 1 }, children: '.89 更新後再看，更新前看到「還在」是正常的' }),
+        jsx('span', { key: 't', style: { ...title, fontSize: 14 }, children: `前端說改好、沒有重現測試的 issue${l.data?.items ? `（${l.data.items.length}）` : ''}` }),
+        jsx('span', { key: 's', style: { ...muted, flex: 1 }, children: '有重現測試的會自動跑（工單「Issue 重測」）；這裡的要 AI 去 .89 看。更新前看到「還在」是正常的' }),
         items.length ? jsx(Act, { key: 'g', sm: true, busy: a.busy === 'all', disabled: l.data?.busy, onClick: () => a.run('all', `/issue-look?${qs({ t: items.map((x) => x.t).join(',') })}`, () => l.refetch()), children: l.data?.busy ? 'AI 正在看…' : 'AI 全部看一次' }) : null
       ] }),
       jsx(Msg, { key: 'm', msg: a.msg }),
-      lErr ? jsx('div', { key: 'le', style: { color: TONE.warn, fontSize: 13 }, children: `issue 讀不到：${lErr}` }) : !l.data ? jsx(Loading, { key: 'll' }) : !items.length ? jsx('div', { key: 'n', style: muted, children: q ? `沒有符合「${q}」的` : '看板上沒有等重測的 issue' }) : null,
+      lErr ? jsx('div', { key: 'le', style: { color: TONE.warn, fontSize: 13 }, children: `issue 讀不到：${lErr}` }) : !l.data ? jsx(Loading, { key: 'll' }) : !items.length ? jsx('div', { key: 'n', style: muted, children: q ? `沒有符合「${q}」的` : '看板上沒有要 AI 看的 issue（有重現測試的會自動跑）' }) : null,
       ...items.map((x) => jsx(LookCard, { key: x.t, ctx, x, busyAll: l.data.busy, onDone: () => l.refetch() })),
       pages.length ? jsxs('div', { key: 'ph', style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }, children: [
         jsx('span', { key: 't', style: { ...title, fontSize: 14 }, children: `改到的頁面（${pages.length}）` }),

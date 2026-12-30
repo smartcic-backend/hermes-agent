@@ -139,7 +139,7 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
     if (o.bug && !bug) throw new Error('--bug 要是缺陷頁的 32 碼 id');
     return bug
       ? { title: `Issue 重測：${o.issue ? `#${o.issue}` : '一筆缺陷'}（再測一次）`, background: `只測缺陷：${bug}`, module: '', expect: 'Issue 重測' }
-      : { title: 'Issue 重測：看板 Done 還沒重測的缺陷', background: '辦公室 Issue 追蹤「重新比對」按鈕：看板 Done、還沒重測過的逐筆跑重現測試（結果只顯示在辦公室，不寫 Notion）', module: '', expect: 'Issue 重測' };
+      : { title: 'Issue 重測：看板 Done 還沒重測的缺陷', background: '看板 Done、還沒重測過的逐筆跑重現測試（issue_watch 看到 Done 自動開，或辦公室「重新比對」按鈕）；已修好／還在寫回 Notion 最後驗證，不改狀態、不關 issue', module: '', expect: 'Issue 重測' };
   }
   throw new Error('類型只能是 retest｜update｜explore｜failed｜test｜issue');
 }
