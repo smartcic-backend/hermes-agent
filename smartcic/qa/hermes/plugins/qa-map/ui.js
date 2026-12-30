@@ -789,7 +789,7 @@ a.qa-a:hover{color:#9AD3DC}
 .qa-lc-opt{display:flex;align-items:center;gap:10px;width:100%;border:0;font:inherit;font-size:13px;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer;color:${LC.ink};background:transparent}
 .qa-lc-opt:hover{background:${LC.faint}}
 .qa-lc-opt.on{background:${LC.pick};font-weight:600}
-.qa-lc-btn{border:0;border-radius:999px;height:30px;padding:0 16px;font:inherit;font-size:13px;cursor:pointer;background:${LC.ink};color:var(--ui-bg-editor);box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .12s}
+.qa-lc-btn{border:0;border-radius:999px;height:30px;padding:0 16px;font:inherit;font-size:13px;cursor:pointer;background:${LC.ink};color:var(--ui-bg-editor, var(--ui-bg-elevated, #111));box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .12s}
 .qa-lc-btn:hover:not(:disabled){transform:translateY(-1px)}
 .qa-lc-btn:disabled{opacity:1;cursor:default;background:transparent;box-shadow:none;outline:1px dashed rgba(127,127,127,.5);outline-offset:-1px;color:var(--ui-text-tertiary)}
 .qa-lc-link{border:0;background:transparent;font:inherit;font-size:12px;color:${LC.sub};cursor:pointer;padding:2px 4px;border-radius:6px}
@@ -2735,8 +2735,12 @@ a.qa-a:hover{color:#9AD3DC}
   // 每一頁拿到的 ctx 都先過這裡（12-18 #26）：所有 API 呼叫只在這一處處理兩件事——
   //   ① 後台做超過 45 秒回 { later: 號碼 }：每 3 秒拿號碼去 /later 問，做完把原本的結果交回呼叫的地方（呼叫端不用知道有轉背景）
   //   ② 後台沒在時間內回（外掛主機 60 秒切斷、網路斷）：丟出一句白話，不顯示主機的英文原文
+  //   ③ 後台快取剛被清（按了任何按鈕都會清）、3 秒內讀不完回 { pending, error }：再等幾次；還是沒好就交回上一份讀到的，
+  //      不讓整塊換成「還在讀」（12-30 使用者：操作到一半整個畫面爆掉）。畫面在重讀時本來就留著舊的，等新的到了才換
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
   const NO_ANSWER = '後台這次沒在時間內回應（機器忙或剛重開），稍後再試一次'
+  const busy = (r) => !!(r?.pending && r.error)
+  const lastGood = new Map()
   const laterCtxs = new WeakMap()
   function laterCtx(ctx) {
     if (!laterCtxs.has(ctx)) {
@@ -2744,7 +2748,11 @@ a.qa-a:hover{color:#9AD3DC}
       const rest = async (path, opts) => {
         let r = await ask(path, opts)
         for (let i = 0; r?.later && i < 400; i++) { await sleep(3000); r = await ask(`/later?${qs({ id: r.later })}`, opts) } // 最多等 20 分鐘
-        return r?.later ? { error: '還在處理，等一下再按一次看結果' } : r
+        if (r?.later) return { error: '還在處理，等一下再按一次看結果' }
+        for (let i = 0; busy(r) && i < 5; i++) { await sleep(3000); r = await ask(path, opts) }
+        if (busy(r)) return lastGood.get(path) || r
+        if (r && !r.error) lastGood.set(path, r)
+        return r
       }
       laterCtxs.set(ctx, Object.create(ctx, { rest: { value: rest } }))
     }
