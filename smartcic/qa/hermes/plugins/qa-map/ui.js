@@ -591,7 +591,7 @@ a.qa-a:hover{color:#9AD3DC}
   // 11-24 使用者：已發的只列自己開的 issue（scripts/github/issue_watch.mjs 每 5 分鐘讀看板），每列顯示看板欄位＋Issue 重測結果；
   //   「重新比對」＝看板 Done 還沒重測的全部開一張 Issue 重測工單（scripts/flow/issue_retest.mjs），「再測一次」＝只測那筆。結果只顯示在這裡，Notion 狀態由人改
   // 11-27 使用者：確認過的會在看板上 Archive → 另一個顏色，不算待重測
-  const BOARD_COLOR = { Done: '#C5E2CB', 'Done(未部屬)': '#A9CBE0', Archived: '#B9A9D9' }
+  const BOARD_COLOR = { 'Done(Testing)': '#E7D3F2', QC完成: '#C5E2CB', 問題修正: '#F4B6B6', 'Done(未部屬)': '#A9CBE0', Archived: '#B9A9D9' }
   const VERDICT_TONE = { 已修好: TONE.ok, 還在: TONE.warn }
   // 走到哪一步（12-29）：程式算的（scripts/github/issue_link.mjs stageOf），照「你要做什麼」排；最後一組收起來
   const STAGES = [
@@ -651,7 +651,9 @@ a.qa-a:hover{color:#9AD3DC}
       jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }, children: [
         solo ? null : jsx('span', { style: { ...title, fontSize: 13 }, children: 'Issue 追蹤' }),
         jsxs('span', { style: { ...muted, fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }, children: [
-          jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: BOARD_COLOR.Done } }), 'Done',
+          jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: BOARD_COLOR['Done(Testing)'] } }), '待測',
+          jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: BOARD_COLOR.QC完成, marginLeft: 6 } }), 'QC完成',
+          jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: BOARD_COLOR.問題修正, marginLeft: 6 } }), '問題修正',
           jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: BOARD_COLOR['Done(未部屬)'], marginLeft: 6 } }), '未部屬',
           jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: BOARD_COLOR.Archived, marginLeft: 6 } }), 'Archived',
           jsx('span', { style: { width: 8, height: 8, borderRadius: 2, background: 'rgba(127,127,127,.45)', marginLeft: 6 } }), '其他',
@@ -659,7 +661,7 @@ a.qa-a:hover{color:#9AD3DC}
         ] }),
         jsx('span', { style: { ...muted, fontSize: 11, flex: 1, minWidth: 120 }, children: `看板 ${watchAt ? hhmm(watchAt) : '還沒讀過'} 更新${me ? `・只列 ${me} 開的 issue` : ''}・分組是照 GitHub 和最後一次測試算的` }),
         noTest.length ? jsx(Act, { sm: true, busy: !!bulk, onClick: reproAll, title: '開著的 issue 裡還沒有重現測試的，每筆開一張「補重現測試」工單（AI 寫、綠了 commit 進 repo（由人推）、Notion 重測方式寫進去）', children: bulk || `補重現測試（${noTest.length} 筆）` }) : null,
-        jsx(Act, { sm: true, kind: need ? '' : 'ghost', busy: a.busy === 'all', disabled: !need, onClick: go, title: '看板 Done、還沒重測過的逐筆跑重現測試（沒有重現測試的列成要手動看）', children: need ? `重新比對（${need} 筆 Done 待重測）` : 'Done 的都重測過了' })
+        jsx(Act, { sm: true, kind: need ? '' : 'ghost', busy: a.busy === 'all', disabled: !need, onClick: go, title: '看板 Done(Testing)、還沒重測過的逐筆跑重現測試（沒有重現測試的列成要手動看）；還在 → 問題修正、已修好 → QC完成', children: need ? `重新比對（${need} 筆 Done(Testing) 待重測）` : 'Done(Testing) 的都重測過了' })
       ] }),
       waiting && !enabled && !only ? jsx('div', { style: { ...muted, fontSize: 11 }, children: '自動發 issue 目前沒開（.env GITHUB_ISSUE_ENABLED），選了「待發 issue」會停在等腳本發' }) : null,
       jsx(Msg, { msg: a.msg }),
@@ -702,7 +704,7 @@ a.qa-a:hover{color:#9AD3DC}
           jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }, children: [
             t.board ? chip(t.board, null, `看板「${t.board}」${t.boardSince ? `，${hhmm(t.boardSince)} 起` : ''}；issue ${t.issueState === 'CLOSED' ? '已關' : '開著'}`) : null,
             r ? chip(r.verdict, VERDICT_TONE[r.verdict], `${hhmm(r.at)} 重測：${r.detail || r.verdict}${r.test ? `\n${r.test}` : ''}`) : null,
-            t.needRetest ? jsx('span', { title: '看板 Done、還沒重測', style: { width: 8, height: 8, borderRadius: 99, background: 'rgb(232,135,72)' } }) : null,
+            t.needRetest ? jsx('span', { title: '看板 Done(Testing)、還沒重測', style: { width: 8, height: 8, borderRadius: 99, background: 'rgb(232,135,72)' } }) : null,
             t.狀態 === '已發 issue' && !t.noBug ? jsx(TraceBtn, { ctx, id: t.id }) : null,
             t.狀態 !== '已發 issue' || t.noBug ? null
             : t.canRetest ? jsx(Act, { sm: true, kind: 'ghost', busy: a.busy === t.id, onClick: () => again(t), title: '不管看板、測過沒，只重測這一筆', children: '再測一次' })

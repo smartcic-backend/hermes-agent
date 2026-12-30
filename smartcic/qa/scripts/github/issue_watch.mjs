@@ -1,6 +1,6 @@
 // GitHub 看板追蹤（11-24 使用者）：只讀「自己開的」issue 在看板上的欄位，存到 state/issue_watch.json 給辦公室「Issue 追蹤」顯示。
-// 只讀：不寫 Notion、不改 GitHub（狀態由人改；使用者 11-24「給我連結、狀態還是我人工動」）。
-// 12-30 起：看到 Done 還沒重測、有重現測試的，就開一張 Issue 重測工單（autoRetest；驗證修好以看板 Done 為準）。
+// 只讀：不寫 Notion、不改 GitHub。看板狀態只在 Issue 重測測完時改（setBoard，12-30 使用者）。
+// 12-30 起：看到 Done(Testing) 還沒重測、有重現測試的，就開一張 Issue 重測工單（autoRetest）；測完還壞 → 問題修正、修好 → QC完成。
 //
 //   node scripts/github/issue_watch.mjs          查一次、寫 state/issue_watch.json（job_closer 常駐時每 5 分鐘叫一次）
 //   node scripts/github/issue_watch.mjs --print  只印結果，不寫檔
@@ -17,14 +17,15 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { issueNo, similar, stageOf } from './issue_link.mjs';
+import { BOARD, issueNo, similar, stageOf } from './issue_link.mjs';
 import { retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { findTest } from '../lib/test_path.mjs';
 
 loadEnv();
-export const DONE = 'Done';
+export const DONE = BOARD.testing; // 要我們測的欄（12-30 起 Done(Testing)，以前是 Done）
+export { BOARD };
 export const ARCHIVED = 'Archived';
 export const PROJECT = process.env.GITHUB_ISSUE_PROJECT || '前端專案進度管理';
 export const watchFile = () => paths.state('issue_watch.json');
@@ -76,7 +77,7 @@ export function testOf(bug, root = ROOT) {
   return t && fs.existsSync(path.join(root, t.replace(/:\d+$/, ''))) ? t : '';
 }
 
-// 還沒重測的看板 Done：沒有重測紀錄、或最後一次重測早於變成 Done 的時間、或上次沒真的驗到
+// 還沒重測的看板 Done(Testing)：沒有重測紀錄、或最後一次重測早於變成 Done(Testing) 的時間、或上次沒真的驗到
 // （11-27 P19：環境問題／這輪沒測到／對不到頁名／看不出來＝沒驗出修好沒，以前也記成測過，「重新比對」就永遠跳過它）
 export const UNVERIFIED = ['這輪沒測到', '環境問題', '對不到頁名', '看不出來'];
 export function pending(watch, retest = {}) {
@@ -105,6 +106,30 @@ function archivedNumbers(repo, numbers, project = PROJECT) {
     }
   }
   return out;
+}
+
+// 一張 issue 的測試結果 → 看板該放哪一欄（同一張對到幾筆缺陷：有一筆還在就是問題修正；都修好才 QC完成；沒真的測到不動）
+export function boardFor(verdicts) {
+  if (verdicts.includes('還在')) return BOARD.reopen;
+  return verdicts.length && verdicts.every((v) => v === '已修好') ? BOARD.fixed : '';
+}
+
+const norm = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+/** 把 issue 在看板上的 Status 改成 name（12-30 使用者：測完自己改）。回 '' 成功，失敗回原因 */
+export function setBoard(number, name, { repo = process.env.GITHUB_ISSUE_REPO || '', project = PROJECT, run = gh } = {}) {
+  try {
+    const [owner, n] = repo.split('/');
+    const q = 'query($o:String!,$n:String!,$i:Int!){repository(owner:$o,name:$n){issue(number:$i){projectItems(first:20){nodes{id project{id title field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}}}}';
+    const r = JSON.parse(run(['api', 'graphql', '-f', `query=${q}`, '-F', `o=${owner}`, '-F', `n=${n}`, '-F', `i=${number}`]) || '{}');
+    const it = (r.data?.repository?.issue?.projectItems?.nodes || []).find((x) => x.project?.title === project);
+    if (!it) return `#${number} 不在看板「${project}」`;
+    const f = it.project.field;
+    const opt = (f?.options || []).find((o) => norm(o.name) === norm(name));
+    if (!opt) return `看板 Status 沒有「${name}」這欄`;
+    const m = 'mutation($p:ID!,$i:ID!,$f:ID!,$v:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$v}}){projectV2Item{id}}}';
+    run(['api', 'graphql', '-f', `query=${m}`, '-f', `p=${it.project.id}`, '-f', `i=${it.id}`, '-f', `f=${f.id}`, '-f', `v=${opt.id}`]);
+    return '';
+  } catch (e) { return /scope|permission|not accessible/i.test(e.message) ? `gh 沒有改看板的權限（要 project scope：gh auth refresh -h github.com -s project）：${e.message}` : e.message; }
 }
 
 async function notionBugs(repo) {
@@ -146,9 +171,9 @@ export async function watch({ write = true } = {}) {
   return data;
 }
 
-// 驗證修好以看板 Done 為準（12-30 使用者）：有 Done 還沒重測、而且有重現測試能跑的，就開一張 Issue 重測（已經有一張在排／在跑就不開）。
+// 驗證修好以看板 Done(Testing) 為準（12-30 使用者）：有 Done(Testing) 還沒重測、而且有重現測試能跑的，就開一張 Issue 重測（已經有一張在排／在跑就不開）。
 // 沒有重現測試的不開單：開了也只能寫「要手動看」，交給補重現測試。回一句給 log 看的話（沒事回 ''）
-const ISSUE_ALL = /^Issue 重測：看板 Done/;
+const ISSUE_ALL = /^Issue 重測：看板 Done/; // 新標題「看板 Done(Testing)…」、舊的「看板 Done…」都認
 const jobsOf = (status) => {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'jobs', 'job.mjs'), 'list', `--status=${status}`, '--json'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
   if (r.status) throw new Error(`讀工單失敗：${(r.stderr || r.stdout || '').trim().split('\n')[0]}`);
@@ -162,9 +187,9 @@ export function autoRetest(data, {
 } = {}) {
   const todo = pending(data, retest).filter((x) => runnable(x.bug));
   if (!todo.length) return '';
-  if (active()) return `看板 Done 有 ${todo.length} 筆待重測，已經有 Issue 重測在排／在跑`;
+  if (active()) return `看板 ${DONE} 有 ${todo.length} 筆待重測，已經有 Issue 重測在排／在跑`;
   const r = open();
-  return r.ok ? `看板 Done 有 ${todo.length} 筆待重測 → 開了 Issue 重測（${r.id || r.title}）` : `看板 Done 有 ${todo.length} 筆待重測，但 Issue 重測沒開成：${r.error || '不明原因'}`;
+  return r.ok ? `看板 ${DONE} 有 ${todo.length} 筆待重測 → 開了 Issue 重測（${r.id || r.title}）` : `看板 ${DONE} 有 ${todo.length} 筆待重測，但 Issue 重測沒開成：${r.error || '不明原因'}`;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -174,7 +199,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       if (d.skipped) { console.log(`[issue_watch] ${d.skipped}`); return; }
       if (!process.argv.includes('--print')) { const said = autoRetest(d); if (said) console.log(`[issue_watch] ${said}`); }
       const count = (b) => d.items.filter((x) => x.board === b).length;
-      console.log(`[issue_watch] ${d.me} 的 issue 對到 ${d.items.length} 筆缺陷：Done ${count(DONE)}、Done(未部屬) ${count('Done(未部屬)')}、Archived ${count(ARCHIVED)}、不在看板 ${count('不在看板')}；還沒重測的 Done ${pending(d, readJson(retestFile(), {})).length}`);
+      console.log(`[issue_watch] ${d.me} 的 issue 對到 ${d.items.length} 筆缺陷：${DONE} ${count(DONE)}、${BOARD.reopen} ${count(BOARD.reopen)}、${BOARD.fixed} ${count(BOARD.fixed)}、Archived ${count(ARCHIVED)}、不在看板 ${count('不在看板')}；還沒重測的 ${DONE} ${pending(d, readJson(retestFile(), {})).length}`);
       if (process.argv.includes('--print')) for (const x of d.items) console.log(`#${x.number}\t${x.board}\t${x.state}\t${x.bug?.標題 || `（Notion 沒對到）${x.issueTitle}`}`);
     } catch (e) { console.error(`[issue_watch] ${e.message}`); process.exitCode = 1; }
   })();

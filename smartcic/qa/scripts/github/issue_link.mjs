@@ -2,6 +2,8 @@
 // 三個事實各有一個地方知道：還壞不壞＝測試（Notion「最後驗證結果」，程式寫的）；開發處理到哪＝GitHub；算不算缺陷＝人。
 // 兩邊只靠一個號碼連（Notion「issue 號碼」）；走到哪一步一律用算的，不存、不用人選——存了、選了就會跟事實不一樣。
 export const FIELD = 'issue 號碼';
+// 看板（前端專案進度管理）Status 欄（12-30 使用者）：開發放到 Done(Testing)＝部署好等我們測；測了還壞 → 問題修正；修好 → QC完成
+export const BOARD = { testing: 'Done(Testing)', reopen: '問題修正', fixed: 'QC完成' };
 
 const plain = (p) => (p?.title || p?.rich_text || []).map((t) => t.plain_text ?? t.text?.content ?? '').join('');
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -17,13 +19,13 @@ export const issueProp = (n) => ({ [FIELD]: { number: Number(n) } });
 
 /**
  * 走到哪一步。issue：{ state, closedAt, board, boardSince }；bug：{ 驗證, 驗證日期 }（沒連到＝null）
- * 開發說修好＝issue 關了、或看板放到 Done。最後一次測是好的就是好的（常常先驗過才關）；
+ * 開發說修好＝issue 關了、或看板放到 Done(Testing)。最後一次測是好的就是好的（常常先驗過才關）；
  * 最後一次是壞的，要看是不是在開發說修好「之後」測的（只記到日期，同一天算之後）
  */
 export function stageOf(issue, bug) {
   if (!bug) return '沒連到';
   if (!issue) return '沒有號碼';
-  const saidFixed = issue.state === 'CLOSED' ? issue.closedAt || '' : issue.board === 'Done' ? issue.boardSince || '' : null;
+  const saidFixed = issue.state === 'CLOSED' ? issue.closedAt || '' : issue.board === BOARD.testing ? issue.boardSince || '' : null;
   const good = bug.驗證 === '已修好', bad = bug.驗證 === '還在';
   if (saidFixed === null) return good ? '可以關' : '等開發修';
   const day = saidFixed && new Date(saidFixed).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });

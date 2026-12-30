@@ -58,12 +58,12 @@ export const RULES = Object.freeze([
   },
   {
     "名稱": "Issue 重測",
-    "例子": "Issue 重測：看板 Done 的缺陷；Issue 重測：#703（背景「只測缺陷：<32 碼>」）",
+    "例子": "Issue 重測：看板 Done(Testing) 的缺陷；Issue 重測：#703（背景「只測缺陷：<32 碼>」）",
     "比對": "^Issue 重測[：:]",
     "類型": "原樣",
     "引擎": "固定流程",
     "用AI": true,
-    "說明": "辦公室「Issue 追蹤」的「更版重新比對」／「再測一次」開的單（11-24 使用者）：scripts/flow/issue_retest.mjs 讀看板（只讀自己開的 issue）→ 看板 Done 還沒重測的逐筆跑重現測試 → 結果只存 state/issue_retest.json 給辦公室看，不寫 Notion、不動 GitHub",
+    "說明": "辦公室「Issue 追蹤」的「更版重新比對」／「再測一次」開的單（11-24 使用者）：scripts/flow/issue_retest.mjs 讀看板（只讀自己開的 issue）→ 看板 Done(Testing) 還沒重測的逐筆跑重現測試 → 結果存 state/issue_retest.json、寫 Notion 最後驗證；看板改：還在 → 問題修正、已修好 → QC完成（12-30 使用者）",
     "派工": [
       "固定流程|<標題>"
     ]

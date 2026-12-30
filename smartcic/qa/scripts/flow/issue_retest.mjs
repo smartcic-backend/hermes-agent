@@ -1,11 +1,11 @@
 // 固定流程：Issue 重測（11-24 使用者，辦公室「Issue 追蹤」的「更版重新比對」／每列「再測一次」）。
-// 看板（前端專案進度管理）變 Done 的缺陷，逐筆跑重現測試，結果存本機 state/issue_retest.json 顯示在辦公室，真的測到的也寫回 Notion「最後驗證」。
-// 12-30 起驗證修好只走這條（使用者：以 GitHub 看板 Done 為準）：issue_watch 看到 Done 就開這張單；已修好／還在回寫 Notion「最後驗證」
-// （bug_verify --no-close：不改狀態、不關 issue、不在 GitHub 留言，狀態由人改）。
+// 看板（前端專案進度管理）放到 Done(Testing) 的缺陷，逐筆跑重現測試，結果存本機 state/issue_retest.json 顯示在辦公室，真的測到的也寫回 Notion「最後驗證」。
+// 12-30 起驗證修好只走這條（使用者）：issue_watch 看到 Done(Testing) 就開這張單；測完改看板：還在 → 問題修正、已修好 → QC完成
+// （同一張 issue 對到幾筆缺陷：有一筆還在就問題修正）。Notion 用 bug_verify --no-close：只寫最後驗證，不改 Notion 狀態、不關 issue、不留言。
 //
-//   讀工單 → 讀看板（issue_watch，只讀自己開的 issue）→ 挑清單 → 逐筆跑重現測試 → 新失敗 AI 判一次（還在／環境問題）→ 存結果＋回寫 Notion 最後驗證 → 回寫工單
+//   讀工單 → 讀看板（issue_watch，只讀自己開的 issue）→ 挑清單 → 逐筆跑重現測試 → 新失敗 AI 判一次（還在／環境問題）→ 存結果＋回寫 Notion 最後驗證＋改看板 → 回寫工單
 //
-// 工單：標題「Issue 重測：…」（派工對照表規則「Issue 重測」）；背景「只測缺陷：<32 碼>」＝再測一次那一筆（不管看板、測過沒），沒寫＝看板 Done 且還沒重測過的全部。
+// 工單：標題「Issue 重測：…」（派工對照表規則「Issue 重測」）；背景「只測缺陷：<32 碼>」＝再測一次那一筆（不管看板、測過沒），沒寫＝看板 Done(Testing) 且還沒重測過的全部。再測一次的那筆不在 Done(Testing) 就不動看板。
 // 沒有重現測試（「重測方式」不是存在的 tests/… 檔）→ 結果「要手動看」，不假裝測過。
 // 跑測試用 retest_run.mjs --no-notion（寫入測試它會自己拿模組鎖）。已知失敗（known_failures 對到這筆、特徵一樣）＝還在，不叫 AI。
 //
@@ -19,7 +19,7 @@ import { defaultDeps as base, ROOT } from './retest.mjs';
 import { isAiDown, aiDownText } from './ask_ai.mjs';
 import { askFor } from './ai_models.mjs';
 import { runScript } from './batch2.mjs';
-import { pending, readJson, retestFile, testOf, watch, watchFile } from '../github/issue_watch.mjs';
+import { DONE, boardFor, pending, readJson, retestFile, setBoard, testOf, watch, watchFile } from '../github/issue_watch.mjs';
 import { stepNames } from './flow_steps.mjs';
 export { testOf };
 
@@ -35,6 +35,7 @@ const State = Annotation.Root({
   aiCalls: keep(0), tries: keep(0), why: keep(''), note: keep(''),
   status: keep(''), result: keep(''), aiDown: keep(''),
   notion: keep([]), // 回寫 Notion 沒成功的那幾筆（寫在工單結果）
+  moved: keep([]), // 看板改了哪些／沒改成的原因（寫在工單結果）
 });
 
 // AI 回一個 JSON 陣列：[{ 序號, 判斷: 還在|環境問題, 原因 }]；每筆都要有、判斷只能兩種
@@ -56,7 +57,7 @@ export function parseJudge(text, n) {
 
 export function promptFor(list) {
   return ['下面的資料腳本都查好了，不要查檔、不要下指令、不要用任何工具，直接回答。',
-    '每一筆都是：開發在 GitHub 看板把 issue 拉到 Done 之後，我們跑那筆缺陷的重現測試，結果還是失敗。請判斷每筆是「還在」還是「環境問題」：',
+    '每一筆都是：開發在 GitHub 看板把 issue 拉到 Done(Testing) 之後，我們跑那筆缺陷的重現測試，結果還是失敗。請判斷每筆是「還在」還是「環境問題」：',
     '', ...list.map((x, i) => [`${i + 1}. 缺陷：${x.bug.標題}（issue #${x.number}）`, `   測試：${x.test}`,
       ...x.failed.slice(0, 3).map((f) => `   失敗：${f.line}｜特徵：${f.sig || '（沒抓到）'}`)].join('\n')),
     '', '只回一行 JSON 陣列，每筆一個，不要加別的字：[{"序號":1,"判斷":"還在","原因":"一句話"}]'].join('\n');
@@ -82,6 +83,8 @@ export const defaultDeps = {
     const r = spawnSync(process.execPath, ['scripts/notion/bug_verify.mjs', `--id=${bugId}`, `--result=${result}`, '--no-close', ...(trace ? [`--trace=${trace}`] : [])], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 180_000 });
     return r.status ? (r.stderr || r.stdout || r.error?.message || '').trim().split('\n')[0] || `結束碼 ${r.status}` : '';
   },
+  // 改看板 Status；回 '' 成功，失敗回原因（不擋其他筆）
+  setBoard: (number, name) => setBoard(number, name),
   ask: (prompt) => askFor('retest', prompt, { skill: 'retest-issue' }),
   now: () => new Date().toISOString(),
 };
@@ -110,7 +113,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     const m = d.matchJob({ title: j.工單, context: j.背景, page: j.頁面 });
     if (!ISSUE_RULES.includes(m.rule)) return { job: j, rule: m.rule || '', status: '不收', result: m.rule ? `規則「${m.rule}」不是 Issue 重測` : m.why };
     const only = String(j.背景 || '').match(/只測缺陷[：:]\s*([0-9a-f]{32})/)?.[1] || '';
-    d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（Issue 重測）；${only ? '再測一次這一筆' : '讀看板、挑 Done 還沒重測的'}` });
+    d.updateJob(s.jobId, { status: '處理中', owner: '固定流程', progress: `派工方式：固定流程（Issue 重測）；${only ? '再測一次這一筆' : `讀看板、挑 ${DONE} 還沒重測的`}` });
     return { job: j, rule: m.rule, only };
   }
 
@@ -120,7 +123,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     let note = '';
     try { w = await d.watch(); if (w?.skipped) { note = w.skipped; w = d.readWatch(); } } catch (e) { note = `看板這次讀不到，用上次的（${e.message}）`; w = d.readWatch(); }
     const items = s.only ? (w.items || []).filter((x) => x.bug?.id === s.only) : pending(w, d.readRetest());
-    if (!items.length) return { note, status: s.only ? '失敗' : '完成', result: s.only ? `看板追蹤裡沒有這筆缺陷（${s.only}）：Notion「下一步」要有自己開的 issue 連結` : `沒有要重測的：看板 Done 的都重測過了${note ? `（${note}）` : ''}` };
+    if (!items.length) return { note, status: s.only ? '失敗' : '完成', result: s.only ? `看板追蹤裡沒有這筆缺陷（${s.only}）：Notion「下一步」要有自己開的 issue 連結` : `沒有要重測的：看板 ${DONE} 的都重測過了${note ? `（${note}）` : ''}` };
     return { items, note };
   }
 
@@ -176,7 +179,17 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
       const why = d.verify(x.bug.id, r.verdict, r.trace);
       if (why) notion.push(`#${x.number} 沒寫進 Notion：${why}`);
     }
-    return { results, notion };
+    // 改看板：只動現在在 Done(Testing) 的，一張 issue 改一次
+    const moved = [];
+    const byIssue = new Map();
+    for (const x of s.items) if (x.board === DONE) byIssue.set(x.number, [...(byIssue.get(x.number) || []), results[x.bug.id].verdict]);
+    for (const [number, vs] of byIssue) {
+      const to = boardFor(vs);
+      if (!to) continue;
+      const why = d.setBoard(number, to);
+      moved.push(why ? `#${number} 看板沒改成「${to}」：${why}` : `#${number} 看板 → ${to}`);
+    }
+    return { results, notion, moved };
   }
 
   async function close(s) {
@@ -190,9 +203,9 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
       const tested = (by.已修好?.length || 0) + (by.還在?.length || 0);
       status = tested ? '完成' : '等人決定';
       const none = (by.要手動看?.length || 0) === s.items.length ? `${s.items.length} 筆都沒有重現測試，一筆都沒測：先補重現測試再重測` : `${s.items.length} 筆都沒真的測到：看下面各筆原因`;
-      result = [...(tested ? [] : [none]), `重測 ${s.items.length} 筆（看板 Done${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
+      result = [...(tested ? [] : [none]), `重測 ${s.items.length} 筆（看板 ${DONE}${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
         ...VERDICTS.filter((v) => by[v]).map((v) => `${v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`),
-        '已修好／還在已寫進 Notion 最後驗證（狀態沒改、issue 沒關，請自己改）', ...(s.notion || []), s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
+        '已修好／還在已寫進 Notion 最後驗證（Notion 狀態沒改、issue 沒關）', ...(s.moved || []), ...(s.notion || []), s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
     }
     if (s.aiDown && !s.status) { status = '失敗'; result = `✗ 測試跑完了，但判斷沒做：${s.aiDown}\n${result}`; }
     d.updateJob(s.jobId, { status, result, progress: `固定流程（Issue 重測）做完：${status}` });
