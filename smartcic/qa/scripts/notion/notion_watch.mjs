@@ -18,6 +18,7 @@ import path from 'node:path';
 import { queueMode } from '../runner/kanban.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 
@@ -30,9 +31,9 @@ const RETRY_MS = Number(process.env.NOTION_RETRY_MS || 1000);
 const REDISPATCH_MS = Number(process.env.NOTION_REDISPATCH_MIN ?? 30) * 60e3;
 
 const DB = {
-  bug: process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785',
-  card: process.env.QUESTION_CARD_DB || '3c91a32d25ac462ca72960ed967cc0fa',
-  job: process.env.JOB_DB || 'eabc7f55e45948c2861d2d35c09735ab',
+  bug: () => notionDb('BUG_TRACKER_DB'),
+  card: () => process.env.QUESTION_CARD_DB || '3c91a32d25ac462ca72960ed967cc0fa',
+  job: () => process.env.JOB_DB || 'eabc7f55e45948c2861d2d35c09735ab',
 };
 
 const args = process.argv.slice(2);
@@ -123,7 +124,7 @@ async function pollOnce(state) {
   // QA_QUEUE=kanban（契約_只用Hermes看板.md）：工單、問題卡都在 Hermes 看板，這裡只看 Bug Tracker
   for (const src of SOURCES.filter((x) => queueMode() !== 'kanban' || x.name === 'bug')) {
     let pages;
-    try { pages = await queryAll(DB[src.name]); } catch (e) { errors.push(`${src.label}：${e.message}`); continue; }
+    try { pages = await queryAll(await DB[src.name]()); } catch (e) { errors.push(`${src.label}：${e.message}`); continue; }
     const first = !state.seen[src.name];
     for (const page of pages) {
       const key = `${src.name}:${page.id}`;

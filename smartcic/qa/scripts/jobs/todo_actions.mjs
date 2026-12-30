@@ -28,10 +28,11 @@ import { ROOT } from '../lib/paths.mjs';
 import { confirmedFor, SIDES, TO_BACKEND } from '../lib/known_failures.mjs';
 import { pendingDecisions } from './pending_decisions.mjs';
 import { loadEnv } from '../lib/env.mjs';
+import { notionDb, notionDbInfo } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
-const BUG_DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
+const BUG_DB = () => notionDb('BUG_TRACKER_DB');
 // 核對結果可以改成的狀態（Bug Tracker「狀態」多選欄，11-13 查 schema）。分類標籤（匯入匯出、擋api…）和腳本才會設的（已問開發、已發 issue、已修）不在這裡
 export const CHECK_TO = ['已核對', '待問開發', '待問前端', '待發 issue', '待倒資料重測', '結案'];
 const FROM = '待核對';
@@ -76,7 +77,7 @@ async function list() {
   const bugs = [];
   let cursor;
   do {
-    const r = await api('POST', `/v1/databases/${BUG_DB}/query`, { filter: { property: '狀態', multi_select: { contains: FROM } }, page_size: 100, start_cursor: cursor });
+    const r = await api('POST', `/v1/databases/${await BUG_DB()}/query`, { filter: { property: '狀態', multi_select: { contains: FROM } }, page_size: 100, start_cursor: cursor });
     for (const p of r.results || []) {
       if (p.archived) continue;
       const P = p.properties || {};
@@ -89,7 +90,7 @@ async function list() {
     .map((j) => ({ id: j.id, url: j.url, 標題: j.工單, 結果: String(j.結果 || '').split('\n')[0], 固定流程: isFlow(j) }));
   // 追蹤中：按了「待發 issue」之後卡片不要直接消失——等腳本發（待發 issue）→ 已發 issue＋連結（11-13 使用者）
   // 11-24 使用者：已發的只列「自己開的 issue」（issue_watch.mjs 存的 state/issue_watch.json），帶看板欄位、Issue 重測結果；別人開的不列（11-27：自己開、Notion 沒連到的也列，noBug）
-  const t = await api('POST', `/v1/databases/${BUG_DB}/query`, {
+  const t = await api('POST', `/v1/databases/${await BUG_DB()}/query`, {
     filter: { property: '狀態', multi_select: { contains: ISSUE_STATES[0] } },
     sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }], page_size: 100, // 12-30：待發是要人處理的，待處理頁要數得到全部
   });
@@ -109,9 +110,12 @@ async function list() {
   });
   const tracked = [...waiting.filter((x) => !watched.some((y) => y.id === x.id)), ...watched];
   // 待送後端（12-30）：後端缺陷，人看過草稿按「送給後端」才送共用表
-  const b = await api('POST', `/v1/databases/${BUG_DB}/query`, { filter: { property: '狀態', multi_select: { contains: TO_BACKEND } }, sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }], page_size: 100 });
+  const b = await api('POST', `/v1/databases/${await BUG_DB()}/query`, { filter: { property: '狀態', multi_select: { contains: TO_BACKEND } }, sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }], page_size: 100 });
   const toBackend = (b.results || []).filter((p) => !p.archived).map((p) => { const P = p.properties || {}; return { id: p.id.replace(/-/g, ''), url: p.url, 標題: plain(P['名稱']), 模組: P['模組']?.select?.name || '', 頁面: plain(P['頁面']) }; });
-  return { questions, bugs, jobs, checkTo: CHECK_TO, tracked, toBackend, sharedDb: Boolean(process.env.BACKEND_BUG_DB), unsent: w.unsent || [], watchAt: w.updated || '', watchMe: w.me || '', needRetest: todoIds.size };
+  // 共用表找不到就只給看草稿、不能送（ui 會講原因）
+  const shared = await notionDbInfo('BACKEND_BUG_DB').then(() => '', (e) => e.message);
+  const bugDbUrl = (await notionDbInfo('BUG_TRACKER_DB')).url;
+  return { questions, bugs, jobs, checkTo: CHECK_TO, tracked, toBackend, sharedDb: !shared, sharedDbError: shared, bugDbUrl, unsent: w.unsent || [], watchAt: w.updated || '', watchMe: w.me || '', needRetest: todoIds.size };
 }
 const ISSUE_STATES = ['待發 issue', '已發 issue'];
 const issueOf = (P) => { const repo = process.env.GITHUB_ISSUE_REPO || ''; return issueUrl(issueNo(P, repo), repo); };
@@ -190,7 +194,7 @@ async function checkBug() {
   if (side && !SIDES.includes(side)) throw new Fail(`--side 只能是：${SIDES.join('、')}`, 2);
   if (to === '已核對' && !side) throw new Fail('確認是缺陷要選前端還是後端（--side）', 2);
   // schema 也要有這個選項（有人在 Notion 改了選項名稱時，不要寫出一個新標籤）
-  const db = await api('GET', `/v1/databases/${BUG_DB}`);
+  const db = await api('GET', `/v1/databases/${await BUG_DB()}`);
   const opts = (db.properties?.['狀態']?.multi_select?.options || []).map((o) => o.name);
   if (!opts.includes(to)) throw new Fail(`Bug Tracker「狀態」沒有「${to}」這個選項（現有：${opts.join('、')}）`, 4);
   const page = await api('GET', `/v1/pages/${id}`);

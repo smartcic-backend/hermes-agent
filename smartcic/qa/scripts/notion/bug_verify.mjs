@@ -5,9 +5,9 @@
 //   --sig：失敗特徵（固定流程帶；沒帶就從 state/flows/*_run.json 找）。--test：這個失敗對到這筆缺陷，記進這筆缺陷的「對應測試」「失敗特徵」；之後同一個失敗直接回寫「還在」、不再問人（11-11 自測S3）。
 //   --retest=tests/...：手動重測其實是用這支測試驗的 → 寫進 Notion「重測方式」，下次這筆改「已修」就走 retest 腳本卡、不叫 AI（11-11 自測S5）。
 //   --if-open：Notion 那筆「狀態」已是已修／關閉／結案＝回歸。--result=還在 時直接重開（11-12 使用者決定）：狀態拿掉已修／結案、加「已核對」（其他標籤保留；12-30 前是待核對），
-//              最後驗證＝還在，下一步前面加「回歸：<日期> <測試>又失敗」，結束碼 4；不開 AI 卡、不開問題卡。其他 --result 遇到回歸不寫、結束碼 4。
+//              最後驗證＝還在，印出「回歸：<日期> <測試>又失敗」（不寫「下一步」，12-30 起沒人維護），結束碼 4；不開 AI 卡、不開問題卡。其他 --result 遇到回歸不寫、結束碼 4。
 //   --no-close：已修好也不關 GitHub issue（Issue 重測用）。
-//   --failed="<卡片上那行失敗>"：只用在回歸的「下一步」文字（不記已知對照表；要記用 --test）。
+//   --failed="<卡片上那行失敗>"：只用在回歸的那行說明（不記已知對照表；要記用 --test）。
 //   印出 Notion 真正的標題，summary 照抄（11-11：AI 憑印象改寫頁名）。
 //
 // 需要 .env 的 NOTION_TOKEN。結束碼：0 成功；2 參數不對；1 Notion 寫入失敗；4 回歸（還在＝已重開；其他結果＝沒寫）。
@@ -72,9 +72,7 @@ async function main() {
       if (!next.includes(REOPEN_STATUS)) next.push(REOPEN_STATUS);
       const what = arg('failed') || arg('test');
       const note = `回歸：${today} ${what ? failureKey(what) : '重測'}又失敗`;
-      const oldNext = (page.properties?.['下一步']?.rich_text || []).map((t) => t.plain_text).join('').trim();
       properties['狀態'] = { multi_select: next.map((name) => ({ name })) };
-      properties['下一步'] = { rich_text: [{ text: { content: (oldNext ? `${note}｜${oldNext}` : note).slice(0, 2000) } }] };
       regression = { from: st, to: next, note };
     }
   }
@@ -109,7 +107,7 @@ async function main() {
     }
   }
   if (regression) {
-    console.log(`回歸→已重開：狀態「${regression.from.join('、')}」→「${regression.to.join('、')}」；下一步「${regression.note}」`);
+    console.log(`回歸→已重開：狀態「${regression.from.join('、')}」→「${regression.to.join('、')}」；${regression.note}`);
     throw new Bail(4);
   }
 }

@@ -1,5 +1,5 @@
 // 後端缺陷送到跟後端共用的表（12-30 使用者）：跟發 issue 一樣要人確定——人在辦公室「待處理」看過草稿、按「送給後端」才送。
-//   內部缺陷表（BUG_TRACKER_DB）是我們的，前後端放同一張、用「前後端」欄篩；共用表（BACKEND_BUG_DB）是給後端看、後端改狀態的。
+//   內部缺陷表「QA 缺陷」是我們的，前後端放同一張、用「前後端」欄篩；共用表「後端缺陷（QA 回報）」是給後端看、後端改狀態的（兩張都用所在的頁名找，lib/notion_dbs.mjs）。
 //
 //   node scripts/notion/backend_send.mjs draft --id=<內部缺陷 id>   一行 JSON：{ title, api, sections: [{ h, lines }], images, 已送 }
 //   node scripts/notion/backend_send.mjs send --id=<內部缺陷 id>    共用表建一筆（內文＝問題／重現步驟／預期／實際／原因／截圖）
@@ -8,18 +8,19 @@
 // 不重送：內部已有後端編號就回那筆；共用表已有同名稱（去空白標點）就連那筆、不再建。
 // 截圖：內部頁的 Notion 圖片網址約 1 小時就過期 → 下載後用 Notion 檔案上傳重傳進共用表那頁。
 // 內文格式跟 issue 同一套（bug_issue.mjs parseDetail），不放對應測試、trace、內部 Notion 連結。
-// 測試用環境變數：NOTION_API_BASE（假 Notion）、BUG_TRACKER_DB、BACKEND_BUG_DB。
-// 結束碼：0 成功；2 參數不對、沒設 BACKEND_BUG_DB；3 找不到；4 狀態不對（不是後端、不是待送後端）；1 Notion 失敗。
+// 測試用環境變數：NOTION_API_BASE（假 Notion）、BUG_TRACKER_DB、BACKEND_BUG_DB（直接給 id，不用頁名找）。
+// 結束碼：0 成功；2 參數不對、找不到共用表；3 找不到；4 狀態不對（不是後端、不是待送後端）；1 Notion 失敗。
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from '../lib/env.mjs';
 import { SENT_BACKEND, TO_BACKEND } from '../lib/known_failures.mjs';
 import { bodyOf, parseDetail, sameTitle } from '../github/bug_issue.mjs';
+import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 const BASE = () => process.env.NOTION_API_BASE || 'https://api.notion.com';
-const BUG_DB = () => process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
-const SHARED_DB = () => process.env.BACKEND_BUG_DB || '';
+const BUG_DB = () => notionDb('BUG_TRACKER_DB');
+const SHARED_DB = () => notionDb('BACKEND_BUG_DB');
 export const NO_FIELD = '後端編號';
 
 class Fail extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
@@ -90,15 +91,20 @@ const blocksOf = (sections) => sections.flatMap((s) => [
   { type: 'heading_2', heading_2: rich(s.h) },
   ...s.lines.map((t) => (s.numbered ? { type: 'numbered_list_item', numbered_list_item: rich(t) } : { type: 'paragraph', paragraph: rich(t) })),
 ]);
-const numOf = (page) => page?.properties?.['編號']?.unique_id?.number || 0;
+// 共用表的「編號」是數字欄、這裡給號（org_setup：Notion API 建不了自動編號）；手建的表若是自動編號也讀得到
+const numOf = (page) => page?.properties?.['編號']?.number || page?.properties?.['編號']?.unique_id?.number || 0;
+async function nextNo() {
+  const r = await api('POST', `/v1/databases/${await SHARED_DB()}/query`, { sorts: [{ property: '編號', direction: 'descending' }], page_size: 1 });
+  return (numOf(r.results?.[0]) || 0) + 1;
+}
 
 async function findSame(title) {
-  const r = await api('POST', `/v1/databases/${SHARED_DB()}/query`, { sorts: [{ timestamp: 'created_time', direction: 'descending' }], page_size: 100 });
+  const r = await api('POST', `/v1/databases/${await SHARED_DB()}/query`, { sorts: [{ timestamp: 'created_time', direction: 'descending' }], page_size: 100 });
   return (r.results || []).find((x) => !x.archived && sameTitle(plain(x.properties?.['名稱']), title));
 }
 
 export async function send(id) {
-  if (!SHARED_DB()) throw new Fail('.env 沒設 BACKEND_BUG_DB（跟後端共用的表），不送', 2);
+  await SHARED_DB().catch((e) => { throw new Fail(`${e.message}，不送`, 2); });
   const { P, st } = await load(id);
   if (P['前後端']?.select?.name !== '後端') throw new Fail('這筆「前後端」不是後端，不送共用表（前端走 GitHub issue）', 4);
   const had = P[NO_FIELD]?.number;
@@ -112,11 +118,13 @@ export async function send(id) {
     for (const [i, u] of body.images.entries()) shots.push(await reupload(u, i));
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
     const api_ = apiOf(plain(P['核對結果']));
+    const no = await nextNo();
     page = await api('POST', '/v1/pages', {
-      parent: { database_id: SHARED_DB() },
+      parent: { database_id: await SHARED_DB() },
       properties: {
         名稱: { title: [{ text: { content: title.slice(0, 2000) } }] },
-        狀態: { status: { name: '待處理' } },
+        編號: { number: no },
+        狀態: { select: { name: '待處理' } },
         ...(P['模組']?.select?.name ? { 模組: { select: { name: P['模組'].select.name } } } : {}),
         頁面: rich(plain(P['頁面'])),
         ...(api_ ? { API: rich(api_) } : {}),
@@ -126,6 +134,7 @@ export async function send(id) {
         ...(shots.length ? shots.map((u) => ({ type: 'image', image: { type: 'file_upload', file_upload: { id: u } } })) : [{ type: 'paragraph', paragraph: rich('無') }])],
     });
     how = `已送（截圖 ${shots.length} 張）`;
+    page = { ...page, properties: { ...page.properties, 編號: { number: no } } };
   }
   const no = numOf(page);
   const next = [...st.filter((x) => x !== TO_BACKEND), ...(st.includes(SENT_BACKEND) ? [] : [SENT_BACKEND])];

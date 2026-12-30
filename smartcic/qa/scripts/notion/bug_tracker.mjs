@@ -5,7 +5,7 @@
 //       標題、頁面、對應測試含關鍵字的（預設排除已封存；--all 連結案都列）。多個關鍵字用 | 分開：--q="機房|data-center"
 //   node.exe scripts/notion/bug_tracker.mjs create --title="模組_頁面_問題" --module=資產管理 --page="機房地點管理" --type=功能邏輯
 //       --detail="重現步驟、預期 vs 實際、前端或後端（附 API 文件對照）" [--test="<卡片上那行失敗>"] [--trace=test-results/...]
-//       [--source="工單 <id>／卡 <t_…>"] [--priority=中] [--env=".89 v26.10.00"] [--shots="a.png,b.png"]
+//       [--shots="a.png,b.png"]（12-30 使用者：優先、來源、環境、提出角色、下一步沒人維護，不再寫；--source 等舊參數收了不寫）
 //       --shots：截圖檔（逗號分開）用 Notion 檔案上傳放進頁面內文；bug_issue.mjs 發 issue 時會把這些圖帶過去（11-17 加）。
 //       [--status=待核對|已核對|不是缺陷|待優化] [--retest="<測試檔>"] [--sig="<失敗特徵>"] [--side=前端|後端]
 //       狀態預設「待核對」（AI 開的）；人在辦公室按「是缺陷」＝已核對（要 --side；前端一起加待發 issue、後端加待送後端，confirmedFor）、「不是缺陷」＝不是缺陷（不用 --type，下次同一個失敗不再問）。發現日期＝今天；同標題已有（沒封存）就不建，印出那筆。
@@ -18,7 +18,7 @@
 //       一次性搬家：舊的本機對照檔併進每筆缺陷的「對應測試」「失敗特徵」（已有的保留，同一個測試以舊檔的特徵補空的）。做完可以刪舊檔。
 //
 //   node.exe scripts/notion/bug_tracker.mjs from-issue --issue=714 [--json]
-//       人直接在 GitHub 開的 issue 補一筆缺陷（狀態已發 issue、下一步＝issue 連結、來源＝人工發現）；已有缺陷連到那張就不建（結束碼 3）。
+//       人直接在 GitHub 開的 issue 補一筆缺陷（狀態已發 issue、issue 號碼＝那張）；已有缺陷連到那張就不建（結束碼 3）。
 //
 // 需要 .env 的 NOTION_TOKEN。結束碼：0 成功；2 參數不對；1 Notion 失敗；3 同標題已存在（沒建）。
 import fs from 'node:fs';
@@ -29,10 +29,11 @@ import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { FIELD, issueNo, issueProp } from '../github/issue_link.mjs';
 import { confirmedFor, IMPROVE, knownFields, NOT_BUG, pageKnown, SIDES } from '../lib/known_failures.mjs';
+import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
-const DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
+const DB = () => notionDb('BUG_TRACKER_DB');
 const [cmd, ...rest] = process.argv.slice(2);
 const arg = (k) => rest.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const USAGE = `用法（照抄改內容）：
@@ -62,7 +63,7 @@ async function allPages() {
   const out = [];
   let cursor;
   do {
-    const r = await api('POST', `/v1/databases/${DB}/query`, { start_cursor: cursor, page_size: 100 });
+    const r = await api('POST', `/v1/databases/${await DB()}/query`, { start_cursor: cursor, page_size: 100 });
     out.push(...r.results);
     cursor = r.has_more ? r.next_cursor : undefined;
   } while (cursor);
@@ -97,12 +98,12 @@ async function fromIssue() {
   // 已經有缺陷連到這張就不建
   const dup = (await allPages()).find((p) => !p.archived && issueNo(p.properties, repo) === n);
   if (dup) { const r = row(dup); out({ ok: false, exists: true, id: r.id, url: r.url, title: r.title }, `沒建：已有「${r.title}」連到 #${n}（${r.url}）`); throw new Bail(3); }
-  const db = await api('GET', `/v1/databases/${DB}`);
+  const db = await api('GET', `/v1/databases/${await DB()}`);
   const opts = (k) => (db.properties[k]?.[db.properties[k].type]?.options || []).map((o) => o.name);
   const t = parseIssueTitle(is.title, opts('模組'));
   const title = `${t.module || '未分類'}_${t.page || '—'}_${t.problem}`;
   const p = await api('POST', '/v1/pages', {
-    parent: { database_id: DB },
+    parent: { database_id: await DB() },
     properties: {
       名稱: { title: [{ text: { content: title.slice(0, 200) } }] },
       狀態: { multi_select: [{ name: '已發 issue' }] },
@@ -111,9 +112,7 @@ async function fromIssue() {
       ...(/^\s*refactor/i.test(is.title) ? { 類型: { multi_select: [{ name: '優化' }] } } : {}),
       核對結果: rich(String(is.body || '').slice(0, 1900) || '（issue 沒有內文）'),
       ...issueProp(n),
-      來源: rich(`人工發現（直接在 GitHub 開 #${n}，辦公室補建）`),
       發現日期: { date: { start: String(is.createdAt || '').slice(0, 10) || new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }) } },
-      優先: { select: { name: '中' } },
     },
   });
   out({ ok: true, id: p.id.replace(/-/g, ''), url: p.url, title, module: t.module }, `已建「${title}」（已發 issue，連 #${n}）${p.url}${t.module ? '' : '\n模組認不出來：請到 Notion 補「模組」'}`);
@@ -157,16 +156,16 @@ async function main() {
     return;
   }
   if (cmd === 'ensure-schema') {
-    const db = await api('GET', `/v1/databases/${DB}`);
+    const db = await api('GET', `/v1/databases/${await DB()}`);
     const add = missingFields(db.properties);
     if (!add.length) { console.log('缺陷表的欄位都在'); return; }
-    await api('PATCH', `/v1/databases/${DB}`, { properties: Object.fromEntries(add.map((k) => [k, FIELDS[k]])) });
+    await api('PATCH', `/v1/databases/${await DB()}`, { properties: Object.fromEntries(add.map((k) => [k, FIELDS[k]])) });
     console.log(`缺陷表加上：${add.join('、')}`);
     return;
   }
   // check-schema：健康檢查用。缺欄位時開單、回寫會被 Notion 擋，要先講（12-29：少「失敗特徵」一直沒人發現）
   if (cmd === 'check-schema') {
-    const add = missingFields((await api('GET', `/v1/databases/${DB}`)).properties);
+    const add = missingFields((await api('GET', `/v1/databases/${await DB()}`)).properties);
     if (add.length) fail(`缺陷表少了欄位：${add.join('、')}`, 1);
     console.log('缺陷表的欄位都在');
     return;
@@ -199,7 +198,7 @@ async function main() {
   // options：印合法的模組、類型（JSON），給判斷失敗的提示用（11-12 M1b：AI 試錯 4 次才猜對）
   if (cmd === 'shots') return shotsCmd();
   if (cmd === 'options') {
-    const db = await api('GET', `/v1/databases/${DB}`);
+    const db = await api('GET', `/v1/databases/${await DB()}`);
     const o = (k) => (db.properties[k]?.[db.properties[k].type]?.options || []).map((x) => x.name);
     // --bugs：連還沒結案的缺陷一起給（辦公室「是缺陷」要選併到哪一筆）
     const bugs = rest.includes('--bugs') ? (await allPages()).map(row).filter((r) => !/結案/.test(r.status) && !r.status.includes(NOT_BUG) && !r.status.includes(IMPROVE)).map(({ id, title, status, module }) => ({ id, title, status, module })) : undefined;
@@ -237,18 +236,17 @@ async function main() {
   const side = arg('side') || '';
   if (side && !SIDES.includes(side)) fail(`--side 只能是：${SIDES.join('、')}`);
   if (status === '已核對' && !side) fail('已核對要帶 --side=前端|後端（前端備 issue 草稿、後端備共用表草稿）');
-  const db = await api('GET', `/v1/databases/${DB}`);
+  const db = await api('GET', `/v1/databases/${await DB()}`);
   const opts = (k) => (db.properties[k]?.[db.properties[k].type]?.options || []).map((o) => o.name);
   if (!opts('模組').includes(need.module)) fail(`--module 只能是：${opts('模組').join('、')}`);
   const types = (need.type || '').split(/[、,|]/).map((s) => s.trim()).filter(Boolean);
   const badType = types.filter((t) => !opts('類型').includes(t));
   if (badType.length) fail(`--type 只能是：${opts('類型').join('、')}（不認得：${badType.join('、')}）`);
-  if (arg('env') && !opts('環境').includes(arg('env'))) fail(`--env 只能是：${opts('環境').join('、')}`);
   const dup = (await allPages()).map(row).find((r) => r.title === title);
   if (dup) { console.log(`沒建：同標題已有「${dup.title}」［${dup.status}］${dup.url}（id ${dup.id}）→ 是同一件事就用 bug_verify 回寫那筆`); throw new Bail(3); }
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
   const p = await api('POST', '/v1/pages', {
-    parent: { database_id: DB },
+    parent: { database_id: await DB() },
     properties: {
       名稱: { title: [{ text: { content: title } }] },
       狀態: { multi_select: (status === '已核對' ? confirmedFor(side) : [status]).map((name) => ({ name })) },
@@ -257,13 +255,10 @@ async function main() {
       類型: { multi_select: types.map((name) => ({ name })) },
       核對結果: rich(need.detail),
       發現日期: { date: { start: today } },
-      優先: { select: { name: arg('priority') || '中' } },
       ...(arg('test') ? { 對應測試: rich(arg('test')), 失敗特徵: rich(arg('sig') || '-') } : {}),
       ...(arg('retest') ? { 重測方式: rich(arg('retest')) } : {}),
       ...(side ? { 前後端: { select: { name: side } } } : {}),
       ...(arg('trace') ? { 'trace 資料夾': rich(storeTrace(arg('trace'))) } : {}), // trace 上傳 GitHub Release（11-25 使用者）
-      ...(arg('source') ? { 來源: rich(arg('source')) } : {}),
-      ...(arg('env') ? { 環境: { select: { name: arg('env') } } } : {}),
     },
   });
   const shots = (arg('shots') || '').split(',').map((s) => s.trim()).filter(Boolean);

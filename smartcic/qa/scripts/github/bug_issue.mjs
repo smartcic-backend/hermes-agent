@@ -20,10 +20,11 @@ import { fileURLToPath } from 'node:url';
 import { ROOT as REPO_DIR, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { issueNo, issueProp, issueUrl } from './issue_link.mjs';
+import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 const BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
-const DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
+const DB = () => notionDb('BUG_TRACKER_DB');
 const GH = process.env.GH_BIN || 'gh';
 const GH_REPO = process.env.GITHUB_ISSUE_REPO || '';
 const WEB = (process.env.GITHUB_WEB_BASE || 'https://github.com').replace(/\/$/, '');
@@ -148,7 +149,7 @@ async function pending() {
   const out = [];
   let cursor;
   do {
-    const r = await api('POST', `/v1/databases/${DB}/query`, { filter: { property: '狀態', multi_select: { contains: TODO } }, start_cursor: cursor, page_size: 100 });
+    const r = await api('POST', `/v1/databases/${await DB()}/query`, { filter: { property: '狀態', multi_select: { contains: TODO } }, start_cursor: cursor, page_size: 100 });
     out.push(...(r.results || []).filter((p) => !p.archived));
     cursor = r.has_more ? r.next_cursor : undefined;
   } while (cursor);

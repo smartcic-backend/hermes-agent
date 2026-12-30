@@ -7,7 +7,6 @@
 //   頁面元件吃 { ctx }：ctx.rest(path, { timeoutMs }) 回 JSON、ctx.os.openExternal(url)
 // eslint-disable-next-line no-unused-vars
 function makeQaMapUI({ jsx, jsxs, useState, useEffect, useRef, useQuery, Button, navigate }) {
-  const BUG_TRACKER = 'https://app.notion.com/p/8c182143cbf3499f89961c2d1842d785'
   const REST = { timeoutMs: 70_000 }
   // 失敗不重試（react-query 預設 3 次）：外掛 504 時第一次載入會一直「讀取中…」好幾分鐘；靠 refetchInterval 下一輪再抓（11-12 傍晚）
   const Q = { retry: false }
@@ -395,6 +394,8 @@ a.qa-a:hover{color:#9AD3DC}
   function KnownList({ ctx, known: all0, q }) {
     const known = all0.filter((b) => hit(q, b.module, b.page, b.title, b.last, b.status))
     const [all, setAll] = useState(false)
+    // 缺陷表網址：程式用頁名找到的（12-30 使用者：id 不寫死）；跟待辦共用同一份查詢
+    const bugDbUrl = useQuery({ ...Q, queryKey: ['qa-map', 'todo'], queryFn: () => ctx.rest('/todo', REST) }).data?.bugDbUrl
     const open = known.filter((b) => b.last !== '修好了' && b.last !== '已修好')
     const done = known.length - open.length
     const rows = all || q ? known : open.slice(0, 6)
@@ -413,7 +414,7 @@ a.qa-a:hover{color:#9AD3DC}
       ] }, i)),
       jsxs('div', { style: { display: 'flex', gap: 8, marginTop: 8 }, children: [
         !all && known.length > rows.length ? jsx(Act, { key: 'm', kind: 'ghost', onClick: () => setAll(true), children: `看全部 ${known.length} 筆（修好了 ${done} 筆）` }) : null,
-        jsx(Act, { key: 'bt', kind: 'ghost', onClick: () => ctx.os.openExternal(BUG_TRACKER), children: 'Notion 原表 ↗' })
+        bugDbUrl ? jsx(Act, { key: 'bt', kind: 'ghost', onClick: () => ctx.os.openExternal(bugDbUrl), children: 'Notion 原表 ↗' }) : null
       ] })
     ] })
   }
@@ -721,10 +722,10 @@ a.qa-a:hover{color:#9AD3DC}
   }
 
   // 待送後端草稿卡（12-30 使用者：後端跟發 issue 一樣要人確定才送）：內容照共用表那筆會長的樣子，按「送給後端」才建
-  function BackendDrafts({ ctx, list, ready, onDone }) {
+  function BackendDrafts({ ctx, list, ready, why, onDone }) {
     if (!list.length) return jsx('div', { style: muted, children: '沒有待送後端的缺陷' })
     return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }, children: [
-      jsx('div', { key: 'h', style: muted, children: ready ? '程式不會自己送。每張先看內容 → 按「送給後端」→ 在跟後端共用的表建一筆（截圖一起帶過去）。後端改到 Done(Testing) 後再測。' : '.env 還沒設 BACKEND_BUG_DB（跟後端共用的表），先看草稿；設好才送得出去' }),
+      jsx('div', { key: 'h', style: muted, children: ready ? '程式不會自己送。每張先看內容 → 按「送給後端」→ 在跟後端共用的表建一筆（截圖一起帶過去）。後端改到 Done(Testing) 後再測。' : `找不到跟後端共用的表（${why || '「後端缺陷（QA 回報）」'}），先看草稿；找得到才送得出去` }),
       ...list.map((t) => jsx(BackendDraft, { key: t.id, ctx, t, ready, onDone }))
     ] })
   }
@@ -737,7 +738,7 @@ a.qa-a:hover{color:#9AD3DC}
       jsxs('div', { key: 'h', style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }, children: [
         jsx('span', { key: 'w', style: { fontSize: 12, color: 'var(--ui-text-secondary)' }, children: `${t.模組 || '—'} › ${t.頁面 || '—'}` }),
         jsx('span', { key: 'sp', style: { flex: 1 } }),
-        jsx(Confirm, { key: 's', sm: true, label: '送給後端', ask: '在跟後端共用的表建這一筆？後端的人會看到', busy: a.busy === 's', disabled: !ready || !d || !!a.busy, title: ready ? '在共用表建一筆，內容就是下面這些' : '.env 沒設 BACKEND_BUG_DB', onDo: () => a.run('s', `/backend-send?id=${t.id}`, (r) => { a.setMsg({ tone: 'ok', text: `${r.how}：BE-BUG-${r.no}` }); onDone?.() }) })
+        jsx(Confirm, { key: 's', sm: true, label: '送給後端', ask: '在跟後端共用的表建這一筆？後端的人會看到', busy: a.busy === 's', disabled: !ready || !d || !!a.busy, title: ready ? '在共用表建一筆，內容就是下面這些' : '找不到跟後端共用的表', onDo: () => a.run('s', `/backend-send?id=${t.id}`, (r) => { a.setMsg({ tone: 'ok', text: `${r.how}：編號 ${r.no}` }); onDone?.() }) })
       ] }),
       jsx(Msg, { key: 'm', msg: a.msg }),
       !q.data && !q.error ? jsx(Loading, { key: 'l' }) : null,
@@ -1037,7 +1038,7 @@ a.qa-a:hover{color:#9AD3DC}
     const tiles = ext ? null : jsx('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' }, children: tabs.map((x) =>
       jsx(Tile, { key: x.key, label: x.label, value: x.n, sub: x.sub, tone: 'warn', big: x.big, active: x.key === active, onClick: () => setTab(x.key) })) })
     if (active === 'be') return jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 }, children: [tiles,
-      !d ? jsx(Loading, { key: 'l' }) : jsx(BackendDrafts, { key: 'b', ctx, list: (d.toBackend || []).filter((x) => hit(q, x.標題, x.模組, x.頁面)), ready: d.sharedDb, onDone: later })] })
+      !d ? jsx(Loading, { key: 'l' }) : jsx(BackendDrafts, { key: 'b', ctx, list: (d.toBackend || []).filter((x) => hit(q, x.標題, x.模組, x.頁面)), ready: d.sharedDb, why: d.sharedDbError, onDone: later })] })
     if (active === 'iw' || active === 'id') return jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 }, children: [tiles,
       !d ? jsx(Loading, { key: 'l' }) : jsx(IssueTrack, { key: 't', ctx, solo: true, q, unsent: d.unsent, only: active === 'iw' ? 'wait' : 'done', tracked: d.tracked, need: d.needRetest, watchAt: d.watchAt, me: d.watchMe, onDone: later })] })
     const card = (x) => (active === 'q' ? jsx(QuestionCard, { ctx, c: x, onDone: later }, x.id)

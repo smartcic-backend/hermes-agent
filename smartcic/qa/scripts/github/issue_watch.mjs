@@ -22,6 +22,7 @@ import { retestPath } from '../lib/known_failures.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { findTest } from '../lib/test_path.mjs';
+import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 export const DONE = BOARD.testing; // 要我們測的欄（12-30 起 Done(Testing)，以前是 Done）
@@ -134,7 +135,7 @@ export function setBoard(number, name, { repo = process.env.GITHUB_ISSUE_REPO ||
 
 async function notionBugs(repo) {
   const base = process.env.NOTION_API_BASE || 'https://api.notion.com';
-  const db = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
+  const db = await notionDb('BUG_TRACKER_DB');
   const out = [];
   let cursor;
   do {

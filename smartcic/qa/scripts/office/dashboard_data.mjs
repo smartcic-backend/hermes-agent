@@ -21,12 +21,13 @@ import { loadEnv } from '../lib/env.mjs';
 import { lastPageResults } from '../lib/page_results.mjs';
 import { pomModels } from '../lib/pom_models.mjs';
 import { catalog } from '../flow/catalog.mjs';
+import { notionDb } from '../lib/notion_dbs.mjs';
 
 loadEnv();
 const RESULTS = process.env.QA_RESULTS_DIR || path.join(ROOT, 'results', 'rounds');
 const REPORTS = process.env.QA_REPORTS_DIR || paths.reports();
 const TOKEN = process.env.NOTION_TOKEN;
-const BUG_DB = process.env.BUG_TRACKER_DB || '8c182143cbf3499f89961c2d1842d785';
+const BUG_DB = () => notionDb('BUG_TRACKER_DB');
 const CARD_DB = process.env.QUESTION_CARD_DB || '3c91a32d25ac462ca72960ed967cc0fa';
 const NOTION_BASE = process.env.NOTION_API_BASE || 'https://api.notion.com';
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -73,7 +74,7 @@ const STATUS_FALLBACK = [
 const GROUP_LABEL = { 'to-do': '待核對', 'in progress': '修復中', complete: '結案' };
 async function bugStatuses() {
   try {
-    const st = (await notion('GET', `/v1/databases/${BUG_DB}`)).properties['狀態'];
+    const st = (await notion('GET', `/v1/databases/${await BUG_DB()}`)).properties['狀態'];
     if (st?.type !== 'status') return STATUS_FALLBACK; // 現在是多選：分組照備援清單
     const byId = Object.fromEntries(st.status.options.map((o) => [o.id, o.name]));
     return st.status.groups.map((g, i) => ({ label: GROUP_LABEL[g.name.toLowerCase()] || STATUS_FALLBACK[i]?.label || g.name, options: g.option_ids.map((id) => byId[id]).filter(Boolean) }));
@@ -83,7 +84,7 @@ const statusNames = (v) => (v?.status?.name ? [v.status.name] : (v?.multi_select
 let bugsP = null;
 export function bugs() {
   bugsP ||= (async () => {
-    const [rows, groups] = await Promise.all([query(BUG_DB, {}), bugStatuses()]);
+    const [rows, groups] = await Promise.all([query(await BUG_DB(), {}), bugStatuses()]);
     const groupOf = (s) => groups.find((g) => g.options.includes(s))?.label || '其他';
     return rows.filter((r) => !r.archived).map((r) => {
       const p = r.properties;
