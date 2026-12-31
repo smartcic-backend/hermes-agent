@@ -1070,7 +1070,7 @@ a.qa-a:hover{color:#9AD3DC}
       jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, alignItems: 'start' }, children: [
         jsx('style', { children: lightCss }, 'lc'),
         !t.data ? jsx(Loading, {}) : null,
-        t.data && !d ? jsx('div', { style: muted, children: t.data.pending ? '還在讀，稍後自動更新' : `讀取失敗：${t.data.error || t.error?.message}` }) : null,
+        t.data && !d ? jsx('div', { style: muted, children: t.data.pending ? '還在讀，稍後自動更新' : /^(這台電腦)?沒連上網路/.test(t.data.error || '') ? t.data.error : `讀取失敗：${t.data.error || t.error?.message}` }) : null,
         rows
       ] }),
       rest,
@@ -2737,11 +2737,19 @@ a.qa-a:hover{color:#9AD3DC}
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
   const NO_ANSWER = '後台這次沒在時間內回應（機器忙或剛重開），稍後再試一次'
   const busy = (r) => !!(r?.pending && r.error)
+  // 12-31 使用者：沒網路時畫面只寫「讀取失敗：fetch failed」看不懂，要直接說沒網路。
+  // 只認「連不上網際網路」的字樣（Node 的 fetch failed、查不到網域）；ECONNREFUSED／EHOSTUNREACH 是連不到受測系統，不算
+  const OFFLINE = '沒連上網路，讀不到 Notion／GitHub：請檢查網路，連上後會自動更新'
+  const NET_DOWN = /fetch failed|Failed to fetch|NetworkError|ENOTFOUND|EAI_AGAIN|getaddrinfo|ENETUNREACH/i
+  const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+  const plainNet = (r) => (r?.error && NET_DOWN.test(String(r.error)) ? { ...r, error: OFFLINE } : r)
   const lastGood = new Map()
   const laterCtxs = new WeakMap()
   function laterCtx(ctx) {
     if (!laterCtxs.has(ctx)) {
-      const ask = async (path, opts) => { try { return await ctx.rest(path, opts) } catch (e) { throw Object.assign(new Error(NO_ANSWER), { cause: e }) } }
+      const ask = async (path, opts) => {
+        try { return plainNet(await ctx.rest(path, opts)) } catch (e) { throw Object.assign(new Error(offline() ? '這台電腦沒連上網路，連上後會自動更新' : NO_ANSWER), { cause: e }) }
+      }
       const rest = async (path, opts) => {
         let r = await ask(path, opts)
         for (let i = 0; r?.later && i < 400; i++) { await sleep(3000); r = await ask(`/later?${qs({ id: r.later })}`, opts) } // 最多等 20 分鐘
