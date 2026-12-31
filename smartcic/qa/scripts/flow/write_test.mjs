@@ -21,6 +21,7 @@ import { git as gitRun } from '../github/git_sync.mjs';
 import { isAutoFix } from './fix_test.mjs';
 import { askFix, makeRoom } from './fix_ai.mjs';
 import { writeInRoom } from './write_ai.mjs';
+import { readAgain } from './start.mjs';
 import { changedStandard, diffLines } from './test_guard.mjs';
 import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
 
@@ -55,6 +56,7 @@ const State = Annotation.Root({
   room: keep(null), // AI 用的那份複本 { dir, session }（自動修測試；寫測試選 Claude）
   before: keep({}), // 自動修測試：開工前那幾支的內容 { 路徑: 內容 }，沒過就還原
   baseline: keep({}), // 開工前每個檔的樣子（fileState）
+  hint: keep(''), // 人按「重跑」時補充給 AI 的話（start.mjs --hint 存的）
 });
 
 // 11-25：AI 在流程外留下的檔（例：總管寫的 _probe_丙.flow.spec.ts 有語法錯誤，整批測試跑不起來）
@@ -152,6 +154,8 @@ export function promptFor(s, { fix, room } = {}) {
     '- 寫好了：{"測試":["tests/specs/_api/…spec.ts","tests/specs/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/）"],"說明":"一句話：測什麼、預期結果的來源"}',
     '- 預期結果沒有來源、要問人：{"問題":"白話、單獨看得懂的問題","選項":["選項1","選項2"],"建議":"你建議選哪個、為什麼"}',
   ];
+  // 12-31 使用者：補重現測試照缺陷步驟測不出「已修好」（匯出要先篩小一點的資料），重跑時要能跟 AI 說測法
+  if (s.hint) head.push('', `使用者按重跑時補充（他在 .89 手動測過；照這個調整操作步驟和測法，跟上面不同時以這裡為準${isRepro(s) ? '，斷言照樣寫正確行為' : ''}）：`, s.hint);
   if (!fix) return [...head, ...tail].join('\n');
   // 只有機械檢查沒過（測試還沒跑）：照訊息改就好，不用自己上 .89 再跑一輪（流程會跑），省 10 分
   const onlyMech = s.run?.skipped;
@@ -185,6 +189,7 @@ export const defaultDeps = {
   readTest: (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return ''; } },
   writeTest: (f, code) => { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), code, 'utf8'); },
   askFix, makeRoom, writeInRoom,
+  again: (jobId) => readAgain(jobId).hint || '',
   roomModel: () => (isClaude(modelOf('write')) ? modelOf('write') : ''), // 寫測試選了 Claude → 在複本裡寫（write_ai.mjs）
   dropRoom: (room) => fs.rmSync(room.dir, { recursive: true, force: true }),
   snapshot(jobId, files) {
@@ -295,7 +300,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     // 上次跑到一半被停掉、檔案可能停在改壞的樣子：先還原再開始
     let before = {};
     if (isAutoFix(j)) { d.restore(s.jobId); before = d.snapshot(s.jobId, editOf(j)); }
-    return { job: j, rule: m.rule, module, baseline, before };
+    return { job: j, rule: m.rule, module, baseline, before, hint: d.again(s.jobId) };
   }
 
   async function callAI(s, fix) {

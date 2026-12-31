@@ -313,7 +313,7 @@ ROUTES = {
     "ai-uses": dict(args=[F + "ai_models.mjs", "--uses", ("--use={use}", "use"), ("--model={model}", "model")], params={"use": (ONE("look", "fix", "watch", "write", "chat", "doc", "retest"), False), "model": (MODEL, False)}, err="AI 工作或模型不對", timeout=30),
     "flow-again": dict(args=[F + "start.mjs", "--job={id}", "--show-again"], params={"id": (JOB, True)}, err="工單 id 不對", timeout=20),
     "flow-rerun": dict(args=[F + "start.mjs", "--job={id}", "--fresh"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),
-    # 探索重跑、選模型＋帶一段話給 AI（12-29）：hint 空的＝拿掉上次的
+    # 重跑帶一段話給 AI：探索（12-29，可選模型）、寫測試／補重現測試（12-31，模型照設定頁）；hint 空的＝拿掉上次的
     "flow-rerun-again": dict(args=[F + "start.mjs", "--job={id}", "--fresh", "--hint={hint}", ("--model={model}", "model")],
                              params={"id": (JOB, True), "hint": (_txt(1000), False), "model": (MODEL, False)}, err="補充的話最多 1000 字", mode="text", forget=JOBS_VIEWS),
     "flow-stop": dict(args=[F + "start.mjs", "--job={id}", "--stop"], params={"id": (JOB, True)}, err="工單 id 不對", mode="text", forget=JOBS_VIEWS),

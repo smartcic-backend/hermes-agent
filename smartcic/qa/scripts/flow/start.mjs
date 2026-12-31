@@ -59,7 +59,7 @@ export function lastActivity(jobId) {
   return fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
 }
 
-/** 探索工單重跑時人選的 { hint 補充給 AI 的話, model 用哪個模型 }（12-29 使用者）：跟著工單存，下次重跑帶出來改（explore_flow.mjs 讀） */
+/** 重跑時人選的 { hint 補充給 AI 的話, model 用哪個模型 }（12-29 使用者）：跟著工單存，下次重跑帶出來改（explore_flow.mjs 讀兩個；write_test.mjs 只讀 hint，12-31） */
 const againFile = (id) => path.join(dir(), `${idOf(id)}.again.json`);
 export function readAgain(id) { try { return JSON.parse(fs.readFileSync(againFile(id), 'utf8')); } catch { return {}; } }
 export function saveAgain(id, more) {
@@ -172,7 +172,7 @@ export function reviveIfStuck(jobId, { now = Date.now(), giveUp = () => {}, star
 // CLI（總管在 Hermes 終端機、辦公室按鈕都用；終端機有 600 秒上限，不要直接跑 run_job）
 //   node scripts/flow/start.mjs --job=<id>            背景啟動（斷了會接續）
 //   node scripts/flow/start.mjs --job=<id> --fresh    從頭重跑
-//   node scripts/flow/start.mjs --job=<id> --fresh --hint="<補充給 AI 的話>" --model=<ai_models.mjs 的代號>   探索工單：照這些重跑（hint 空的＝拿掉）
+//   node scripts/flow/start.mjs --job=<id> --fresh --hint="<補充給 AI 的話>" --model=<ai_models.mjs 的代號>   照這些重跑（hint 空的＝拿掉；model 只有探索用）
 //   node scripts/flow/start.mjs --job=<id> --show-again   印上次的補充和模型（JSON）
 //   node scripts/flow/start.mjs --job=<id> --stop     停掉（工單改「退回」：使用者自己停的）
 //   node scripts/flow/start.mjs --job=<id> --report   印出報告路徑（JSON）
