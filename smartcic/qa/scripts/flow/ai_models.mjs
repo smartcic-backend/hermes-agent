@@ -60,8 +60,9 @@ const HERMES = { reasoning: 'low', toolsets: 'terminal,file,vision' };
 async function askHermes({ provider, model }, prompt, { skill, session, cwd, timeoutMs, maxTurns, onEvent }) {
   try {
     await waitHermesReady();
+    // session 沒給＝不接續（以前變成固定的 explore-undefined，會接到別人的對話）
     for (let left = 2; ; left--) {
-      try { return await askOnce(QA_PROFILE, withSkill(prompt, skill), { ...HERMES, provider, model, timeoutMs, maxTurns, onEvent, session: `explore-${session}`, cwd }); } catch (e) {
+      try { return await askOnce(QA_PROFILE, withSkill(prompt, skill), { ...HERMES, provider, model, timeoutMs, maxTurns, onEvent, session: session ? `explore-${session}` : '', cwd }); } catch (e) {
         if (!left || !/Gateway connection failed/.test(e.message)) throw e; // 這句＝話還沒送到 AI，再送不會重做
         await new Promise((ok) => setTimeout(ok, 45e3));
       }

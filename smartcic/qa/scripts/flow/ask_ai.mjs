@@ -117,17 +117,23 @@ export async function askViaKanban(profile, prompt, o = {}) {
 const GATEWAY_STOP_MS = 30e3;
 
 // reasoning：這次的思考強度（low／medium…），沒給照 profile 設定
-// session：幫這段對話取名字；再用同一個名字（其他設定也一樣）叫一次＝接著同一段對話講
+// session：幫這段對話取名字；同一支程式裡再用同一個名字叫一次＝接著同一段對話講
+//   12-31 .112（Hermes 2026.9.24）：「-c 名字 --create-if-missing」會先建空對話再接續，接續不准帶 -m／--provider／--reasoning
+//   → 有指定模型就一定失敗（Resume retains gateway session policy）。改成：第一次不帶名字、照常帶模型，記下 Hermes 印的 session_id；
+//   之後同名的用 --resume <id>，不帶建立時的參數（模型、工具組沿用第一次的）。新舊版 Hermes 都能用
 // onEvent：AI 每用一次工具就回報（Hermes --format stream-json 的一筆：tool_use／tool_result／result），呼叫端拿來顯示進度
+const resumeIds = new Map(); // 對話名 → Hermes 的 session_id
 export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, toolsets = '', reasoning = '', session = '', onEvent, cwd, provider = '', model = '' } = {}) {
   // 用 --query-file：中文長文字放命令列參數在 Windows 會被截斷或跳脫錯
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-ask-'));
   const q = path.join(dir, 'q.txt');
   fs.writeFileSync(q, prompt, 'utf8');
   const bin = HERMES();
-  const args = ['-p', profile, 'chat', '-Q', '--oneshot', '--max-turns', String(maxTurns), ...(toolsets ? ['-t', toolsets] : []),
+  const resume = session && resumeIds.get(session);
+  const create = resume ? ['--resume', resume] : [...(toolsets ? ['-t', toolsets] : []),
     ...(provider ? ['--provider', provider] : []), ...(model ? ['-m', model] : []), // 沒給＝profile 設定的模型
-    ...(reasoning ? ['--reasoning', reasoning] : []), ...(onEvent ? ['--format', 'stream-json'] : []), ...(session ? ['-c', session, '--create-if-missing'] : []), '--query-file', q];
+    ...(reasoning ? ['--reasoning', reasoning] : [])];
+  const args = ['-p', profile, 'chat', '-Q', '--oneshot', '--max-turns', String(maxTurns), ...create, ...(onEvent ? ['--format', 'stream-json'] : []), '--query-file', q];
   const [cmd, argv] = bin.endsWith('.mjs') ? [process.execPath, [bin, ...args]] : [bin, args];
   const t0 = Date.now();
   return new Promise((resolve, reject) => {
@@ -143,6 +149,9 @@ export function askOnce(profile, prompt, { timeoutMs = 300000, maxTurns = 2, too
       clearTimeout(timer);
       if (timedOut && onEvent) await new Promise((r) => setTimeout(r, GATEWAY_STOP_MS));
       fs.rmSync(dir, { recursive: true, force: true });
+      // 沒做完（逾時、格式不對）也記：呼叫端會接著同一段對話請它做完
+      const id = session && !resume ? `${err}\n${out}`.match(/^\s*session_id:\s*(\S+)/m)?.[1] : '';
+      if (id) resumeIds.set(session, id);
       const r = oneshotOutcome({ profile, code, out, err, timedOut, ms: Date.now() - t0, timeoutMs });
       if (r.error) reject(new Error(r.error));
       else resolve({ text: r.text, ms: r.ms });
