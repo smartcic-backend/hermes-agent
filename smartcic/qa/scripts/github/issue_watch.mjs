@@ -130,7 +130,15 @@ export function setBoard(number, name, { repo = process.env.GITHUB_ISSUE_REPO ||
     const m = 'mutation($p:ID!,$i:ID!,$f:ID!,$v:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$v}}){projectV2Item{id}}}';
     run(['api', 'graphql', '-f', `query=${m}`, '-f', `p=${it.project.id}`, '-f', `i=${it.id}`, '-f', `f=${f.id}`, '-f', `v=${opt.id}`]);
     return '';
-  } catch (e) { return /scope|permission|not accessible/i.test(e.message) ? `gh 沒有改看板的權限（要 project scope：gh auth refresh -h github.com -s project）：${e.message}` : e.message; }
+  } catch (e) {
+    // 12-31 使用者：結果是給人看的，不貼 gh 的英文原文（原文留在 log）
+    console.error(`[看板] #${number} 改「${name}」失敗：${e.message}`);
+    // gh 用 GH_TOKEN 時 gh auth refresh 沒用（12-31 使用者）：要去 GitHub 把那把 token 加上 project 權限
+    return /scope|permission|not accessible/i.test(e.message) ? (process.env.GH_TOKEN
+      ? '這台用的 GitHub token（GH_TOKEN）只能讀看板、不能改：到 GitHub 設定 → Personal access tokens 把它加上 project 權限（classic 勾 project；fine-grained 給 Projects 讀寫），存檔後按「重跑」'
+      : '這台 gh 登入的帳號沒有改看板的權限：在這台跑 gh auth refresh -h github.com -s project，再按「重跑」')
+      : `GitHub 回錯誤：${String(e.message).split('\n')[0].slice(0, 150)}`;
+  }
 }
 
 /** 關 issue（12-30 使用者：修好 → QC完成、也要 close）。回 '' 成功，失敗回原因 */

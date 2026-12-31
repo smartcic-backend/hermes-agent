@@ -7,7 +7,7 @@
 //   node scripts/flow/open_job.mjs --type=failed  --job=<工單 id>                   （只重跑那張工單失敗的測試檔）
 //   node scripts/flow/open_job.mjs --type=test    --modules=資產管理|弱點管理 [--pages=IP配發申請|弱點清單] [--reset]
 //   node scripts/flow/open_job.mjs --type=filter  --modules=資產管理 [--pages=IP配發申請]   （篩選測試，只讀 API）
-//   node scripts/flow/open_job.mjs --type=issue [--bug=<缺陷頁 id> --issue=<號碼>]          （Issue 追蹤：更版重新比對／再測一次）
+//   node scripts/flow/open_job.mjs --type=issue [--bug=<缺陷頁 id> --issue=<號碼> --name=<缺陷標題>]          （Issue 追蹤：更版重新比對／再測一次）
 //   加 --dry：只印會開什麼，不開；--from=對話：qa AI 在對話裡替人開的（skills/open-job），工單派工者記「對話（qa AI）」
 // test（辦公室「開始測試」，11-13 使用者：只測特定模組、選要測哪幾頁）：每個模組開一張。
 //   有選這模組的頁 → 交總管、背景列頁面與網址（總管派探索員只測那幾頁）；
@@ -134,11 +134,12 @@ export function build(o, { cat = catalog(), report = runOf, root = ROOT, origin 
     return { title: `重跑失敗：${files.map((f) => path.basename(f)).join('、')}`.slice(0, 80), background: [`只重跑上次失敗的測試：${paths.join(' ')}`, ...carry].join('\n'), module, expect: '指定測試路徑' };
   }
   if (o.type === 'issue') {
-    // Issue 追蹤（11-24 使用者）：「更版重新比對」＝看板 Done 還沒重測的全部；「再測一次」＝帶 --bug 只測那筆。標題不放缺陷名稱（裡面的字可能配到別條規則）
+    // Issue 追蹤（11-24 使用者）：「更版重新比對」＝看板 Done 還沒重測的全部；「再測一次」＝帶 --bug 只測那筆。
+    // 標題放缺陷名稱（12-31 使用者：只寫 #740 看不出是哪筆）：派工規則標題開頭認得的優先（12-11 起），名稱裡的字不會配到別條
     const bug = String(o.bug || '').replace(/-/g, '').match(/[0-9a-f]{32}/)?.[0] || '';
     if (o.bug && !bug) throw new Error('--bug 要是缺陷頁的 32 碼 id');
     return bug
-      ? { title: `Issue 重測：${o.issue ? `#${o.issue}` : '一筆缺陷'}（再測一次）`, background: `只測缺陷：${bug}`, module: '', expect: 'Issue 重測' }
+      ? { title: `Issue 重測：${[o.issue && `#${o.issue}`, o.name].filter(Boolean).join(' ') || '一筆缺陷'}`.slice(0, 74) + '（再測一次）', background: `只測缺陷：${bug}`, module: '', expect: 'Issue 重測' }
       : { title: 'Issue 重測：看板 Done(Testing) 還沒重測的缺陷', background: '看板 Done(Testing)、還沒重測過的逐筆跑重現測試（issue_watch 看到自動開，或辦公室「重新比對」按鈕）；還在 → 看板改問題修正、已修好 → 看板改 QC完成，並寫回 Notion 最後驗證', module: '', expect: 'Issue 重測' };
   }
   throw new Error('類型只能是 retest｜update｜explore｜failed｜test｜issue');
@@ -352,6 +353,7 @@ const PARAMS = {
   need: (v) => v.length <= 1500 && !/[\x00-\x09\x0b-\x1f]/.test(v), // 可以換行
   bug: (v) => /^[0-9a-f]{32}$/.test(v),
   issue: (v) => /^\d+$/.test(v),
+  name: (v) => v.length <= 200 && !CTRL.test(v), // 缺陷標題（Issue 重測的工單標題用）
   edit: (v) => v.length <= 300 && /^tests\/[^\x00-\x1f]+\.spec\.ts$/.test(v) && !v.includes('..'),
   imgs: (v) => v.length <= 200 && v.split('|').filter(Boolean).every((x) => /^[\w-]+\.(png|jpe?g)$/.test(x)),
   kind: (v) => ['api', 'flow'].includes(v),
@@ -375,7 +377,7 @@ export function parseArgs(argv) {
   const list = (k) => (got[k] || '').split('|').map((s) => s.trim()).filter(Boolean);
   const job = got.job ? got.job.replace(/-/g, '').match(/[0-9a-f]{32}/)[0] : undefined;
   return { type: got.type, module: got.module, modules: list('modules'), pages: list('pages'), feature: got.feature, page: got.page, job,
-    reset: !!flags.reset, dry: !!flags.dry, kind: got.kind, headed: !!flags.headed && !headless(), flow: got.flow, need: got.need, bug: got.bug, issue: got.issue,
+    reset: !!flags.reset, dry: !!flags.dry, kind: got.kind, headed: !!flags.headed && !headless(), flow: got.flow, need: got.need, bug: got.bug, issue: got.issue, name: got.name,
     edit: got.edit, imgs: list('imgs'), from: got.from, model: got.model };
 }
 

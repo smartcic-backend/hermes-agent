@@ -629,7 +629,7 @@ a.qa-a:hover{color:#9AD3DC}
     const lost = unsent.filter((t) => hit(q, t.標題, t.模組, t.頁面))
     const waiting = tracked.some((t) => t.狀態 !== '已發 issue')
     const go = () => a.run('all', `/job-open?${qs({ type: 'issue' })}`, (r) => { a.setMsg({ tone: 'ok', text: `已開「${r.title}」：${r.started}` }); onDone?.() })
-    const again = (t) => a.run(t.id, `/job-open?${qs({ type: 'issue', bug: t.id, issue: t.number })}`, (r) => { a.setMsg({ tone: 'ok', text: `已開「${r.title}」：${r.started}` }); onDone?.() })
+    const again = (t) => a.run(t.id, `/job-open?${qs({ type: 'issue', bug: t.id, issue: t.number, name: t.標題 })}`, (r) => { a.setMsg({ tone: 'ok', text: `已開「${r.title}」：${r.started}` }); onDone?.() })
     const reproPath = (t) => `/job-open?${qs({ type: 'write', module: t.模組 && t.模組 !== '—' ? t.模組 : '', need: `補重現測試:${t.id.replace(/-/g, '')}|${t.頁面 && t.頁面 !== '—' ? t.頁面 : ''}|${t.標題.split('_').slice(2).join('_') || t.標題}` })}`
     const repro = (t) => a.run(t.id, reproPath(t), (r) => { a.setMsg({ tone: 'ok', text: `已開「${r.title}」：${r.started}` }); onDone?.() })
     // 11-25 使用者：一鍵補重現測試 → 開著的 issue 裡沒有重現測試的，逐筆開工單（已關閉的多半修好了，不補）

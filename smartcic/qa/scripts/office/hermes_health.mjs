@@ -134,6 +134,12 @@ await check('定時工作上次有做成', () => {
     fix: bad.length ? `看 ${bad.map((b) => paths.state(`cron-${b.n}.log`)).join('、')}${bad.some((b) => /\bgh\b.*ENOENT/.test(b.why)) ? '；這台沒有裝 gh（GitHub 命令列）' : ''}` : '' };
 });
 
+// Issue 重測驗完要改看板（12-31 .112：token 只有 read:project，看板改不了，結果還噴 gh 英文錯誤）；這支沒讀 .env，自己讀
+await check('GitHub token 能改看板', async () => {
+  (await import('../lib/env.mjs')).loadEnv();
+  return (await import('../github/gh_token.mjs')).boardWriteCheck();
+});
+
 // ④ 各模組缺陷、③ 輪次的資料（11-27 起 scripts/office/dashboard_data.mjs 直接讀 results/rounds＋Notion，不再靠 5180 平台服務）
 await check('Notion 缺陷表的欄位都在', () => {
   const r = spawnSync(process.execPath, ['scripts/notion/bug_tracker.mjs', 'check-schema'], { cwd: ROOT, encoding: 'utf8', timeout: 60000, windowsHide: true });

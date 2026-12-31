@@ -26,6 +26,8 @@ export { testOf };
 export const ISSUE_RULES = ['Issue 重測'];
 export const ISSUE_STEPS = stepNames('Issue 重測');  // 步驟表只有一份：flow_steps.json
 export const VERDICTS = ['已修好', '還在', '環境問題', '這輪沒測到', '對不到頁名', '要手動看', '看不出來'];
+// 結果給人看的說法（12-31 使用者：「還在 1」看不出是沒修好）
+const SAY = { 已修好: '已修好', 還在: '還沒修好（缺陷還在）', 環境問題: '沒測成（環境問題）', 看不出來: '看不出修好沒' };
 
 const keep = (d) => Annotation({ reducer: (_, b) => b, default: () => d });
 const State = Annotation.Root({
@@ -192,7 +194,7 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
       const r = results[x.bug.id];
       if (!['已修好', '還在'].includes(r.verdict)) continue;
       const why = d.verify(x.bug.id, r.verdict, r.verdict === '還在' ? r.trace : '', qc.has(x.number)); // 修好了不換 trace（那筆要結案）
-      if (why) notion.push(`#${x.number} 沒寫進 Notion：${why}`);
+      notion.push(why ? `#${x.number} 沒寫進 Notion：${why}` : `#${x.number} Notion 最後驗證寫「${r.verdict}」${qc.has(x.number) ? '、狀態改結案' : ''}`);
     }
     return { results, notion, moved };
   }
@@ -208,9 +210,14 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
       const tested = (by.已修好?.length || 0) + (by.還在?.length || 0);
       status = tested ? '完成' : '等人決定';
       const none = (by.要手動看?.length || 0) === s.items.length ? `${s.items.length} 筆都沒有重現測試，一筆都沒測：先補重現測試再重測` : `${s.items.length} 筆都沒真的測到：看下面各筆原因`;
-      result = [...(tested ? [] : [none]), `重測 ${s.items.length} 筆（看板 ${DONE}${s.only ? '、再測一次' : ''}）：${VERDICTS.filter((v) => by[v]).map((v) => `${v} ${by[v].length}`).join('、')}`,
-        ...VERDICTS.filter((v) => by[v]).map((v) => `${v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`),
-        '已修好／還在已寫進 Notion 最後驗證；看板改成 QC完成的 Notion 結案、issue 關掉', ...(s.moved || []), ...(s.notion || []), s.note ? `看板：${s.note}` : '', `AI ${s.aiCalls} 次`].filter(Boolean).join('\n');
+      // 12-31 使用者：看不懂到底修好沒、只寫 #740 不直觀 → 第一行直接講結論＋缺陷名稱；下面只寫真的做了什麼（不放每次都一樣的說明）
+      const one = s.items.length === 1 ? s.items[0] : null;
+      const head = one ? `${SAY[s.results[one.bug.id].verdict] || s.results[one.bug.id].verdict}：#${one.number} ${one.bug.標題}`
+        : `重測 ${s.items.length} 筆：${VERDICTS.filter((v) => by[v]).map((v) => `${SAY[v] || v} ${by[v].length}`).join('、')}`;
+      result = [...(tested ? [] : [none]), head,
+        ...(one ? [s.results[one.bug.id].detail && `測試：${s.results[one.bug.id].detail}`]
+          : VERDICTS.filter((v) => by[v]).map((v) => `${SAY[v] || v}：${by[v].map((x) => `#${x.number} ${x.bug.標題}`).join('；')}`)),
+        ...(s.moved || []), ...(s.notion || []), s.note ? `看板：${s.note}` : '', s.aiCalls ? `AI 判斷 ${s.aiCalls} 次` : ''].filter(Boolean).join('\n');
     }
     if (s.aiDown && !s.status) { status = '失敗'; result = `✗ 測試跑完了，但判斷沒做：${s.aiDown}\n${result}`; }
     d.updateJob(s.jobId, { status, result, progress: `固定流程（Issue 重測）做完：${status}` });
