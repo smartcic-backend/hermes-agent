@@ -22,7 +22,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pending, readJson, retestFile, testOf, watchFile } from '../github/issue_watch.mjs';
-import { issueNo, issueUrl } from '../github/issue_link.mjs';
+import { issueNo, issueUrl, stageOf } from '../github/issue_link.mjs';
 import { draftIssue } from '../github/bug_issue.mjs';
 import { ROOT } from '../lib/paths.mjs';
 import { confirmedFor, SIDES, TO_BACKEND, NOT_BUG, IMPROVE } from '../lib/known_failures.mjs';
@@ -103,8 +103,9 @@ async function list() {
   const w = readJson(watchFile(), { items: [] });
   const retest = readJson(retestFile(), {});
   const todoIds = new Set(pending(w, retest).map((x) => x.bug.id));
+  // stage 讀的時候算，不信快照存的（舊快照沒有、或算法改過）
   const watched = (w.items || []).map((x) => {
-    const base = { 狀態: ISSUE_STATES[1], issue: x.url, number: x.number, board: x.board, issueState: x.state, boardSince: x.boardSince, stage: x.stage || '', like: x.like || [] };
+    const base = { 狀態: ISSUE_STATES[1], issue: x.url, number: x.number, board: x.board, issueState: x.state, boardSince: x.boardSince, stage: stageOf(x, x.bug), like: x.like || [] };
     // 11-27：Notion 沒有缺陷連到的 issue（bug＝null）→ 用 issue 標題、noBug 標記（畫面不給 Trace／重測）
     if (!x.bug) return { ...base, id: `gh-${x.number}`, 標題: x.issueTitle || `#${x.number}`, 模組: '', 頁面: '', noBug: true, retest: null, needRetest: false, canRetest: false };
     return { ...base, id: x.bug.id, url: x.bug.url, 標題: x.bug.標題, 模組: x.bug.模組, 頁面: x.bug.頁面,

@@ -1,5 +1,7 @@
 // GitHub 看板追蹤（11-24 使用者）：只讀「自己開的」issue 在看板上的欄位，存到 state/issue_watch.json 給辦公室「Issue 追蹤」顯示。
 // 只讀：不寫 Notion、不改 GitHub。看板狀態和關 issue 只在 Issue 重測測完時做（setBoard、closeIssue，12-30 使用者）。
+// 快照跟著寫：setBoard、closeIssue、bug_verify（Notion 最後驗證）寫成功就用 patchWatch 改快照裡那幾筆，不等 5 分鐘重讀（12-31 使用者：已關了辦公室還說要關）。
+// 只有人直接在 GitHub／Notion 改的才靠每 5 分鐘重讀。
 // 12-30 起：看到 Done(Testing) 還沒重測、有重現測試的，就開一張 Issue 重測工單（autoRetest）；測完還壞 → 問題修正、修好 → QC完成。
 //
 //   node scripts/github/issue_watch.mjs          查一次、寫 state/issue_watch.json（job_closer 常駐時每 5 分鐘叫一次）
@@ -32,6 +34,32 @@ export const PROJECT = process.env.GITHUB_ISSUE_PROJECT || '前端專案進度�
 export const watchFile = () => paths.state('issue_watch.json');
 export const retestFile = () => paths.state('issue_retest.json');
 export const readJson = (f, dflt) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } };
+const ISSUE_KEYS = ['state', 'closedAt', 'board', 'boardSince'], BUG_KEYS = ['驗證', '驗證日期'];
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+const writeWatch = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = `${f}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(data, null, 1), 'utf8'); fs.renameSync(tmp, f); };
+
+/**
+ * 寫 GitHub／Notion 成功的地方順手改快照：{ number, issue: { state, closedAt, board, boardSince } } 或 { bugId, bug: { 驗證, 驗證日期 } }。
+ * 改到的列重算 stage、記 patchedAt（重讀時用）。快照沒有這筆（還沒讀過）就不動，等下次重讀。不丟錯：快照只是給畫面看的
+ */
+export function patchWatch({ number, issue = {}, bugId, bug = {} }, { file = watchFile(), now = new Date().toISOString() } = {}) {
+  try {
+    const data = readJson(file, null);
+    if (!data?.items) return 0;
+    let n = 0;
+    for (const x of data.items) {
+      const hit = number ? x.number === Number(number) : bugId && x.bug?.id === bugId;
+      if (!hit) continue;
+      Object.assign(x, pick(issue, ISSUE_KEYS));
+      if (x.bug) Object.assign(x.bug, pick(bug, BUG_KEYS));
+      x.stage = stageOf(x, x.bug);
+      x.patchedAt = now;
+      n++;
+    }
+    if (n) writeWatch(file, data);
+    return n;
+  } catch (e) { console.error(`[issue_watch] 快照沒跟著改（等 5 分內重讀）：${e.message}`); return 0; }
+}
 
 const plain = (p) => (p?.title || p?.rich_text || []).map((t) => t.plain_text ?? t.text?.content ?? '').join('');
 
@@ -40,7 +68,7 @@ const plain = (p) => (p?.title || p?.rich_text || []).map((t) => t.plain_text ??
  * issues：gh issue list 的結果（只會有自己開的）；bugs：[{ id, url, 標題, 模組, 頁面, 重測方式, 狀態: [], 驗證, 驗證日期, issue: 號碼或 0 }]（整張表）
  * prev：上一次的 issue_watch.json（拿 boardSince）
  */
-export function merge({ issues, bugs, prev = {}, me, repo, project = PROJECT, archived = new Set(), now = new Date().toISOString() }) {
+export function merge({ issues, bugs, prev = {}, me, repo, project = PROJECT, archived = new Set(), now = new Date().toISOString(), fetchedAt = now }) {
   const old = Object.fromEntries((prev.items || []).map((x) => [x.number, x]));
   const byNum = Object.fromEntries(issues.map((i) => [i.number, i]));
   const items = [];
@@ -49,8 +77,10 @@ export function merge({ issues, bugs, prev = {}, me, repo, project = PROJECT, ar
     // 11-27 使用者：確認過的會在看板上 Archive → 顯示 Archived、不算待重測（gh 的 projectItems 會照樣列出封存的、還帶原欄位）
     const board = !pi ? '不在看板' : archived.has(i.number) ? ARCHIVED : pi.status?.name || '沒有欄位';
     const o = old[i.number];
-    const x = { number: i.number, url: i.url, issueTitle: i.title, state: i.state, closedAt: i.closedAt || '', board,
+    let x = { number: i.number, url: i.url, issueTitle: i.title, state: i.state, closedAt: i.closedAt || '', board,
       boardSince: o && o.board === board ? o.boardSince : now, bug };
+    // 開始讀 GitHub／Notion 之後才被 patchWatch 改過的：讀到的是改之前的，留快照裡的（不然重讀一次又變回舊的）
+    if (o?.patchedAt > fetchedAt) x = { ...x, ...pick(o, ISSUE_KEYS), patchedAt: o.patchedAt, bug: bug && o.bug ? { ...bug, ...pick(o.bug, BUG_KEYS) } : bug };
     return { ...x, stage: stageOf(x, bug), ...(bug ? {} : { like: similar(i.title, free).map(({ id, 標題, score }) => ({ id, 標題, score })) }) };
   };
   const linked = new Set();
@@ -129,6 +159,7 @@ export function setBoard(number, name, { repo = process.env.GITHUB_ISSUE_REPO ||
     if (!opt) return `看板 Status 沒有「${name}」這欄`;
     const m = 'mutation($p:ID!,$i:ID!,$f:ID!,$v:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$v}}){projectV2Item{id}}}';
     run(['api', 'graphql', '-f', `query=${m}`, '-f', `p=${it.project.id}`, '-f', `i=${it.id}`, '-f', `f=${f.id}`, '-f', `v=${opt.id}`]);
+    patchWatch({ number, issue: { board: opt.name, boardSince: new Date().toISOString() } });
     return '';
   } catch (e) {
     // 12-31 使用者：結果是給人看的，不貼 gh 的英文原文（原文留在 log）
@@ -143,7 +174,9 @@ export function setBoard(number, name, { repo = process.env.GITHUB_ISSUE_REPO ||
 
 /** 關 issue（12-30 使用者：修好 → QC完成、也要 close）。回 '' 成功，失敗回原因 */
 export function closeIssue(number, comment, { repo = process.env.GITHUB_ISSUE_REPO || '', run = gh } = {}) {
-  try { run(['issue', 'close', String(number), '--repo', repo, '--comment', comment]); return ''; } catch (e) { return e.message; }
+  try { run(['issue', 'close', String(number), '--repo', repo, '--comment', comment]); } catch (e) { return e.message; }
+  patchWatch({ number, issue: { state: 'CLOSED', closedAt: new Date().toISOString() } });
+  return '';
 }
 
 async function notionBugs(repo) {
@@ -175,13 +208,14 @@ export const authorOf = (env, ask) => (env.GITHUB_ISSUE_AUTHOR || '').trim() || 
 export async function watch({ write = true } = {}) {
   const repo = process.env.GITHUB_ISSUE_REPO || '';
   if (!repo) return { skipped: '.env 沒有 GITHUB_ISSUE_REPO，不追' };
+  const fetchedAt = new Date().toISOString();
   const me = authorOf(process.env, () => gh(['api', 'user', '--jq', '.login']).trim());
   const issues = JSON.parse(gh(['issue', 'list', '--repo', repo, '--author', me, '--state', 'all', '--limit', '300', '--json', 'number,title,state,url,closedAt,projectItems']) || '[]');
   const bugs = await notionBugs(repo);
   const archived = archivedNumbers(repo, issues.map((i) => i.number));
   const f = watchFile();
-  const data = merge({ issues, bugs, prev: readJson(f, {}), me, repo, archived });
-  if (write) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(data, null, 1), 'utf8'); }
+  const data = merge({ issues, bugs, prev: readJson(f, {}), me, repo, archived, fetchedAt });
+  if (write) writeWatch(f, data);
   return data;
 }
 

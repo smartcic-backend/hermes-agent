@@ -20,6 +20,7 @@ import { storeTrace, systemBin } from '../lib/trace_store.mjs';
 import { ROOT as REPO, paths } from '../lib/paths.mjs';
 import { loadEnv } from '../lib/env.mjs';
 import { issueNo, issueUrl } from '../github/issue_link.mjs';
+import { patchWatch } from '../github/issue_watch.mjs';
 
 // 路徑一律以 repo 根目錄為準（11-12 Critic：pathname 沒轉碼，中文路徑下 --retest 檢查永遠失敗；state/ 用相對路徑，從別的目錄跑會寫錯位置）
 loadEnv();
@@ -90,6 +91,7 @@ async function main() {
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) fail(`Notion 回 ${res.status}：${json.message || ''}`, 1);
+  patchWatch({ bugId: id, bug: { 驗證: result, 驗證日期: today } }); // 辦公室 Issue 追蹤的快照跟著改（issue_watch.mjs）
   const title = Object.values(json.properties || {}).find((p) => p.type === 'title')?.title?.map((t) => t.plain_text).join('') || '';
   console.log(`已回寫：「${title}」最後驗證 ${today}＝${result}${process.argv.includes('--done') ? `；狀態＝${DONE_STATUS}` : ''}${arg('trace') ? `；trace ${arg('trace')}` : ''}（${json.url || id}）`);
   console.log(`summary 寫頁名照抄這個：「${title}」`);
@@ -131,6 +133,7 @@ function closeIssue(page, today, id) {
   const GH = process.env.GH_BIN || systemBin('gh');
   const args = ['issue', 'close', url, '--comment', comment];
   const r = GH.endsWith('.mjs') ? spawnSync(process.execPath, [GH, ...args], { encoding: 'utf8', windowsHide: true, timeout: 120000 }) : spawnSync(GH, args, { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  if (r.status === 0) patchWatch({ number: issueNo(page.properties, repo), issue: { state: 'CLOSED', closedAt: new Date().toISOString() } });
   console.log(r.status === 0 ? `已關 issue：${url}` : `issue 沒關成（${url}）：${(r.stderr || r.stdout || r.error?.message || '').trim().split('\n')[0]}`);
 }
 

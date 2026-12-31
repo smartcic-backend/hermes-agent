@@ -50,9 +50,21 @@ def _refresh(key, fn):
     return fut
 
 
-def _cached(key, ttl, fn):
+def _changed_since(files, t):
+    """畫面資料是從這些 state 檔算的，檔比快取新＝快取舊了（12-31：Issue 重測關了 issue，待處理頁還要等 30 秒 TTL）"""
+    d = Path(os.environ.get("QA_STATE_DIR") or PROJECT / "state")
+    for name in files:
+        try:
+            if (d / name).stat().st_mtime > t:
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def _cached(key, ttl, fn, since=()):
     hit = _cache.get(key)
-    if hit and time.time() - hit[0] < ttl:
+    if hit and time.time() - hit[0] < ttl and not _changed_since(since, hit[0]):
         return hit[1]
     fut = _refresh(key, fn)
     if hit:
@@ -301,7 +313,8 @@ ROUTES = {
     "jobs-progress": dict(args=[F + "office_view.mjs", "jobs"], ttl=4),
     "dashboard": dict(args=[F + "office_panels.mjs", "dashboard"], ttl=20, timeout=120),
     "recent-jobs": dict(args=[O, "recent-jobs"], ttl=3),
-    "todo": dict(args=["scripts/jobs/todo_actions.mjs", "list"], ttl=30, timeout=90),
+    # since：從這些 state 檔算出來的，檔一改就重抓、不等 TTL（看板快照、Issue 重測結果，12-31）
+    "todo": dict(args=["scripts/jobs/todo_actions.mjs", "list"], ttl=30, timeout=90, since=("issue_watch.json", "issue_retest.json")),
     "round": dict(args=["scripts/office/dashboard_data.mjs", "round", ("--id={id}", "id")], params={"id": (TXT, False)}, ttl=10, timeout=90),
     "env-status": dict(args=["scripts/jobs/env_lock.mjs", "status", "--json"], ttl=10, timeout=20),
     "env-clear": dict(args=["scripts/jobs/env_lock.mjs", "clear-stale"], forget=("env-status",), timeout=30),
@@ -334,7 +347,7 @@ ROUTES = {
     "todo-bug-detail": dict(args=[O, "bug-detail", "--id={id}"], params={"id": (JOB, True)}, err="缺陷 id 不對", ttl=60),
     "bug-trace": dict(args=[O, "bug-traces", "--id={id}"], params={"id": (JOB, True)}, err="缺陷 id 不對", deliver="traces", timeout=320),
     # 更版頁（12-29）：版本表、issue 的 AI 結果
-    "release-scope": dict(args=["scripts/release/scope.mjs", "--json"], ttl=60, timeout=60),
+    "release-scope": dict(args=["scripts/release/scope.mjs", "--json"], ttl=60, timeout=60, since=("issue_watch.json",)),
     "release-tested": dict(args=["scripts/release/scope.mjs", "--tested"], forget=("release-scope",), timeout=60),
     "issue-looks": dict(args=[L, "list"], ttl=3, timeout=20),
     "issue-look-shots": dict(args=[L, "shots", "--t={t}"], params={"t": (LOOK1, True)}, err="issue 或頁面不對", timeout=20),
@@ -535,6 +548,6 @@ async def run(name: str, request: Request):
         for k in [k for k, v in list(_jobs.items()) if time.time() - v["t"] > 1800]: _jobs.pop(k, None)
         return {"id": cid}
     if spec.get("ttl"):
-        r = await asyncio.to_thread(lambda: _cached(key, spec["ttl"], lambda: _call(spec, p)))
+        r = await asyncio.to_thread(lambda: _cached(key, spec["ttl"], lambda: _call(spec, p), spec.get("since", ())))
         return await _deliver(spec["deliver"], r, p) if spec.get("deliver") else r
     return await _soon(lambda: _call(spec, p, body), (lambda r: _deliver(spec["deliver"], r, p)) if spec.get("deliver") else None)
