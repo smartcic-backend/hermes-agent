@@ -29,7 +29,7 @@ import { catalog, hasCodeTitle } from './catalog.mjs';
 import { matchJob } from '../jobs/dispatch_table.mjs';
 import { 模組代碼表 } from '../lib/modules.mjs';
 import { jobFromStdout } from '../jobs/job_schema.mjs';
-import { startFlow } from './start.mjs';
+import { saveAgain, startFlow } from './start.mjs';
 import { acceptsJobs, headless, NOT_ACCEPTING } from '../lib/host_role.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { findTest } from '../lib/test_path.mjs';
@@ -300,7 +300,7 @@ export function open(o, deps = {}) {
     if (o.dry) return { ok: true, dry: true, ...b, rule: m.rule };
     const dup = bugIdOf(b) ? sameRepro(b, (deps.openJobs || openJobs)()) : null;
     if (dup) return { ok: true, id: dup.id, title: dup.工單, rule: m.rule, existed: true, started: `這筆缺陷已經有一張補重現測試（${dup.狀態}），沒再開${dup.狀態 === '等人決定' ? '：到那張按「重跑」' : ''}` };
-    const r = openOne(b, m, deps);
+    const r = openOne({ ...b, again: o.hint || o.then ? { hint: o.hint || '', then: o.then || '' } : null }, m, deps);
     // 圖也放進 Notion 工單頁（人在任何地方都看得到）；失敗不擋開單，流程用本機那份
     if (b.imgs?.length) {
       try { (deps.addShots || addShots)(r.id, b.imgs.map((p) => path.join(ROOT, p))); } catch (e) { r.shotErr = e.message; }
@@ -325,7 +325,11 @@ export function open(o, deps = {}) {
 function openOne(b, m, deps) {
   const id = (deps.openJob || openJob)({ ...b, by: deps.by });
   let started = '';
-  if (m.engine === '固定流程') { if (!deps.openJob) writeMeta(id, { title: b.title, module: b.module || '', rule: m.rule }); (deps.startFlow || startFlow)(id); started = '固定流程已開始'; }
+  if (m.engine === '固定流程') {
+    if (!deps.openJob) writeMeta(id, { title: b.title, module: b.module || '', rule: m.rule });
+    if (b.again) (deps.saveAgain || saveAgain)(id, b.again); // 流程開工時讀（write_test readJob），要在開始前存好
+    (deps.startFlow || startFlow)(id); started = '固定流程已開始';
+  }
   else {
     (deps.wake || wakeWatch)();
     started = m.rule ? `已交給員工（${m.rule}）` : '配不到固定流程，改成等人決定';
@@ -354,6 +358,8 @@ const PARAMS = {
   bug: (v) => /^[0-9a-f]{32}$/.test(v),
   issue: (v) => /^\d+$/.test(v),
   name: (v) => v.length <= 200 && !CTRL.test(v), // 缺陷標題（Issue 重測的工單標題用）
+  hint: (v) => v.length <= 1000 && !CTRL.test(v), // 補充給 AI 的話（Issue 重測重跑時帶過來，12-31）
+  then: (v) => /^[0-9a-f]{32}$/.test(v), // 寫完要叫回的工單（Issue 重測）
   edit: (v) => v.length <= 300 && /^tests\/[^\x00-\x1f]+\.spec\.ts$/.test(v) && !v.includes('..'),
   imgs: (v) => v.length <= 200 && v.split('|').filter(Boolean).every((x) => /^[\w-]+\.(png|jpe?g)$/.test(x)),
   kind: (v) => ['api', 'flow'].includes(v),
@@ -377,7 +383,7 @@ export function parseArgs(argv) {
   const list = (k) => (got[k] || '').split('|').map((s) => s.trim()).filter(Boolean);
   const job = got.job ? got.job.replace(/-/g, '').match(/[0-9a-f]{32}/)[0] : undefined;
   return { type: got.type, module: got.module, modules: list('modules'), pages: list('pages'), feature: got.feature, page: got.page, job,
-    reset: !!flags.reset, dry: !!flags.dry, kind: got.kind, headed: !!flags.headed && !headless(), flow: got.flow, need: got.need, bug: got.bug, issue: got.issue, name: got.name,
+    reset: !!flags.reset, dry: !!flags.dry, kind: got.kind, headed: !!flags.headed && !headless(), flow: got.flow, need: got.need, bug: got.bug, issue: got.issue, name: got.name, hint: got.hint, then: got.then,
     edit: got.edit, imgs: list('imgs'), from: got.from, model: got.model };
 }
 

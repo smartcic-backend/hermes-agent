@@ -64,6 +64,19 @@ const isMask = (ip) => {
 // 有一段超過 255 的（999.1.1.1）是故意給的格式錯誤 IP，不可能是環境位址，不擋。
 const isInvalid = (ip) => ip.split('.').some((o) => Number(o) > 255);
 
+// 重現測試把錯吞掉（12-31 #740：匯出失敗被 catch 記成「沒有 BOM」，報缺陷還在，其實檔案根本沒下載到）：
+// try/catch 的 catch 區塊沒有 throw → 擋。沒走到檢查那步要讓測試壞掉，流程才分得出「測試壞了」和「缺陷還在」。
+// .catch(() => …)（關對話框、等網路這類收尾）不算
+function swallowedCatches(text) {
+  const out = [];
+  for (const m of text.matchAll(/(?<![.\w])catch\s*(?:\([^)]*\))?\s*\{/g)) {
+    let depth = 1, i = m.index + m[0].length;
+    for (; i < text.length && depth; i++) depth += text[i] === '{' ? 1 : text[i] === '}' ? -1 : 0;
+    if (!/\bthrow\b/.test(text.slice(m.index + m[0].length, i))) out.push(text.slice(0, m.index).split('\n').length);
+  }
+  return out;
+}
+
 function checkFile(file) {
   const errors = [];
   const warns = [];
@@ -89,6 +102,8 @@ function checkFile(file) {
       }
     }
   });
+  if (/[\\/]_缺陷重現[\\/]/.test(file)) for (const n of swallowedCatches(lines.join('\n')))
+    errors.push(`第 ${n} 行的 catch 把錯吞掉了（沒有 throw）：重現測試沒走到檢查那步（找不到按鈕、沒下載到檔…）要讓測試壞掉，不能記成缺陷還在；拿掉 try/catch，或在 catch 裡 throw`);
   // 跟錄製腳本同一套 selector 規則：只看不改（--dry-run）
   const pp = spawnSync(process.execPath, ['scripts/legacy/postprocess-selectors.js', file, '--dry-run'], { windowsHide: true, encoding: 'utf8' });
   const ppOut = `${pp.stdout || ''}${pp.stderr || ''}`.trim();

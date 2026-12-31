@@ -21,6 +21,7 @@ import { askFor } from './ai_models.mjs';
 import { runScript } from './batch2.mjs';
 import { BOARD, DONE, boardFor, closeIssue, pending, readJson, retestFile, setBoard, testOf, watch, watchFile } from '../github/issue_watch.mjs';
 import { stepNames } from './flow_steps.mjs';
+import { readAgain, saveAgain } from './start.mjs';
 export { testOf };
 
 export const ISSUE_RULES = ['Issue 重測'];
@@ -89,6 +90,16 @@ export const defaultDeps = {
   setBoard: (number, name) => setBoard(number, name),
   closeIssue: (number, comment) => closeIssue(number, comment),
   ask: (prompt) => askFor('retest', prompt, { skill: 'retest-issue' }),
+  again: (jobId) => readAgain(jobId),
+  // 開補重現測試重寫那筆的測試（帶補充、寫完叫回這張）。回 open_job 的結果
+  rewrite({ bug, hint, then }) {
+    const [mod, page, ...rest] = String(bug.標題 || '').split('_');
+    const need = `補重現測試:${bug.id}|${bug.頁面 || page || ''}|${rest.join('_') || bug.標題}`;
+    const r = spawnSync(process.execPath, ['scripts/flow/open_job.mjs', '--type=write', ...(mod ? [`--module=${mod}`] : []), `--need=${need}`, `--hint=${hint}`, `--then=${then}`], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 150_000 });
+    if (r.status) throw new Error((r.stderr || r.stdout || '').trim().split('\n').pop()?.slice(0, 200) || `結束碼 ${r.status}`);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  },
+  clearHint: (jobId) => saveAgain(jobId, { hint: '' }),
   now: () => new Date().toISOString(),
 };
 
@@ -127,6 +138,16 @@ export function buildIssueRetest(deps = defaultDeps, { checkpointer, interruptAf
     try { w = await d.watch(); if (w?.skipped) { note = w.skipped; w = d.readWatch(); } } catch (e) { note = `看板這次讀不到，用上次的（${e.message}）`; w = d.readWatch(); }
     const items = s.only ? (w.items || []).filter((x) => x.bug?.id === s.only) : pending(w, d.readRetest());
     if (!items.length) return { note, status: s.only ? '失敗' : '完成', result: s.only ? `看板追蹤裡沒有這筆缺陷（${s.only}）：Notion「下一步」要有自己開的 issue 連結` : `沒有要重測的：看板 ${DONE} 的都重測過了${note ? `（${note}）` : ''}` };
+    // 12-31 使用者：重跑時補充（例：我手動測過已修好，測試是自己操作失敗）→ 照補充重寫那筆的重現測試，寫好自動叫回這張再測一次
+    const hint = s.only ? (d.again(s.jobId) || {}).hint || '' : '';
+    if (hint) {
+      const x = items[0];
+      d.clearHint(s.jobId); // 叫回來那次要照常跑測試，不能又開一張
+      try {
+        const r = d.rewrite({ bug: x.bug, hint, then: s.jobId });
+        return { items, note, status: '完成', result: r.existed ? `#${x.number} ${x.bug.標題}：${r.started}` : `照你的補充重寫重現測試中：#${x.number} ${x.bug.標題}\n已開「${r.title}」，寫好會自動回來再測一次這張` };
+      } catch (e) { return { items, note, status: '失敗', result: `照你的補充重寫重現測試，開單失敗：${e.message}` }; }
+    }
     return { items, note };
   }
 

@@ -21,7 +21,7 @@ import { git as gitRun } from '../github/git_sync.mjs';
 import { isAutoFix } from './fix_test.mjs';
 import { askFix, makeRoom } from './fix_ai.mjs';
 import { writeInRoom } from './write_ai.mjs';
-import { readAgain } from './start.mjs';
+import { readAgain, saveAgain, startFlow } from './start.mjs';
 import { changedStandard, diffLines } from './test_guard.mjs';
 import { autoPush, NOT_PUSHED, gitOff, GIT_OFF } from '../lib/host_role.mjs';
 
@@ -57,6 +57,7 @@ const State = Annotation.Root({
   before: keep({}), // 自動修測試：開工前那幾支的內容 { 路徑: 內容 }，沒過就還原
   baseline: keep({}), // 開工前每個檔的樣子（fileState）
   hint: keep(''), // 人按「重跑」時補充給 AI 的話（start.mjs --hint 存的）
+  then: keep(''), // 寫完要叫回的 Issue 重測工單（Issue 重測按重跑補充時開的，12-31）
 });
 
 // 11-25：AI 在流程外留下的檔（例：總管寫的 _probe_丙.flow.spec.ts 有語法錯誤，整批測試跑不起來）
@@ -189,7 +190,9 @@ export const defaultDeps = {
   readTest: (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return ''; } },
   writeTest: (f, code) => { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), code, 'utf8'); },
   askFix, makeRoom, writeInRoom,
-  again: (jobId) => readAgain(jobId).hint || '',
+  again: (jobId) => readAgain(jobId),
+  // 叫回 Issue 重測：從頭跑、用新寫的測試；then 清掉，這張之後重跑不會再叫一次
+  callBack(jobId, then) { saveAgain(jobId, { then: '' }); startFlow(then, { fresh: true }); },
   roomModel: () => (isClaude(modelOf('write')) ? modelOf('write') : ''), // 寫測試選了 Claude → 在複本裡寫（write_ai.mjs）
   dropRoom: (room) => fs.rmSync(room.dir, { recursive: true, force: true }),
   snapshot(jobId, files) {
@@ -300,7 +303,8 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     // 上次跑到一半被停掉、檔案可能停在改壞的樣子：先還原再開始
     let before = {};
     if (isAutoFix(j)) { d.restore(s.jobId); before = d.snapshot(s.jobId, editOf(j)); }
-    return { job: j, rule: m.rule, module, baseline, before, hint: d.again(s.jobId) };
+    const again = d.again(s.jobId) || {};
+    return { job: j, rule: m.rule, module, baseline, before, hint: again.hint || '', then: again.then || '' };
   }
 
   async function callAI(s, fix) {
@@ -481,6 +485,10 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
       const files = editOf(s.job).join('、');
       if (status === '完成') { d.dropSnapshot(s.jobId); result = diff.length ? `✓ 測試修好了，驗收標準沒動｜${result}\n改了什麼：\n${diff.join('\n')}` : `✓ ${result}`; }
       else { d.restore(s.jobId); result = `✗ AI 沒修好，${files} 已還原成原本的樣子，要人看｜${result}${diff.length ? `\nAI 試過的改法：\n${diff.join('\n')}` : ''}`; }
+    }
+    // 有答案（還在／已修好）才叫回 Issue 重測；沒寫成就停在這張等人，Issue 重測那張的結果已經說在等這張
+    if (isRepro(s) && s.then && status === '完成') {
+      try { d.callBack(s.jobId, s.then); result += '｜已叫回 Issue 重測，用這支測試再測一次'; } catch (e) { result += `｜Issue 重測沒叫回（${String(e.message).slice(0, 100)}）：到那張按重跑`; }
     }
     if (status !== '不收') d.updateJob(s.jobId, { status, result: `${result}｜AI ${s.aiCalls} 次、${Math.round(s.aiMs / 60000)} 分` });
     return { status, result };

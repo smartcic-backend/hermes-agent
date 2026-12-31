@@ -1558,7 +1558,7 @@ a.qa-a:hover{color:#9AD3DC}
     const send = () => a.run('go', `/flow-rerun-again?${qs({ id: j.id, model: explore ? m : '', hint: v.split(/\s*\n\s*/).filter(Boolean).join('；') })}`, (r) => (r.ok === false ? a.setMsg({ tone: 'warn', text: r.message || '沒重跑成' }) : onDone()))
     return jsxs('div', { style: { ...slot, padding: '8px 10px', display: 'grid', gap: 6 }, children: [
       explore ? jsx(ModelPick, { key: 'mp', ctx, value: m, onChange: setModel }) : null,
-      jsx('div', { key: 'l', style: muted, children: explore ? '要跟 AI 說什麼？（這張單每一頁都會照這個測；留空＝不補充）' : '要跟 AI 說什麼？（重寫測試時照這個調整步驟；留空＝不補充）' }),
+      jsx('div', { key: 'l', style: muted, children: explore ? '要跟 AI 說什麼？（這張單每一頁都會照這個測；留空＝不補充）' : /^Issue 重測/.test(j.title || '') ? '要跟 AI 說什麼？（有寫：照這個重寫重現測試，寫好自動再測一次；留空＝照現在的測試重測）' : '要跟 AI 說什麼？（重寫測試時照這個調整步驟；留空＝不補充）' }),
       jsx('textarea', { key: 't', value: v, maxLength: 900, rows: 3, autoFocus: true, 'aria-label': '補充給 AI 的話', placeholder: explore ? '例：這頁沒資料是正常的，.89 沒接 Rapid7。先把日期選到 2026/05，再看四個圖表有沒有跟著變' : '例：我手動測過已修好。資料太多會跑很久，先篩出一筆小的資料再按匯出', onChange: (e) => setText(e.target.value), style: { ...field, height: 'auto', padding: '8px 10px', lineHeight: 1.6, resize: 'vertical', width: '100%', boxSizing: 'border-box' } }),
       jsxs('div', { key: 'b', style: { display: 'flex', gap: 6 }, children: [
         jsx(Act, { key: 'g', sm: true, kind: 'primary', busy: a.busy === 'go', disabled: !!a.busy || (!q.data && !q.error), onClick: send, children: '從頭重跑' }),
@@ -1622,7 +1622,8 @@ a.qa-a:hover{color:#9AD3DC}
     const warns = [...String(j.detail || j.result || '').matchAll(/⚠[^\n⚠]*/g)].map((m) => m[0].split(/\s+(?:種子|報告|測了什麼|跑了什麼)：|\s+新失敗(?=\s|$)|\s+跑了 \d+ 支/)[0].trim()).filter((w) => !/條新失敗要看/.test(w) && !(/AI 改了受測系統的資料/.test(w) && !/實際送出/.test(w))) // 沒真的送出＝沒改，不用提醒
     // 探索沒有「失敗 N」這種數字，看結果有沒有寫新失敗
     const isExplore = /探索即測試/.test(`${j.detail || ''}${j.result || ''}`) || /^測試[：:]/.test(j.title || '')
-    const isWrite = !isExplore && /^(寫測試|補重現測試)[：:]/.test(j.title || '')
+    // Issue 重測（再測一次）也能補充（12-31 使用者）：照補充重寫那筆的重現測試，寫好自動回來再測；留空＝照常重測
+    const isWrite = !isExplore && (/^(寫測試|補重現測試)[：:]/.test(j.title || '') || /^Issue 重測[：:].*（再測一次）$/.test(j.title || ''))
     const showItems = !elsewhere && j.flow && (j.fail || /條新失敗要看|新失敗都處理過/.test(j.detail || j.result || '')) && !running && (more || j.status === '等人決定' || /^⚠ \d+ 條新失敗要看/.test(head))
     const link = { background: 'none', border: 0, padding: '2px 4px', fontSize: 12, color: 'var(--ui-text-secondary)', cursor: 'pointer' }
     return jsxs('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, padding: tint ? '10px 12px' : '10px 4px', borderBottom: '1px solid var(--ui-stroke-tertiary)', ...(tint && j.status !== '等人決定' ? { background: `rgba(${tint},${dim ? .04 : .10})`, boxShadow: `inset 3px 0 0 rgba(${tint},${dim ? .35 : 1})`, borderRadius: 8 } : {}) }, children: [
