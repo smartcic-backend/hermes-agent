@@ -1025,18 +1025,21 @@ a.qa-a:hover{color:#9AD3DC}
     const d = t.data && t.data.ok ? t.data : null
     const drop = useAction(ctx)
     const later = () => setTimeout(() => t.refetch(), 1500) // 做完的列先留著顯示結果，稍後整份重讀
+    // 工單待決策用工單頁同一份資料（/recent-jobs，3 秒快取）：/todo 要整份讀 Notion、快取 30 秒，
+    // 剛變成等人決定的單工單頁已經寫「1 張在等你決定」，點過來這裡卻是空的（12-31 使用者）→ 數字、清單都以這份為準，/todo 只在它還沒讀到時頂著
+    const wq = useQuery({ ...Q, queryKey: ['qa-map', 'recent-jobs'], queryFn: () => ctx.rest('/recent-jobs', REST), refetchInterval: 30_000 })
+    const waitingJobs = wq.data && !wq.data.error ? wq.data.waiting || [] : null
+    const jobList = waitingJobs ? waitingJobs.map((w) => ({ ...w, 標題: w.title, 模組: w.module, 結果: w.result })) : d?.jobs
     const tabs = [
       { key: 'b', label: '待核對缺陷', n: d?.bugs.length ?? '—', sub: 'Bug Tracker「待核對」', big: true },
       { key: 'q', label: '問題', n: d?.questions.length ?? '—', sub: '點選項直接回答' },
-      { key: 'j', label: '工單待決策', n: d?.jobs.length ?? '—', sub: '重跑／不做了' },
+      { key: 'j', label: '工單待決策', n: jobList?.length ?? '—', sub: '重跑／不做了' },
       // 12-30 使用者：發 issue 一定人按 Submit → 待發的草稿卡也是「要你處理」，放在這裡一起數
       { key: 'iw', label: '待發 issue', n: d ? d.tracked.filter((x) => x.狀態 !== '已發 issue').length : '—', sub: '看草稿、去 GitHub 發' },
       { key: 'be', label: '待送後端', n: d ? (d.toBackend || []).length : '—', sub: '看草稿、送給後端' }
     ]
     const active = tab || tabs.find((x) => x.n)?.key || 'b'
-    // 工單待決策用工單頁同一份資料，畫成完整的工單卡（逐條判斷、回答、重跑都在這裡；12-30 只留一邊）
-    const wq = useQuery({ ...Q, queryKey: ['qa-map', 'recent-jobs'], queryFn: () => ctx.rest('/recent-jobs', REST), enabled: active === 'j', refetchInterval: 30_000 })
-    const waitingJobs = wq.data && !wq.data.error ? wq.data.waiting || [] : null
+    // 工單待決策畫成完整的工單卡（逐條判斷、回答、重跑都在這裡；12-30 只留一邊）
     const none = jsx('div', { style: { ...muted, padding: '6px 2px' }, children: q ? `沒有符合「${q}」的` : '沒有，不用處理' })
     // 一次只放 4 張（12 張缺陷卡會把最近結果推到很下面）；按「再看」每次多 4 張
     const [more, setMore] = useState(0)
@@ -1045,7 +1048,7 @@ a.qa-a:hover{color:#9AD3DC}
     useEffect(() => setMore(0), [active, bmod, q])
     const bugMods = d ? [...new Set(d.bugs.map((b) => b.模組 || '未分模組'))] : []
     const find = (x) => hit(q, x.標題, x.問題, x.模組, x.頁面, x.類型, x.選項, x.結果, /^QC-/.test(x.id || "") ? x.id : "")
-    const list = (!d ? [] : active === 'q' ? d.questions : active === 'b' ? d.bugs.filter((b) => !bmod || (b.模組 || '未分模組') === bmod) : d.jobs).filter(find)
+    const list = (active === 'j' ? jobList || [] : !d ? [] : active === 'q' ? d.questions : d.bugs.filter((b) => !bmod || (b.模組 || '未分模組') === bmod)).filter(find)
     const cap = 8 + more
     // 11-25 使用者：側欄「已發／待發 issue」點了要直接看到 Issue 追蹤（以前放在待核對缺陷頁最底下，點了像沒反應）
     const tiles = ext ? null : jsx('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' }, children: tabs.map((x) =>
@@ -1057,8 +1060,9 @@ a.qa-a:hover{color:#9AD3DC}
     const card = (x) => (active === 'q' ? jsx(QuestionCard, { ctx, c: x, onDone: later }, x.id)
       : active === 'b' ? jsx(BugCard, { ctx, b: x, checkTo: d.checkTo, onDone: later }, x.id)
         : jsx(WaitingJob, { ctx, x, full: waitingJobs?.find((w) => sameJob(w.id, x.id)), onDone: () => { wq.refetch(); later() } }, x.id))
-    const rows = !d ? null : !list.length ? none : list.slice(0, cap).map(card)
-    const rest = d && list.length > cap ? jsx('div', { style: { display: 'flex', justifyContent: 'center' }, children: jsx(Act, { kind: 'ghost', onClick: () => setMore(more + 8), children: `再看 ${Math.min(8, list.length - cap)} 筆（還有 ${list.length - cap} 筆）` }) }) : null
+    const ready = active === 'j' ? !!jobList : !!d
+    const rows = !ready ? null : !list.length ? none : list.slice(0, cap).map(card)
+    const rest = ready && list.length > cap ? jsx('div', { style: { display: 'flex', justifyContent: 'center' }, children: jsx(Act, { kind: 'ghost', onClick: () => setMore(more + 8), children: `再看 ${Math.min(8, list.length - cap)} 筆（還有 ${list.length - cap} 筆）` }) }) : null
     return jsxs('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 }, children: [
       bare ? null : jsxs('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 }, children: [
         jsx('span', { style: { ...title, fontSize: 14 }, children: '待處理' }),
