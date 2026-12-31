@@ -74,8 +74,10 @@ export function parseAnswer(text) {
     try {
       const o = JSON.parse(t.slice(i, end + 1));
       if (o.問題) return { 問題: String(o.問題), 選項: Array.isArray(o.選項) ? o.選項.map(String) : [], 建議: o.建議 ? String(o.建議) : '' };
-      const tests = (o.測試 || []).map(String).filter((p) => /^tests\/.+\.spec\.ts$/.test(p.replace(/\\/g, '/')));
-      if (tests.length) return { 測試: tests.map((p) => p.replace(/\\/g, '/')), 檔案: (o.檔案 || []).map((p) => String(p).replace(/\\/g, '/')), 說明: String(o.說明 || '') };
+      // 只有一支時 AI 常寫成字串（12-31 .112：Haiku 回 "測試": "tests/…spec.ts"，.map 丟錯被吞掉，判成「AI 沒有寫出測試」）→ 字串當一筆
+      const list = (v) => [].concat(v || []).map((p) => String(p).replace(/\\/g, '/'));
+      const tests = list(o.測試).filter((p) => /^tests\/.+\.spec\.ts$/.test(p));
+      if (tests.length) return { 測試: tests, 檔案: list(o.檔案), 說明: String(o.說明 || '') };
     } catch { /* 試下一個 */ }
   }
   return null;
