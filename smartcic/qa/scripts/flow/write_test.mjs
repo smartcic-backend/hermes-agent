@@ -120,7 +120,7 @@ export function promptFor(s, { fix, room } = {}) {
     ...where,
     '幫這筆 Notion 缺陷補一支重現測試（照上面的 skill（write-flow-test）第 6 節）：',
     `- 先讀缺陷內容${room ? '（在下面）' : `：node scripts/jobs/todo_actions.mjs bug --id=${bugOf(j)}`}（重現步驟、預期、實際）；照 skills/write-flow-test/產腳本規則.md。`,
-    '- 檔案：tests/specs/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
+    '- 檔案：tests/specs/_缺陷重現/<模組>_<頁面>_<問題>.spec.ts；斷言寫「正確行為」，標 test.fail()＋註解寫 Notion 標題。寫畫面版（在頁面上照缺陷步驟點，跟人手動測一樣），只有缺陷本身是 API 問題、或使用者補充說用 API 才直接打 API。只查詢的優先；要寫資料用 QA- 標記、測完清掉。',
     room ? '- 流程會跑：斷言不符（如預期失敗）＝缺陷還在；照正確行為通過＝缺陷已修好。兩種都是答案，不要為了讓它失敗或通過去改斷言。' : '- 上 .89 實測、--project=agents-trial --workers=1 跑：斷言不符（如預期失敗）＝缺陷還在；照正確行為通過＝缺陷已修好，兩種都是答案；跑 node scripts/pom-gen/check_generated_tests.mjs <檔> 要過。',
     '- 照缺陷步驟重現不出來（看起來已修好）也照寫：測試會通過，流程回報「已修好」。',
     '- 不要 commit、不要 push、不要改 Notion、不要開問題：流程會做。不要動 tests/舊版/、tests/fixtures.ts、playwright.config.ts。',
@@ -155,8 +155,12 @@ export function promptFor(s, { fix, room } = {}) {
     '- 寫好了：{"測試":["tests/specs/_api/…spec.ts","tests/specs/_flow/…spec.ts"],"檔案":["這次新增或改到的每個檔（含 pom/lib/）"],"說明":"一句話：測什麼、預期結果的來源"}',
     '- 預期結果沒有來源、要問人：{"問題":"白話、單獨看得懂的問題","選項":["選項1","選項2"],"建議":"你建議選哪個、為什麼"}',
   ];
-  // 12-31 使用者：補重現測試照缺陷步驟測不出「已修好」（匯出要先篩小一點的資料），重跑時要能跟 AI 說測法
-  if (s.hint) head.push('', `使用者按重跑時補充（他在 .89 手動測過；照這個調整操作步驟和測法，跟上面不同時以這裡為準${isRepro(s) ? '，斷言照樣寫正確行為' : ''}）：`, s.hint);
+  // 12-31 使用者：補重現測試照缺陷步驟測不出「已修好」（匯出要先篩小一點的資料），重跑時要能跟 AI 說測法。
+  // 放最前面＋要它在「說明」交代怎麼照做：放在背景後面時 Haiku 照樣照缺陷步驟寫、沒先篩選
+  if (s.hint) {
+    head.splice(1, 0, '', `【最優先】使用者按重跑時補充（他在 .89 手動測過；照這個改操作步驟和測法，跟下面任何說法不同都以這裡為準${isRepro(s) ? '，斷言照樣寫正確行為' : ''}）：`, s.hint, '');
+    tail.push('- 「說明」要多寫一句：你怎麼照使用者的補充做（做了哪幾步）。');
+  }
   if (!fix) return [...head, ...tail].join('\n');
   // 只有機械檢查沒過（測試還沒跑）：照訊息改就好，不用自己上 .89 再跑一輪（流程會跑），省 10 分
   const onlyMech = s.run?.skipped;
@@ -267,7 +271,7 @@ export const defaultDeps = {
 // 11-26 使用者：辦公室看 log 一片空白（AI 寫 9 分鐘沒半個字、畫面還說在「開問題卡」）→ 每步開始印一行到 <id>.log，
 // 格式「[步驟] 名稱 開始 HH:MM」＝plugin_api.py 的 _STEP_RE，辦公室靠這行知道現在真的在哪一步（askHuman 是分支，不能往下一格推）；
 // AI 步驟每分鐘印一次「進行中」，看得出它還活著
-export const STEP_WHAT = { readJob: '讀工單', write: 'AI 寫兩版測試', askHuman: '開問題', check: '機械檢查＋跑測試', fix: 'AI 修紅的', commit: 'commit 進 repo', close: '回寫工單' };
+export const STEP_WHAT = { readJob: '讀工單', write: 'AI 寫測試', askHuman: '開問題', check: '機械檢查＋跑測試', fix: 'AI 修紅的', commit: 'commit 進 repo', close: '回寫工單' };
 const hhmm = () => new Date().toTimeString().slice(0, 5);
 
 function logged(name, fn, logDir) {
@@ -304,6 +308,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
     let before = {};
     if (isAutoFix(j)) { d.restore(s.jobId); before = d.snapshot(s.jobId, editOf(j)); }
     const again = d.again(s.jobId) || {};
+    if (again.hint) console.log(`[readJob] 這次照你的補充寫：${again.hint}`);
     return { job: j, rule: m.rule, module, baseline, before, hint: again.hint || '', then: again.then || '' };
   }
 
@@ -443,7 +448,7 @@ export function buildWriteTest(deps = defaultDeps, { checkpointer, interruptAfte
   // 補重現測試：跑出答案（還在／已修好）就算成，不看綠不綠
   const answered = (s) => isRepro(s) && /機械檢查過/.test(s.checkNote) && !!reproOutcome(s.run);
   const reproSay = (s) => (reproOutcome(s.run) === '還在'
-    ? '缺陷還在：重現測試照缺陷步驟跑，斷言不符（如預期失敗），Notion 最後驗證＝還在'
+    ? `缺陷還在：重現測試${s.hint ? '照你的補充' : '照缺陷步驟'}跑，斷言不符（如預期失敗），Notion 最後驗證＝還在`
     : '缺陷看起來已修好：重現測試照正確行為通過了，Notion 最後驗證＝已修好（issue 在看板 Done(Testing) 的，Issue 重測會改 QC完成、關 issue）');
   // 自動修的：有略過也不算過（可能是改成跳過）
   const green = (s) => s.run && !s.run.failed.length && s.run.passed > 0 && /機械檢查過/.test(s.checkNote) && !(isAutoFix(s.job) && s.run.skipped);

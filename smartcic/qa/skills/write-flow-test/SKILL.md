@@ -87,6 +87,7 @@ description: 寫業務流程測試（API 版＋畫面版）時用：Hermes 固�
 - **不要用 try/catch 把錯吞掉**：操作失敗（找不到按鈕、沒下載到檔案、對話框沒出現）要讓測試直接壞掉，不能記成「不符合正確行為」。例：匯出失敗被 catch 記成「沒有 BOM」，就會把「沒測到」報成「缺陷還在」（12-31 #740）。多頁要各自檢查時，失敗的那頁直接 throw；機械檢查會擋沒有 throw 的 catch。
 - 照缺陷步驟重現不出來也照寫：測試會通過，流程回報「已修好」。
 - 重現步驟照缺陷內容（`node scripts/jobs/todo_actions.mjs bug --id=<缺陷>`）走，不要自己猜情境。
+- **寫畫面版**：在頁面上照缺陷步驟點（跟人手動測一樣），不要改成直接打 API 繞過畫面。只有缺陷本身是 API 問題、或使用者重跑時補充說用 API 才寫 API 版（12-31 使用者：缺陷主要都是畫面的）。
 - 只查詢的優先；要寫資料用 `QA-` 標記、測完清掉。打 API 用 `_api/<模組>/_lib.ts`；畫面動作用 `pom/lib/`，沒有就補。
 - 照 `skills/write-flow-test/AI產生測試規則.md`：不寫死 IP、不自己登入、不用 `nth()`；`node scripts/pom-gen/check_generated_tests.mjs <檔>` 要過。
 - `--project=agents-trial --workers=1` 在 .89 跑。

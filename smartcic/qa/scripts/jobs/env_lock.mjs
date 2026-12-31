@@ -22,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { bootId, hostId, liveness, pidAlive, procStart } from '../lib/proc_id.mjs';
 import { paths } from '../lib/paths.mjs';
 import { scopeKey, 非模組鎖 } from '../lib/lock_scope.mjs';
-import { 模組們 } from '../lib/modules.mjs';
+import { 模組代碼表 } from '../lib/modules.mjs';
 
 const LOCK = process.env.ENV_LOCK_FILE ? path.resolve(process.env.ENV_LOCK_FILE) : paths.state('env-lock.json');
 const STALE_HOURS = 6;
@@ -114,7 +114,7 @@ function liveHolder(file, myPid) {
 }
 
 // 認得的模組代碼：頁面 metadata 的模組（12-17，換到別台多出來的模組也認得）＋ state-map 舊的那份
-const knownScopes = () => { let m = []; try { m = fs.readdirSync(paths.root('state-map')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); } catch { /* 沒有 state-map */ } return [...new Set([...模組們().map((x) => x.代碼), ...m])]; };
+const knownScopes = () => { let m = []; try { m = fs.readdirSync(paths.root('state-map')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)); } catch { /* 沒有 state-map */ } return [...new Set([...Object.values(模組代碼表()), ...m])]; }; // 含線上選單有、還沒探索的模組（12-31：.81 的派工系統 dispatchwork 開得了單、拿鎖卻說不認得）
 const knownScope = (s) => /^ipam/i.test(s) || 非模組鎖.includes(s) || knownScopes().includes(s) || !knownScopes().length; // 讀不到 state-map 就不擋（不因為防呆讓鎖拿不到）
 async function acquire() {
   const pid = Number(arg('pid'));
