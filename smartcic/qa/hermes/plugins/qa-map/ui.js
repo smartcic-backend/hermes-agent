@@ -2421,8 +2421,6 @@ a.qa-a:hover{color:#9AD3DC}
           jsx(Act, { sm: true, busy: a.busy === 'cred', disabled: !ce.user.trim() || !!a.busy, onClick: saveCred, children: '儲存' }),
           jsx(Act, { sm: true, kind: 'ghost', onClick: () => setCe(null), children: '取消' })
         ] })
-    const detail = open === 'health' && h ? (h.items || []).map((x, i) => healthRow(x, i)).concat(h.error ? [jsx('div', { key: 'e', style: muted, children: h.error })] : [])
-      : null
     // 11-24 精簡：殘留的鎖（拿鎖的程式已經不在）自動清，不用人按
     const staleKey = stale.map((l) => l.scope).join(',')
     useEffect(() => {
@@ -2441,15 +2439,18 @@ a.qa-a:hover{color:#9AD3DC}
     const host = (tgt.data?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '')
     const busyLocks = locks.filter((l) => !l.stale)
     const checkAll = () => { health.start(); setOpen('check') }
-    const detailAll = open === 'check' && h ? [
-      ...(h ? (h.items || []).map((x, i) => healthRow(x, `h${i}`)).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
+    // 12-31 使用者：寫「1 項不正常」卻看不到是哪項 → 不正常的排最上面；檢查中也先列上一次的結果（標明是上一次）
+    const detailAll = open === 'check' ? [
+      running ? jsx('div', { key: 'run', style: { fontSize: 12, color: TONE.info }, children: h ? '檢查中…（下面是上一次的結果，跑完會換掉）' : '檢查中…（AI 那項要真的問一句，最久約 90 秒）' }) : null,
+      ...(h ? [...(h.items || [])].sort((x, y) => (x.ok && !x.unknown) - (y.ok && !y.unknown)).map((x, i) => healthRow(x, `h${i}`)).concat(h.error ? [jsx('div', { key: 'he', style: muted, children: h.error })] : []) : [])
     ] : null
     const panel = open === 'set' ? [targetRow, credRow, jsx(AiUses, { key: 'ai', ctx })] : detailAll
     return jsxs('div', { style: { padding: '8px 14px', borderRadius: 12, background: 'rgba(0,0,0,.22)', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.35)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, minWidth: 0 }, children: [
       jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', minWidth: 0 }, children: [
         jsxs('div', { style: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }, children: [
           jsx('span', { className: tone === 'warn' ? 'qa-live' : '', style: { width: 9, height: 9, borderRadius: 999, flex: 'none', background: tone === 'none' ? 'rgba(127,127,127,.7)' : TONE[tone] } }),
-          jsx('span', { style: { fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: status, children: status })
+          h || running ? jsx('button', { type: 'button', onClick: () => setOpen(open === 'check' ? '' : 'check'), title: open === 'check' ? '收起' : '看每一項', style: { all: 'unset', cursor: 'pointer', fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: bad.length ? 'underline dotted' : 'none' }, children: status })
+            : jsx('span', { style: { fontSize: 13, color: 'var(--ui-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: status, children: status })
         ] }),
         jsx('span', { style: { ...muted, whiteSpace: 'nowrap' }, children: `${host || '…'}・${cred.data?.user || '…'}` }),
         busyLocks.length ? jsx('span', { style: { ...muted, whiteSpace: 'nowrap', cursor: 'help' }, title: lockText, children: `使用中 ${busyLocks.length} 個模組` }) : null,

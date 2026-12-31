@@ -179,7 +179,7 @@ export function oneshotOutcome({ profile, code, out = '', err = '', timedOut = f
   return { text, ms };
 }
 
-// 最近一次流程叫 AI（askAI，看板或 oneshot）的結果：健康檢查 --quick 讀它，不用為了檢查再叫一次 AI（12-17 #17：AI 壞了，畫面的檢查看不到）
+// 最近一次流程叫 AI（askAI，看板或 oneshot）的結果：辦公室狀態列讀它（健康檢查 12-31 起改成每次真的問一句，不讀這份）
 export const AI_LAST_CALL = () => process.env.QA_AI_LAST_CALL || paths.state('ai_last_call.json');
 function recordAiCall(r) {
   try { fs.writeFileSync(AI_LAST_CALL(), JSON.stringify({ ok: !r.error, at: new Date().toISOString(), ms: r.ms, why: r.error || '' })); } catch { /* 記不下來不影響這次呼叫 */ }

@@ -210,7 +210,7 @@ export function health() {
   // 讀 --json，不解析給人看的文字（12-17：❌ 項對不到正規式被丟掉，畫面只剩 ✓ 卻寫「檢查失敗」）。
   // 有逐項結果就只回 items（不帶 error、也不帶 ok）：runJson 和外掛的 _node_json 看到 ok:false 都會補 error「失敗」，
   // 畫面一有 error 就寫「Hermes 檢查失敗」；沒有才寫「N 項不正常」並列出 ❌ 項（12-18 重測）
-  const { error, ok, ...r } = runJson('scripts/office/hermes_health.mjs', ['--quick', '--json'], 120_000);
+  const { error, ok, ...r } = runJson('scripts/office/hermes_health.mjs', ['--json'], 140_000);
   const at = Date.now() / 1000;
   return Array.isArray(r.items) ? { items: r.items, at } : { error, at };
 }

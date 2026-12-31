@@ -1,25 +1,26 @@
 // Hermes 健康檢查：改完 Hermes 相關的東西（外掛、profile、gateway）一律跑這支，壞了當場知道，不要等使用者用到才發現。
 // 11-13 使用者：外掛整個卡住（plugin 'qa-map' did not answer within 60s）是 a9 截圖時才發現；之前只用另開的 9137 儀表板驗，沒驗桌面版走的 gateway。
 //
-//   node scripts/office/hermes_health.mjs            全部（含叫 QA 的 AI 一次，約 30～60 秒）
-//   node scripts/office/hermes_health.mjs --quick    不叫 AI，看最近一次叫 AI 的結果（setup.mjs --plugins-only 後、畫面「檢查」跑這個）
+//   node scripts/office/hermes_health.mjs   全部；AI 這項每次真的問一句（12-31 使用者：看上次的不准——上次可能是兩天前、別的模型）
+//     設定裡用到的每個模型各問一次（一開始就同時問，最久等 110 秒）；setup.mjs --plugins-only 後、畫面「檢查」都跑這個
 //   --json  印一行 {ok, items:[{name, ok, note, fix, sec}]} 給畫面讀（office.mjs health）。
 //           給人看的文字不要拿去解析：12-17 ❌ 項秒數換行後對不到正規式，失敗項整條被丟、畫面只剩 ✓
 //
 // 結束碼：0 全部正常；1 有項目不正常（逐項印出原因與建議）。
-import { spawnSync } from 'node:child_process';
-import { stamp } from '../lib/clock.mjs';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { hermesBin, hermesHome } from '../lib/hermes_paths.mjs';
 import { ROOT, paths } from '../lib/paths.mjs';
 import { lastRun } from './cron_log.mjs';
-import { AI_LAST_CALL, QA_PROFILE, askOnce } from '../flow/ask_ai.mjs';
+import { QA_PROFILE, askOnce } from '../flow/ask_ai.mjs';
+import { askerOf, isClaude, listUses, nameOf } from '../flow/ai_models.mjs';
 
 const HERMES_HOME = hermesHome();
 const HERMES = hermesBin();
 const GATEWAY = process.env.HERMES_GATEWAY_URL || 'http://127.0.0.1:9120';
-const quick = process.argv.includes('--quick');
 const asJson = process.argv.includes('--json');
 const run = (cmd, args, timeout = 60000) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout });
 const results = [];
@@ -27,6 +28,49 @@ const check = async (name, fn) => {
   const t0 = Date.now();
   try { const r = await fn(); results.push({ name, ok: r.ok, unknown: !!r.unknown, note: r.note, fix: r.fix, ms: Date.now() - t0 }); } catch (e) { results.push({ name, ok: false, note: e.message, ms: Date.now() - t0 }); }
 };
+
+// AI 一開始就問、另開一支程式問（--ping-ai）：下面各項用 spawnSync 會卡住這支的事件迴圈，
+// 在這支裡問的話 AI 早就回了也收不到、計時器也延後 → 誤判「沒回答」（12-31 實測兩個都誤判）
+const PING = '健康檢查：只回一個字「好」，不要用任何工具';
+const PING_MS = 110_000; // 本機 Qwen 回一個字要 71 秒（12-31 實測）；60 秒會把「慢」判成「沒通」。畫面最多等 140 秒，AI 跟各項同時跑
+const FIX = {
+  claude: 'Claude：在容器 docker exec -it -u hermes hermes sh -c "HOME=/opt/data /opt/data/.npm-global/bin/claude auth login"；或額度用完，等恢復',
+  hermes: '到容器跑 hermes doctor；看 Hermes 模型設定（hermes/profile.json）',
+};
+async function pingAll() {
+  // 模型 → 用它的 AI 工作；空字串＝Hermes qa profile 設定的那個
+  const byModel = new Map();
+  for (const u of listUses()) byModel.set(u.model, [...(byModel.get(u.model) || []), u.name]);
+  return Promise.all([...byModel].map(async ([id, uses]) => {
+    const name = `AI 有回應：${id ? nameOf(id) : `Hermes ${QA_PROFILE} 預設模型`}`, t0 = Date.now();
+    // Hermes 預設模型不帶 session：帶了會被當成接續舊對話而拒絕（12-31：Resume retains gateway session policy）
+    const ask = id ? askerOf(id) : (p, o) => askOnce(QA_PROFILE, p, { timeoutMs: o.timeoutMs, maxTurns: o.maxTurns });
+    try {
+      // 自己計時：Hermes 不管給多少都等滿 2 分（12-31 實測）
+      const r = await Promise.race([ask(PING, { timeoutMs: PING_MS, maxTurns: 1, tools: '', session: randomUUID() }),
+        new Promise((_, no) => setTimeout(() => no(new Error(`${PING_MS / 1000} 秒沒回答`)), PING_MS))]);
+      return { name, ok: true, note: `${Math.round((Date.now() - t0) / 1000)} 秒回了「${String(r.text).trim().slice(0, 20)}」（${uses.join('、')}）`, ms: Date.now() - t0 };
+    } catch (e) {
+      return { name, ok: false, note: `沒回答：${String(e.message).slice(0, 160)}（${uses.join('、')}）`, fix: FIX[id && isClaude(id) ? 'claude' : 'hermes'], ms: Date.now() - t0 };
+    }
+  }));
+}
+if (process.argv.includes('--ping-ai')) {
+  const out = JSON.stringify(await pingAll());
+  // 逾時的 AI 程式還在跑會拖住結束：寫完就走
+  process.stdout.write(out, () => process.exit(0));
+  await new Promise(() => {});
+}
+const aiPings = new Promise((done) => {
+  const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--ping-ai'], { cwd: ROOT, windowsHide: true });
+  let out = '', err = '';
+  p.stdout.on('data', (d) => { out += d; });
+  p.stderr.on('data', (d) => { err += d; });
+  p.on('close', () => {
+    try { results.push(...JSON.parse(out)); } catch { results.push({ name: 'AI 有回應', ok: false, note: `問 AI 的程式沒回結果：${(err || out).trim().split('\n').pop()?.slice(0, 160) || '沒有輸出'}`, fix: FIX.hermes, ms: 0 }); }
+    done();
+  });
+});
 
 await check('gateway 在跑', () => {
   const r = run(HERMES, ['gateway', 'status']);
@@ -130,23 +174,8 @@ if (queueMode() === 'kanban') {
   });
 }
 
-// AI 有沒有回答，跟流程裡的 AI 步驟用同一套判斷（ask_ai.mjs oneshotOutcome）：12-17 Hermes 印「Your message was not sent」
-// 結束碼卻是 0，這裡以前只看結束碼＋有輸出 → 誤判 ✅
-const AI_FIX = '到容器跑 hermes doctor；看 Hermes 模型設定（hermes/profile.json）';
-if (!quick) {
-  await check(`AI 叫得醒（${QA_PROFILE} 單次對話）`, async () => {
-    const r = await askOnce(QA_PROFILE, '健康檢查：只回一個字「好」，不要用任何工具', { timeoutMs: 120000, maxTurns: 1 });
-    return { ok: true, note: `回了「${r.text.slice(0, 20)}」` };
-  });
-} else {
-  // 畫面的「檢查」不叫 AI（要 30～60 秒），改看最近一次流程叫 AI 的結果
-  await check('最近一次叫 AI 有回答', () => {
-    const last = fs.existsSync(AI_LAST_CALL()) ? JSON.parse(fs.readFileSync(AI_LAST_CALL(), 'utf8')) : null;
-    if (!last) return { ok: true, unknown: true, note: '還沒有紀錄（流程叫過一次 AI 後才看得到）' };
-    const when = stamp(last.at);
-    return { ok: last.ok, note: last.ok ? `${when} 有回答` : `${when} 沒回答：${last.why.slice(0, 140)}`, fix: last.ok ? '' : AI_FIX };
-  });
-}
+// AI 有沒有回答，跟流程裡的 AI 步驟用同一套判斷（askOnce／askClaude 沒答案就丟錯）
+await aiPings;
 
 const bad = results.filter((r) => !r.ok).length;
 const sec = (ms) => Math.round(ms / 100) / 10;
@@ -156,3 +185,4 @@ else {
   console.log(bad ? `\n${bad} 項不正常` : '\nHermes 正常');
 }
 process.exitCode = bad ? 1 : 0;
+

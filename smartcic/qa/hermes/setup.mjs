@@ -96,7 +96,7 @@ if (process.argv.includes('--plugins-only')) {
   console.log('\n── 外掛');
   syncPlugins();
   console.log(`\n完成${DRY ? '（--dry-run，沒改任何東西）' : ''}；桌面版要重開才會載入新外掛`);
-  process.exit(failed ? 1 : health(['--quick']));
+  process.exit(failed ? 1 : health([]));
 }
 for (const s of STAFF) {
   console.log(`\n── ${s.profile}`);
