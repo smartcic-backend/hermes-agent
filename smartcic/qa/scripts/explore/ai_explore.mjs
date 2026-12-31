@@ -57,6 +57,13 @@ export function parseReport(text = '') {
   return { findings, untested: [...list('沒測到的'), ...said.filter((l) => !findings.includes(l)).map((l) => `AI 提到但沒附證據：${l}`)], changed: list('改了什麼') };
 }
 
+// 發現後面的「｜截圖：發現1.png」（12-31 使用者：探索的問題要有截圖）：拆出來另外記，文字不帶檔名（會進 Notion 缺陷）。
+// failShots 跟 fails 一一對應，只放檔名；檔案在 shots（瀏覽器關掉才複製過去），辦公室照檔名找（fail_shot.mjs）
+const SHOT = /\s*[｜|]\s*截圖[：:]\s*(\S+?\.png)\s*/;
+export function splitShots(fails) {
+  return { fails: fails.map((f) => f.replace(SHOT, ' ').trim()), failShots: fails.map((f) => path.basename(f.match(SHOT)?.[1] || '')) };
+}
+
 /** AI 邊做邊寫下的發現（「- 哪裡不對勁｜證據：…」單獨一行），重複的只留一條。中斷時靠這個，不用等最後的報告 */
 export const notedIn = (text = '') => [...new Set([...text.matchAll(/^\s*[-*•]\s*(\S.*[｜|]\s*證據[：:]\s*\S.*?)\s*$/gm)].map((m) => m[1]))];
 
@@ -81,7 +88,7 @@ const HAND_IN = '不要再操作，也不要用任何工具。照原本說的四
 export async function explorePage({ page, name, base, out, hint = '' }, { ask = askerOf(DEFAULT), openBrowser = openTicketBrowser, log = console.log } = {}) {
   const file = (x) => path.join(out, `${page.replace(/\W+/g, '_')}_${x}`);
   const shots = [];
-  const result = (verdict, { fails = [], warns = [], changed = [], env = false } = {}) => ({ module: page.split('/')[1], page, name, verdict, fails, warns, changed: changedOf(changed, sent(browser)), env, shots, actions, ms: Date.now() - t0 });
+  const result = (verdict, { fails = [], warns = [], changed = [], env = false } = {}) => ({ module: page.split('/')[1], page, name, verdict, ...splitShots(fails), warns, changed: changedOf(changed, sent(browser)), env, shots, actions, ms: Date.now() - t0 });
   const t0 = Date.now();
   let browser, actions = 0;
   const rules = pageRules(page);

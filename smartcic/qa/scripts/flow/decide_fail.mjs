@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IMPROVE, loadKnown, NOT_BUG } from '../lib/known_failures.mjs';
-import { aiKey, classify, loadAI, loadFlowState, loadSuggest, reasonOf, ROOT, saveAI, shortName, traceOf } from './fail_items.mjs';
+import { aiKey, classify, exploreShotOf, loadAI, loadFlowState, loadSuggest, reasonOf, ROOT, saveAI, shortName, traceOf } from './fail_items.mjs';
 import { rewrite } from './analyze_fail.mjs';
 import { fixTest } from './fix_test.mjs';
 import { whereOf } from './where_fail.mjs';
@@ -72,6 +72,8 @@ function carryOut({ s, x, where }, ans, jobId, d, xs = [x]) {
   // 這幾條失敗自己的 trace.zip（12-30 使用者：以前帶整次執行的資料夾，缺陷拿到的是資料夾裡前 5 個、常常是別的測試的）
   const own = s.run.trace ? xs.map((y) => traceOf(s.run, y.n)).filter(Boolean) : [];
   const traceArg = own.length ? [`--trace=${own.join('\n')}`] : [];
+  // 探索沒有 trace：AI 發現時截的圖放進缺陷（12-31 使用者：探索的問題要有截圖）
+  const shots = s.run.byAI ? xs.map((y) => exploreShotOf(s, y.n)).filter(Boolean) : [];
   if (ans.do === 'skip') {
     // 缺陷已修重測：不是那筆缺陷的問題 → 那筆的最後驗證寫「這輪沒測到」（不帶 trace：這次跟那筆無關，不換掉原本的證據）
     if (s.rule !== '缺陷已修重測' || !s.extra?.bugId) return { note: ans.note };
@@ -93,7 +95,7 @@ function carryOut({ s, x, where }, ans, jobId, d, xs = [x]) {
   if (!m) return { error: '標題要是「模組_頁面_問題」' };
   const r = d.tracker(['create', `--status=${later ? IMPROVE : no ? NOT_BUG : '已核對'}`, `--title=${title}`, `--module=${m[1]}`, `--page=${m[2]}`,
     ...(no ? [] : [`--type=${ans.type}`]), ...(!no && ans.side ? [`--side=${ans.side}`] : []), `--detail=${no ? `人決定${say}${ans.note ? `：${ans.note}` : ''}` : ans.detail || reasonOf(x.sig)}\n失敗訊息：${x.sig}`,
-    ...(where.file ? [`--retest=${where.file}`] : []), ...(no ? [] : traceArg), ...save, `--source=工單 ${jobId}（人在辦公室決定）`]);
+    ...(where.file ? [`--retest=${where.file}`] : []), ...(no ? [] : traceArg), ...(!no && shots.length ? [`--shots=${shots.join(',')}`] : []), ...save, `--source=工單 ${jobId}（人在辦公室決定）`]);
   if (r.status === 3) return { error: `Notion 已有同標題的缺陷「${title}」：同一件事請按「是缺陷」選併到那筆，不是就改標題` };
   if (r.status) return { error: `Notion 沒寫成：${r.err.split('\n')[0]}` };
   return { note: no ? `${say}${ans.note ? `（${ans.note}）` : ''}` : `是缺陷，已開單「${title}」`, bugId: String(r.out).match(/（id ([0-9a-f]{32})）/)?.[1] };

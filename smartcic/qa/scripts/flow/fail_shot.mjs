@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadFlowState, traceOf } from './fail_items.mjs';
+import { exploreShotOf, loadFlowState, traceOf } from './fail_items.mjs';
 
 /** trace.zip 的路徑 → 同一個資料夾裡最後一張失敗截圖；沒有回 '' */
 export function shotBeside(trace) {
@@ -20,7 +20,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   let r;
   try {
     const s = await loadFlowState(arg('job').replace(/-/g, ''));
-    const f = s?.run?.trace ? shotBeside(traceOf(s.run, Number(arg('n')))) : '';
+    // 探索沒有 Playwright 的失敗截圖：用 AI 發現時截的那張（12-31）
+    const f = s?.run?.byAI ? exploreShotOf(s, Number(arg('n'))) : s?.run?.trace ? shotBeside(traceOf(s.run, Number(arg('n')))) : '';
     r = { ok: true, 圖: f ? `data:image/png;base64,${fs.readFileSync(f).toString('base64')}` : '' };
   } catch (e) { r = { ok: false, error: String(e.message).split('\n')[0] }; }
   console.log(JSON.stringify(r));

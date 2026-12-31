@@ -1427,7 +1427,7 @@ a.qa-a:hover{color:#9AD3DC}
     const go = (k, d) => a.run(k, `/flow-decide?${qs({ id: j.id, n: x.n, also: (x.also || []).join(','), do: d })}`, onChanged)
     const pick = (k, text, tip) => jsx(Act, { key: k, kind: box === k ? 'primary' : '', disabled: aiRun || !!a.busy, onClick: () => setBox(box === k ? '' : k), title: tip, children: text })
     return jsxs('div', { style: { display: 'flex', gap: 16, flexWrap: 'wrap', padding: 14, borderRadius: 12, background: 'rgba(127,127,127,.10)' }, children: [
-      jsx(FailShot, { key: 'shot', ctx, id: j.id, n: x.trace && x.version !== 'API' ? x.n : 0, name: x.name }),
+      jsx(FailShot, { key: 'shot', ctx, id: j.id, n: x.shot || (x.trace && x.version !== 'API') ? x.n : 0, name: x.name }), // x.shot：探索 AI 發現時截的圖（12-31）
       jsxs('div', { key: 'main', style: { flex: '1 1 320px', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignContent: 'start', gap: 8 }, children: [
         jsxs('div', { key: 'h', children: [
           jsx('div', { key: 'r', style: { fontSize: 15, fontWeight: 600, lineHeight: 1.5, color: 'var(--ui-text-primary)', overflowWrap: 'anywhere' }, children: plainReason(x.reason).split(/[｜|]\s*證據[：:]/)[0] }),

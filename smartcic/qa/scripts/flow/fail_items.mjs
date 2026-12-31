@@ -251,6 +251,16 @@ export function traceOf(run, n) {
   try { return findTrace(dir, line, undefined, undefined, nth) || ''; } catch { return ''; }
 }
 
+/** 探索的第 n 條發現 AI 截的圖（絕對路徑），沒有回 ''（12-31）。順序跟 explore_flow 的 run.failed 一樣：失敗的頁、每頁的 fails */
+export function exploreShotOf(s, n) {
+  if (!s?.run?.byAI) return '';
+  const pairs = (s.extra?.verdicts || []).filter((v) => v.verdict === '失敗').flatMap((v) => v.fails.map((_, i) => [v, v.failShots?.[i] || '']));
+  const [v, name] = pairs[n - 1] || [];
+  const hit = name && (v.shots || []).find((p) => path.basename(p) === name);
+  const f = hit ? path.resolve(ROOT, hit) : '';
+  return f && fs.existsSync(f) ? f : '';
+}
+
 /** 辦公室用：每條失敗＋分類＋AI 結果＋trace */
 export function itemsFor(s, ai, known, suggest = {}) {
   const all = classify(s.run, known);
@@ -259,7 +269,7 @@ export function itemsFor(s, ai, known, suggest = {}) {
     const g = gOf(x);
     const tr = s.run.trace ? traceOf(s.run, x.n) : '';
     const pl = parseLine(x.line);
-    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), ...(g ? { suggest: sayOf(g), same: all.filter((y) => y !== x && gOf(y)?.組 === g.組).length } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ...(ai[aiKey(x.line, x.sig)]?.note ? { ai: stripLabel(ai[aiKey(x.line, x.sig)].note), who: whoOf(ai[aiKey(x.line, x.sig)]) } : { ai: '', who: '' }), trace: tr && fs.existsSync(tr) ? tr : '' };
+    return { ...x, ...(x.kind === 'pom' ? { card: s.pomCards?.[x.mismatch] || '' } : {}), ...(g ? { suggest: sayOf(g), same: all.filter((y) => y !== x && gOf(y)?.組 === g.組).length } : {}), name: shortName(x.line), version: versionOf(x.line), reason: x.text || reasonOf(x.sig), anchor: pl ? anchorOf(pl.file, pl.line) : '', ...(ai[aiKey(x.line, x.sig)]?.note ? { ai: stripLabel(ai[aiKey(x.line, x.sig)].note), who: whoOf(ai[aiKey(x.line, x.sig)]) } : { ai: '', who: '' }), trace: tr && fs.existsSync(tr) ? tr : '', shot: !!exploreShotOf(s, x.n) };
   });
 }
 
